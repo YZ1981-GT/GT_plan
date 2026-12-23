@@ -1,2 +1,4 @@
+K2-1-audited-net:_aggregate:value
+K2-1-audited-receivable:_aggregate:value
 K2-1-hall-adj-ending:_aggregate:value
 K2-1-tb-amount:_aggregate:value

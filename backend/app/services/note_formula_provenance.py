@@ -8,6 +8,7 @@ import logging
 import weakref
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from collections.abc import Mapping
 from typing import Any, Awaitable, Callable
 from uuid import UUID
 
@@ -70,6 +71,39 @@ async def table_available(db: AsyncSession, table: str) -> bool:
         return result.scalar_one_or_none() == 1
     except Exception:
         return False
+
+
+#: ``note_formula_run`` 可选列的可用性缓存（每进程一次，键 = 列名）
+_COLUMN_AVAILABLE: dict[str, bool] = {}
+
+
+async def run_column_available(db: AsyncSession, column: str) -> bool:
+    """``note_formula_run`` 上某个可选列是否已存在（迁移可能还没落库）。
+
+    🔴 必须查：平台铁律「开发服务器热重载不跑迁移」—— 新加的列在重启前不在库里，而给 ORM 实例的
+    该属性赋值会在 flush 时报 ``UndefinedColumnError``，**让整个章节公式执行失败**（2026-12-22 实测：
+    V294 未落库时附注公式四个章节全崩）。可选诊断列绝不能拖垮主流程（R2.3）。
+    查不出来按「不可用」处理（宁可不写明细，也不要冒 flush 失败的风险）。
+    """
+    cached = _COLUMN_AVAILABLE.get(column)
+    if cached is not None:
+        return cached
+    dialect = _dialect_name(db)
+    available = False
+    try:
+        if dialect == "postgresql":
+            available = bool((await db.execute(sa.text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_name = 'note_formula_run' AND column_name = :col"
+            ), {"col": column})).scalar_one_or_none())
+        elif dialect == "sqlite":
+            rows = (await db.execute(sa.text("PRAGMA table_info(note_formula_run)"))).all()
+            available = any(str(r[1]) == column for r in rows)
+    except Exception:  # noqa: BLE001 — 查不出来按不可用，绝不让诊断列拖垮主流程
+        logger.warning("note_formula_run 列可用性查询失败 column=%s", column, exc_info=True)
+        available = False
+    _COLUMN_AVAILABLE[column] = available
+    return available
 
 
 def note_formula_identity(
@@ -219,6 +253,37 @@ def _is_design_skip_reason(reason: str) -> bool:
     return any(reason.startswith(prefix) for prefix in _DESIGN_SKIPPED_REASONS)
 
 
+#: ``failed_details.items`` 的条数上限：一节几千格时不把 jsonb 撑爆，超限截断并标注总数
+FAILED_DETAIL_CAP = 50
+#: 单条 reason 截断长度（整条明细是诊断线索，不是完整日志）
+_FAILED_REASON_MAX = 300
+
+
+def _append_failed_item(sink: list[dict[str, Any]], item: Mapping[str, Any], status: Any) -> None:
+    """收一格失败明细（到上限就不再收，总数由调用方的计数负责）。"""
+    if len(sink) >= FAILED_DETAIL_CAP:
+        return
+    sink.append({
+        "cell": str(item.get("cell") or ""),
+        "status": str(status or ""),
+        "reason": str(item.get("reason") or "")[:_FAILED_REASON_MAX],
+    })
+
+
+def failed_details_payload(items: list[dict[str, Any]], total: int) -> dict[str, Any] | None:
+    """``note_formula_run.failed_details`` 的值；没有真失败 ⇒ ``None``（列留空，不写 ``{}``）。
+
+    ``total`` 是 ``failed_count``（含被上限截掉的），``listed`` 是实际列出的条数；两者不等时标 ``truncated``，
+    使读的人知道「还有没列出的」而不是以为就这些。
+    """
+    if not items:
+        return None
+    payload: dict[str, Any] = {"items": items, "total": int(total), "listed": len(items)}
+    if len(items) < total:
+        payload["truncated"] = True
+    return payload
+
+
 def _note_run_lock(project_id: UUID, year: int, section: str) -> asyncio.Lock:
     key = (id(asyncio.get_running_loop()), str(project_id), int(year), section)
     lock = _NOTE_RUN_LOCKS.get(key)
@@ -359,21 +424,28 @@ async def execute_with_run(
         # 重药安徽真库 36623 个「失败」单元大半是设计性不产出（投影空行 / 行超界 /
         # 循环引用 / 空行不算比例 / 审核类不回填），与真缺陷混在一起无法治理。
         failed = skipped = 0
+        failed_items: list[dict[str, Any]] = []
         for item in rows:
             status = item.get("status")
             if status in {"failed", "error"}:
                 failed += 1
+                _append_failed_item(failed_items, item, status)
             elif status == "skipped":
                 reason = str(item.get("reason") or "")
                 if reason in _DESIGN_SKIPPED_REASONS or _is_design_skip_reason(reason):
                     skipped += 1
                 else:
                     failed += 1  # 未知原因保守计失败
+                    _append_failed_item(failed_items, item, status)
             elif status == "skipped_manual":
                 # 「当前值不是本执行器上次写入值，按人工值保留」是设计性保护，不是缺陷
                 skipped += 1
         run.failed_count = failed
         run.skipped_count = skipped
+        details = failed_details_payload(failed_items, failed)
+        # 可选诊断列：V294 未落库时赋值会让 flush 报 UndefinedColumn、整节公式执行失败（R2.3）
+        if details is not None and await run_column_available(db, "failed_details"):
+            run.failed_details = details
         run.status = "partial" if run.failed_count else "succeeded"
         run.finished_at = datetime.now(timezone.utc)
         await db.flush()

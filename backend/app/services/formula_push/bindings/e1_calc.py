@@ -35,6 +35,12 @@ ACCRUED_ROWS_KEY = "E1-accrued-interest-rows"
 CASH_TOTAL_KEYS = {"opening": "E1-cash-detail-opening-unaudited", "ending": "E1-cash-detail-total-unaudited"}
 BANK_GROUPS: tuple[str, ...] = ("principal", "institution", "finance", "other")
 DIGITAL_TOTAL_KEYS = {"opening": "E1-digital-opening-unaudited", "ending": "E1-digital-total-unaudited"}
+#: 推送写入的期末试算平衡表数（规则 ``E1.tb_amount.ending`` 的目标；勾稽 ``e1.tb_diff`` 的右值）
+TB_AMOUNT_ENDING_KEY = "E1-adj-tb-amount-ending"
+#: 审定表银行存款各行 → 银行存款明细分组（``_unaudited`` 按它取 ``bank_total_key``）
+BANK_GROUP_OF_ITEM: Mapping[str, str] = {
+    "bank_principal": "principal", "finance_co": "finance", "bank_institution": "institution", "other_mf": "other",
+}
 #: 大厅已确认调整只进这三行的期末（ADR-PUSH-001）
 HALL_ADJ_ITEM_KEYS: tuple[str, ...] = ("cash", "bank_principal", "other_mf")
 BANK_VARIANTS: tuple[str, ...] = ("rmb", "multi")
@@ -54,6 +60,16 @@ def hall_adj_key(item_key: str) -> str:
 
 def adj_total_key(account_code: str, period: str) -> str:
     return f"E1-adj-total-{account_code}" + ("-opening" if period == "opening" else "")
+
+
+def local_adj_key(item_key: str, period: str) -> str:
+    """E1-5 按项目归集的本地账项调整（``adjustment_for`` 的本地分量）。"""
+    return f"E1-adjustment-by-item-{item_key}-{period}"
+
+
+def manual_unadj_key(item_key: str, period: str) -> str:
+    """手工补充行 / 应计利息子项的未审数（``buildRow`` 的 default 分支）。"""
+    return f"E1-adj-{item_key}-{period}-unadj"
 
 
 class Unavailable(NamedTuple):
@@ -509,7 +525,7 @@ def bank_detail_total(
 
 def adjustment_for(entries: Entries, item_key: str, period: str) -> float:
     """``e1AdjustmentFor``：E1-5 本地账项调整 + 大厅已确认调整（仅期末、仅三行）。"""
-    local = parse_num(_get(entries, f"E1-adjustment-by-item-{item_key}-{period}"))
+    local = parse_num(_get(entries, local_adj_key(item_key, period)))
     hall = parse_num(_get(entries, hall_adj_key(item_key))) if (
         period == "ending" and item_key in HALL_ADJ_ITEM_KEYS
     ) else 0.0
@@ -527,7 +543,8 @@ def _accrued_rows(entries: Entries) -> list:
     return parsed if isinstance(parsed, list) else []
 
 
-_ACCRUED_CHILDREN: tuple[str, ...] = ("accrued_finance", "accrued_bank", "accrued_other", "accrued_digital")
+#: 应计利息四个子项（审定表小计行的未审数与调整都严格汇总这四项）
+ACCRUED_CHILDREN: tuple[str, ...] = ("accrued_finance", "accrued_bank", "accrued_other", "accrued_digital")
 
 
 def _accrued_category_values(entries: Entries, item_key: str, rows: list) -> dict[str, float]:
@@ -539,21 +556,21 @@ def _accrued_category_values(entries: Entries, item_key: str, rows: list) -> dic
             totals[category] = totals[category] + parse_num(r.get("accruedRmb"))
     category = item_key.replace("accrued_", "", 1)
     return {
-        "opening": parse_num(_get(entries, f"E1-adj-{item_key}-opening-unadj")),
-        "ending": (totals.get(category) or 0.0) if rows else parse_num(_get(entries, f"E1-adj-{item_key}-ending-unadj")),
+        "opening": parse_num(_get(entries, manual_unadj_key(item_key, "opening"))),
+        "ending": (totals.get(category) or 0.0) if rows else parse_num(_get(entries, manual_unadj_key(item_key, "ending"))),
     }
 
 
 def _accrued_total_values(entries: Entries) -> dict[str, float]:
     rows = _accrued_rows(entries)
-    values = [_accrued_category_values(entries, key, rows) for key in _ACCRUED_CHILDREN]
+    values = [_accrued_category_values(entries, key, rows) for key in ACCRUED_CHILDREN]
     opening_sum = 0.0
     ending_sum = 0.0
     for v in values:
         opening_sum = opening_sum + v["opening"]
     for v in values:
         ending_sum = ending_sum + v["ending"]
-    legacy_opening = parse_num(_get(entries, "E1-adj-accrued_interest-opening-unadj"))
+    legacy_opening = parse_num(_get(entries, manual_unadj_key("accrued_interest", "opening")))
     return {
         "opening": legacy_opening if all(v["opening"] == 0 for v in values) else opening_sum,
         "ending": ending_sum,
@@ -566,17 +583,16 @@ def _unaudited(entries: Entries, item_key: str) -> dict[str, float]:
 
     if item_key == "cash":
         return pair(CASH_TOTAL_KEYS["opening"], CASH_TOTAL_KEYS["ending"])
-    if item_key in ("bank_principal", "finance_co", "bank_institution", "other_mf"):
-        group = {"bank_principal": "principal", "finance_co": "finance",
-                 "bank_institution": "institution", "other_mf": "other"}[item_key]
+    if item_key in BANK_GROUP_OF_ITEM:
+        group = BANK_GROUP_OF_ITEM[item_key]
         return pair(bank_total_key(group, "opening"), bank_total_key(group, "ending"))
     if item_key == "digital":
         return pair(DIGITAL_TOTAL_KEYS["opening"], DIGITAL_TOTAL_KEYS["ending"])
     if item_key == "accrued_interest":
         return _accrued_total_values(entries)
-    if item_key in _ACCRUED_CHILDREN:
+    if item_key in ACCRUED_CHILDREN:
         return _accrued_category_values(entries, item_key, _accrued_rows(entries))
-    return pair(f"E1-adj-{item_key}-opening-unadj", f"E1-adj-{item_key}-ending-unadj")
+    return pair(manual_unadj_key(item_key, "opening"), manual_unadj_key(item_key, "ending"))
 
 
 def adjudication_row(entries: Entries, item_key: str) -> dict[str, float]:
@@ -586,7 +602,7 @@ def adjudication_row(entries: Entries, item_key: str) -> dict[str, float]:
     for period in PERIODS:
         if item_key == "accrued_interest":
             adj = 0.0
-            for child in _ACCRUED_CHILDREN:
+            for child in ACCRUED_CHILDREN:
                 adj = adj + adjustment_for(entries, child, period)
         else:
             adj = adjustment_for(entries, item_key, period)

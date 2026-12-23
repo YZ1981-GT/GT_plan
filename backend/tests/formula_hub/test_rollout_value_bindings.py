@@ -31,6 +31,11 @@ SUBJECT_MODULES = {
     "D5": "app.services.formula_hub.d5_value_bindings",
     "D6": "app.services.formula_hub.d6_value_bindings",
     "D7": "app.services.formula_hub.d7_value_bindings",
+    # 2026-12-22 补登 K1/K2 绑定后同批纳入（此前这两科绑定没有「必须在真库有记录」的守卫）
+    "K1": "app.services.formula_hub.k1_value_bindings",
+    "K2": "app.services.formula_hub.k2_value_bindings",
+    # 2026-12-22 E1-1 审定表 9 条转值绑定后纳入（夹具按陕西华氏真实刷新后的真库现扫 3→51 键）
+    "E1": "app.services.formula_hub.e1_value_bindings",
 }
 _ALLOWED_IMPORTS = frozenset({"__future__", "dataclasses", "typing",
                               "app.services.formula_hub.formula_value_bindings"})

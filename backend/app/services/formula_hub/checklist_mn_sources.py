@@ -54,7 +54,7 @@ _SCALARS: dict[str, tuple[tuple[str, str, str, str], ...]] = {
         # 🔴 m6-adj-tb-pl-audited（损益调整行审定）在 KEYS_FINAL 裁决「记」但首版记录器漏登记，
         # 2026-12-18 波次 2 收尾补上（真库【测试】安徽 -1,900,000 现扫坐实）
         ("M6-1-total-audited", "value", "M6-1 审定合计", "remark"),
-        ("M6-1-total-endBalance", "value", "M6-1 期末审定合计", "remark"),
+        ("M6-1-total-endBalance", "value", "M6-1 期末余额合计（期初+贷方−借方）", "remark"),
         ("M6-1-m6-adj-tb-4104-audited", "value", "M6-1 试算表4104取数行审定", "remark"),
         ("M6-1-m6-adj-tb-pl-audited", "value", "M6-1 损益调整取数行审定", "remark"),
         ("M6-M6-2-retained-end", "value", "M6-2 结转后期末", "remark"),

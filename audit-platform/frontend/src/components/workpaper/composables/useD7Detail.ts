@@ -31,6 +31,7 @@ import {
 } from './fourTableAuxImportFeedback'
 import type { ChecklistResponse } from './useD7FormData'
 import { postTransferAmount } from './useD7VoucherCheck'
+import { D7_TB_CURRENT, D7_TB_PRIOR } from './d7AdjudicationModel'
 import { useAgingConfig, type AgingSegment } from '@/composables/useAgingConfig'
 import { migrateD7FlatToNested, migrateD3F1Keys, remapRowAgingData, type AgingData } from '@/composables/useAgingMigration'
 
@@ -282,8 +283,11 @@ export function useD7Detail(options: UseD7DetailOptions) {
    */
   const verificationRow: ComputedRef<DetailRow> = computed(() => {
     const total = totalRow.value
-    const tbPrior = parseNum(allResponses.value.get('D7-2-tb-priorAudited')?.remark)
-    const tbCurrent = parseNum(allResponses.value.get('D7-2-tb-currentAudited')?.remark)
+    // 试算平衡表数取 D7-1 审定表的试算表锚点（公式推送写入 TB('2205','年初余额') / TB('2205','期末余额')），
+    // 与后端 d7.detail_tb_check 同源。原读 D7-2-tb-priorAudited / D7-2-tb-currentAudited：没有写入方、
+    // 页面也没有输入框，恒按 0 算，核对差异恒等于合计（2026-12-22）
+    const tbPrior = parseNum(allResponses.value.get(D7_TB_PRIOR)?.remark)
+    const tbCurrent = parseNum(allResponses.value.get(D7_TB_CURRENT)?.remark)
     return {
       ...total,
       rowId: '__verification__',

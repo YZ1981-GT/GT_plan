@@ -241,6 +241,9 @@ export function useNoteRefresh(options: UseNoteRefreshOptions): UseNoteRefreshRe
         if (written > 0) lines.push(`${label} 写入 ${written} 项`)
         const providerCount = Number(summary.provider_count ?? 0)
         if (providerCount > 0) lines.push(`${label} 覆盖 ${providerCount} 个底稿`)
+        // 步骤级提示（损益调整未结转、离屏产物已自动重建）：要让用户看见并按 warn 提示
+        const notices = Array.isArray(summary.notices) ? summary.notices.map(String).filter(Boolean) : []
+        if (notices.length) { warn = true; lines.push(...notices) }
       }
     }
     return { lines, warn }

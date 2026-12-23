@@ -41,6 +41,8 @@ inclusion: always
 
 **profile 注意**：PS 5.1 用系统 ANSI(GBK) 读 profile，**profile 内容必须纯 ASCII**（中文注释/字符串字面量会解析错乱）；辅助函数与说明已按此写。
 
+**`.ps1` 脚本同理**（2026-12-22 实测）：`powershell -File x.ps1` 也按 GBK 读 UTF-8 无 BOM 的脚本，**中文注释会吞掉紧跟的下一行**（探针：中文注释后一行 `$env:X = ...` 不执行，再下一行正常）。当天回归脚本里设 `DATABASE_URL` 的那行就这样被吞，测试按代码默认值连上了共享库。⇒ 要用 `-File` 跑的脚本内容写纯 ASCII；跑完用一行 `python -c "import os;print(os.environ.get(...))"` 核对关键环境变量真的生效。另：`control_pwsh_process` 起的后台终端**不继承**当前会话设的环境变量（实测 `DATABASE_URL` 为空）。
+
 ## 测试执行
 
 - 运行 pytest：`python -m pytest`

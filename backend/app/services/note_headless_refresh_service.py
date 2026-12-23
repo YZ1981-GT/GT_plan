@@ -194,6 +194,84 @@ def _tail(raw: bytes, token: str) -> str:
     return text[-_STDERR_TAIL:].strip()
 
 
+# ── 产物过期 / 未构建时自动重建（spec real-project-eval-defect-closure R5）──────────────────────
+# 改了离屏执行器引用的前端源码而没人重建，附注步骤就一直「不可用」（2026-12-21 22:00 起 17 个刷新任务因此失败）。
+#: 单次重建墙钟上限（秒）；跨进程锁文件超过 上限 + 60 秒 视为陈旧锁
+BUILD_TIMEOUT_SECONDS = 600
+BUILD_CONFIG = "tools/headless-disclosure/vite.config.ts"
+_build_lock = asyncio.Lock()
+
+
+def auto_rebuild_enabled() -> bool:
+    return os.environ.get("GT_HEADLESS_AUTO_REBUILD", "1").strip() != "0"
+
+
+def _run_build_blocking(args: list[str], cwd: str) -> tuple[int, bytes]:
+    proc = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          timeout=BUILD_TIMEOUT_SECONDS, check=False)
+    return proc.returncode, proc.stdout
+
+
+async def _build(runner_dir: Path) -> dict[str, Any]:
+    """在 audit-platform/frontend 下跑一次 vite 构建（子进程放线程里，与执行器同一做法）。"""
+    frontend = runner_dir.parents[1]
+    vite = frontend / "node_modules" / "vite" / "bin" / "vite.js"
+    if not vite.is_file():
+        raise HeadlessRefreshUnavailable(f"缺少 {vite}，先在 audit-platform/frontend 执行 npm install")
+    started = time.monotonic()
+    try:
+        code, out = await asyncio.to_thread(
+            _run_build_blocking, [_node_path(), str(vite), "build", "--config", BUILD_CONFIG], str(frontend))
+    except subprocess.TimeoutExpired:
+        raise HeadlessRefreshUnavailable(f"构建超过 {BUILD_TIMEOUT_SECONDS} 秒未完成") from None
+    if code != 0:
+        raise HeadlessRefreshUnavailable(f"构建失败（退出码 {code}）：{_tail(out, '')[-800:]}")
+    elapsed = int((time.monotonic() - started) * 1000)
+    logger.info("headless runner auto-rebuilt in %sms", elapsed)
+    return {"rebuilt": True, "rebuild_ms": elapsed}
+
+
+async def rebuild_runner(runner_dir: Path, *, detected_at: float) -> dict[str, Any]:
+    """串行重建：进程内一把锁 + 运行器目录下的锁文件（跨进程）。等锁期间别人已经建好（``dist/entry.mjs`` 比
+    ``detected_at`` 新）就直接复用，不重复构建。失败抛 :class:`HeadlessRefreshUnavailable`。"""
+    entry = runner_dir / "dist" / "entry.mjs"
+    lock_path = runner_dir / ".auto-rebuild.lock"
+    async with _build_lock:
+        deadline = time.monotonic() + BUILD_TIMEOUT_SECONDS
+        while True:
+            if entry.is_file() and entry.stat().st_mtime > detected_at:
+                return {"rebuilt": False, "rebuild_reused": True}
+            try:
+                fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                break
+            except FileExistsError:
+                try:
+                    if time.time() - lock_path.stat().st_mtime > BUILD_TIMEOUT_SECONDS + 60:
+                        lock_path.unlink(missing_ok=True)
+                        continue
+                except FileNotFoundError:
+                    continue
+                if time.monotonic() > deadline:
+                    raise HeadlessRefreshUnavailable("等待其他进程重建离屏执行器超时") from None
+                await asyncio.sleep(1)
+        try:
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            return await _build(runner_dir)
+        finally:
+            lock_path.unlink(missing_ok=True)
+
+
+async def _rebuild_or_raise(runner_dir: Path, reason: str) -> dict[str, Any]:
+    """自动重建；关了开关或重建失败 ⇒ 抛不可用（原因 = 原报错 + 重建失败原因）。"""
+    if not auto_rebuild_enabled():
+        raise HeadlessRefreshUnavailable(reason)
+    try:
+        return await rebuild_runner(runner_dir, detected_at=time.time())
+    except HeadlessRefreshUnavailable as exc:
+        raise HeadlessRefreshUnavailable(f"{reason}；已尝试自动重建但失败：{exc}") from None
+
+
 async def run_headless_refresh(
     *,
     project_id: UUID,
@@ -218,7 +296,6 @@ async def run_headless_refresh(
         raise ValueError("章节号长度不对")
     runner_dir = runner_dir or RUNNER_DIR
     node = _node_path()
-    script = _runner_script(runner_dir)
     key = (project_id, int(year))
     if key in _running:
         raise HeadlessRefreshBusy("该项目本年度的离屏刷新正在运行，请等它结束")
@@ -226,46 +303,72 @@ async def run_headless_refresh(
         raise HeadlessRefreshBusy("服务器同时在跑的离屏刷新已达上限，请稍后再试")
     _running.add(key)
     ttl = int(timeout) + TOKEN_GRACE_SECONDS
-    token = ""
     started = time.monotonic()
+    rebuild_info: dict[str, Any] = {}
     try:
-        token = mint_run_token(user_id, ttl)
-        with tempfile.TemporaryDirectory(prefix="gt_headless_", ignore_cleanup_errors=True) as tmp:
-            out = Path(tmp) / "result.json"
-            args = [node, str(script), "refresh", "--project", str(project_id), "--year", str(int(year))]
-            if section is not None:
-                args += ["--section", section]
-            args += ["--out", str(out)]
-            proc = await _spawn(args, env=child_env(token=token, api_base=api_base), cwd=str(runner_dir.parents[1]))
-            try:
-                _stdout, stderr = await asyncio.wait_for(asyncio.to_thread(proc.communicate), timeout=timeout)
-            except asyncio.TimeoutError:
-                await _kill_tree(proc)
-                raise HeadlessRefreshTimeout(f"离屏刷新超过 {int(timeout)} 秒未完成，已终止") from None
-            except asyncio.CancelledError:
-                await _kill_tree(proc)
+        try:
+            script = _runner_script(runner_dir)
+        except HeadlessRefreshUnavailable as exc:
+            if not (runner_dir / "run.mjs").is_file():
                 raise
-            if proc.returncode == EXIT_BUILD_STALE:
-                raise HeadlessRefreshUnavailable(_tail(stderr, token) or "离屏执行器构建产物不可用")
-            if proc.returncode != 0:
-                raise HeadlessRefreshFailed(
-                    f"离屏执行器出错退出（退出码 {proc.returncode}）：{_tail(stderr, token) or '没有输出'}")
+            rebuild_info = await _rebuild_or_raise(runner_dir, str(exc))  # 未构建 ⇒ 建一次
+            script = _runner_script(runner_dir)
+        for attempt in (1, 2):
+            token = mint_run_token(user_id, ttl)  # 每次运行单独签发：重建可能耗掉前一张令牌的大半有效期
             try:
-                result = json.loads(out.read_text(encoding="utf-8"))
-            except (OSError, ValueError) as exc:
-                raise HeadlessRefreshFailed(f"离屏执行器没有给出可读的结果：{type(exc).__name__}") from None
+                code, stderr, result = await _run_once(
+                    node, script, runner_dir, project_id=project_id, year=year, section=section,
+                    token=token, api_base=api_base, timeout=timeout)
+            finally:
+                await revoke_run_token(token, ttl)
+            if code == EXIT_BUILD_STALE:
+                reason = _tail(stderr, token) or "离屏执行器构建产物不可用"
+                if attempt == 1 and not rebuild_info:
+                    rebuild_info = await _rebuild_or_raise(runner_dir, reason)  # 过期 ⇒ 重建后重跑一次
+                    continue
+                raise HeadlessRefreshUnavailable(reason)
+            if code != 0:
+                raise HeadlessRefreshFailed(
+                    f"离屏执行器出错退出（退出码 {code}）：{_tail(stderr, token) or '没有输出'}")
+            break
         if not isinstance(result, dict):
             raise HeadlessRefreshFailed("离屏执行器结果格式不对")
         elapsed_ms = int((time.monotonic() - started) * 1000)
         logger.info("headless refresh done project=%s year=%s section=%s ok=%s elapsed_ms=%s",
                     project_id, year, section, result.get("ok"), elapsed_ms)
         enriched = {**result, "project_id": str(project_id), "year": int(year), "section": section,
-                "elapsed_ms": elapsed_ms}
+                "elapsed_ms": elapsed_ms, **rebuild_info}
         if strict and not result.get("ok"):
             err = result.get("error") or "离屏刷新未全部成功"
             raise HeadlessRefreshFailed(f"strict 模式：{err}")
         return enriched
     finally:
         _running.discard(key)
-        if token:
-            await revoke_run_token(token, ttl)
+
+
+async def _run_once(
+    node: str, script: Path, runner_dir: Path, *, project_id: UUID, year: int, section: str | None, token: str,
+    api_base: str, timeout: float,
+) -> tuple[int, bytes, Any]:
+    """拉起一次执行器，返回 (退出码, stderr, 结果)；退出码非 0 时结果为 None。超时 / 取消时终止整棵进程树。"""
+    with tempfile.TemporaryDirectory(prefix="gt_headless_", ignore_cleanup_errors=True) as tmp:
+        out = Path(tmp) / "result.json"
+        args = [node, str(script), "refresh", "--project", str(project_id), "--year", str(int(year))]
+        if section is not None:
+            args += ["--section", section]
+        args += ["--out", str(out)]
+        proc = await _spawn(args, env=child_env(token=token, api_base=api_base), cwd=str(runner_dir.parents[1]))
+        try:
+            _stdout, stderr = await asyncio.wait_for(asyncio.to_thread(proc.communicate), timeout=timeout)
+        except asyncio.TimeoutError:
+            await _kill_tree(proc)
+            raise HeadlessRefreshTimeout(f"离屏刷新超过 {int(timeout)} 秒未完成，已终止") from None
+        except asyncio.CancelledError:
+            await _kill_tree(proc)
+            raise
+        if proc.returncode != 0:
+            return proc.returncode, stderr, None
+        try:
+            return 0, stderr, json.loads(out.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise HeadlessRefreshFailed(f"离屏执行器没有给出可读的结果：{type(exc).__name__}") from None

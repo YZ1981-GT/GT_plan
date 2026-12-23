@@ -72,25 +72,74 @@ async def test_creator_removed_from_team_loses_supervisor(db):
 
 
 @pytest.mark.asyncio
-async def test_non_creator_member_without_assignments_is_not_supervisor(db):
-    """非创建者的 manager/edit 成员（如被其他方式加入）没有委派 → 不是主管。"""
+@pytest.mark.parametrize("member_role", [ProjectUserRole.manager, ProjectUserRole.partner,
+                                         ProjectUserRole.qc, ProjectUserRole.eqcr])
+async def test_non_creator_supervisor_member_without_assignments_is_supervisor(db, member_role):
+    """非创建者、只有一行主管角色成员行、没有委派 → 主管（2026-12-22 用户裁定，原先判受限）。
+
+    真库实测：重药安徽 role_manager 只有成员行，试算表 0 行、附注 0 节、调整分录 0 笔，却能批准调整分录。
+    """
     from app.services.wp_visibility.effective_scope import resolve_member_scope
 
-    creator, other = _user("actual_creator"), _user("other_member")
+    creator, other = _user("actual_creator"), _user(f"member_{member_role.value}")
     db.add_all([creator, other])
     await db.flush()
-    project = _project("他人创建", created_by=creator.id)
+    project = _project(f"他人创建_{member_role.value}", created_by=creator.id)
     db.add(project)
     await db.flush()
     db.add(ProjectUser(project_id=project.id, user_id=other.id,
-                       role=ProjectUserRole.manager, permission_level=PermissionLevel.edit))
+                       role=member_role, permission_level=PermissionLevel.edit))
     await db.commit()
 
-    scope = await resolve_member_scope(db, other.id, project.id)
-    # 注意参数顺序：resolve_member_scope(db, project_id, user_id)
+    scope = await resolve_member_scope(db, project.id, other.id)
+    assert scope.is_supervisor is True
+    assert scope.is_member is True
+    assert "A" in scope.cycles and "N" in scope.cycles
+
+
+@pytest.mark.asyncio
+async def test_non_creator_auditor_member_without_assignments_stays_restricted(db):
+    """成员行是审计员、没有委派 → 仍受限，范围 = 成员行扩大的循环。"""
+    from app.services.wp_visibility.effective_scope import resolve_member_scope
+
+    creator, other = _user("creator_a"), _user("auditor_member", UserRole.auditor)
+    db.add_all([creator, other])
+    await db.flush()
+    project = _project("审计员成员", created_by=creator.id)
+    db.add(project)
+    await db.flush()
+    db.add(ProjectUser(project_id=project.id, user_id=other.id, role=ProjectUserRole.auditor,
+                       permission_level=PermissionLevel.edit, scope_cycles="D,E"))
+    await db.commit()
+
     scope = await resolve_member_scope(db, project.id, other.id)
     assert scope.is_supervisor is False
-    assert scope.is_member is True
+    assert scope.cycles == frozenset({"D", "E"})
+
+
+@pytest.mark.asyncio
+async def test_manager_member_with_auditor_assignment_follows_assignment(db):
+    """成员行写经理、委派写审计员 → 委派说了算，受限。"""
+    from app.services.wp_visibility.effective_scope import resolve_member_scope
+
+    creator, other = _user("creator_b"), _user("mixed_member")
+    staff = StaffMember(name="审计员档案", employee_no="CV-2")
+    db.add_all([creator, other, staff])
+    await db.flush()
+    staff.user_id = other.id
+    project = _project("委派优先", created_by=creator.id)
+    db.add(project)
+    await db.flush()
+    db.add_all([
+        ProjectUser(project_id=project.id, user_id=other.id,
+                    role=ProjectUserRole.manager, permission_level=PermissionLevel.edit),
+        ProjectAssignment(project_id=project.id, staff_id=staff.id, role="auditor", assigned_cycles=["D"]),
+    ])
+    await db.commit()
+
+    scope = await resolve_member_scope(db, project.id, other.id)
+    assert scope.is_supervisor is False
+    assert scope.cycles == frozenset({"D"})
 
 
 @pytest.mark.asyncio
@@ -136,3 +185,31 @@ async def test_partner_creator_is_supervisor(db):
     scope = await resolve_member_scope(db, project.id, user.id)
     assert scope.is_supervisor is True
     assert scope.is_member is True
+
+
+@pytest.mark.asyncio
+async def test_removed_from_team_manager_member_row_does_not_regain_supervisor(db):
+    """委派已软删（移出团队）但成员行没撤销、角色仍是经理 → 不能按成员行重新放行，受限。"""
+    from app.services.wp_visibility.effective_scope import resolve_member_scope
+
+    creator, other = _user("creator_c"), _user("removed_manager")
+    staff = StaffMember(name="被移出经理档案", employee_no="CV-3")
+    db.add_all([creator, other, staff])
+    await db.flush()
+    staff.user_id = other.id
+    project = _project("移出团队残留成员行", created_by=creator.id)
+    db.add(project)
+    await db.flush()
+    assignment = ProjectAssignment(project_id=project.id, staff_id=staff.id, role="manager")
+    db.add_all([
+        ProjectUser(project_id=project.id, user_id=other.id,
+                    role=ProjectUserRole.manager, permission_level=PermissionLevel.edit),
+        assignment,
+    ])
+    await db.commit()
+    assignment.is_deleted = True
+    await db.commit()
+
+    scope = await resolve_member_scope(db, project.id, other.id)
+    assert scope.is_supervisor is False
+    assert scope.cycles == frozenset()

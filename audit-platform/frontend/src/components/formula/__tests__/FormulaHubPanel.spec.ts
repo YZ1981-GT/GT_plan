@@ -108,6 +108,30 @@ describe('FormulaHubPanel', () => {
     expect(text).not.toContain('linkage_status')  // 不露英文内部键
   })
 
+  it('步骤级提示（损益未结转 / 离屏自动重建）显示在说明列（spec real-project-eval-defect-closure R5 R7）', async () => {
+    get.mockImplementation(async (url: string) => (url.includes('/refresh/job-1') ? { job: {
+      job_id: 'job-1', status: 'succeeded', progress_current: 2, progress_total: 2,
+      result_ref: { status: 'completed', order: ['recalc_tb', 'refresh_notes'], steps: {
+        recalc_tb: { status: 'completed', label: '重算试算表', summary: {
+          notices: ['损益类调整净额 -58,000.00，未分配利润侧已反映 0.00，相差 -58,000.00：损益调整尚未结转到未分配利润，'
+            + '资产负债表资产侧会比负债和所有者权益侧少 58,000.00。请到 M6 未分配利润底稿「从试算表取数」后发布，'
+            + '把损益结转计入未分配利润。'],
+          rows: 392 } },
+        refresh_notes: { status: 'completed', label: '附注刷新', summary: {
+          provider_count: 78, notices: ['离屏执行器构建产物已过期，本次已自动重建（耗时 42 秒）'], rebuilt: true } },
+      } } } } : route(url)))
+    const w = mountPanel()
+    await flushPromises()
+    await w.find('[data-testid="hub-refresh-submit"]').trigger('click')
+    await flushPromises()
+    const text = w.find('[data-testid="hub-job"]').text()
+    expect(text).toContain('损益调整尚未结转到未分配利润')
+    expect(text).toContain('M6 未分配利润底稿')
+    expect(text).toContain('离屏执行器构建产物已过期，本次已自动重建')
+    expect(text).not.toContain('notices')  // 不露英文内部键
+    expect(text).not.toContain('。。')     // 提示自带句号，拼接不得再加一个
+  })
+
   it('没有编辑权限：刷新按钮禁用', async () => {
     const w = mountPanel({ canEdit: false })
     await flushPromises()

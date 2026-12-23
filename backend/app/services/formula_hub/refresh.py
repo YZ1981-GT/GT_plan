@@ -228,8 +228,13 @@ async def _notes_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, 
             await asyncio.sleep(2)
     if not result.get("ok"):
         raise RefreshRequestError(result.get("error") or "附注离屏刷新未全部成功")
-    return {"elapsed_ms": result.get("elapsed_ms"), "provider_count": len(result.get("outcomes") or []),
-            "pending_count": len(result.get("pending") or [])}
+    summary = {"elapsed_ms": result.get("elapsed_ms"), "provider_count": len(result.get("outcomes") or []),
+               "pending_count": len(result.get("pending") or [])}
+    if result.get("rebuilt") or result.get("rebuild_reused"):  # 产物过期时自动重建过（spec real-project-eval R5）
+        summary.update({k: result[k] for k in ("rebuilt", "rebuild_ms", "rebuild_reused") if k in result})
+        summary["notices"] = ["离屏执行器构建产物已过期，本次已自动重建"
+                              + (f"（耗时 {round(result['rebuild_ms'] / 1000)} 秒）" if result.get("rebuild_ms") else "")]
+    return summary
 
 
 StepFn = Callable[[Any, uuid.UUID, int, dict[str, Any]], Awaitable[dict[str, Any]]]
@@ -252,6 +257,23 @@ async def _notify_consol_parents(
     except Exception as exc:  # noqa: BLE001 —— 试算表已提交，通知失败不回退
         logger.warning("统一刷新通知上级合并项目失败 project=%s year=%s：%s", project_id, year, exc)
         out["consol_notify_error"] = f"{type(exc).__name__}：{str(exc)[:200]}"
+    return out
+
+
+async def _pl_carryforward_notice(
+    project_id: uuid.UUID, year: int, summary: Any, session_factory: Callable[[], Any],
+) -> Any:
+    """试算表重算后检查损益调整是否已结转到未分配利润，待结转时把提示放进摘要 ``notices``（R7）。
+
+    只读、不写试算表（审定数入试算表只走显式发布门）。计算失败只记日志，不让重算步骤失败。
+    """
+    from app.services.formula_hub.pl_carryforward import carryforward_notices
+
+    out = dict(summary) if isinstance(summary, dict) else {}
+    async with session_factory() as db:
+        notices = await carryforward_notices(db, project_id, year)
+    if notices:
+        out["notices"] = list(out.get("notices") or []) + notices
     return out
 
 
@@ -334,6 +356,7 @@ async def run_refresh(
                                 and summary.get("linkage_status") == "partially_failed")
             if step == "recalc_tb" and not skipped:
                 summary = await _notify_consol_parents(project_id, year, summary, session_factory)
+                summary = await _pl_carryforward_notice(project_id, year, summary, session_factory)
             results[step].update(status="partially_failed" if business_partial else "skipped" if skipped else "completed",
                                  summary=summary, reason=summary.get("reason") if skipped else None)
             if business_partial:

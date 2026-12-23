@@ -197,8 +197,9 @@ async def test_member_scope_cases(case):
                 pa.assigned_cycles = a["assigned_cycles"]
                 pa.is_deleted = bool(a.get("deleted"))
                 s.add(pa)
+            member_role = ProjectUserRole(inp.get("member_role", "auditor"))
             for scope_cycles in inp["member_rows"]:
-                s.add(ProjectUser(project_id=project.id, user_id=user.id, role=ProjectUserRole.auditor,
+                s.add(ProjectUser(project_id=project.id, user_id=user.id, role=member_role,
                                   permission_level=PermissionLevel.edit, scope_cycles=scope_cycles))
             for cycle in inp["index_cycles"]:
                 s.add(WpIndex(project_id=project.id, wp_code=f"{cycle}-1", wp_name=cycle, audit_cycle=cycle,

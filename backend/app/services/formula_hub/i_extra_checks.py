@@ -6,26 +6,26 @@
 
 口径唯一来源 ``tmp_i_formula_review/CHECKS_FINAL.md``（2026-12-17 波次 1.2 逐条读前端钉死）：
 
-🔴 **口径要点**：I1/I3/I4 前端 TB 核对比的是「审定合计 vs TB **未审数**列」（差额 ≈ 账项调整净额，
-非恒 0）；I2 比审定数（``audited1717``，|x|≤0.005 回退 unadjusted+aje+rje）；I6 比本期发生额。
-后端照抄前端口径，**不得改成「审定 vs 审定」**。但推送快照的 ``code_note_rows`` 只有审定口径
-（``tb_data`` 由 ``load_tb_audited`` 构造，无未审数 / aje / rje 列）⇒ **TB 侧取不到时该条不产出**
-（三态宁缺勿造，不是假绿；前端 TB 侧走 render seed 不落库，属不同读点，同 H1 ``difference_check`` 注记）。
+🔴 **口径要点**（2026-12-22 按代码实际行为更正）：五条 ``tb_diff`` 比的都是**试算表审定数**。推送快照与门禁的
+``tb_rows`` 都由 ``load_tb_audited`` 构造（「期末余额」= ``trial_balance.audited_amount``，损益类「本期发生额」
+= 审定数 − 年初余额），本项目本年试算表有行时 TB 侧恒能取到。页面口径不全一样：I1/I3/I4/I6 页面的差异行比
+TB **未审数**（差额 ≈ 账项调整净额），I2 页面比审定数。门禁取「审定 vs 审定」是对的：未审口径的差额就是调整
+净额，有调整必不为 0，拿来拦截会恒红。原注释写「照抄前端未审口径、TB 侧取不到时不产出」，与代码不符。
 
 十条勾稽（全部 ``warn=False``，只进运行记录与公式中心、不新增推送告警，同 D5/D6 样板）：
 
-* ``i1.tb_diff``：三区块审定小计 − TB 1701/1702/1703 未审数（前端 ``useI1Adjudication.differenceRows``；
-  一条勾稽覆盖三段）；任一段行清单 / 某码 TB 缺 ⇒ 不产出；
+* ``i1.tb_diff``：三区块审定小计 − TB 1701/1702/1703 审定数（页面 ``useI1Adjudication.differenceRows``
+  比未审数，见上；一条勾稽覆盖三段）；任一段行清单 / 某码 TB 缺 ⇒ 不产出；
 * ``i1.triangle``：三区块逐行 期末 −（期初 + 增 − 减），|diff| < 0.01（前端 ``calcTriangleReconciliation``）；
   三段行清单全缺 ⇒ 不产出；
 * ``i2.tb_diff``：I2-1 审定合计 − TB 1704；判定 |diff| ≤ 0.01（前端 ``hasTbDiff`` 严格大于才告警）；
 * ``i2.check_balance``：I2-3 Σ借 − Σ贷，|diff| < 0.01（前端 ``useI2Adjustment.isBalanced``）；
-* ``i3.tb_diff``：I3 审定合计 − TB 1711 未审数；**前端无告警阈值，后端按平台惯例 0.005**
+* ``i3.tb_diff``：I3 审定合计 − TB 1711 审定数；**前端无告警阈值，后端按平台惯例 0.005**
   （CHECKS_FINAL 定稿，text 写明）；
-* ``i4.tb_diff``：I4 审定合计 − TB 1801 未审数（同 I3，0.005）；
+* ``i4.tb_diff``：I4 审定合计 − TB 1801 审定数（同 I3，0.005）；
 * ``i4.triangle``：同 I1 三角（0.01）；无行不产出；
 * ``i6.tb_diff``：审定合计 − TB 6604 本期发生额（前端 ``useI6Adjudication.tbDifference``）；
-  审定合计优先 ``I6-adj-audited-total`` 标量、行清单备选（CHECKS_FINAL 定稿）；
+  审定合计取行清单（页面每次编辑即落库），没有行清单才用点「保存」时写的 ``I6-adj-audited-total`` 标量；
 * ``i6.validate_vri601``：费用化(I6) + 资本化(I2) = 研发总额，|diff| < 0.01（前端
   ``useI6FormulaEngine.validateVRI601``；旧 VR-I6-01 由本条承接退役）；任一键缺失不产出
   （「I2 未保存」语义 = 键缺失，同旧 VR 触发条件）；
@@ -210,10 +210,10 @@ def _tb_diff_check(entries_total: float | None, tb_rows: list[dict] | None, code
 
 
 def i1_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> dict[str, Any] | None:
-    """三区块审定小计 − TB 1701/1702/1703 未审数列；任一段行清单 / 某码 TB 缺 ⇒ None。
+    """三区块审定小计 − TB 1701/1702/1703 审定数；任一段行清单 / 某码 TB 缺 ⇒ None。
 
-    前端口径是「审定 vs 未审」（差额 ≈ 账项调整净额）；推送快照只有审定列 ⇒ TB 侧取不到时
-    不产出（宁缺勿造，见模块头注）。一条勾稽覆盖三段（同 H1 ``difference_check`` 先例）。
+    页面差异行比的是 TB 未审数（差额 ≈ 账项调整净额），门禁比审定数（见模块头注）。
+    一条勾稽覆盖三段（同 H1 ``difference_check`` 先例）。
     """
     audited: dict[str, float] = {}
     for item, label, _code in _I1_BLOCKS:
@@ -231,8 +231,8 @@ def i1_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> 
     detail = "；".join(f"{label} 差 {d:,.2f}" for label, d in diffs)
     worst = max((abs(d) for _, d in diffs), default=0.0)
     return _quiet(CHECK_I1_TB_DIFF, ok, worst,
-                  f"I1-1 审定小计与试算表 1701/1702/1703 未审数核对：{detail}"
-                  f"{' 全部一致' if ok else ' 存在差异（差额≈账项调整净额，请核对）'}")
+                  f"I1-1 审定小计与试算表 1701/1702/1703 审定数核对：{detail}"
+                  f"{' 全部一致' if ok else ' 存在差异，请核对'}")
 
 
 def i1_triangle_check(entries: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -299,7 +299,7 @@ def i3_audited_total(entries: Mapping[str, Any]) -> float | None:
 
 
 def i3_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> dict[str, Any] | None:
-    """I3 审定合计 − TB 1711 未审数；|diff| < 0.005（前端无阈值，后端选平台惯例，text 写明）。"""
+    """I3 审定合计 − TB 1711 审定数；|diff| < 0.005（前端无阈值，后端选平台惯例，text 写明）。"""
     return _tb_diff_check(i3_audited_total(entries), tb_rows, "1711", CHECK_I3_TB_DIFF,
                           "I3-1 审定合计", _TB_TOL_STRICT, lambda d: abs(d) < _TB_TOL_STRICT)
 
@@ -316,7 +316,7 @@ def i4_audited_total(entries: Mapping[str, Any]) -> float | None:
 
 
 def i4_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> dict[str, Any] | None:
-    """I4 审定合计 − TB 1801 未审数；|diff| < 0.005（同 I3：前端无阈值，后端选平台惯例）。"""
+    """I4 审定合计 − TB 1801 审定数；|diff| < 0.005（同 I3：前端无阈值，后端选平台惯例）。"""
     return _tb_diff_check(i4_audited_total(entries), tb_rows, "1801", CHECK_I4_TB_DIFF,
                           "I4-1 审定合计", _TB_TOL_STRICT, lambda d: abs(d) < _TB_TOL_STRICT)
 
@@ -338,18 +338,26 @@ def i4_triangle_check(entries: Mapping[str, Any]) -> dict[str, Any] | None:
 # ── i6.tb_diff / i6.validate_vri601 / i6.check_balance ──────────────────────
 
 
-def i6_audited_total(entries: Mapping[str, Any]) -> float | None:
-    """I6 审定合计：优先 ``I6-adj-audited-total`` 标量、行清单 ``I6-1-rows`` 备选（CHECKS_FINAL 定稿）。
+#: I6-1 行的本期审定数 = 本期未审 + 本期AJE + 本期RJE（页面 ``computedRows`` 现算，不读行里存的「本期审定」）
+_I6_CURRENT_FIELDS = ("本期未审", "本期AJE", "本期RJE")
 
-    行清单取「本期审定」列（前端 ``totalRow.本期审定`` 同列名）。
+
+def i6_audited_total(entries: Mapping[str, Any]) -> float | None:
+    """I6 审定合计：行清单优先，没有行清单才用点「保存」时写的 ``I6-adj-audited-total`` 标量。
+
+    行清单读 ``I6-1-rows``，该键缺 / 空白时读旧键 ``I6-adj-rows``（同页面 ``_loadRows``）；
+    合计照页面 ``totalRow`` 现算：Σ(本期未审 + 本期AJE + 本期RJE)。
+    🔴 2026-12-22 改为行优先：行清单每次编辑都落库，标量只在保存 / 发布时写；原先标量优先 ⇒ 保存后再改格子，
+    门禁取的是旧值、页面显示的是新值。
     """
+    raw = entries.get("I6-1-rows")
+    if not (isinstance(raw, str) and raw.strip()):
+        raw = entries.get("I6-adj-rows")
+    rows = _json_rows(raw)
+    if rows is not None:
+        return round(sum(parse_num(r.get(f)) for r in rows if _counts(r) for f in _I6_CURRENT_FIELDS), 2)
     scalar = _number(entries.get("I6-adj-audited-total"))
-    if scalar is not None:
-        return round(scalar, 2)
-    rows = _json_rows(entries.get("I6-1-rows"))
-    if rows is None:
-        return None
-    return round(_sum_field([r for r in rows if _counts(r)], "本期审定"), 2)
+    return None if scalar is None else round(scalar, 2)
 
 
 def i6_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> dict[str, Any] | None:

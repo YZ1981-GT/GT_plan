@@ -1066,22 +1066,31 @@ class TestPushNoteEngineIntegration:
         db = AsyncMock()
         call_count = {"n": 0}
 
+        # 🔴 按 SQL 特征分派，不按调用序号：序号分派对「生产多一次往返」极脆
+        # （spec formula-push-note-lock-and-diagnosability R1.2 给动态定位加了「补 advisory 锁后
+        # 重取带行锁的行」，第一版按序号的 mock 于是把那次重取落进 else 分支返回 None，
+        # 测试报「章节号没切换」却与真实行为无关）。
         async def _mock_execute(stmt, *args, **kwargs):
             call_count["n"] += 1
             result = MagicMock()
-            if call_count["n"] == 1:
-                # 主查询：scalar_one_or_none → note_22
-                result.scalar_one_or_none.return_value = note_22
-                return result
-            elif call_count["n"] == 2:
-                # 反查查询：scalars().all() → [note_30]
+            # 🔴 判反查要看 WHERE 子句特征（只有它用 LIKE 匹配章节前缀）：
+            # `sa.select(DisclosureNote)` 的 SELECT 子句含**全部**列，两个查询的文本里都有
+            # section_title 和 note_section，按列名分派会把主查询也判成反查。
+            text = str(stmt).upper()
+            if " LIKE " in text:
+                # 按章节标题反查（定位用，不带行锁）：scalars().all() → [note_30]
                 scalars_mock = MagicMock()
                 scalars_mock.all.return_value = [note_30]
                 result.scalars.return_value = scalars_mock
                 return result
-            else:
-                result.scalar_one_or_none.return_value = None
+            if "NOTE_SECTION = " in text or "NOTE_SECTION =" in text:
+                # 按章节号取行（主查询给 note_22；定位后按 五、30 重取给 note_30）
+                result.scalar_one_or_none.return_value = (
+                    note_30 if call_count["n"] > 2 else note_22
+                )
                 return result
+            result.scalar_one_or_none.return_value = None
+            return result
 
         db.execute = _mock_execute
         db.flush = AsyncMock()

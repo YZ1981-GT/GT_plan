@@ -145,9 +145,9 @@ class TestImplBranches:
 
     @pytest.mark.asyncio
     async def test_real_producer_via_load_entries(self, monkeypatch):
-        """真实数据通路：M6 真函数 + 合成两键（审定期末 vs 结转后期末差值）⇒ 产出 diff 精确"""
+        """真实数据通路：M6 真函数 + 合成两键（期末审定数 vs 明细页保存的结转后期末）⇒ 产出 diff 精确"""
         from app.services.consistency_gate import _impl
-        _stub_loader(monkeypatch, {"M6": ({"M6-1-total-endBalance": "100.00",
+        _stub_loader(monkeypatch, {"M6": ({"M6-1-total-audited": "100.00",
                                            "M6-M6-2-retained-end": "95.00"}, "")},
                      "app.services.consistency_gate._m_checks")
         gate = _impl.ConsistencyGate(_SavepointDb())

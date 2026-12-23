@@ -112,11 +112,12 @@ def test_cross_validation_no_detail_skipped():
     assert not _hit(_run(_entries()), x.CHECK_CROSS_VALIDATION)
 
 
-# ── d7.detail_tb_check（D7-2 明细合计 ↔ checklist 键存的 TB 数） ───────────
+# ── d7.detail_tb_check（D7-2 明细合计 ↔ 试算平衡表 2205） ───────────────────
+# 试算平衡表数与 D7-1 账龄核对同源：D7-1 审定表的试算表锚点（m.TB_CURRENT / m.TB_PRIOR）优先，其次 tb_rows。
 
 
 def test_detail_tb_check_consistent():
-    entries = _entries(detail_rows=[_detail_row()], **{x._TB_PRIOR_ITEM: "100", x._TB_CURRENT_ITEM: "150"})
+    entries = _entries(detail_rows=[_detail_row()], **{m.TB_PRIOR: "100", m.TB_CURRENT: "150"})
     checks = _run(entries)
     # 两期都一致 ⇒ 产出一条 ok=True
     hits = _hit(checks, x.CHECK_DETAIL_TB_CHECK)
@@ -125,28 +126,44 @@ def test_detail_tb_check_consistent():
 
 def test_detail_tb_check_mismatch_reports_worse_side():
     # 期初一致、期末差 20 ⇒ 优先报不一致的那期
-    entries = _entries(detail_rows=[_detail_row()], **{x._TB_PRIOR_ITEM: "100", x._TB_CURRENT_ITEM: "130"})
+    entries = _entries(detail_rows=[_detail_row()], **{m.TB_PRIOR: "100", m.TB_CURRENT: "130"})
     hit = _hit(_run(entries), x.CHECK_DETAIL_TB_CHECK)[0]
     assert hit["ok"] is False and hit["diff"] == 20.0 and "期末" in hit["message"]
 
 
-def test_detail_tb_check_missing_tb_keys_treated_as_zero():
-    # TB 键缺失按页面 parseNum(undefined) 当 0：期末差 150、期初差 100 ⇒ 报第一个不一致（期末）
-    entries = _entries(detail_rows=[_detail_row()])
-    hit = _hit(_run(entries), x.CHECK_DETAIL_TB_CHECK)[0]
-    assert hit["ok"] is False and hit["diff"] == 150.0 and "期末" in hit["message"]
+def test_detail_tb_check_tb_rows_fallback_both_periods():
+    # 锚点缺 ⇒ 退 tb_rows 2205 行：期末取 ending、期初取 opening
+    tb = [{"key": "tb-note-2205", **_tb_row(ending=150.0), "opening": 90.0}]
+    hit = _hit(_run(_entries(detail_rows=[_detail_row()]), tb), x.CHECK_DETAIL_TB_CHECK)[0]
+    assert hit["ok"] is False and hit["diff"] == 10.0 and "期初" in hit["message"]  # 期初 100 − 90
 
 
-def test_detail_tb_check_no_detail_skipped():
-    entries = _entries(**{x._TB_PRIOR_ITEM: "0", x._TB_CURRENT_ITEM: "0"})
+def test_detail_tb_check_compares_only_available_period():
+    # 只有期末锚点、tb_rows 没给 ⇒ 只比期末（期初不按 0 比）
+    entries = _entries(detail_rows=[_detail_row()], **{m.TB_CURRENT: "150"})
+    hits = _hit(_run(entries), x.CHECK_DETAIL_TB_CHECK)
+    assert len(hits) == 1 and hits[0]["ok"] is True and "期末" in hits[0]["message"]
+    # tb_rows 期初没解析到 ⇒ 期初同样不比
+    tb = [{"key": "tb-note-2205", **_tb_row(ending=150.0), "opening_resolved": False}]
+    hit = _hit(_run(_entries(detail_rows=[_detail_row()]), tb), x.CHECK_DETAIL_TB_CHECK)[0]
+    assert hit["ok"] is True and "期末" in hit["message"]
+
+
+def test_detail_tb_check_missing_tb_not_treated_as_zero():
+    # 两期试算表数都取不到 ⇒ 不产出（原先按 0 比 ⇒ 差额 = 明细合计、恒判不一致）
+    assert not _hit(_run(_entries(detail_rows=[_detail_row()])), x.CHECK_DETAIL_TB_CHECK)
+
+
+def test_detail_tb_check_ignores_unwritten_page_keys():
+    """``D7-2-tb-priorAudited`` / ``-currentAudited`` 全仓没有写入方：即使出现也不当试算平衡表数用。"""
+    entries = _entries(detail_rows=[_detail_row()],
+                       **{"D7-2-tb-priorAudited": "100", "D7-2-tb-currentAudited": "150"})
     assert not _hit(_run(entries), x.CHECK_DETAIL_TB_CHECK)
 
 
-def test_detail_tb_check_reads_real_page_keys():
-    """TB 键名钉死页面 ``useD7Detail`` 读的两个 responses 键（键名写错 = 恒取 0 的静默故障，
-    上面的「缺失当 0」用例会掩盖它——这里显式断言字面量与页面一致）。"""
-    assert x._TB_PRIOR_ITEM == "D7-2-tb-priorAudited"
-    assert x._TB_CURRENT_ITEM == "D7-2-tb-currentAudited"
+def test_detail_tb_check_no_detail_skipped():
+    entries = _entries(**{m.TB_PRIOR: "0", m.TB_CURRENT: "0"})
+    assert not _hit(_run(entries), x.CHECK_DETAIL_TB_CHECK)
 
 
 # ── d7.debit_split_diff / d7.credit_split_diff（D7-4 分拆 ↔ TB total） ─────
@@ -220,8 +237,9 @@ def test_no_prior_aging_tb_check():
 
 def test_mutation_check_ids_cover_produced():
     """变异反证：把一条 EXTRA_CHECK_IDS 的产出 id 从常量里删 ⇒ 登记一致性判据红（防恒产出无登记）。"""
+    # 只给期初锚点：detail_tb_check 比期初产出；aging_tb_check 只比期末、tb_rows 行没有 key 匹配不上 ⇒ 不产出
     entries = _entries(detail_rows=[_detail_row()], **{"D7-3-rows": json.dumps([{"debitAmount": 1, "creditAmount": 2}]),
-                                                       x._TB_PRIOR_ITEM: "0", x._TB_CURRENT_ITEM: "0"})
+                                                       m.TB_PRIOR: "0"})
     produced = {c["check_id"] for c in _run(entries, [_tb_row(ending=150.0)])}
     assert produced == set(x.EXTRA_CHECK_IDS) - {x.CHECK_AGING_TB_DIFF, x.CHECK_DEBIT_SPLIT_DIFF,
                                                   x.CHECK_CREDIT_SPLIT_DIFF}

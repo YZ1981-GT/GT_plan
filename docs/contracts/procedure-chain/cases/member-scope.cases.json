@@ -1,6 +1,6 @@
 {
   "contract": "member-scope.schema.json",
-  "description": "有效循环范围共享用例。输入：system_role = users.role；staff_count = 该账号未删除的人员档案数；member_rows = 本项目未删除的 project_users 行（每项为 scope_cycles 原值，空列表 = 不是项目成员）；assignments = 挂在第一份人员档案上的团队分配（deleted=true 表示已软删）；index_cycles = 本项目底稿索引里出现的循环。supervisor_roles / standard_cycles 是契约常量（Python 与 Java 必须逐值一致）。",
+  "description": "有效循环范围共享用例。输入：system_role = users.role；staff_count = 该账号未删除的人员档案数；member_rows = 本项目未删除的 project_users 行（每项为 scope_cycles 原值，空列表 = 不是项目成员）；member_role = 这些成员行的项目角色（缺省 auditor）；assignments = 挂在第一份人员档案上的团队分配（deleted=true 表示已软删）；index_cycles = 本项目底稿索引里出现的循环。supervisor_roles / standard_cycles 是契约常量（Python 与 Java 必须逐值一致）。",
   "supervisor_roles": [
     "eqcr",
     "manager",
@@ -459,6 +459,74 @@
         "expanded": [],
         "roles": [],
         "is_member": false,
+        "is_admin": false
+      }
+    },
+    {
+      "name": "成员行经理、本项目从未委派 ⇒ 主管看全部循环（2026-12-22）",
+      "input": {
+        "system_role": "manager",
+        "staff_count": 0,
+        "member_rows": [
+          null
+        ],
+        "member_role": "manager",
+        "assignments": [],
+        "index_cycles": []
+      },
+      "expected": {
+        "is_supervisor": true,
+        "cycles": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H",
+          "I",
+          "J",
+          "K",
+          "L",
+          "M",
+          "N",
+          "S"
+        ],
+        "assigned": [],
+        "expanded": [],
+        "roles": [],
+        "is_member": true,
+        "is_admin": false
+      }
+    },
+    {
+      "name": "成员行经理但委派已软删（移出团队）⇒ 受限，残留成员行不重新放行",
+      "input": {
+        "system_role": "manager",
+        "staff_count": 1,
+        "member_rows": [
+          null
+        ],
+        "member_role": "manager",
+        "assignments": [
+          {
+            "role": "manager",
+            "assigned_cycles": [
+              "D"
+            ],
+            "deleted": true
+          }
+        ],
+        "index_cycles": []
+      },
+      "expected": {
+        "is_supervisor": false,
+        "cycles": [],
+        "assigned": [],
+        "expanded": [],
+        "roles": [],
+        "is_member": true,
         "is_admin": false
       }
     }

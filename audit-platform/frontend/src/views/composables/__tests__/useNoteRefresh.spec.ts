@@ -202,6 +202,30 @@ describe('useNoteRefresh 刷新先从底稿取数（spec note-pull-header-formul
     expect(api.refreshAllLoading.value).toBe(false)
   })
 
+  it('全部刷新：步骤级提示（损益未结转）进提示并按警告级显示，不冒充「全部完成」', async () => {
+    const { api } = setup()
+    const { api: apiProxy } = await import('@/services/apiProxy')
+    vi.mocked(apiProxy.post).mockResolvedValue({ job_id: 'job-1', status: 'queued' } as any)
+    vi.mocked(apiProxy.get).mockResolvedValue({
+      job: { job_id: 'job-1', status: 'succeeded', result_ref: { status: 'completed', steps: {
+        recalc_tb: { label: '重算试算表', status: 'completed', summary: {
+          rows: 392,
+          notices: ['损益类调整净额 -58,000.00，未分配利润侧已反映 0.00，相差 -58,000.00：损益调整尚未结转到未分配利润，'
+            + '资产负债表资产侧会比负债和所有者权益侧少 58,000.00。请到 M6 未分配利润底稿「从试算表取数」后发布，'
+            + '把损益结转计入未分配利润。'],
+        } },
+        refresh_notes: { label: '附注从底稿刷新', status: 'completed' },
+      } } },
+    } as any)
+
+    await api.onRefreshAll()
+
+    const msg = vi.mocked(ElMessage).mock.calls.at(-1)?.[0] as any
+    expect(msg.type).toBe('warning')
+    expect(msg.message).toContain('损益调整尚未结转到未分配利润')
+    expect(msg.message).toContain('M6 未分配利润底稿')
+  })
+
   it('显式上下文刷新始终使用点击时冻结的项目与年度', async () => {
     const { api } = setup()
     vi.mocked(pullFromWorkpapers).mockResolvedValue({ result: pullResult(), error: null })

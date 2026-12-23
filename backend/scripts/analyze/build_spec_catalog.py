@@ -369,6 +369,10 @@ OVERRIDES += [
      ["formula", "cycle"]),
     (r"^2(2[4-9]|3[0-3])-(?:f-cycle-formula-second-tier-closure|f2-pending-tag-migration|formula-center-subject-rollout|formula-ux-improvement-batch|g-cycle-formula-second-tier-closure|h-cycle-formula-second-tier-closure|i-cycle-formula-second-tier-closure|jk-cycle-formula-second-tier-closure|l-cycle-formula-second-tier-closure|m-n-cycle-formula-second-tier-closure)\b",
      ["formula", "cycle"]),
+    # 真实项目实测缺陷收口：可见性（procedure 委派链）+ 门禁平衡口径与损益结转提示（formula / platform）
+    (r"^(?:\d{2,3}-)?real-project-eval-defect-closure\b", ["platform", "formula", "procedure"]),
+    # 公式推送写附注的章节锁序 + 附注公式运行记录可诊断性
+    (r"^(?:\d{2,3}-)?formula-push-note-lock-and-diagnosability\b", ["formula", "note", "platform"]),
 ]
 
 

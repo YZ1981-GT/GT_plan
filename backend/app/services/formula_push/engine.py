@@ -38,7 +38,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.formula_push_models import FormulaPushRun, FormulaPushState
 from app.services.formula_warnings import collect as collect_formula_warnings, messages as formula_warning_messages
-from app.services.formula_push import note_row_insert, note_total_push, note_writer
+from app.services.formula_push import note_locks, note_row_insert, note_total_push, note_writer
 from app.services.formula_push.js_compat import read_number
 from app.services.formula_push.bindings import get_binding, supported_wp_codes
 from app.services.formula_push.persistence import (
@@ -657,6 +657,8 @@ async def _push_workpaper(
 
     sections: list[str] = []
     if push_note:
+        # 🔴 取任何 disclosure_notes 行锁之前先整批拿章节 advisory 锁（伴生 note_locks，见其模块说明）
+        await note_locks.acquire_for_rules(ctx.db, ctx.project_id, ctx.year, rules, sources)
         for rule in (r for r in rules if r.stage == "note"):
             from app.services.formula_inputs import collect as collect_formula_inputs
             write_start = len(ctx.state_writes)
@@ -745,6 +747,9 @@ async def _push_note(
     elif not is_subtable and (note.section_title or "").strip() != _title_check_name:
         # ── 章节号不匹配：主表规则按章节标题反查（spec: formula-push-note-skip-reduction · 需求 3.1） ──
         _section_prefix = section.split("、")[0] + "、" if "、" in section else section[:1]
+        # 🔴 定位查询**不取行锁**（spec formula-push-note-lock-and-diagnosability R1.2）：它只为「按标题
+        # 找出真实章节号」，而 `LIKE` 会命中多行、锁定顺序不定，且此时还没持有这些章节的 advisory 锁
+        # ⇒ 原先的 `with_for_update()` 正是章节锁序之外的裸行锁，与附注侧并发即成环。
         fallback_rows = (await ctx.db.execute(
             sa.select(DisclosureNote).where(
                 DisclosureNote.project_id == ctx.project_id,
@@ -752,16 +757,20 @@ async def _push_note(
                 DisclosureNote.section_title == _title_check_name,
                 DisclosureNote.is_deleted == sa.false(),
                 DisclosureNote.note_section.like(f"{_section_prefix}%"),
-            ).with_for_update()
+            )
         )).scalars().all()
         if len(fallback_rows) == 1:
             logger.info(
                 "formula_push: 章节号动态定位 %s → %s（规则声明 %s）",
                 _title_check_name, fallback_rows[0].note_section, section,
             )
-            note = fallback_rows[0]
             section = fallback_rows[0].note_section
             section_addr = f"note://{section}/{table_name}"
+            # 真实章节号不在进循环前取的那批里 ⇒ 补一把 advisory 锁，再按它重取带行锁的行
+            # （事务级锁幂等；此刻尚未持有该章节行锁，补取不与已持有的 advisory 成环）
+            note = await note_locks.relock_section(ctx.db, ctx.project_id, ctx.year, section)
+            if note is None:
+                reason = f"附注 {section}「{_title_check_name}」章节在定位后已不存在，未推送"
         else:
             reason = f"附注 {section} 是「{note.section_title}」章节，不是「{_title_check_name}」，未推送"
     if reason is None and note is not None and str(_enum_value(note.status)) in FROZEN_NOTE_STATUSES:

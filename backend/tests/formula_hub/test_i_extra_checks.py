@@ -2,11 +2,11 @@
 
 覆盖 ``i_extra_checks.py`` 的十条勾稽：每条测 一致 / 不一致 / 缺数据不产出 三条路径 + 口径边界
 （0.01 严格小于 / I2 的 0.01 小于等于 / I3·I4 的 0.005、小计行剔除、I2 行金额字段组新旧结构、
-I6 审定合计标量优先 / 行清单备选、VR-I6-01 三键缺失三态）；另钉 CHECK_BINDINGS 与 CHECK_* 常量
+I6 审定合计行清单优先 / 标量兜底、VR-I6-01 三键缺失三态）；另钉 CHECK_BINDINGS 与 CHECK_* 常量
 一致（同 ``test_d6_extra_checks.py`` 样板）。
 
-口径唯一来源 ``tmp_i_formula_review/CHECKS_FINAL.md``：I1/I3/I4 是「审定 vs TB 未审数」（后端照抄
-口径，推送快照无未审列 ⇒ 三态）、I2 比审定数、I6 比本期发生额。
+口径（CHECKS_FINAL，2026-12-22 按代码实际行为更正）：五条 tb_diff 都比试算表审定数（``tb_rows`` 由
+``load_tb_audited`` 构造）；I1/I3/I4/I6 页面差异行比的是 TB 未审数，I2 页面比审定数。
 """
 from __future__ import annotations
 
@@ -223,19 +223,32 @@ def test_i4_tb_diff_and_triangle():
 # ── I6 ───────────────────────────────────────────────────────────────────────
 
 
-def test_i6_tb_diff_scalar_priority():
-    """审定合计优先 I6-adj-audited-total 标量（行清单存在也不读）。"""
-    entries = {"I6-adj-audited-total": "200000", "I6-1-rows": _rows_json({"rowId": "r1", "本期审定": 1.0})}
-    hit = _hit(x.i6_subject_checks(entries, [_tb_row("6604", 200000.0)]), x.CHECK_I6_TB_DIFF)
-    assert hit["ok"] is True
-
-
-def test_i6_tb_diff_rows_fallback():
-    entries = {"I6-1-rows": _rows_json({"rowId": "r1", "本期审定": 120.0},
-                                       {"rowId": "s", "category": "合计", "本期审定": 120.0,
-                                        "isSubtotal": True})}
+def test_i6_tb_diff_rows_win_over_saved_scalar():
+    """行清单优先：保存时写的标量 200000 是旧值，之后改了格子（行清单 120）⇒ 按行清单算。"""
+    entries = {"I6-adj-audited-total": "200000",
+               "I6-1-rows": _rows_json({"rowId": "r1", "类别": "人员人工费用", "本期未审": 100.0, "本期AJE": 20.0})}
     hit = _hit(x.i6_subject_checks(entries, [_tb_row("6604", 120.0)]), x.CHECK_I6_TB_DIFF)
-    assert hit["ok"] is True and hit["diff"] == 0.0  # 合计行剔除不双计
+    assert hit["ok"] is True and hit["diff"] == 0.0
+
+
+def test_i6_tb_diff_rows_recomputed_like_page():
+    """行审定数照页面现算（未审 + AJE + RJE），不读行里存的「本期审定」；合计行剔除不双计。"""
+    entries = {"I6-1-rows": _rows_json({"rowId": "r1", "本期未审": 100.0, "本期AJE": 15.0, "本期RJE": 5.0,
+                                        "本期审定": 999.0},
+                                       {"rowId": "s", "category": "合计", "本期未审": 120.0, "isSubtotal": True},
+                                       {"rowId": "t", "本期未审": 120.0, "isTotal": True})}
+    hit = _hit(x.i6_subject_checks(entries, [_tb_row("6604", 120.0)]), x.CHECK_I6_TB_DIFF)
+    assert hit["ok"] is True and hit["diff"] == 0.0
+
+
+def test_i6_tb_diff_legacy_rows_key_and_scalar_fallback():
+    # I6-1-rows 缺 ⇒ 读旧键 I6-adj-rows（同页面 _loadRows）
+    legacy = {"I6-adj-rows": _rows_json({"rowId": "r1", "本期未审": 80.0})}
+    assert _hit(x.i6_subject_checks(legacy, [_tb_row("6604", 80.0)]), x.CHECK_I6_TB_DIFF)["ok"] is True
+    # 两个行清单键都没有 ⇒ 才用保存的标量
+    scalar_only = {"I6-adj-audited-total": "300"}
+    hit = _hit(x.i6_subject_checks(scalar_only, [_tb_row("6604", 250.0)]), x.CHECK_I6_TB_DIFF)
+    assert hit["ok"] is False and hit["diff"] == 50.0
 
 
 def test_i6_tb_diff_missing_skipped():

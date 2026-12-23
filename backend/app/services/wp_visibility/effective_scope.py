@@ -6,6 +6,10 @@
   质控 / EQCR（含中文别名，取自 ``assignment_service.ROLE_MAP`` 映射到合伙人、经理、质控的角色，不另写别名表），
   且当前用户只有一份未删除人员记录、一行未删除项目成员行（与分类器的唯一链路同口径，链路不唯一一律按受限）。
   有效范围 = 全部循环（A~N、S ∪ 本项目底稿索引里出现的循环）。
+- **成员行主管**（2026-12-22 用户裁定）：本项目**从未有过**委派（含已软删的）、恰好一行有效项目成员行，且成员行角色是
+  合伙人 / 经理 / 质控 / EQCR ⇒ 同样按主管看全部循环。有过委派时以委派为准（移出团队不撤销成员行，残留成员行不能
+  重新放行）；成员行是审计员 / 只读 ⇒ 受限。
+  原因：只写成员行的入口（连续审计复制团队、直接加成员）原先让经理看不到试算表 / 调整 / 附注，却能批准调整分录。
 - **受限**：有效范围 = 全部有效委派记录勾选的循环（``assigned_cycles``）∪ ``project_users.scope_cycles``
   （委派时扩大的循环与手工设置）。没勾选也没扩大 ⇒ 空集，什么都看不到（不按「空 = 全部」）。
 - **系统管理员**：与角色分类器一致（admin 不受循环范围限制），按主管返回全部循环。
@@ -38,6 +42,12 @@ STANDARD_CYCLES: frozenset[str] = frozenset("ABCDEFGHIJKLMN") | {"S"}
 SUPERVISOR_ROLES: frozenset[str] = frozenset(
     k.strip().lower() for k, (role, _lv) in ROLE_MAP.items()
     if role in (ProjectUserRole.partner, ProjectUserRole.manager, ProjectUserRole.qc)
+)
+
+#: 没有任何团队委派时，按项目成员行角色判主管（2026-12-22 用户裁定：只有成员行的经理 / 合伙人 / 质控 / EQCR
+#: 原先被当成循环范围为空的受限成员，试算表、调整分录、附注目录全被过滤，却能批准调整分录）
+MEMBER_SUPERVISOR_ROLES: frozenset[str] = frozenset(
+    r.value for r in (ProjectUserRole.partner, ProjectUserRole.manager, ProjectUserRole.qc, ProjectUserRole.eqcr)
 )
 
 
@@ -103,12 +113,18 @@ async def resolve_member_scope(db: AsyncSession, project_id: UUID, user_id: UUID
             )
         )).all() if staff_ids else []
         member_rows = (await db.execute(
-            sa.select(ProjectUser.scope_cycles).where(
+            sa.select(ProjectUser.scope_cycles, ProjectUser.role).where(
                 ProjectUser.project_id == project_id,
                 ProjectUser.user_id == user_id,
                 ProjectUser.is_deleted == sa.false(),
             )
         )).all()
+        # 含已软删的委派与已删人员档案：被移出团队后成员行不撤销（已知缺陷），不能让残留成员行重新放行
+        ever_assigned = (await db.execute(
+            sa.select(sa.func.count()).select_from(ProjectAssignment)
+            .join(StaffMember, StaffMember.id == ProjectAssignment.staff_id)
+            .where(ProjectAssignment.project_id == project_id, StaffMember.user_id == user_id)
+        )).scalar() or 0
     except Exception as exc:  # noqa: BLE001 — 读不到 ⇒ 受限空集
         logger.warning("有效循环范围查询失败 user=%s project=%s: %s", user_id, project_id, exc)
         return MemberScope(False, frozenset(), frozenset(), frozenset(), frozenset())
@@ -119,6 +135,15 @@ async def resolve_member_scope(db: AsyncSession, project_id: UUID, user_id: UUID
     is_member = bool(member_rows)
     is_admin = getattr(system_role, "value", system_role) == "admin"
     unique_chain = len(staff_ids) == 1 and len(member_rows) == 1
+    # 本项目从未有过委派时，唯一一行成员行的角色就是本项目角色的唯一来源；有过委派（哪怕已软删）则委派说了算
+    member_supervisor = (
+        ever_assigned == 0 and len(member_rows) == 1
+        and normalize_role(getattr(member_rows[0][1], "value", member_rows[0][1])) in MEMBER_SUPERVISOR_ROLES
+    )
+    if member_supervisor and not is_admin:
+        return MemberScope(
+            True, await project_cycles(db, project_id), assigned, expanded, roles, is_member, is_admin
+        )
 
     # R8：项目创建者即使没有人员档案和委派，仍按主管待遇看到全部循环（只要有活的成员行；
     # 被移出团队后 is_member=False，不再按创建者放行）。合伙人 / 无档案经理建项都只写成员行不写委派。

@@ -15,7 +15,8 @@ Design: "Role Classification" / Property 1（唯一 & fail-closed）/ Property 5
   4. 未知角色 / 角色未登记 / 映射数≠1 / 成员链路数≠1 / 查询异常 → fail-closed Restricted_User，
      不抛 500、不泄露内部错误。
 
-**角色来源单一**：角色权威 = ProjectAssignment.role。scope 上界 = 有效循环范围：Supervisor 为本项目
+**角色来源单一**：角色权威 = ProjectAssignment.role；本项目没有任何有效委派时，唯一一行 ProjectUser 的角色
+（合伙人 / 经理 / 质控 / EQCR）同样判 Supervisor（2026-12-22，见 effective_scope）。scope 上界 = 有效循环范围：Supervisor 为本项目
 全部循环；Restricted 为团队分配勾选（``assigned_cycles``）∪ ``ProjectUser.scope_cycles``（委派扩大），
 缺失 / 查询失败一律解释为空集（Req 1.9/1.10）。Non_Admin 恒携带 scope 上界；Admin 恒空 scope（Req 1.8）。
 

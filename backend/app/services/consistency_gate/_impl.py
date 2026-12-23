@@ -152,18 +152,19 @@ class ConsistencyGate:
         经 :func:`balance_diff` 识别口径并计算差额。
         """
         from app.models.audit_platform_models import TrialBalance
+        from app.services.consistency_gate._balance_checks import tb_category_sums
         from app.services.consistency_gate._tb_sign import (
             EXPECTED_CATEGORIES,
             balance_diff,
         )
-        from app.services.tb_leaf_codes import leaf_code_set
 
-        # 取全部未删行（科目码 + 类别 + 审定数）
+        # 取全部未删行（科目码 + 类别 + 审定数 + 科目名：备抵科目方向按名称识别）
         stmt = (
             select(
                 TrialBalance.standard_account_code,
                 TrialBalance.account_category,
                 TrialBalance.audited_amount,
+                TrialBalance.account_name,
             )
             .where(
                 TrialBalance.project_id == project_id,
@@ -193,28 +194,13 @@ class ConsistencyGate:
                 severity='blocking',
             )
 
-        # 每类先筛叶子再合计
-        by_cat: dict[str, list[tuple[str, Decimal]]] = {}
-        for code, cat, amt in rows:
-            c = cat or "unknown"
-            by_cat.setdefault(c, []).append((
-                str(code) if code else "",
-                amt if isinstance(amt, Decimal) else Decimal(str(amt or 0)),
-            ))
+        # 每类按报表取数同一叶子规则合计；正数口径下方向与类别相反的科目（备抵）取负（伴生 _balance_checks）
+        sums, natural_sums = await tb_category_sums(self.db, project_id, rows)
 
-        sums: dict[str, Decimal] = {}
-        for cat, items in by_cat.items():
-            if cat not in EXPECTED_CATEGORIES:
-                continue
-            codes = [c for c, _ in items]
-            leaves = leaf_code_set(codes)
-            sums[cat] = sum(
-                (a for c, a in items if c in leaves),
-                Decimal("0"),
-            )
-
-        # 口径判定
-        verdict = balance_diff(sums)
+        # 口径判定（未结转 / 已结转两种口径取差额小者）
+        verdict = balance_diff(sums, natural_sums)
+        if verdict.convention == "v2_positive":
+            sums = natural_sums
 
         if verdict.convention is None:
             return _not_executed(
@@ -234,6 +220,9 @@ class ConsistencyGate:
             f"费用={sums.get('expense', Decimal('0')):,.2f}",
             f"差额={verdict.diff:,.2f}",
         ]
+        other = verdict.diff_unsettled if verdict.basis == "settled" else verdict.diff_settled
+        details_parts.append(
+            f"按{'损益已结转' if verdict.basis == 'settled' else '损益未结转'}口径（另一口径差额 {other:,.2f}）")
         if verdict.warning:
             details_parts.append(verdict.warning)
         details = ", ".join(details_parts)
@@ -267,21 +256,15 @@ class ConsistencyGate:
             if not total_rows:
                 return _not_executed('报表平衡', branch_id='bs_balance.1.missing', reason='无资产负债表合计行数据，跳过检查', severity='blocking')
 
-            # 查找资产合计和负债+权益合计
-            asset_total = Decimal("0")
-            liab_equity_total = Decimal("0")
+            # 资产总计 / 负债和所有者权益总计：先按行次（BS-039 / BS-099）再按准确名称（伴生 _balance_checks）
+            from app.services.consistency_gate._balance_checks import pick_bs_totals
 
-            for row in total_rows:
-                name = (row.row_name or "").strip()
-                amount = Decimal(str(row.current_period_amount or 0))
-                # 资产合计行
-                if "资产合计" in name or "资产总计" in name:
-                    asset_total = amount
-                # 负债和权益合计行
-                elif "负债和" in name and ("权益" in name or "所有者" in name) and "合计" in name:
-                    liab_equity_total = amount
-                elif "负债及" in name and ("权益" in name or "所有者" in name) and "合计" in name:
-                    liab_equity_total = amount
+            asset_row, liab_equity_row = pick_bs_totals(total_rows)
+            if asset_row is None or liab_equity_row is None:
+                lack = "、".join(n for n, r in (("资产总计", asset_row), ("负债和所有者权益总计", liab_equity_row)) if r is None)
+                return _not_executed('报表平衡', branch_id='bs_balance.1.missing', reason=f'资产负债表缺少{lack}行，跳过检查', severity='blocking')
+            asset_total = Decimal(str(asset_row.current_period_amount or 0))
+            liab_equity_total = Decimal(str(liab_equity_row.current_period_amount or 0))
 
             diff = asset_total - liab_equity_total
             passed = abs(diff) <= _TOLERANCE
@@ -294,8 +277,11 @@ class ConsistencyGate:
 
             if passed:
                 return _ok('报表平衡', details=details, severity="blocking")
-            else:
-                return _fail('报表平衡', reason=details, details=details, severity="blocking")
+            # 不平时若损益调整未结转到未分配利润，差额就是它 —— 把同一句提示附在详情后（伴生 pl_carryforward）
+            from app.services.formula_hub.pl_carryforward import carryforward_notices
+
+            details = "；".join([details, *await carryforward_notices(self.db, project_id, year)])
+            return _fail('报表平衡', reason=details, details=details, severity="blocking")
         except Exception as e:
             logger.warning("check_bs_balance failed: %s", e)
             return _not_executed('报表平衡', branch_id='bs_balance.2.exception', reason=f"检查异常: {e}", severity='blocking')
@@ -613,6 +599,8 @@ class ConsistencyGate:
         - 容差 < 偏差 ≤ 2× 容差 → passed=False, severity=warning
         - 偏差 > 2× 容差     → passed=False, severity=blocking
         """
+        from app.services.consistency_gate._balance_checks import CFS_NOT_COMPILED_REASON, cfs_main_compiled
+
         tolerance = await self._get_dynamic_tolerance(project_id, year)
         checks: list[CheckItem] = []
 
@@ -622,7 +610,10 @@ class ConsistencyGate:
             async with self.db.begin_nested():
                 e1_end = await self._get_e1_audited_amount(project_id, year)
                 cfs_end = await self._get_cfs_ending_cash(project_id, year)
-            if e1_end is None or cfs_end is None:
+                cfs_ready = await cfs_main_compiled(self.db, project_id, year)
+            if cfs_end is not None and not cfs_ready:  # 主表全 0 = 还没编制，不按 0 比对报失败
+                checks.append(_not_executed('E1↔CFS:期末现金等价物勾稽', branch_id='e1_cfs_reconciliation.1.missing', reason=CFS_NOT_COMPILED_REASON, severity='warning'))
+            elif e1_end is None or cfs_end is None:
                 checks.append(_not_executed('E1↔CFS:期末现金等价物勾稽', branch_id='e1_cfs_reconciliation.1.missing', reason=f"数据不完整(E1={e1_end}, CFS={cfs_end}),跳过检查", severity='warning'))
             else:
                 diff = abs(e1_end - cfs_end)
@@ -652,7 +643,10 @@ class ConsistencyGate:
             async with self.db.begin_nested():
                 e1_change = await self._get_e1_period_change(project_id, year)
                 cfs_change = await self._get_cfs_net_change(project_id, year)
-            if e1_change is None or cfs_change is None:
+                cfs_ready = await cfs_main_compiled(self.db, project_id, year)
+            if cfs_change is not None and not cfs_ready:
+                checks.append(_not_executed('E1↔CFS:本期现金净增加额勾稽', branch_id='e1_cfs_reconciliation.3.missing', reason=CFS_NOT_COMPILED_REASON, severity='warning'))
+            elif e1_change is None or cfs_change is None:
                 checks.append(_not_executed('E1↔CFS:本期现金净增加额勾稽', branch_id='e1_cfs_reconciliation.3.missing', reason=f"数据不完整(E1 变动={e1_change}, CFS 净增={cfs_change}),跳过", severity='warning'))
             else:
                 diff = abs(e1_change - cfs_change)

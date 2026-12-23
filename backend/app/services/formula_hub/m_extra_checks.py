@@ -9,19 +9,27 @@
 
 一条产出（三态：任一侧缺数据不产出，宁缺勿造；CHECKS_FINAL §2 其余 12 条候选全部留 REALTIME）：
 
-* :func:`m6_adjudication_vs_detail_check`：M6-1 审定表期末 − M6-2 结转后期末，
-  ``|diff| < 1``（前端 ``MATCH_THRESHOLD = 1`` 严格小于）。
-  🔴 键重定向（CHECKS_FINAL §6 更正 1 方案 (a)）：页面读 ``M6-M6-1-end-audited``，但该键全前端
-  只有读没有写、真库 0 行 ⇒ 改读审定表保存写入的活键 ``M6-1-total-endBalance``
-  （``useM6Adjudication`` saveAdjudication 落库，两侧同源自同一次保存）；
-  修前端写入缺口属前端算法改动，本 spec「明确不做」清单排除。
+* :func:`m6_adjudication_vs_detail_check`：M6-1 期末审定数 − M6-2 结转后期末未分配利润，
+  ``|diff| < 1``（前端 ``useM6CrossSheet.MATCH_THRESHOLD = 1`` 严格小于）。
+  左值：元数据权威 ``useM6CrossSheet.adjudicationVsDetail`` 读 ``M6-M6-1-end-audited``（期末审定数），该键
+  全前端只有读没有写 ⇒ 改读同义的活键 ``M6-1-total-audited``（审定合计 = 未审 + AJE + RJE，
+  ``useM6Adjudication.saveAdjudication`` 在审定数变化时落库；M6-2 页签的核对 ``M6TabDetail.crossValidation``
+  读的也是它）。右值：按 M6-2 明细行现算（``useM6Detail.distributionSummary.retainedEnd``），没有明细行时
+  才用明细页「保存」写的 ``M6-M6-2-retained-end``。
+  🔴 2026-12-22 修两处：①左值原取 ``M6-1-total-endBalance``（期初 + 贷方 − 借方，不含调整），与右值的审定口径
+  不同，有调整就差出调整额；②右值只认明细页点「保存」才写的标量，审计师逐格录入后不点保存，页面照常显示
+  核对结果，门禁却取不到或取到旧值；原「右值缺 ⇒ 比审定合计与期末余额」的回退比的是同一张表的两列，
+  差额就是调整合计，不是两张表对不上，已删除。
 
 ``warn=False``：只进运行记录与公式中心，不新增推送告警（同 F/D 系先例）；diff 保留 2 位。
 """
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from typing import Any
+
+from app.services.formula_push.js_compat import js_or_zero
 
 CHECK_M6_ADJ_VS_DETAIL = "m6.adjudication_vs_detail"
 
@@ -31,12 +39,18 @@ EXTRA_CHECK_IDS = (CHECK_M6_ADJ_VS_DETAIL,)
 #: M6 审定↔明细勾稽容差（前端 ``useM6CrossSheet.MATCH_THRESHOLD = 1``，``Math.abs(diff) < 1`` 严格小于）
 _M6_ADJ_TOL = 1
 
-#: 审定表期末（活键：saveAdjudication 保存写入；页面读的 ``M6-M6-1-end-audited`` 无写入方，见模块注释）
-_M6_ADJ_LEFT_ITEM = "M6-1-total-endBalance"
-#: 明细表结转后期末（活键：M6TabDetail debouncedSave 保存写入）
-_M6_ADJ_RIGHT_ITEM = "M6-M6-2-retained-end"
-#: 审定合计（页面 ``totalRow.audited`` = Σ未审+ΣAJE+ΣRJE，**与期末审定是两列**）；明细期末缺失时的回退右值
-_M6_ADJ_FALLBACK_LEFT_ITEM = "M6-1-total-audited"
+#: 审定表期末审定数（审定合计 = 未审 + AJE + RJE；saveAdjudication 落库，见模块注释）
+_M6_ADJ_LEFT_ITEM = "M6-1-total-audited"
+#: 明细页「保存」写的结转后期末（M6TabDetail.handleSave）；只在没有明细行时用
+_M6_SAVED_RETAINED_END_ITEM = "M6-M6-2-retained-end"
+#: M6-2 明细行条目：``M6-2-row-{n}-data``，remark 是行 JSON（页面 ``_restoreRows`` 按前后缀收集）
+_M6_DETAIL_ROW_PREFIX = "M6-2-row-"
+_M6_DETAIL_ROW_SUFFIX = "-data"
+#: 结转链各段的行分类（``useM6Detail.distributionSummary``）：期末 = 调整后期初 + 净利润 − 盈余公积 − 股利
+_M6_BEGIN_CATEGORIES = ("retained-beginning", "prior-error", "policy-change")
+_M6_PROFIT_CATEGORIES = ("net-profit",)
+_M6_SURPLUS_CATEGORIES = ("statutory-surplus", "discretionary-surplus")
+_M6_DIVIDEND_CATEGORIES = ("ordinary-dividend", "preferred-dividend", "other-distribution")
 
 
 def _quiet(check_id: str, ok: bool, diff: float | None, message: str) -> dict[str, Any]:
@@ -44,10 +58,15 @@ def _quiet(check_id: str, ok: bool, diff: float | None, message: str) -> dict[st
             "warn": False}
 
 
+def _remark(entries: Mapping[str, Any], item: Any) -> Any:
+    """条目的 remark：推送叠加层给 ``{remark, conclusion}``，门禁取数给 remark 本身。"""
+    raw = entries.get(item)
+    return raw.get("remark") if isinstance(raw, Mapping) else raw
+
+
 def _scalar(entries: Mapping[str, Any], item: str) -> float | None:
     """标量条目 remark（前端 ``parseNum(remark)``）；条目缺 / 空白 / 非数值 ⇒ None（宁缺勿造）。"""
-    raw = entries.get(item)
-    text = raw.get("remark") if isinstance(raw, Mapping) else raw
+    text = _remark(entries, item)
     if not isinstance(text, str) or not text.strip():
         return None
     try:
@@ -56,38 +75,65 @@ def _scalar(entries: Mapping[str, Any], item: str) -> float | None:
         return None
 
 
+def m6_detail_retained_end(entries: Mapping[str, Any]) -> float | None:
+    """M6-2 结转后期末未分配利润，照页面 ``distributionSummary.retainedEnd`` 从明细行现算；没有明细行 ⇒ None。
+
+    行审定数 = 未审 + AJE + RJE（页面 ``Number(x) || 0``）；公式行（``isFormula``，页面恢复后审定数为 0、
+    金额不可编辑）不计；只汇总结转链用到的分类，「调整项目」等其余分类不进期末（与页面一致）。
+    行解析同页面 ``_restoreRows``：JSON 解析失败或为 null 的条目跳过。
+    """
+    by_category: dict[str, float] = {}
+    found = False
+    for key in entries:
+        item = str(key)
+        if not (item.startswith(_M6_DETAIL_ROW_PREFIX) and item.endswith(_M6_DETAIL_ROW_SUFFIX)):
+            continue
+        text = _remark(entries, key)
+        if not isinstance(text, str) or not text.strip():
+            continue
+        try:
+            row = json.loads(text)
+        except ValueError:
+            continue
+        if row is None:
+            continue
+        found = True
+        if not isinstance(row, dict) or row.get("isFormula"):
+            continue
+        amount = (js_or_zero(row.get("unadjustedAmount")) + js_or_zero(row.get("ajeAmount"))
+                  + js_or_zero(row.get("rjeAmount")))
+        category = str(row.get("category") or "adjustment")
+        by_category[category] = by_category.get(category, 0.0) + amount
+    if not found:
+        return None
+
+    def total(categories: tuple[str, ...]) -> float:
+        return sum(by_category.get(c, 0.0) for c in categories)
+
+    return (total(_M6_BEGIN_CATEGORIES) + total(_M6_PROFIT_CATEGORIES)
+            - total(_M6_SURPLUS_CATEGORIES) - total(_M6_DIVIDEND_CATEGORIES))
+
+
 def m6_adjudication_vs_detail_check(entries: Mapping[str, Any],
                                    tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
-    """M6-1 审定表期末 − M6-2 结转后期末；两侧都缺 ⇒ None（三态）。
+    """M6-1 期末审定数 − M6-2 结转后期末未分配利润；任一侧缺 ⇒ None（三态）。
 
+    右值按 M6-2 明细行现算，没有明细行才用明细页保存的结转后期末（消息里注明）。
     与旧 VR-M6-01 口径不同：本科审定链（M6-1 期末 vs M6-2 结转）vs 跨科汇总三角（期初+净利润−公积−股利），
     并存不退役（CHECKS_FINAL §4）。
-
-    🔴 回退口径（现扫真库后定，CHECKS_FINAL §6 方案 (a) 的补强）：右值键 ``M6-M6-2-retained-end`` 只由
-    M6-2 明细页保存写入——真库全库 0 键、只有【测试】安徽 1 键（页面打开过明细页签）；左值键
-    ``M6-1-total-endBalance`` 与 ``M6-1-total-audited`` 同由审定表保存写入、覆盖面一致。右值缺 ⇒ 回退比
-    「审定合计 vs 审定表期末」，两者同源自同一次保存的合计行两列（未审+AJE+RJE vs 期初+贷−借），差异即
-    真实勾稽差异（【测试】安徽：210,542,513.14 vs 212,442,513.14，差 1,900,000 正是要抓的「损益类调整
-    不进未分配利润」缺陷形态）；两侧都缺才不产出。回退路径在 message 里注明，审计员可区分。
     """
     left = _scalar(entries, _M6_ADJ_LEFT_ITEM)
-    right = _scalar(entries, _M6_ADJ_RIGHT_ITEM)
+    right = m6_detail_retained_end(entries)
+    source = ""
     if right is None:
-        fallback = _scalar(entries, _M6_ADJ_FALLBACK_LEFT_ITEM)
-        if left is None or fallback is None:
-            return None
-        diff = left - fallback
-        ok = abs(diff) < _M6_ADJ_TOL
-        return _quiet(CHECK_M6_ADJ_VS_DETAIL, ok, diff,
-                      f"M6-1 审定表期末 {left:,.2f} 与审定合计 {fallback:,.2f}"
-                      f"（明细结转后期末未保存，按审定合计回退比对）"
-                      f"{' 一致' if ok else f' 差 {diff:,.2f}，须查明'}")
-    if left is None:
+        right = _scalar(entries, _M6_SAVED_RETAINED_END_ITEM)
+        source = "（取明细页保存的结转后期末）"
+    if left is None or right is None:
         return None
     diff = left - right
     ok = abs(diff) < _M6_ADJ_TOL
     return _quiet(CHECK_M6_ADJ_VS_DETAIL, ok, diff,
-                  f"M6-1 审定表期末 {left:,.2f} 与 M6-2 结转后期末未分配利润 {right:,.2f}"
+                  f"M6-1 期末审定数 {left:,.2f} 与 M6-2 结转后期末未分配利润 {right:,.2f}{source}"
                   f"{' 一致' if ok else f' 差 {diff:,.2f}，须查明'}")
 
 

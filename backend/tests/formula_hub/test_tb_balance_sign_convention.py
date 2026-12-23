@@ -126,6 +126,34 @@ class TestBalanceDiffPure:
         assert v.convention == "v2_positive"
         assert v.diff == D("0")
 
+    def test_settled_books_use_settled_basis(self):
+        """年末已结账：权益已含本年利润，收入 / 费用仍带本期发生额 ⇒ 取已结转口径（原先多减一次净利润误报）。"""
+        sums = {"asset": D("1000"), "liability": D("600"), "equity": D("400"),
+                "revenue": D("500"), "expense": D("400")}
+        v = balance_diff(sums)
+        assert (v.basis, v.diff, v.diff_unsettled, v.diff_settled) == ("settled", D("0"), D("-100"), D("0"))
+
+    def test_v2_uses_natural_sums_for_contra_accounts(self):
+        """正数口径：资产类备抵（累计折旧 100，正数存）在 natural_sums 里已取负，差额按它算。"""
+        raw = {"asset": D("1100"), "liability": D("500"), "equity": D("400"), "revenue": D("0"), "expense": D("0")}
+        natural = {**raw, "asset": D("900")}
+        assert balance_diff(raw).diff == D("200")
+        v = balance_diff(raw, natural)
+        assert v.convention == "v2_positive" and v.diff == D("0")
+
+    def test_debit_positive_ignores_natural_sums(self):
+        """借正贷负口径：备抵本身带负号，差额只按原样合计算。"""
+        raw = {"asset": D("900"), "liability": D("-500"), "equity": D("-400"), "revenue": D("0"), "expense": D("0")}
+        v = balance_diff(raw, {**raw, "asset": D("123")})
+        assert v.convention == "debit_positive" and v.diff == D("0")
+
+    def test_real_imbalance_still_reported(self):
+        """两种口径都不平 ⇒ 如实给较小的差额，不掩盖问题。"""
+        sums = {"asset": D("1000"), "liability": D("600"), "equity": D("300"),
+                "revenue": D("50"), "expense": D("0")}
+        v = balance_diff(sums)
+        assert v.diff == D("50") and v.basis == "unsettled" and v.diff_settled == D("100")
+
 
 # ---------------------------------------------------------------------------
 # 真 PG 只读（需求 16.1 后半）
@@ -152,45 +180,66 @@ class TestTbBalanceSignConventionPG:
         return result.all()
 
     async def _gold_diff_for(self, pg_tx, project_id, year):
-        """独立 SQL 差额计算（不 import 生产代码的叶子函数）"""
+        """独立 SQL 差额计算（叶子规则与合计不 import 生产代码；方向判定是平台单一来源，直接用）。
+
+        2026-12-22 口径（spec real-project-eval-defect-closure R3）：叶子 = 无更长前缀子码；本级有数、下级全 0 时
+        取本级（与报表取数同一规则）；正数口径下方向与类别相反的科目取负。
+        """
         from sqlalchemy import text
 
-        sql = text("""
-            SELECT standard_account_code, account_category, audited_amount
+        from app.services.ledger_import.direction_resolver import resolve_direction_with_project_override
+
+        natural = {"asset": "debit", "expense": "debit", "liability": "credit", "equity": "credit",
+                   "revenue": "credit"}
+        rows = (await pg_tx.execute(text("""
+            SELECT standard_account_code, account_category, audited_amount, account_name
             FROM trial_balance
             WHERE project_id = :pid AND year = :yr AND is_deleted = false
-        """)
-        result = await pg_tx.execute(sql, {"pid": project_id, "yr": year})
-        rows = result.all()
+        """), {"pid": project_id, "yr": year})).all()
         if not rows:
             return None
+        chart: dict[str, tuple] = {}
+        for code, name, direction in (await pg_tx.execute(text("""
+            SELECT account_code, account_name, direction FROM account_chart
+            WHERE project_id = :pid AND source = 'standard' AND is_deleted = false
+        """), {"pid": project_id})).all():
+            if code not in chart or len(name or "") < len(chart[code][1] or ""):
+                chart[code] = (direction, name)
 
-        by_cat: dict[str, list[tuple[str, Decimal]]] = {}
-        for code, cat, amt in rows:
-            c = str(cat) if cat else "unknown"
-            by_cat.setdefault(c, []).append((
-                str(code) if code else "",
-                Decimal(str(amt)) if amt is not None else Decimal("0"),
-            ))
+        by_cat: dict[str, list[tuple[str, Decimal, str]]] = {}
+        for code, cat, amt, name in rows:
+            c = str(getattr(cat, "value", cat)) if cat else "unknown"
+            by_cat.setdefault(c, []).append((str(code or ""), Decimal(str(amt)) if amt is not None else Decimal("0"),
+                                             name or ""))
 
-        def _leaf_codes(codes):
-            ordered = sorted(set(codes))
-            succs = [*ordered[1:], None]
-            return frozenset(
-                c for c, n in zip(ordered, succs) if n is None or not n.startswith(c)
-            )
+        def _leaves(items):
+            amount: dict[str, Decimal] = {}
+            for c, a, _n in items:
+                amount[c] = amount.get(c, Decimal("0")) + a
+            codes = set(amount)
+            pure = {c for c in codes if not any(o != c and o.startswith(c) for o in codes)}
+            promoted: set[str] = set()
+            for p in sorted(codes - pure, key=len):
+                if any(p.startswith(q) for q in promoted) or abs(amount[p]) <= Decimal("0.005"):
+                    continue
+                if all(amount[d] == 0 for d in codes if d != p and d.startswith(p)):
+                    promoted.add(p)
+            keep = {c for c in pure if not any(c != p and c.startswith(p) for p in promoted)} | promoted
+            return [it for it in items if it[0] in keep]
 
-        sums = {}
+        raw, signed = {}, {}
         for cat, items in by_cat.items():
-            if cat not in {"asset", "liability", "equity", "revenue", "expense"}:
+            if cat not in natural:
                 continue
-            codes = [c for c, _ in items]
-            leaves = _leaf_codes(codes)
-            sums[cat] = sum(
-                (a for c, a in items if c in leaves), Decimal("0")
-            )
-
-        return balance_diff(sums)
+            leaves = _leaves(items)
+            raw[cat] = sum((a for _c, a, _n in leaves), Decimal("0"))
+            total = Decimal("0")
+            for c, a, n in leaves:
+                direction = chart.get(c, (None, None))[0]
+                d = resolve_direction_with_project_override(c, n, direction)
+                total += a if d == natural[cat] else -a
+            signed[cat] = total
+        return balance_diff(raw, signed)
 
     @pytest.mark.asyncio
     async def test_active_projects_diff_matches_gold(self, pg_tx, _projects):

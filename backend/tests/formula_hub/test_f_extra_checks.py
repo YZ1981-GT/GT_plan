@@ -70,6 +70,73 @@ def test_f1_tb_diff_no_data_skipped():
     assert x.f1_tb_diff_check({}, None) is None
 
 
+def _f1_detail(*agings):
+    """F1-2 明细行（只带审定账龄，其余字段页面聚合用不到）。"""
+    return _json_item([{"rowId": f"r{i}", "customerName": f"单位{i}", "agingAudited": a}
+                       for i, a in enumerate(agings)])
+
+
+def test_f1_tb_diff_uses_detail_aging_without_manual_cells():
+    """🔴 2026-12-22 修复点：审计师不改数时账龄逐格键不落库，页面用 F1-2 明细聚合 ⇒ 后端同样取明细。
+    真实 7 个项目都是这种形态（只有 F1-det-rows + 推送的 F1-1-tb-amount），修复前恒不产出。"""
+    entries = {
+        "F1-det-rows": _f1_detail({"within1": 800.0, "y1to2": 0.0}, {"within1": 150.0, "y1to2": 50.0}),
+        "F1-1-tb-amount": _cell(1000),
+    }
+    hit = x.f1_tb_diff_check(entries, None)
+    assert hit is not None and hit["ok"] is True and hit["diff"] == 0.0
+    assert "公式推送" in hit["message"]
+    entries["F1-1-tb-amount"] = _cell(990)
+    assert x.f1_tb_diff_check(entries, None)["diff"] == 10.0
+
+
+def test_f1_tb_diff_manual_cell_overrides_detail_row_by_row():
+    """手工未审数只覆盖它那一行（页面 persist-first）；``'0'`` 也算手工值；AJE / RJE 照加。"""
+    entries = {
+        "F1-det-rows": _f1_detail({"within1": 800.0, "y1to2": 200.0, "y2to3": 30.0}),
+        "F1-adj-aging-within1-currentUnadjusted": _cell(700),   # 覆盖明细 800
+        "F1-adj-aging-y2to3-currentUnadjusted": _cell("0"),     # 手工 0 也覆盖明细 30
+        "F1-adj-aging-y1to2-currentAje": _cell(5),              # 没手工未审数 ⇒ 未审取明细 200
+        "F1-1-tb-amount": _cell(905),
+    }
+    hit = x.f1_tb_diff_check(entries, None)
+    assert hit["ok"] is True, hit  # 700 + (200 + 5) + 0 = 905
+
+
+def test_f1_tb_diff_saved_tb_wins_over_pushed():
+    """页面保存过试算表数 ⇒ 用保存的（审计师可能手工改过），不用推送值。"""
+    entries = {
+        "F1-det-rows": _f1_detail({"within1": 1000.0}),
+        "F1-adj-trial-balance-amount": _cell(1000),
+        "F1-1-tb-amount": _cell(1200),
+    }
+    hit = x.f1_tb_diff_check(entries, None)
+    assert hit["ok"] is True and "公式推送" not in hit["message"]
+
+
+def test_f1_tb_diff_empty_detail_still_skipped():
+    """明细表在但一行都没有、也没有手工键 ⇒ 区块为空，仍不产出（宁缺勿造底线）。"""
+    assert x.f1_tb_diff_check({"F1-det-rows": _json_item([]), "F1-1-tb-amount": _cell(5)}, None) is None
+
+
+def test_f1_tb_diff_ignores_manual_rows_outside_aging_segments():
+    """有明细时，不属于任何账龄段的手工行（已删【测试】项目里的 ``r1``）页面不显示，不进合计。"""
+    entries = {
+        "F1-det-rows": _f1_detail({"within1": 800.0, "y1to2": 200.0}),
+        "F1-adj-aging-r1-currentUnadjusted": _cell(100000),
+        "F1-adj-aging-r1-currentAje": _cell(20000),
+        "F1-1-tb-amount": _cell(1000),
+    }
+    assert x.f1_aging_subtotal(entries) == 1000.0
+    assert x.f1_tb_diff_check(entries, None)["ok"] is True
+    # 预设里有、明细里没出现的段（如五年预设的 y3to4）仍计入：可能是明细没有该段金额
+    entries["F1-adj-aging-y3to4-currentUnadjusted"] = _cell(30)
+    assert x.f1_aging_subtotal(entries) == 1030.0
+    # 没有明细时拿不到段信息，手工行照算（与修复前一致）
+    no_detail = {"F1-adj-aging-r1-currentUnadjusted": _cell(70)}
+    assert x.f1_aging_subtotal(no_detail) == 70.0
+
+
 # ── F1-3 借贷平衡（精确相等，F 循环唯一无容差） ───────────────────────────
 
 

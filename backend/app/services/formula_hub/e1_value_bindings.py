@@ -24,6 +24,31 @@ SUBJECT = "E1"
 
 #: 写入方条目（字面量同 ``checklist_value_sources.SPECS["E1"]``；本模块只依赖标准库，不 import）
 CASH_KEY = "E1-cash-detail-rows"
+#: E1-1 审定表行值条目（写入方 ``e1_adjudication_values.adjudication_records``，2026-12-22）
+ADJ_KEY = "E1-adj-rows"
+
+#: E1-1 审定表「有真实数据」的行（真库 8 个项目现扫：这 5 行 + 合计行每个项目都有，
+#: ``digital`` / ``accrued_*`` / ``overseas`` 真库 0 项目有值 ⇒ 不登记，相关 id 留 REALTIME）。
+#: 字面量同 ``e1_adjudication_values.ROW_MATRIX``；本模块只依赖标准库，不 import。
+_ADJ_ROWS: tuple[tuple[str, str], ...] = (
+    ("cash", "库存现金"),
+    ("bank_principal", "银行存款（本金）"),
+    ("finance_co", "其中：存放财务公司款项"),
+    ("bank_institution", "银行机构存款"),
+    ("other_mf", "其他货币资金（本金）"),
+)
+
+
+def _adj_column(meta_id: str, field: str, *, unit: str | None = None,
+                rows: tuple[tuple[str, str], ...] = _ADJ_ROWS) -> tuple[Binding, ...]:
+    """审定表的「列公式」逐行登记（同 D7 ``_period_parts`` 做法）。
+
+    ``Binding.row`` 是单值，而 ``e1-1.*`` 多数是整列公式 ⇒ 按行矩阵逐行登记并带中文标签；
+    不用 ``EACH_ROW`` 通配，因为 E1-1 的行集合是代码写死的固定矩阵（不随项目变）。
+    """
+    return tuple(Binding(meta_id, ADJ_KEY, key, field, label=name, labels_source=False, unit=unit)
+                 for key, name in rows)
+
 
 BINDINGS: tuple[Binding, ...] = (
     # E1-2 期末余额（原币）：固定行「人民币」逐行重算值（写入方 = calcCashBalance 同口径）
@@ -32,6 +57,23 @@ BINDINGS: tuple[Binding, ...] = (
     Binding("e1-2.fx-convert", CASH_KEY, "fixed-rmb", "endingRmb", labels_source=False),
     # E1-2 期末审定数（人民币）：固定行重算值（写入方 = 折算 + 调整×汇率，与 recalcRow 同口径）
     Binding("e1-2.audited-rmb", CASH_KEY, "fixed-rmb", "auditedRmb", labels_source=False),
+    # ── E1-1 审定表（spec e1-value-coverage-and-crosscheck R3；写入方 e1_adjudication_values）──
+    # 跨表取数：各行期末未审数来自对应明细表合计（口径 = buildRow 的 switch 分支）
+    *_adj_column("e1-1.cash-from-detail", "endingUnadjusted", rows=(("cash", "库存现金"),)),
+    *_adj_column("e1-1.bank-from-detail", "endingUnadjusted",
+                 rows=(("bank_principal", "银行存款（本金）"),)),
+    *_adj_column("e1-1.other-mf-from-detail", "endingUnadjusted",
+                 rows=(("other_mf", "其他货币资金（本金）"),)),
+    # 账项调整 = E1-5 按项目归集 + 调整分录大厅已确认（e1AdjustmentFor，相加不替换）
+    *_adj_column("e1-1.adjustment-from-detail", "endingAdjustment"),
+    # 审定数 = 未审数 + 账项调整（calcAudited）
+    *_adj_column("e1-1.opening-audited", "openingAudited"),
+    *_adj_column("e1-1.closing-audited", "endingAudited"),
+    # 变动额 / 变动率（calcChange / calcChangeRate；E1 的变动率是比率不乘 100）
+    *_adj_column("e1-1.change-amount", "changeAmount"),
+    *_adj_column("e1-1.change-rate", "changeRate", unit="ratio"),
+    # 合计行（totalRow：只汇总五个可加项，「其中」子项不计入）
+    Binding("e1-1.total", ADJ_KEY, "total", "endingAudited", label="期末审定数", labels_source=False),
 )
 
 #: 元数据 id → 勾稽标识（e1_extra_checks 产出，与页面同口径；2026-12-17 补第二档）
@@ -53,18 +95,10 @@ _RECON = "余额调节表逐账户由页面现算，后端暂不显示调节后�
 
 #: 只在页面实时计算的元数据 id → 给审计员看的理由（守卫判据：全部 id = 值绑定 ∪ 勾稽绑定 ∪ 本表）
 REALTIME: dict[str, str] = {
-    # E1-1 审定表（跨表取数与汇总由页面现算）
-    "e1-1.cash-from-detail": "期末未审数由页面跨表取自现金明细表合计，后端没有存审定表这个值",
-    "e1-1.bank-from-detail": "期末未审数由页面跨表取自银行存款明细表合计，后端没有存审定表这个值",
-    "e1-1.other-mf-from-detail": "期末未审数由页面跨表取自银行存款明细表其他组合计，后端没有存审定表这个值",
-    "e1-1.digital-from-detail": "期末未审数由页面跨表取自数字货币明细表合计，后端没有存审定表这个值",
-    "e1-1.accrued-interest-from-detail": "应计利息由页面跨表取自应计利息测算的分项汇总，后端没有存审定表这个值",
-    "e1-1.adjustment-from-detail": "账项调整由页面按调整分录归集并加大厅已确认调整，后端没有存审定表这个值",
-    "e1-1.opening-audited": _PAGE,
-    "e1-1.closing-audited": _PAGE,
-    "e1-1.change-amount": _PAGE,
-    "e1-1.change-rate": _PAGE,
-    "e1-1.total": _TOTAL,
+    # ── E1-1 审定表：9 条已转值绑定（见 BINDINGS，spec e1-value-coverage-and-crosscheck）──
+    # 只剩两条真库无数据的跨表取数（宁缺勿造：写入方按行级跳过，没有该明细表就不记这一行）
+    "e1-1.digital-from-detail": "本项目没有数字货币明细表数据，取不到期末未审数",
+    "e1-1.accrued-interest-from-detail": "本项目没有应计利息测算表数据，取不到分项汇总",
     # e1-1.tb-check 已转后端勾稽 e1.tb_diff（e1_extra_checks，2026-12-17）
     # E1-3 银行存款明细（多币种版逐行由页面折算）
     "e1-3.ending-balance": _ROW,

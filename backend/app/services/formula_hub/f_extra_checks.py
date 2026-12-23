@@ -11,7 +11,8 @@
 
 十项产出（三态：任一侧缺数据不产出，宁缺勿造）：
 
-* :func:`f1_tb_diff_check`：账龄合计审定 − TB 1123，精确非零即差（前端无容差）；
+* :func:`f1_tb_diff_check`：账龄合计审定 − TB 1123，精确非零即差（前端无容差）；账龄行没手工值时取 F1-2
+  明细聚合、试算表数没保存时取推送写入的 ``F1-1-tb-amount``（与页面取数顺序一致，2026-12-22）；
 * :func:`f1_balance_check`：F1-3 Σ借 − Σ贷，**精确相等**（F 循环唯一无容差）；
 * :func:`f3_tb_diff_check`：F3-1 审定合计 − TB 2201，``|diff| > 0.005`` 才算不一致；
 * :func:`f3_balance_check` / :func:`f4_balance_check` / :func:`f5_balance_check`：``|Σ借 − Σ贷| < 0.01``；
@@ -114,15 +115,23 @@ def _balance_check(check_id: str, entries: Mapping[str, Any], item: str, label: 
 # ── F1 预付账款 ────────────────────────────────────────────────────────────────
 
 
-def f1_aging_subtotal(entries: Mapping[str, Any]) -> float | None:
-    """F1-1 账龄区块审定合计 = Σ(currentUnadjusted + currentAje + currentRje)（行级标量键现算）。
+#: F1-2 明细（``useF1CrossSheet.detailRows``）：F1-1 账龄行没有手工未审数时按它的审定账龄聚合取数
+_F1_DETAIL_ITEM = "F1-det-rows"
+#: F1-1 试算平衡表数：页面保存的值优先（``useF1Adjudication.trialBalanceAmount`` 的持久化分支）；
+#: 没保存时页面用 render 带入的 1123 审定数，后端用公式推送写入的同一个数（规则 ``F1.tb_amount``
+#: = ``TB('1123','期末余额')``，取 trial_balance 审定数，与 render 种子同源）
+_F1_TB_SAVED_ITEM = "F1-adj-trial-balance-amount"
+_F1_TB_PUSHED_ITEM = "F1-1-tb-amount"
 
-    逐格键 ``F1-adj-aging-{rowKey}-{field}`` 只在有值时落库（前端 getResponseNum 缺键回退链是
-    跨表聚合 → TB → 手填，后端只读 responses 快照 ⇒ 缺键按 0，与页面「无聚合无 TB 时」一致）。
-    没有任何账龄行键 ⇒ None（区块为空，不产出）。
+
+def _f1_manual_aging(entries: Mapping[str, Any]) -> tuple[dict[str, dict[str, float]], list[str]]:
+    """F1-1 账龄区块的逐格键 ``F1-adj-aging-{rowKey}-{field}``（只在有值时落库）。
+
+    返回 ``(手工值, 出现过的行)``。手工值判定同页面 ``hasManualEntry``：非空串即算（``'0'`` 也是手工值），
+    数值按 ``parseNum``。
     """
-    total = 0.0
-    has_row = False
+    manual: dict[str, dict[str, float]] = {}
+    seen: list[str] = []
     for key, raw in entries.items():
         match = _F1_ADJ_ITEM.match(str(key))
         if not match or match.group(1) != "aging":
@@ -130,32 +139,84 @@ def f1_aging_subtotal(entries: Mapping[str, Any]) -> float | None:
         row_key, field = match.group(2), match.group(3)
         if field not in ("currentUnadjusted", "currentAje", "currentRje") or row_key in _SUMMARY_KEYS:
             continue
-        has_row = True
+        if row_key not in seen:
+            seen.append(row_key)
         value = raw.get("remark") if isinstance(raw, Mapping) else raw
-        if isinstance(value, str) and value.strip():
-            try:
-                total += float(value.strip())
-            except ValueError:
-                pass
-    return total if has_row else None
+        if value is not None and str(value).strip():
+            manual.setdefault(row_key, {})[field] = parse_num(value)
+    return manual, seen
+
+
+def _f1_detail_aging(entries: Mapping[str, Any]) -> dict[str, float] | None:
+    """F1-2 明细按审定账龄段汇总（``aggregateByAging``，逐行 ``agingAudited``）；明细没有行 ⇒ None。"""
+    rows = _data_rows(_json_rows(entries, _F1_DETAIL_ITEM))
+    if not rows:
+        return None
+    out: dict[str, float] = {}
+    for row in rows:
+        aging = row.get("agingAudited")
+        if not isinstance(aging, Mapping):
+            continue
+        for key, value in aging.items():
+            out[str(key)] = out.get(str(key), 0.0) + parse_num(value)
+    return out
+
+
+def _known_segment_keys() -> frozenset[str]:
+    """各账龄预设的段键（页面账龄行只来自账龄配置的段）。延迟导入，与 d7_extra_checks 取默认段同法。"""
+    from app.services import aging_config_service as acs
+
+    return frozenset(s.key for segments in acs.PRESET_SEGMENTS.values() for s in segments)
+
+
+def f1_aging_subtotal(entries: Mapping[str, Any]) -> float | None:
+    """F1-1 账龄区块审定合计 = Σ 各账龄行（未审 + AJE + RJE），取数顺序照页面 ``buildRow``。
+
+    每行未审数：手工值优先；没有手工值且 F1-2 明细有行 ⇒ 取明细该段审定账龄合计（页面
+    ``hasDetail ? crossSheetCurrent``）；都没有 ⇒ 0。AJE / RJE 只有手工值（缺 ⇒ 0）。
+    账龄行既没有手工键、F1-2 明细也没有行 ⇒ None（区块为空，不产出）。
+
+    🔴 2026-12-22 修一条恒不产出的门禁勾稽：原先只认手工逐格键，而审计师不改数时这些键根本不落库
+    （页面直接用明细聚合）⇒ 真实 7 个有 F1 底稿的项目 F1-2 明细都在、`f1.tb_diff` 却 7/7 恒不产出，
+    它在门禁 blocking 白名单里。
+    有明细时，不属于任何账龄预设段、明细里也没有的手工行（如演练写进去的 ``r1``）不计：页面账龄行只来自账龄
+    配置的段，这种行页面不显示、不进合计（已删【测试】安徽页面链路项目实测有这类键，计入会多出 120,000）。
+    局限：页面只汇总当前账龄配置的段，后端拿不到项目配置；明细里残留切换前的旧段、或手工键属于另一种
+    预设的段时两边会不同，正常数据下两者一致。
+    """
+    manual, seen = _f1_manual_aging(entries)
+    detail = _f1_detail_aging(entries)
+    if not seen and detail is None:
+        return None
+    row_keys = list(dict.fromkeys([*(detail or {}), *seen]))
+    if detail is not None:
+        known = set(detail) | _known_segment_keys()
+        row_keys = [k for k in row_keys if k in known]
+    total = 0.0
+    for row_key in row_keys:
+        cell = manual.get(row_key, {})
+        unadjusted = cell["currentUnadjusted"] if "currentUnadjusted" in cell else (detail or {}).get(row_key, 0.0)
+        total += unadjusted + cell.get("currentAje", 0.0) + cell.get("currentRje", 0.0)
+    return total
 
 
 def f1_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
-    """F1-1 账龄审定合计 − TB 1123；区块无行 / TB 条目缺 ⇒ None。
+    """F1-1 账龄审定合计 − TB 1123；账龄区块为空 / 试算表数两处都没有 ⇒ None。
 
     前端 ``trialBalanceDiff`` 是精确非零判定（无容差，W2 §1），但浮点求和会引入噪声 ⇒ 用页面显示级
     容差 0.005：分位级差异（如 0.01）照抓，双精度噪声（1e-10 级）不误报（D4/D7 浮点事实先例）。
-    TB 数只读持久化条目 ``F1-adj-trial-balance-amount``（后端无 render 种子回退，同 F1-2 核对行
-    修复后的口径）。
+    试算表数：页面保存的 ``F1-adj-trial-balance-amount`` 优先，没有则用公式推送写入的 ``F1-1-tb-amount``。
     """
     aging_total = f1_aging_subtotal(entries)
-    tb = _scalar(entries, "F1-adj-trial-balance-amount")
+    saved = _scalar(entries, _F1_TB_SAVED_ITEM)
+    tb = saved if saved is not None else _scalar(entries, _F1_TB_PUSHED_ITEM)
     if aging_total is None or tb is None:
         return None
     diff = _r(aging_total - tb)
     ok = abs(diff) <= 0.005
+    source = "" if saved is not None else "（取公式推送的试算表数）"
     return _quiet(CHECK_F1_TB_DIFF, ok, diff,
-                  f"F1-1 账龄审定合计 {aging_total:,.2f} 与试算平衡表 1123 {tb:,.2f}"
+                  f"F1-1 账龄审定合计 {aging_total:,.2f} 与试算平衡表 1123 {tb:,.2f}{source}"
                   f"{' 一致' if ok else f' 差 {diff:,.2f}，须查明'}")
 
 

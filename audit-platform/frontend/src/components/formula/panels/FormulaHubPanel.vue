@@ -234,8 +234,13 @@ function summaryText(summary: Record<string, unknown> | undefined): string {
     parts.push(`${k}: ${v}`)
     if (parts.length >= 4) break
   }
-  const notices = linkageNoticeText(summary)
-  return notices ? [notices, parts.join('，')].filter(Boolean).join('。') : parts.join('，')
+  const notices = [stepNoticeText(summary), linkageNoticeText(summary)].filter(Boolean).join('；')
+  // 提示本身常以句号结尾（后端文案是完整句子），再拼一个句号会变成「……。。」（2026-12-22 浏览器实测）
+  return notices ? [notices.replace(/[。；]$/, ''), parts.join('，')].filter(Boolean).join('。') : parts.join('，')
+}
+/** 步骤级提示（损益调整未结转、离屏产物已自动重建等，后端步骤摘要的顶层 `notices`）。 */
+function stepNoticeText(summary: Record<string, unknown>): string {
+  return (Array.isArray(summary.notices) ? summary.notices.map(String) : []).join('；')
 }
 /** 底稿关联的一次性提示（如 D1-1 人工未审数已改为跟随明细，后端 linkage_d1.replaced_notices）。 */
 function linkageNoticeText(summary: Record<string, unknown>): string {

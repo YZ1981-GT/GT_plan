@@ -226,7 +226,7 @@ FIELD_NAMES: dict[str, dict[str, str]] = {
     "M5-1-tb-amount": {"value": "M5-1 试算表4101期末余额"},
     "M6-1-tb-amount": {"value": "M6-1 试算表4104期末余额"},
     "M6-1-total-audited": {"value": "M6-1 审定合计"},
-    "M6-1-total-endBalance": {"value": "M6-1 期末审定合计"},
+    "M6-1-total-endBalance": {"value": "M6-1 期末余额合计（期初+贷方−借方）"},
     "M6-1-m6-adj-tb-4104-audited": {"value": "M6-1 试算表4104取数行审定"},
     "M6-1-m6-adj-tb-pl-audited": {"value": "M6-1 损益调整取数行审定"},
     "M6-M6-2-retained-end": {"value": "M6-2 结转后期末"},

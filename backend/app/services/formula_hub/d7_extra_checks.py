@@ -13,9 +13,10 @@
   其次推送传入的 ``tb_rows`` 2205 期末审定——页面 ``tbSeedAmount`` 种子后端快照拿不到，宁缺勿造）；
 * :func:`cross_validation_check`（``d7.cross_validation``，``|diff| <= 0.01``）：性质小计期末审定 − 账龄合计
   期末审定；两个可被独立覆盖的模型段，非恒真，前端权威 ``useD7Adjudication`` 交叉校验行；
-* :func:`detail_tb_check`（``d7.detail_tb_check``，``|diff| < 0.005``）：D7-2 明细合计期初 / 期末审定 −
-  responses 键 ``D7-2-tb-priorAudited`` / ``D7-2-tb-currentAudited``（🔴 TB 数取自 checklist 键、**不查 TB
-  表**，同前端 ``useD7Detail.verificationRow``；任一键缺失按页面 ``parseNum`` 语义当 0，但明细没有行不产出）；
+* :func:`detail_tb_check`（``d7.detail_tb_check``，``|diff| < 0.005``）：D7-2 明细合计期末 / 期初审定 −
+  试算平衡表 2205 期末 / 年初（与 D7-1 账龄核对同源：D7-1 审定表的试算表锚点优先，其次 ``tb_rows``；
+  前端 ``useD7Detail.verificationRow`` 同读锚点）；明细没有行 / 两期都取不到试算表数不产出。🔴 2026-12-22 前读
+  ``D7-2-tb-*Audited`` 两个没有写入方的键、缺失当 0 ⇒ 有明细即恒判不一致；
 * :func:`debit_split_check` / :func:`credit_split_check`（``d7.debit_split_diff`` / ``d7.credit_split_diff``，
   ``|diff| < 0.005``）：``D7-4-*-total`` − Σ ``D7-4-*-rows[].amount``（🔴 方向是 total 减行合计；total 由
   公式管理刷新按 2205 叶子发生额写入，rows 由页面落库）；任一侧缺失不产出；
@@ -52,9 +53,8 @@ _TOL_STRICT = 0.005
 _TOL_LOOSE = 0.01
 #: 试算表科目（D7 = 合同负债 2205；``tb_rows`` 按 code_note_rows 单码合成）
 _TB_CODE = "2205"
-#: D7-2 核对行的 TB 键（前端 ``useD7Detail`` verificationRow 同款，不查 TB 表）
-_TB_PRIOR_ITEM = "D7-2-tb-priorAudited"
-_TB_CURRENT_ITEM = "D7-2-tb-currentAudited"
+#: ``tb_rows`` 2205 行按期取值的字段（code_note_rows 审定口径：期末 ``ending`` / 期初 ``opening``）
+_TB_ROW_FIELDS = {"current": ("ending", "ending_resolved"), "prior": ("opening", "opening_resolved")}
 
 
 def _quiet(check_id: str, ok: bool, diff: float, message: str) -> dict[str, Any]:
@@ -74,21 +74,25 @@ def _json_rows(remark: Any) -> list[dict[str, Any]]:
 # ── d7.aging_tb_diff（D7-1 账龄合计 ↔ 试算平衡表数） ──────────────────────
 
 
-def _tb_amount(model: Mapping[str, Any], tb_rows: list[dict] | None) -> float | None:
-    """试算平衡表数（期末审定）：模型手工格 ``trialBalance.current`` 优先，其次 ``tb_rows`` 2205。
+def _tb_amount(model: Mapping[str, Any], tb_rows: list[dict] | None, period: str = "current") -> float | None:
+    """试算平衡表数（2205 审定口径）：D7-1 审定表的试算表锚点优先，其次推送传入的 ``tb_rows`` 2205 行。
 
-    前端回退链第三级 ``tbSeedAmount`` 是 render 下发的四表种子，推送快照拿不到 ⇒ 前两级都没有时不产出。
+    ``period`` = ``current``（期末）/ ``prior``（期初）。锚点即模型 ``trialBalance.current`` / ``.prior``
+    （``D7-1-adj-aging-trial-balance-currentAudited`` / ``-priorAudited``，公式推送写入
+    ``TB('2205','期末余额')`` / ``TB('2205','年初余额')``）。前端审定表回退链第三级 ``tbSeedAmount`` 是 render
+    下发的四表种子，推送快照拿不到 ⇒ 前两级都没有时返回 None（不产出）。
     """
-    manual = model["trialBalance"]["current"]
+    manual = model["trialBalance"][period]
     if manual is not None:
         return float(manual)
     if not tb_rows:
         return None
     row = next((r for r in tb_rows if str(r.get("key") or "").endswith(f"-note-{_TB_CODE}")
                 and not r.get("is_total") and not r.get("is_memo")), None)
-    if row is None or not row.get("ending_resolved"):
+    field, resolved = _TB_ROW_FIELDS[period]
+    if row is None or not row.get(resolved):
         return None
-    return float(row.get("ending") or 0)
+    return float(row.get(field) or 0)
 
 
 def aging_tb_check(entries: Mapping[str, Any], tb_rows: list[dict] | None,
@@ -129,30 +133,32 @@ def cross_validation_check(entries: Mapping[str, Any],
                   f"{' 一致' if ok else f' 差 {diff:,.2f}'}")
 
 
-# ── d7.detail_tb_check（D7-2 明细合计 ↔ 页面存的 TB 键） ──────────────────
+# ── d7.detail_tb_check（D7-2 明细合计 ↔ 试算平衡表 2205） ─────────────────
 
 
-def detail_tb_check(entries: Mapping[str, Any],
+def detail_tb_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None,
                     segments: Sequence[Sequence[Any]] | None = None) -> dict[str, Any] | None:
-    """D7-2 明细合计期初 / 期末审定 − checklist 键存的 TB 数；明细没有行 ⇒ None。
+    """D7-2 明细合计期末 / 期初审定 − 试算平衡表 2205 期末 / 年初；明细没有行 / 两期都取不到试算表数 ⇒ None。
 
-    TB 键任一缺失按页面 ``parseNum(undefined)`` 语义当 0 比对（页面即如此显示「差异 = 合计」），
-    与「不查 TB 表」的裁定一致——核对的是页面看到的两个数是否对得上。
+    试算平衡表数与 D7-1 账龄核对同源（:func:`_tb_amount`），某一期取不到就只比另一期。
+    🔴 2026-12-22 修：原先读 ``D7-2-tb-priorAudited`` / ``D7-2-tb-currentAudited``，这两个键全仓没有写入方、
+    页面也没有输入框，缺失又按 0 比 ⇒ D7-2 一有明细，这条 blocking 勾稽就恒判「不一致」、差额 = 明细合计。
     """
     model = m.totals_from_remarks(entries, _segments_or_default(segments))
     if not model["hasDetail"]:
         return None
-    tb_prior = parse_num(entries.get(_TB_PRIOR_ITEM))
-    tb_current = parse_num(entries.get(_TB_CURRENT_ITEM))
     total = model["detailTotal"]  # {endAudited, priorAudited, endUnadjusted, priorUnadjusted}（class_model.detail_total）
     out: dict[str, Any] | None = None
-    for side, mine_raw, tb in (("期末", total["endAudited"], tb_current),
-                               ("期初", total["priorAudited"], tb_prior)):
+    for side, mine_raw, period in (("期末", total["endAudited"], "current"),
+                                   ("期初", total["priorAudited"], "prior")):
+        tb = _tb_amount(model, tb_rows, period)
+        if tb is None:
+            continue
         mine = round(float(mine_raw), 2)
         diff = round(mine - round(tb, 2), 2)
         ok = abs(diff) < _TOL_STRICT
         item = _quiet(CHECK_DETAIL_TB_CHECK, ok, diff,
-                      f"D7-2 明细合计{side}审定 {mine:,.2f} 与试算平衡表数 {round(tb, 2):,.2f}"
+                      f"D7-2 明细合计{side}审定 {mine:,.2f} 与试算平衡表 2205 {side} {round(tb, 2):,.2f}"
                       f"{' 一致' if ok else f' 差 {diff:,.2f}'}")
         # 两期都不一致时保留先算的（期末）；期末一致而期初不一致时报期初那期
         out = item if out is None or (not ok and out["ok"]) else out
@@ -225,6 +231,6 @@ def subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None) -> li
     明细在时账龄合计只按明细行算（同 :mod:`d3_aging_tb_check.subject_checks`）。
     """
     out = [aging_tb_check(entries, tb_rows), cross_validation_check(entries),
-           detail_tb_check(entries), debit_split_check(entries), credit_split_check(entries),
+           detail_tb_check(entries, tb_rows), debit_split_check(entries), credit_split_check(entries),
            adjustment_balance_check(entries)]
     return [c for c in out if c is not None]

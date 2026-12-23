@@ -91,8 +91,11 @@ async def test_access_counts_the_builder_scope_and_explains_empty_scope(monkeypa
         assert await _access(world, pm) == {
             "allowed": True, "basis": "project_manager", "reason": None, "all_projects": False,
             "accessible_project_count": 1}
-        # 项目经理、可访问项目都设有循环范围（没有委派）：准入但计数 0，原因是循环范围（与「没有项目」区分）
+        # 项目经理、可访问项目都设有循环范围：准入但计数 0，原因是循环范围（与「没有项目」区分）。
+        # 本项目从未有过委派时，经理成员行按主管对待（spec real-project-eval-defect-closure R1）⇒ 受限样本要带一条
+        # 委派：审计员、未勾选循环 ⇒ 链路唯一、委派说了算 ⇒ 受限且循环范围为空
         restricted_pm = (await world.member("edit", "manager", project=other)).user
+        await world.eqcr_assignment("auditor", user=restricted_pm, project=other)
         assert await _access(world, restricted_pm) == {
             "allowed": True, "basis": "project_manager", "reason": CYCLE_SCOPED_REASON, "all_projects": False,
             "accessible_project_count": 0}

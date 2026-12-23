@@ -62,11 +62,34 @@ def test_tb_diff_tolerance_boundary():
     assert _hit(x.subject_checks(entries, None), x.CHECK_TB_DIFF)["ok"] is False
 
 
-def test_tb_diff_missing_cross_key_skipped():
-    # 跨表键任一为空 ⇒ 不产出（宁缺勿造）
-    entries = _cross_entries()
+def test_tb_diff_still_produced_without_digital_keys():
+    """🔴 有意行为变更（2026-12-22，spec e1-value-coverage-and-crosscheck）。
+
+    旧口径要求八个跨表键（已删的 ``_CROSS_KEYS``）全部非空（含 ``E1-digital-*``）才产出；真库现扫 8 个有 E1
+    底稿的项目**全都没有**数字货币明细（企业无该业务是常态）⇒ 该勾稽 8/8 恒 ``not_executed``，
+    而它还在门禁 blocking 白名单里 —— 恒不产出的门禁等于没门禁。
+    新口径按「行级宁缺勿造」：缺数字货币行就不计该行（与前端 ``parseNum(undefined) === 0`` 等效），
+    照常产出。真库实证：8/8 项目算出的合计与库里 ``E1-adj-total-*`` 之和差 0.00。
+    """
+    entries = _cross_entries(cash_end=100.0, bank_end=200.0)
     del entries["E1-digital-total-unaudited"]
-    _none(x.subject_checks(entries, None), x.CHECK_TB_DIFF)
+    del entries["E1-digital-opening-unaudited"]
+    entries[x.TB_ENDING_ITEM] = "300"
+    hit = _hit(x.subject_checks(entries, None), x.CHECK_TB_DIFF)
+    assert hit["ok"] is True and hit["diff"] == 0.0
+
+
+def test_tb_diff_skipped_when_no_adjudication_row_at_all():
+    """审定表一行输入都没有 ⇒ 仍然不产出（宁缺勿造的底线没被这次放宽破坏）。"""
+    _none(x.subject_checks({x.TB_ENDING_ITEM: "300"}, None), x.CHECK_TB_DIFF)
+
+
+def test_tb_key_is_the_push_rule_target():
+    """右值条目名 = 推送规则 ``E1.tb_amount.ending`` 的目标条目（规则改名时本断言先红，勾稽不会悄悄读空键）。"""
+    from app.services.formula_push.rules import load_rules
+
+    rule = next(r for r in load_rules() if r.rule_id == "E1.tb_amount.ending")
+    assert x.TB_ENDING_ITEM == rule.target.item_id
 
 
 def test_tb_diff_missing_tb_key_skipped():
@@ -84,7 +107,7 @@ def test_tb_diff_adjustment_and_hall():
     assert _hit(x.subject_checks(entries, None), x.CHECK_TB_DIFF)["ok"] is True
     # 反证：大厅调整若被双计（digital 不在大厅名单，给它加大厅键应被忽略）⇒ 差 7
     entries2 = _cross_entries(cash_end=100.0)
-    entries2["E1-hall-adj-digital-ending"] = "7"  # digital 不在 _HALL_ADJ_KEYS ⇒ 不进合计
+    entries2["E1-hall-adj-digital-ending"] = "7"  # digital 不在大厅名单 e1_calc.HALL_ADJ_ITEM_KEYS ⇒ 不进合计
     entries2[x.TB_ENDING_ITEM] = "100"
     assert _hit(x.subject_checks(entries2, None), x.CHECK_TB_DIFF)["ok"] is True
 
@@ -261,7 +284,62 @@ def test_check_bindings_match_constants():
         assert meta_id not in SUBJECT_BINDINGS.realtime, f"{meta_id} 既有勾稽又留 REALTIME"
 
 
+#: 有意不登记 CHECK_BINDINGS 的勾稽：E1 元数据没有空闲的 logic_check 条目，新建条目要改前端
+#: JSDoc + gen 重生成（越出「后端单侧」边界）；且这条在前端**没有对应显示**（前端的行与合计出自
+#: 同一次计算恒相等，算不出这个差）。先例 = ``d7_extra_checks.d7.adjustment_balance`` 同样未映射。
+_UNMAPPED_CHECK_IDS = frozenset({x.CHECK_ADJUDICATION_VS_STORED})
+
+
 def test_check_ids_cover_bindings():
-    """每条勾稽都登记了（没有产出后忘了绑）。"""
+    """每条勾稽都登记了（没有产出后忘了绑）；有意不映射的逐条列在 :data:`_UNMAPPED_CHECK_IDS`。"""
     bound = set(SUBJECT_BINDINGS.check_bindings.values())
-    assert bound == set(x.EXTRA_CHECK_IDS)
+    assert bound == set(x.EXTRA_CHECK_IDS) - _UNMAPPED_CHECK_IDS
+
+
+def test_unmapped_checks_are_still_produced():
+    """不映射 ≠ 不运转：未登记 CHECK_BINDINGS 的勾稽仍须经 subject_checks 产出。"""
+    entries = _cross_entries(cash_end=100.0)
+    entries.update({"E1-adj-total-1001": "100", "E1-adj-total-1002": "0", "E1-adj-total-1012": "0"})
+    produced = {c["check_id"] for c in x.subject_checks(entries, None)}
+    assert _UNMAPPED_CHECK_IDS <= produced
+
+
+# ── e1.adjudication_vs_stored_total（逐行汇总 ↔ 库存审定合计，容差 0.01）─────────
+# spec e1-value-coverage-and-crosscheck R4。两侧都是真库已有数据；前端自己算不出这个差
+# （它的行与合计出自同一次计算恒相等），差额暴露「库存合计是旧会话写入、与当前明细不一致」。
+
+
+def _stored(**codes: object) -> dict[str, str]:
+    return {f"E1-adj-total-{code}": str(value) for code, value in codes.items()}
+
+
+def test_adjudication_vs_stored_total_consistent():
+    entries = _cross_entries(cash_end=100.0, bank_end=200.0, other_end=50.0)
+    entries.update(_stored(**{"1001": 100, "1002": 200, "1012": 50}))
+    hit = _hit(x.subject_checks(entries, None), x.CHECK_ADJUDICATION_VS_STORED)
+    assert hit["ok"] is True and hit["diff"] == 0.0 and hit["warn"] is False
+
+
+def test_adjudication_vs_stored_total_mismatch_is_reported():
+    """库存合计落后于明细 ⇒ 判不通过并报差额（这正是本勾稽存在的意义）。"""
+    entries = _cross_entries(cash_end=100.0, bank_end=200.0, other_end=50.0)
+    entries.update(_stored(**{"1001": 100, "1002": 200, "1012": 0}))  # 1012 是旧值
+    hit = _hit(x.subject_checks(entries, None), x.CHECK_ADJUDICATION_VS_STORED)
+    assert hit["ok"] is False and hit["diff"] == 50.0
+
+
+def test_adjudication_vs_stored_total_tolerance_is_strict_less_than():
+    """容差 0.01 严格小于：差 0.01 整不算通过（与平台其余金额型勾稽同纪律）。"""
+    entries = _cross_entries(cash_end=100.01)
+    entries.update(_stored(**{"1001": 100, "1002": 0, "1012": 0}))
+    assert _hit(x.subject_checks(entries, None), x.CHECK_ADJUDICATION_VS_STORED)["ok"] is False
+
+
+def test_adjudication_vs_stored_total_skipped_without_stored_keys():
+    """三个库存合计键一个都没落库 ⇒ 不产出（三态，不得判不通过）。"""
+    _none(x.subject_checks(_cross_entries(cash_end=100.0), None), x.CHECK_ADJUDICATION_VS_STORED)
+
+
+def test_adjudication_vs_stored_total_skipped_without_detail_rows():
+    """审定表明细行取不到 ⇒ 不产出（只有库存合计一侧不足以判定）。"""
+    _none(x.subject_checks(_stored(**{"1001": 100}), None), x.CHECK_ADJUDICATION_VS_STORED)

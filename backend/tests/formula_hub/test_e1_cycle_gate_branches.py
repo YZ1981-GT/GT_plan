@@ -161,10 +161,13 @@ class TestImplBranches:
     async def test_real_producer_tb_diff_blocking(self, monkeypatch):
         """真实数据通路：tb_diff 真函数 + 八跨表键与 TB 键全合成（差 100 > 容差 0.005）⇒ failed blocking"""
         from app.services.consistency_gate import _impl
-        from app.services.formula_hub.e1_extra_checks import _CROSS_KEYS
+        from app.services.formula_push.bindings import e1_calc
 
-        entries = {k: "100.00" for k in _CROSS_KEYS}
-        entries["E1-adj-tb-amount-ending"] = "401.00"  # 审定合计 = 4 个 total 键 ×100 = 400，差 1.00 > 容差
+        # 审定表八个跨表键（现金 / 银行本金 / 其他货币资金 / 数字货币的期初与期末未审数）
+        detail_keys = [*e1_calc.CASH_TOTAL_KEYS.values(), *e1_calc.DIGITAL_TOTAL_KEYS.values(),
+                       *(e1_calc.bank_total_key(g, p) for g in ("principal", "other") for p in e1_calc.PERIODS)]
+        entries = {k: "100.00" for k in detail_keys}
+        entries[e1_calc.TB_AMOUNT_ENDING_KEY] = "401.00"  # 审定合计 = 4 个期末键 ×100 = 400，差 1.00 > 容差
         _stub_loader(monkeypatch, (entries, ""))
         gate = _impl.ConsistencyGate(_SavepointDb())
         items = await gate.check_e1_cycle_hub_checks("pid", 2025)

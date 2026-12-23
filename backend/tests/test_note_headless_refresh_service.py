@@ -175,12 +175,96 @@ async def test_error_exit_is_failed_and_token_is_masked(runner, monkeypatch):
     assert not svc._running
 
 
+_STALE = "[headless-disclosure] 离屏执行器构建产物已过期：构建后有 2 个源文件改动".encode()
+
+
 @pytest.mark.asyncio
 async def test_stale_build_exit_code_is_unavailable(runner, monkeypatch):
-    _use(monkeypatch, FakeChild(result=None, returncode=svc.EXIT_BUILD_STALE,
-                                stderr="[headless-disclosure] 离屏执行器构建产物已过期：构建后有 2 个源文件改动".encode()))
+    """关掉自动重建 ⇒ 照旧报不可用（原行为）。"""
+    monkeypatch.setenv("GT_HEADLESS_AUTO_REBUILD", "0")
+    _use(monkeypatch, FakeChild(result=None, returncode=svc.EXIT_BUILD_STALE, stderr=_STALE))
     with pytest.raises(svc.HeadlessRefreshUnavailable, match="构建产物已过期"):
         await _run()
+
+
+class _StaleThenFresh(FakeChild):
+    """第一次拉起报产物过期，重建后再拉起正常出结果。"""
+
+    async def spawn(self, args, *, env, cwd):
+        proc = await super().spawn(args, env=env, cwd=cwd)
+        if len(self.calls) == 1:
+            self.result, self.code, self.stderr = None, svc.EXIT_BUILD_STALE, _STALE
+        else:
+            self.result, self.code, self.stderr = RESULT, 0, b""
+        return proc
+
+
+@pytest.mark.asyncio
+async def test_stale_build_auto_rebuilds_once_and_reruns(runner, monkeypatch):
+    """R5：产物过期 ⇒ 自动重建一次再跑；两次运行各用一张令牌，都吊销。"""
+    builds: list[Path] = []
+
+    async def fake_build(runner_dir):
+        builds.append(runner_dir)
+        return {"rebuilt": True, "rebuild_ms": 1234}
+
+    monkeypatch.setattr(svc, "_build", fake_build)
+    child = _use(monkeypatch, _StaleThenFresh())
+    out = await _run()
+    assert out["ok"] is True and out["rebuilt"] is True and out["rebuild_ms"] == 1234
+    assert builds == [runner.root] and len(child.calls) == 2
+    tokens = [c["env"]["GT_HEADLESS_TOKEN"] for c in child.calls]
+    assert tokens[0] != tokens[1]
+    for token in tokens:
+        assert await runner.redis.exists(f"blacklist:{token}")
+    assert not svc._running and not (runner.root / ".auto-rebuild.lock").exists()
+
+
+@pytest.mark.asyncio
+async def test_rebuild_failure_keeps_original_reason(runner, monkeypatch):
+    """重建失败（测试目录没有 vite）⇒ 不可用，原因 = 原报错 + 重建失败原因；只拉起一次执行器。"""
+    child = _use(monkeypatch, FakeChild(result=None, returncode=svc.EXIT_BUILD_STALE, stderr=_STALE))
+    with pytest.raises(svc.HeadlessRefreshUnavailable, match="构建产物已过期.*已尝试自动重建但失败：缺少"):
+        await _run()
+    assert len(child.calls) == 1 and not svc._running
+
+
+@pytest.mark.asyncio
+async def test_concurrent_stale_runs_build_only_once(runner, monkeypatch):
+    """两个项目同时发现过期：只构建一次，第二个等锁后复用新产物。"""
+    gate = asyncio.Event()
+    builds: list[int] = []
+
+    async def fake_build(runner_dir):
+        builds.append(1)
+        await gate.wait()
+        (runner_dir / "dist" / "entry.mjs").write_text("// rebuilt", encoding="utf-8")
+        return {"rebuilt": True, "rebuild_ms": 10}
+
+    monkeypatch.setattr(svc, "_build", fake_build)
+    monkeypatch.setattr(svc, "_build_lock", asyncio.Lock())
+    stale_once: dict[str, int] = {}
+
+    class _PerProject(FakeChild):
+        async def spawn(self, args, *, env, cwd):
+            proc = await super().spawn(args, env=env, cwd=cwd)
+            pid = args[args.index("--project") + 1]
+            stale_once[pid] = stale_once.get(pid, 0) + 1
+            first = stale_once[pid] == 1
+            self.result, self.code, self.stderr = (None, svc.EXIT_BUILD_STALE, _STALE) if first else (RESULT, 0, b"")
+            return proc
+
+    _use(monkeypatch, _PerProject())
+    a = asyncio.create_task(_run(project_id=uuid.uuid4()))
+    b = asyncio.create_task(_run(project_id=uuid.uuid4()))
+    while not builds or len(stale_once) < 2:  # a 在构建、b 也已报过期
+        await asyncio.sleep(0.01)
+    await asyncio.sleep(0.05)  # 让 b 走到等锁
+    gate.set()
+    ra, rb = await a, await b
+    assert builds == [1]
+    assert {ra.get("rebuilt"), rb.get("rebuilt")} == {True, False}
+    assert (ra.get("rebuild_reused") or rb.get("rebuild_reused")) is True
 
 
 @pytest.mark.asyncio

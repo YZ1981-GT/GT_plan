@@ -52,10 +52,10 @@ SUBJECT_NAMES: dict[str, str] = {
 #: 而非推送链路，稳定性未经真库演练（D1 教训：判据写错 ⇒ blocking 恒 0 = 永红门禁等于没门禁）。
 #: 🔴 tasks 4.3 真库演练校准后定稿，不擅自扩。
 I_CYCLE_BLOCKING_CHECK_IDS: frozenset[str] = frozenset({
-    "i1.tb_diff",   # I1-1 三区块审定小计 vs 试算表 1701/1702/1703 未审数
-    "i2.tb_diff",   # I2-1 开发支出审定合计 vs 试算表 1704
-    "i3.tb_diff",   # I3-1 商誉审定合计 vs 试算表 1711 未审数
-    "i4.tb_diff",   # I4-1 长期待摊审定合计 vs 试算表 1801 未审数
+    "i1.tb_diff",   # I1-1 三区块审定小计 vs 试算表 1701/1702/1703 审定数
+    "i2.tb_diff",   # I2-1 开发支出审定合计 vs 试算表 1704 审定数
+    "i3.tb_diff",   # I3-1 商誉审定合计 vs 试算表 1711 审定数
+    "i4.tb_diff",   # I4-1 长期待摊审定合计 vs 试算表 1801 审定数
     "i6.tb_diff",   # I6-1 研发费用审定合计 vs 试算表 6604 本期发生额
 })
 

@@ -95,7 +95,11 @@ async def submit_for_review(
     reviewer_ids: Sequence[UUID] | None = None,
     note: str | None = None,
 ) -> dict:
-    """草稿 / 已驳回 → 待复核，并通知所选复核人（未选则通知全部候选）。"""
+    """草稿 / 已驳回 → 待复核，并通知所选复核人（未选则通知全部候选）。
+
+    复核人逐笔定：经理级分录派给全部所选复核人，合伙人级分录（达执行重要性或命中高风险）只派给其中的合伙人；
+    任一合伙人级分录在所选人里找不到提交人以外的合伙人 ⇒ 整批不提交（PARTNER_REVIEWER_REQUIRED）。
+    """
     candidates = await notify.review_candidates(db, project_id)
     candidate_ids = {c["user_id"] for c in candidates}
     if reviewer_ids:
@@ -116,24 +120,28 @@ async def submit_for_review(
         risks[str(group_id)] = await project_adjustment_risk(
             db, project_id=project_id, year=int(rows[0].year), rows=rows,
         )
-    if any(risk["required_level"] == "partner" for risk in risks.values()):
-        partner_ids = {
-            candidate["user_id"] for candidate in candidates
-            if candidate.get("system_role") in {"admin", "partner"}
-            or candidate.get("project_role") in {"partner", "signing_partner"}
-        }
-        chosen = [reviewer for reviewer in chosen if reviewer in partner_ids]
-        if not chosen:
-            raise ReviewFlowError(
-                "PARTNER_REVIEWER_REQUIRED",
-                "所选分录达到执行重要性或命中高风险事项，请指定项目合伙人复核",
-            )
     chosen = [reviewer for reviewer in chosen if reviewer != str(actor.id)]
     if not chosen:
         raise ReviewFlowError(
             "NO_REVIEWER",
             "本项目没有其他可接收任务的复核人，请先在项目团队中委派项目经理或合伙人",
         )
+    # 复核人按每笔风险分别定：合伙人级只派给其中的合伙人，经理级派给全部所选复核人。
+    # 原先批内只要有一笔合伙人级就把整批收窄成合伙人（2026-12-22 实测：2,000 元经理级分录经理批不了）。
+    partner_ids = {
+        candidate["user_id"] for candidate in candidates
+        if candidate.get("system_role") in {"admin", "partner"}
+        or candidate.get("project_role") in {"partner", "signing_partner"}
+    }
+    reviewers_by_group: dict[str, list[str]] = {}
+    for gid, risk in risks.items():
+        group_reviewers = chosen if risk["required_level"] != "partner" else [r for r in chosen if r in partner_ids]
+        if not group_reviewers:
+            raise ReviewFlowError(
+                "PARTNER_REVIEWER_REQUIRED",
+                "所选分录达到执行重要性或命中高风险事项，请指定项目合伙人复核",
+            )
+        reviewers_by_group[gid] = group_reviewers
     done, failed = await _transition_each(
         db, project_id, group_ids,
         allowed_from={ReviewStatus.draft, ReviewStatus.rejected},
@@ -141,16 +149,18 @@ async def submit_for_review(
         make_change=lambda _gid: ReviewStatusChange(status=ReviewStatus.pending_review),
         actor_id=actor.id,
     )
+    items_by_reviewer: dict[str, list[dict]] = {}
     for info in done:
         try:
             rows = await svc._get_group_rows(project_id, UUID(info["entry_group_id"]))
             risk = risks.get(info["entry_group_id"], {"required_level": "manager"})
+            group_reviewers = reviewers_by_group.get(info["entry_group_id"], chosen)
             task = await review_tasks.create_task(
                 db,
                 project_id=project_id,
                 year=int(info["year"]),
                 rows=rows,
-                reviewer_ids=chosen,
+                reviewer_ids=group_reviewers,
                 submitted_by=actor.id,
                 note=note,
                 required_level=risk["required_level"],
@@ -158,13 +168,22 @@ async def submit_for_review(
             info["review_task_id"] = str(task.id)
             info["review_task_revision"] = task.revision
             info["risk"] = risk
+            for reviewer in group_reviewers:
+                items_by_reviewer.setdefault(reviewer, []).append(info)
         except review_tasks.AdjustmentReviewTaskError as exc:
             raise ReviewFlowError(exc.code, str(exc), exc.detail) from exc
 
-    notified = await notify.notify_status_change(
-        db, project_id, done, actor_id=actor.id, actor_name=await _actor_name(db, actor),
-        reviewer_ids=chosen, note=(note or "").strip() or None,
-    )
+    # 每个复核人一条通知，只列派给他的分录（经理收不到只派给合伙人的那几笔）；分录清单相同的复核人合并一次发
+    by_items: dict[tuple[str, ...], tuple[list[dict], list[str]]] = {}
+    for reviewer, items in items_by_reviewer.items():
+        by_items.setdefault(tuple(it["entry_group_id"] for it in items), (items, []))[1].append(reviewer)
+    actor_name = await _actor_name(db, actor)
+    notified: list[dict] = []
+    for items, item_reviewers in by_items.values():
+        notified += await notify.notify_status_change(
+            db, project_id, items, actor_id=actor.id, actor_name=actor_name,
+            reviewer_ids=item_reviewers, note=(note or "").strip() or None,
+        )
     warning = None
     return {"succeeded": done, "failed": failed, "notified": notified, "warning": warning}
 

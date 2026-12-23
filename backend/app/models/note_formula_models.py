@@ -37,6 +37,11 @@ class NoteFormulaRun(Base):
     # 循环引用 / 空行不算比例 / 审核类不回填等），与 failed_count（真缺陷）口径分离。
     skipped_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0, server_default=text("0"))
     error_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # V294 / spec formula-push-note-lock-and-diagnosability R2：逐格失败明细。
+    # error_summary 只在执行体抛异常时写（那条记录 status 恒 failed）；status='partial' 时执行体正常返回、
+    # 没有异常对象 ⇒ error_summary 结构性恒 NULL，failed_count=8 无从回溯是哪 8 格。两者语义不同不复用。
+    # 形状 {"items": [{"cell","status","reason"}], "total", "listed"[, "truncated"]}；设计性跳过不进。
+    failed_details: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     __table_args__ = (
         CheckConstraint(

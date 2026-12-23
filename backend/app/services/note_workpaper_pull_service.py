@@ -218,6 +218,14 @@ async def _apply_note_formulas(db: AsyncSession, project_id: UUID, year: int,
     if not sections:
         return {}
     await materialize_quietly(db, project_id, sections)  # 全局 / 本项目公式设置（新建附注还没物化）
+    # 🔴 进循环前**整批按排序**取章节 advisory 锁（spec formula-push-note-lock-and-diagnosability R1.5）。
+    # 循环内的 acquire_section_lock 是事务级锁，savepoint 回滚**不释放** ⇒ 本函数在一个事务里累积持有
+    # 多把章节锁，顺序 = ``sections`` 入参序（调用方给的是 ``list(by_section)``，dict 插入序、不是排序）。
+    # 与按排序取锁的公式推送交错时两边持有集相交、获取时机相反 ⇒ advisory 层成环
+    # （2026-12-22 真库演练复现：未整批取锁时 4 轮 7 次死锁，整批后 0 次）。
+    from app.services.disclosure.note_section_lock_order import acquire_section_locks
+
+    await acquire_section_locks(db, project_id, year, sections)
     shared: dict[str, Any] = {}
     out: dict[str, dict[str, Any]] = {}
     for sec in sections:
