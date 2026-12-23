@@ -10,8 +10,12 @@
   ``FormulaEvalError(内层原因)``；参数个数 ≠ ``len(param_names)`` ⇒ ``FormulaEvalError``。
 
 DB 读写纪律（tmp_formula_review2 任务 1）：
-- 求值链是同步的（handler 读 ``_custom_registry``），故 DB 访问走平台既有
-  :func:`app.core.database.get_sync_db` 同款同步会话（``SyncSession``），不在同步路径引 async。
+- 求值链是同步的（handler 读 ``_custom_registry``），故启动加载走**独立 psycopg2 同步引擎**
+  （:func:`_sync_engine_for_load`），不在同步路径引 async。
+- 🔴 **不能用 ``app.core.database.SyncSession``**：它绑定平台 async 引擎的 ``sync_engine``，
+  其驱动仍是 asyncpg，对 async 引擎做同步 IO 必报 ``MissingGreenlet``（greenlet_spawn 未调用；
+  与事件循环/工作线程无关，探针实证）。正确同步路径 = ``settings.DATABASE_URL`` 去
+  ``+asyncpg`` 后 ``create_engine``（同 ``migration_runner._get_sync_database_url``）。
 - ``_custom_registry`` 仍是进程内缓存，但**真源是 DB**：启动时 ``load_from_db()`` 灌入，
   写操作（注册/注销）同事务落库 + 更新本进程缓存；其他进程的缓存在其下次启动/写操作时同步。
 - SQLite（单测/隔离库）与无表环境：``load_from_db`` / 落库失败不阻断进程内注册（降级），
@@ -23,6 +27,8 @@ import logging
 from contextvars import ContextVar
 from decimal import Decimal
 from typing import Any
+
+import sqlalchemy as sa
 
 from app.services.formula_management.function_support_matrix import called_function_names
 
@@ -202,10 +208,19 @@ def is_db_available() -> bool:
     return _db_available
 
 
-def _sync_session():
-    """同步会话（复用平台 get_sync_db 同款 SyncSession；求值链是同步的，不引 async）。"""
-    from app.core.database import SyncSession
-    return SyncSession()
+def _sync_engine_for_load():
+    """启动加载用的独立同步引擎（psycopg2 驱动）。
+
+    🔴 不能用 ``app.core.database.SyncSession``：它绑定平台 async 引擎的 ``sync_engine``，
+    驱动仍是 asyncpg，对 async 引擎做同步 IO 必报 ``MissingGreenlet``（探针实证，与
+    事件循环/工作线程无关）。正确同步路径 = ``settings.DATABASE_URL`` 去 ``+asyncpg``
+    后 ``create_engine``（同 ``migration_runner._get_sync_database_url``）。
+    """
+    from app.core.config import settings
+    from sqlalchemy import create_engine
+
+    sync_url = settings.DATABASE_URL.replace("+asyncpg", "")
+    return create_engine(sync_url, pool_pre_ping=True)
 
 
 def load_from_db() -> int:
@@ -219,9 +234,10 @@ def load_from_db() -> int:
     count = 0
     try:
         from app.models.formula_custom_function_models import FormulaCustomFunctionRow
-        db = _sync_session()
+        engine = _sync_engine_for_load()
+        db = engine.connect()
         try:
-            rows = db.query(FormulaCustomFunctionRow).all()
+            rows = db.execute(sa.select(FormulaCustomFunctionRow)).all()
             for row in rows:
                 name = (row.name or "").strip().upper()
                 if not name:
@@ -237,6 +253,7 @@ def load_from_db() -> int:
             _db_available = True
         finally:
             db.close()
+            engine.dispose()
     except Exception as exc:  # noqa: BLE001 — 无表/无库环境降级，不阻断启动
         _db_available = False
         logger.warning("[自定义函数] DB 加载失败（降级为进程内注册）：%s", exc)
