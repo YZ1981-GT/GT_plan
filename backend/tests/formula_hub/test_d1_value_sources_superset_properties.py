@@ -348,9 +348,12 @@ _SHARED_SHA256 = {
     "app/services/formula_hub/d1_adjustment_bringin.py":
         "c62d0d7d833a6aa46a7ddfa4f24edb40f9f9417cb77b8a96d0964831341c6bb7",
     "app/services/formula_hub/formula_meta.py": "a78235ebe35668332882263b7b81f29ff658e94934fa4a05d03527ea3de590ec",
-    "app/services/formula_hub/value_provenance.py": "b3eda2071fe11656bbde90be46a635d25ca1103f10470d306e2a3dddf990d587",
     "app/services/formula_push/js_compat.py": "4f7ea9b65bf08b044f1491ac5d0525558ab0a36e4a7542c2f74e4cfb69f8a893",
 }
+#: ``value_provenance`` 自基准起只改了 ``_unadjusted_inputs``（试算表值来源的输入明细，只被本模块 ``_record`` 调用，
+#: 参考副本不调用）：2026-12-22 余额表借贷分列负数修复，改为与 ``recalc_unadjusted`` 同一表达式 ``signed_balance_expr``。
+#: 比对时按 AST 剔掉该函数；值 = 基准提交内容剔掉同一函数（整文件旧值 b3eda207…dd990d587 = 基准提交内容）
+_VALUE_PROVENANCE_SHA256_WITHOUT_UNADJUSTED_INPUTS = "9d5c5f8f83de5fdd9f9d4626a1f2fac44adb8f00746a4545ec3e405ed3ba142c"
 #: 2026-12-15 spec consol-note-d1-refresh-integrity 任务 4：``link_d1`` 加「同步结果与库里相同就不写」+ ``_same_json``
 #: （写入路径，参考副本不调用这两个函数；原值 d50698ee…941e71 = 基准提交内容）
 #: 2026-12-15 同 spec 待决策 D-3：有明细的种类未审数跟随明细（``detail_slugs`` / ``follows_detail`` / 同步记
@@ -383,6 +386,13 @@ def test_shared_linkage_d1_pure_part_unchanged():
     assert ref_dvs.m is m  # 借用的就是生产 linkage_d1
     assert "_save_provenance" not in _text(ref_dvs.__file__) + _text(ref_agg.__file__)
     assert _sha(_without_function(_text(m.__file__), "_save_provenance")) == _LINKAGE_D1_SHA256_WITHOUT_SAVE_PROVENANCE
+
+
+def test_shared_value_provenance_unchanged_except_unadjusted_inputs():
+    """参考副本借用的 value_provenance 函数（wp_value_key / upsert_values / build_record …）自基准起未变。"""
+    assert "_unadjusted_inputs" not in _text(ref_dvs.__file__) + _text(ref_cvs.__file__) + _text(ref_agg.__file__)
+    text = _text(_BACKEND / "app/services/formula_hub/value_provenance.py")
+    assert _sha(_without_function(text, "_unadjusted_inputs")) == _VALUE_PROVENANCE_SHA256_WITHOUT_UNADJUSTED_INPUTS
 
 
 def test_chinese_exemption_is_narrow():

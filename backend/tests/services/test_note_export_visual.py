@@ -15,9 +15,9 @@ Design:  D7 致同 Word 排版规范单一真源（GTNote* 命名空间）
     4. 正文首行不缩进（GTNoteBody: firstLine=0）
     5. 段前 0、段后 0.9 行（spacing after=216 twip）
     6. 表格三线（顶/底 sz=8 / 表头下 sz=4）
-    7. 表格内行高（trHeight 397 twip = 0.7cm exact）
+    7. 表格内行高（trHeight 397 twip = 0.7cm atLeast；2026-12-23 由 exact 改，exact 会裁掉换行内容）
     8. 空值/零值留白（``fmt_amount_gt(0) == ""`` 且 ``fmt_amount_gt(None) == ""``）
-    9. 标题行不重复（无 ``w:tblHeader`` 元素）
+    9. 表头行跨页重复（表头行有 ``w:tblHeader``、数据行没有；2026-12-23 反转原「不得出现」断言）
     10. 页边距上 3.2 / 下 2.54 / 左 3 / 右 3.18 cm
     11. docx 样式 grep 含 ``GTNote*`` 前缀 ≥ 7 个（6 段落 + 1 字符 + 1 表格 + 2 sidecar = 10）
 """
@@ -227,15 +227,20 @@ def test_assert_6_table_three_line_borders(exported_docx_bytes):
 
 
 # ===========================================================================
-# 7. 表格内行高（trHeight 397 twip = 0.7cm exact）
+# 7. 表格内行高（trHeight 397 twip = 0.7cm atLeast）
 # ===========================================================================
 
 
-def test_assert_7_row_height_397_twip_exact(exported_docx_bytes):
-    """断言 7：document.xml 表格行含 trHeight val=397 hRule=exact."""
+def test_assert_7_row_height_397_twip_at_least(exported_docx_bytes):
+    """断言 7：document.xml 表格行含 trHeight val=397 hRule=atLeast.
+
+    2026-12-23 由 exact 改 atLeast（《Word排版规范》§7.3）：exact 是固定高度，Word 会把
+    超出高度的内容裁掉不显示——表头文字换行、长项目名折行时数据直接丢失。生产默认的
+    模板导出路径（note_template_table_look）一直写 atLeast，两条路径口径就此统一。
+    """
     doc = _extract_xml(exported_docx_bytes, "word/document.xml")
-    assert 'w:val="397"' in doc and 'w:hRule="exact"' in doc, (
-        "表格行高未固定为 397 twip exact"
+    assert 'w:val="397"' in doc and 'w:hRule="atLeast"' in doc, (
+        "表格行高未设为 397 twip atLeast（至少 0.7cm，不裁换行内容）"
     )
 
 
@@ -258,14 +263,45 @@ def test_assert_8_fmt_amount_gt_blank_for_zero_and_none():
 
 
 # ===========================================================================
-# 9. 标题行不重复（无 w:tblHeader 元素）
+# 9. 表头行跨页重复（w:tblHeader）+ 数据行不带该标记
 # ===========================================================================
 
 
-def test_assert_9_no_tbl_header_repeat(exported_docx_bytes):
-    """断言 9：document.xml 不含 ``<w:tblHeader/>``（标题行不重复）."""
+def test_assert_9_header_row_repeats_across_pages(exported_docx_bytes):
+    """断言 9：表头行写 ``w:tblHeader``（跨页重复），数据行不写.
+
+    2026-12-23 反转原断言（原为「不得出现 tblHeader」，依据旧 spec disclosure-note-full-revamp
+    验收 9）：《Word排版规范》§7.1 要求跨页重复表头，且生产默认的模板导出路径一直这么写
+    （见 ``test_note_template_block_fill`` 的 ``w:tblHeader`` 断言）。原断言与生产行为、
+    与规范同时相反。只查「出现过」不足以守住语义 ⇒ 逐行核对表头行有、数据行没有。
+    """
+    import re
+
     doc = _extract_xml(exported_docx_bytes, "word/document.xml")
-    assert "<w:tblHeader" not in doc, "出现 w:tblHeader 元素，标题行会重复（违反致同规范）"
+    rows = re.findall(r"<w:tr(?:\s[^>]*)?>.*?</w:tr>", doc, re.S)
+    assert rows, "document.xml 里没有表格行，断言无从校验"
+    flagged = [r for r in rows if "w:tblHeader" in r]
+    assert flagged, "没有任何行写 w:tblHeader，长表跨页后表头丢失"
+    # 每个带标记的行都要有表头特征（trHeight 397 是表头/数据共用，改判是否有加粗 run）
+    for r in flagged:
+        assert "<w:b/>" in r or 'w:b w:val' in r, (
+            "带 w:tblHeader 的行不是加粗表头行，跨页会把数据行当表头重复"
+        )
+
+
+def test_data_rows_do_not_repeat():
+    """数据行不得带 ``w:tblHeader``（否则跨页把数据行也重复）."""
+    from docx import Document as _Doc
+    from lxml import etree
+
+    doc = _Doc()
+    table = doc.add_table(rows=3, cols=2)
+    apply_gt_row_height(table.rows[0], cm=0.7, header=True)
+    for row in table.rows[1:]:
+        apply_gt_row_height(row, cm=0.7)
+    xml_rows = [etree.tostring(r._tr, encoding="unicode") for r in table.rows]
+    assert "w:tblHeader" in xml_rows[0], "表头行缺 w:tblHeader"
+    assert not any("w:tblHeader" in x for x in xml_rows[1:]), "数据行不得写 w:tblHeader"
 
 
 # ===========================================================================
@@ -339,8 +375,8 @@ def test_fill_multi_header_basic_grid():
     assert table.rows[1].cells[2].text == "在建转入"
 
 
-def test_apply_gt_row_height_no_tbl_header():
-    """apply_gt_row_height 不应注入 w:tblHeader 元素（断言 9 防御）."""
+def test_apply_gt_row_height_at_least_and_optional_header():
+    """apply_gt_row_height 写 atLeast 最小行高；tblHeader 只在 header=True 时写."""
     from docx import Document as _Doc
     from lxml import etree
 
@@ -348,9 +384,15 @@ def test_apply_gt_row_height_no_tbl_header():
     table = doc.add_table(rows=1, cols=3)
     apply_gt_row_height(table.rows[0], cm=0.7)
     tr_xml = etree.tostring(table.rows[0]._tr, encoding="unicode")
-    assert 'w:tblHeader' not in tr_xml
+    assert 'w:tblHeader' not in tr_xml, "默认不得写 tblHeader（只有表头行才跨页重复）"
     assert 'w:val="397"' in tr_xml
-    assert 'w:hRule="exact"' in tr_xml
+    assert 'w:hRule="atLeast"' in tr_xml, "行高须为 atLeast，exact 会裁掉换行内容"
+
+    apply_gt_row_height(table.rows[0], cm=0.7, header=True)
+    tr_xml = etree.tostring(table.rows[0]._tr, encoding="unicode")
+    assert 'w:tblHeader' in tr_xml
+    assert 'w:hRule="atLeast"' in tr_xml
+    assert tr_xml.count("w:trHeight") == 1, "重复调用须幂等，不得留下两个 trHeight"
 
 
 def test_apply_gt_three_line_borders_only_top_bottom():

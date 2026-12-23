@@ -27,7 +27,7 @@ async def test_two_note_sections_both_dispatch_through_real_debounce(monkeypatch
     async def handler(payload: EventPayload) -> None:
         received.append(payload)
 
-    async def no_redis(_payload: EventPayload) -> None:
+    async def no_redis(_payload: EventPayload, **_kwargs) -> None:
         return None
 
     monkeypatch.setattr(bus, "_persist_to_stream", no_redis)
@@ -49,7 +49,7 @@ async def test_same_note_section_still_debounces_to_last_payload(monkeypatch):
     bus = EventBus(debounce_ms=10)
     received: list[EventPayload] = []
 
-    async def no_redis(_payload: EventPayload) -> None:
+    async def no_redis(_payload: EventPayload, **_kwargs) -> None:
         return None
 
     async def handler(payload: EventPayload) -> None:

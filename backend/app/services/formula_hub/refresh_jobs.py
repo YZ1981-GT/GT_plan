@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services import platform_job_service as jobs
-from app.services.formula_hub.refresh import resolve_steps
+from app.services.formula_hub.refresh import CONSOLIDATED_SKIP_CODE, resolve_steps
 from app.services.formula_hub.refresh_executor import OPERATION
 
 
@@ -59,7 +59,7 @@ async def retry_failed_steps(
         raise RetryNotAvailable("刷新任务不存在")
     steps = (job.result_ref or {}).get("steps") or {}
     retry = [k for k, v in steps.items() if isinstance(v, dict) and v.get("status") in ("failed", "skipped", "cancelled")
-             and v.get("reason") != "未勾选公式运行时范围"]
+             and v.get("reason") != "未勾选公式运行时范围" and v.get("skip_code") != CONSOLIDATED_SKIP_CODE]
     if not retry and job.status == "failed":
         retry = list((job.payload_ref or {}).get("steps") or [])
     if not retry:

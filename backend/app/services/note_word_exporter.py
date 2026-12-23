@@ -9,7 +9,9 @@ Sprint 2 Task 2.2: 接入 ``backend/data/note_export_template.docx`` GTNote* 模
   - 页面设置：A4、左 3cm/右 3.18cm/上 3.2cm/下 2.54cm、页眉 1.3cm/页脚 1.3cm
   - 字体：中文仿宋_GB2312 小四(12pt)、数字 Arial Narrow
   - 标题层级：一级"一、二、三..."加粗、二级"（一）（二）..."、三级"1. 2. 3."
-  - 表格样式：上下边框 1 磅、标题行下边框 1/2 磅、标题行加粗居中、数据行金额右对齐
+  - 表格样式：上下边框 1 磅、标题行下边框 1/2 磅、标题行加粗居中、数据行金额右对齐；
+    行高至少 0.7cm（atLeast，不裁换行内容）、表头行跨页重复、单元格垂直居中
+    （2026-12-23 按《Word排版规范》§7.1/§7.3/§7.5 与生产模板路径口径统一）
   - 段落格式：段前 0 行/段后 0.9 行、单倍行距
 
 Requirements: 4.2-4.10, 27.1-27.10, R5.2 致同 21 项排版规范
@@ -640,7 +642,9 @@ def fill_multi_header(
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = p.add_run(text)
         _set_run_font(run, bold=True)
-        # 合并：先横（colspan），再纵（rowspan），避免重复合并冲突
+        # 表头文字与表格首行不分离（多级表头逐格也写，行级 tblHeader 之外补段落级）
+        _keep_with_next(p)
+        # 合并会重排 tcPr（python-docx 先清空段落），故垂直居中在合并之后写
         if cs > 1:
             target = table.rows[r].cells[c + cs - 1]
             master_cell.merge(target)
@@ -648,12 +652,44 @@ def fill_multi_header(
             # 合并后 master_cell 引用仍可用
             bottom = table.rows[r + rs - 1].cells[c]
             master_cell.merge(bottom)
+        _set_cell_valign_center(master_cell)
 
 
-def apply_gt_row_height(row, cm: float = 0.7) -> None:
-    """固定行高（exact）+ cantSplit + 关闭标题行重复（不设 w:tblHeader）.
+def _keep_with_next(paragraph) -> None:
+    """给段落写 ``w:keepNext``：标题、表头格等不单独落在页底（《Word排版规范》§4.4）。
 
-    R5.2 验收 7：trHeight exact 0.7cm = 397 twip；验收 9：标题行不重复（无 w:tblHeader）.
+    幂等；已存在时不重复添加。
+    """
+    pPr = paragraph._p.get_or_add_pPr()
+    if pPr.find(qn("w:keepNext")) is None:
+        pPr.append(OxmlElement("w:keepNext"))
+
+
+def _set_cell_valign_center(cell) -> None:
+    """单元格垂直居中（``w:vAlign="center"``，《Word排版规范》§7.5）。
+
+    模板导出路径（``note_template_table_look``）早已写这一条，程序化路径此前不写 ⇒
+    同一张表在两条路径下文字垂直位置不同。
+    """
+    tcPr = cell._tc.get_or_add_tcPr()
+    va = tcPr.find(qn("w:vAlign"))
+    if va is None:
+        va = OxmlElement("w:vAlign")
+        tcPr.append(va)
+    va.set(qn("w:val"), "center")
+
+
+def apply_gt_row_height(row, cm: float = 0.7, *, header: bool = False) -> None:
+    """最小行高（atLeast 0.7cm）+ cantSplit；``header=True`` 另标记跨页重复表头。
+
+    行高用 **atLeast** 而非 exact（2026-12-23 按《Word排版规范》§7.3 修）：exact 是固定
+    高度，Word 会把超出该高度的内容**裁掉不显示**——表头文字换行、长项目名折行时数据
+    直接丢失。生产默认的模板导出路径（``note_template_table_look``）一直写的是 atLeast，
+    程序化路径此前写 exact，两条路径口径不一致。
+
+    ``header=True`` 写 ``w:tblHeader``（跨页重复表头，规范 §7.1）：只有表头行该带，且 Word
+    要求它们是从第 0 行起的连续行——本函数只在表头行上被这样调用。默认 False 保持
+    「数据行不写 tblHeader」的原语义，既有调用方（诊断 PDF 等）不受影响。
     """
     twip = round(cm * 567)  # 1cm ≈ 567 twip；0.7cm → round(396.9) = 397
     tr = row._tr
@@ -662,18 +698,19 @@ def apply_gt_row_height(row, cm: float = 0.7) -> None:
         trPr = OxmlElement("w:trPr")
         tr.insert(0, trPr)
 
-    # 移除已有 trHeight / cantSplit / tblHeader（幂等 + 强制无 tblHeader）
+    # 移除已有 trHeight / cantSplit / tblHeader（幂等）
     for tag in ("w:trHeight", "w:cantSplit", "w:tblHeader"):
         for el in trPr.findall(qn(tag)):
             trPr.remove(el)
 
     trHeight = OxmlElement("w:trHeight")
     trHeight.set(qn("w:val"), str(twip))
-    trHeight.set(qn("w:hRule"), "exact")
+    trHeight.set(qn("w:hRule"), "atLeast")
     trPr.append(trHeight)
     cantSplit = OxmlElement("w:cantSplit")
     trPr.append(cantSplit)
-    # 不添加 w:tblHeader → 标题行不重复（验收 9）
+    if header:
+        trPr.append(OxmlElement("w:tblHeader"))
 
 
 def fmt_amount_gt(val: Any) -> str:
@@ -1735,6 +1772,8 @@ class NoteWordExporter:
         run = p.add_run(f"{prefix}{title}")
         _set_run_font(run, bold=True, size=HEADING1_FONT_SIZE)
         _set_paragraph_format(p, space_before=Pt(6))
+        # 标题不单独落在页底（《Word排版规范》§4.4）
+        _keep_with_next(p)
         _set_outline_level(p, 1)
         _add_bookmark(p, f"note_section_{section_code}")
 
@@ -1745,6 +1784,7 @@ class NoteWordExporter:
         run = p.add_run(f"{prefix}{title}")
         _set_run_font(run, size=HEADING2_FONT_SIZE)
         _set_paragraph_format(p)
+        _keep_with_next(p)
         _set_outline_level(p, 2)
         _add_bookmark(p, f"note_section_{section_code}")
 
@@ -1754,6 +1794,7 @@ class NoteWordExporter:
         run = p.add_run(f"{idx}. {title}")
         _set_run_font(run, size=HEADING3_FONT_SIZE)
         _set_paragraph_format(p)
+        _keep_with_next(p)
         _set_outline_level(p, 3)
         _add_bookmark(p, f"note_section_{section_code}")
 
@@ -1797,6 +1838,7 @@ class NoteWordExporter:
                 run = p.add_run(str(tbl["name"]))
                 _set_run_font(run, bold=True, size=HEADING3_FONT_SIZE)
                 _set_paragraph_format(p, space_before=Pt(6))
+                _keep_with_next(p)
             # 表格级 guidance（note-per-table-guidance Phase 4）：渲染该表前输出
             # 其 _tables[n].guidance，灰色小字斜体区分正文。
             tbl_guidance = tbl.get("guidance")
@@ -1886,7 +1928,7 @@ class NoteWordExporter:
             # 多级表头：用 fill_multi_header 渲染合并单元格
             fill_multi_header(table, header_defs, num_cols)
             for r in range(len(header_defs)):
-                apply_gt_row_height(table.rows[r], cm=0.7)
+                apply_gt_row_height(table.rows[r], cm=0.7, header=True)
             data_start_row = len(header_defs)
         else:
             # 单级扁平表头
@@ -1898,7 +1940,9 @@ class NoteWordExporter:
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 run = p.add_run(str(h))
                 _set_run_font(run, bold=True)
-            apply_gt_row_height(header_row, cm=0.7)
+                _keep_with_next(p)
+                _set_cell_valign_center(cell)
+            apply_gt_row_height(header_row, cm=0.7, header=True)
             data_start_row = 1
 
         # 表级 sidecar 数据（D1）：_formulas / _cell_modes 优先取 row 级
@@ -1923,6 +1967,7 @@ class NoteWordExporter:
             p0 = cell0.paragraphs[0]
             run0 = p0.add_run(str(label))
             _set_run_font(run0)
+            _set_cell_valign_center(cell0)
 
             # Data columns: amounts right-aligned with Arial Narrow
             # 按 valid_indices[1:] 取数（跳过 label 列），避免 cells_data 索引与显示列错位
@@ -1980,6 +2025,7 @@ class NoteWordExporter:
                     apply_gt_dual_font(run)
                 else:
                     _set_run_font(run)
+                _set_cell_valign_center(cell)
 
                 # D1 sidecar 渲染：公式 / 手工标记（默认两者都关）
                 if self._annotate_formulas and (r_idx, data_idx) in formulas_index:

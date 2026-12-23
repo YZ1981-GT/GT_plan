@@ -57,13 +57,15 @@ async def _refresh_notes(
 
     先标记所有 ``consol_note_data`` 行 stale，再按节点逐章节调用
     ``fill_note_sections`` 执行公式刷新并清除 ``is_stale``。
-    返回值区分 section / node_instance / refreshed / failed / skipped 五种计数。
+    返回值区分 section / node_instance / refreshed / failed / skipped 五种计数；没有合并附注公式的章节数另记
+    ``no_formula_section_count``，回执单列一句（PHASE3A C2 (a)）。
     """
     from app.services.consol_note_formula_service import (
         consol_note_tables,
         fill_note_sections,
         resolve_note_template_type,
     )
+    from app.services.consol_note_no_formula import NO_FORMULA_STATUS
     from app.services.consol_tree_service import build_tree, iter_nodes
     from app.services.consol_calc_basis import validate_calc_basis
 
@@ -150,6 +152,7 @@ async def _refresh_notes(
     total_kept = 0
     total_failed = 0
     total_skipped = 0
+    no_formula_sections: set[str] = set()
 
     for node in nodes:
         node_key = str(node.node_key)
@@ -177,6 +180,9 @@ async def _refresh_notes(
             total_kept += kept
             total_failed += failed
             total_skipped += skipped
+            no_formula_sections.update(
+                str(item.get("section_id")) for item in result_rows if item.get("status") == NO_FORMULA_STATUS
+            )
         except Exception as exc:
             await db.rollback()
             logger.warning("合并推送附注刷新节点 %s 失败：%s", node_key, exc)
@@ -186,6 +192,7 @@ async def _refresh_notes(
     stats["kept_pulled_count"] = total_kept
     stats["failed_count"] = total_failed
     stats["skipped_count"] = total_skipped
+    stats["no_formula_section_count"] = len(no_formula_sections)
 
     if total_failed and (total_persisted or total_kept):
         stats["note_status"] = "partial"
@@ -216,12 +223,15 @@ def _note_stats_detail(stats: dict) -> str:
     refreshed = int(stats.get("refreshed_count") or 0)
     kept = int(stats.get("kept_pulled_count") or 0)
     failed = int(stats.get("failed_count") or 0)
+    no_formula = int(stats.get("no_formula_section_count") or 0)
     if stale:
         parts.append(f"标记 {stale} 行待更新")
     parts.append(f"{sections} 个章节 × {nodes} 个节点")
     parts.append(f"刷新 {refreshed}")
     if kept:
         parts.append(f"保留单体附注拉数 {kept}（待重新汇总）")
+    if no_formula:
+        parts.append(f"{no_formula} 个章节没有合并附注公式，未刷新")
     if failed:
         parts.append(f"失败 {failed}")
     reason = stats.get("skip_reason")

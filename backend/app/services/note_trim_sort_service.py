@@ -122,11 +122,11 @@ class NoteTrimSortService:
         rpt_result = await self.db.execute(rpt_stmt)
         rpt_rows = rpt_result.all()
 
-        materiality_base = Decimal("0")
-        for name, amt in rpt_rows:
-            if name and ("资产合计" in name or "资产总计" in name):
-                materiality_base = abs(Decimal(str(amt or 0)))
-                break
+        from app.services.bs_total_rows import is_assets_total_label
+
+        # 只认「资产总计」：原先子串「资产合计」会先碰到「流动资产合计」，重要性基数偏小
+        materiality_base = next((abs(Decimal(str(amt or 0))) for name, amt in rpt_rows if is_assets_total_label(name)),
+                                Decimal("0"))
 
         if materiality_base == 0:
             # 无法确定重要性水平，跳过合并

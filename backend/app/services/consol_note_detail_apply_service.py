@@ -96,7 +96,9 @@ async def apply_detail_refresh(
     )
     from app.services.consol_note_formula_service import find_table
     from app.services.consol_note_row_groups import row_groups
+    from app.services.consol_note_source_overlap import drop_overlaps
     from app.services.consol_note_topn import apply_topn_refresh, section_topn_limit
+    from app.services.consol_note_unplaced_totals import detail_completeness, entity_unplaced
 
     if template_type is None:
         template_type = await resolve_section_template_type(db, project_id)
@@ -351,6 +353,7 @@ async def apply_detail_refresh(
     ]
     # 只收集规则明确标记的浮动行；普通固定规则不生成浮动区或摘要。
     agg_floating_rows: list[tuple[str, list[Any]]] | None = [] if agg_enabled else None
+    overlap_issues: list[dict[str, Any]] = []  # 来源合计与它包含的行进了同一目标行：剔除的重复列（R6.2）
 
     for b in confirmed:
         rule = rule_cache.get(b.rule_id)
@@ -449,6 +452,7 @@ async def apply_detail_refresh(
                     "amounts": {str(k): str(v) for k, v in amounts.items()},
                 })
 
+        overlap_issues += drop_overlaps(source_rows, entity_contrib, target_amounts, target_row_index, b.entity_node_key)
         if agg_floating_rows is not None and entity_floating:
             agg_floating_rows.append((b.entity_node_key, entity_floating))
 
@@ -461,44 +465,9 @@ async def apply_detail_refresh(
             **({"inactive_optional_rows": sorted(set(inactive_optional))} if inactive_optional else {}),
         })
 
-    # 本节点范围内读到了来源、却还没确认映射的企业（合并数会缺它们）
-    bound_keys = {b.entity_node_key for b in entity_bindings if b.status in ("confirmed", "stale", "excluded")}
-    unbound_entities = [
-        {"node_key": leaf.node_key, "company_name": getattr(leaf, "company_name", "") or ""}
-        for leaf in (scope_leaves or [])
-        if leaf.node_key not in bound_keys and leaf.project_id is not None and _rows_of(leaf.project_id)
-    ]
-    # 完整性按“实际计入”判，不按“有 binding”判。stale binding、读不出来源，以及未绑定但
-    # 来源 missing/stale/unreadable/no_source 的数据叶子都会让本次结果保持待更新；本期明确
-    # not_applicable 或用户显式 excluded 才可安全按零贡献处理。
-    incomplete_by_key: dict[str, dict[str, str]] = {
-        b.entity_node_key: {
-            "node_key": b.entity_node_key,
-            "reason": "来源结构已变化，需重新确认映射",
-        }
-        for b in stale
-    }
-    applied_keys = set(applied_entities)
-    for binding_item in confirmed:
-        if binding_item.entity_node_key in applied_keys:
-            continue
-        source = sources.get(binding_item.entity_project_id)
-        incomplete_by_key[binding_item.entity_node_key] = {
-            "node_key": binding_item.entity_node_key,
-            "reason": (getattr(source, "reason", None) if source is not None else None) or "未读到可用来源",
-        }
-    for leaf in scope_leaves or []:
-        if leaf.project_id is None or leaf.node_key in bound_keys:
-            continue
-        source = sources.get(leaf.project_id)
-        status = getattr(source, "status_code", "missing") if source is not None else "missing"
-        if status == "not_applicable":
-            continue
-        incomplete_by_key[leaf.node_key] = {
-            "node_key": leaf.node_key,
-            "reason": (getattr(source, "reason", None) if source is not None else None) or "来源未生成或不可读",
-        }
-    incomplete_entities = list(incomplete_by_key.values())
+    # 未绑定企业 / 未完整企业（结构变化、读不到来源、未绑定的数据叶子）；来源合计没有可安放的明细在写入行后补判
+    unbound_entities, incomplete_entities = detail_completeness(
+        entity_bindings, stale, confirmed, applied_entities, scope_leaves, sources, _rows_of)
 
     # ── 6. 读取 consol_note_data ──
     note_record = await _load_or_create_note_data(
@@ -573,6 +542,9 @@ async def apply_detail_refresh(
     except AggOptionError as exc:
         raise ApplyError(exc.status, exc.code, exc.message) from exc
     new_rows, filled, kept_manual = built.rows, built.filled, built.kept
+    # 来源合计没有可安放的明细（R6.3）：按现有「未放置」口径并入未完整企业，章节随之标待更新
+    incomplete_entities += entity_unplaced(built, consol_table, template_rows, provenance, agg_region, floating_start,
+                                           _agg_entity_name)
     lost_protected = remap_protected(data, note_record, manual, locked, built.old_to_new)
     headers = data.get("headers") or template_headers or ["项目"] + [f"列{c}" for c in range(1, width)]
 
@@ -596,7 +568,7 @@ async def apply_detail_refresh(
 
     data['_source_trace'] = detail_snapshot(
         new_rows, provenance, agg_region, floating_start, kept_manual, built, template_rows,
-        [{'code': 'source_incomplete', 'reason': item['reason']} for item in incomplete_entities],
+        [{'code': item.get('code', 'source_incomplete'), 'reason': item['reason']} for item in incomplete_entities] + overlap_issues,
     )
     note_record.data = data
     from app.services.consol_note_stale_state import (
@@ -645,6 +617,7 @@ async def apply_detail_refresh(
         "output_row_count": len(new_rows),
         "agg_summary": agg_summary,
         "dropped_placeholders": built.dropped_placeholders,
+        "overlap_excluded": overlap_issues[:50],
         "lost_protected": lost_protected[:50],
         "inactive_optional_count": sum(len(p.get("inactive_optional_rows") or []) for p in provenance),
     }

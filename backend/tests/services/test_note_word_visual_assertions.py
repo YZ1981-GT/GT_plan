@@ -134,7 +134,7 @@ class TestVisualAssertions:
         assert tcPr is not None
 
     def test_08_row_height_07cm(self):
-        """断言 8: 数据行高度 0.7cm."""
+        """断言 8: 数据行最小行高 0.7cm（atLeast，不裁换行内容）."""
         doc = Document()
         table = doc.add_table(rows=2, cols=2)
         row = table.rows[1]
@@ -145,6 +145,8 @@ class TestVisualAssertions:
         # 0.7cm = 397 twips approximately (1cm = 567 twips, 0.7 * 567 = 396.9)
         height_val = int(trHeight.get(qn("w:val")))
         assert 390 <= height_val <= 410
+        # exact 会把超出高度的内容裁掉不显示（表头换行、长项目名折行时丢数据）
+        assert trHeight.get(qn("w:hRule")) == "atLeast"
 
     def test_09_row_cant_split(self):
         """断言 9: 数据行 cantSplit（防止跨页断裂）."""
@@ -156,16 +158,22 @@ class TestVisualAssertions:
         cantSplit = trPr.find(qn("w:cantSplit"))
         assert cantSplit is not None
 
-    def test_10_no_header_row_repeat(self):
-        """断言 10: 关闭标题行重复（apply_gt_row_height 不设 tblHeader）."""
+    def test_10_header_row_repeat_only_on_header(self):
+        """断言 10: tblHeader 只在 header=True 的行上写（跨页重复表头，规范 §7.1）.
+
+        2026-12-23 反转原断言（原为「一律不写 tblHeader」，依据旧 spec 验收 9）：
+        长表跨页后表头丢失、数据行也被当表头重复，两者都不可接受。
+        """
         doc = Document()
         table = doc.add_table(rows=3, cols=2)
-        for row in table.rows:
+        apply_gt_row_height(table.rows[0], cm=0.7, header=True)
+        for row in table.rows[1:]:
             apply_gt_row_height(row, cm=0.7)
-        # Verify tblHeader is NOT set on header row
-        first_row_trPr = table.rows[0]._tr.get_or_add_trPr()
-        tblHeader = first_row_trPr.find(qn("w:tblHeader"))
-        assert tblHeader is None
+        assert table.rows[0]._tr.get_or_add_trPr().find(qn("w:tblHeader")) is not None
+        for row in table.rows[1:]:
+            assert row._tr.get_or_add_trPr().find(qn("w:tblHeader")) is None, (
+                "数据行不得写 tblHeader，否则跨页把数据行也重复"
+            )
 
     # ─── 多层表头（11-15）────────────────────────────────────────────────
 

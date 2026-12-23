@@ -44,6 +44,18 @@ _CREDIT_CATEGORIES = {
 }
 
 
+def _contra_direction(name: str) -> str | None:
+    """备抵/反向科目（名称正则）的正常方向；名称不是备抵科目时返回 None。"""
+    name = (name or "").strip()
+    if not name:
+        return None
+    if _CONTRA_CREDIT_PATTERN.search(name):
+        return "credit"
+    if _CONTRA_DEBIT_PATTERN.search(name):
+        return "debit"
+    return None
+
+
 def resolve_account_direction(code: str, name: str = "") -> tuple[str, str]:
     """判定科目正常借贷方向。
 
@@ -60,11 +72,9 @@ def resolve_account_direction(code: str, name: str = "") -> tuple[str, str]:
     code = (code or "").strip()
 
     # 1. 备抵/反向科目特例（名称优先级最高）
-    if name:
-        if _CONTRA_CREDIT_PATTERN.search(name):
-            return "credit", "contra_account"
-        if _CONTRA_DEBIT_PATTERN.search(name):
-            return "debit", "contra_account"
+    contra = _contra_direction(name)
+    if contra is not None:
+        return contra, "contra_account"
 
     # 2. 按类别推断（_infer_category 已名称优先 + 编码兜底）
     category = _infer_category(code, name)
@@ -86,22 +96,33 @@ def resolve_direction_with_project_override(
     code: str,
     name: str,
     project_direction: str | None,
+    *,
+    standard_name: str | None = None,
 ) -> str:
-    """项目标准科目表的 direction 是权威值，优先于按编码/名称推断。
+    """trial_balance 生成层的方向判定：备抵名称 > 项目标准科目表 direction > 编码/名称推断。
 
-    trial_balance 生成层用：项目 account_chart 里某码若显式标了 direction（如 2602
-    未确认融资费用是租赁负债借方备抵 direction=debit），必须优先采信，避免通用
-    resolver 按编码大类猜错（2602 曾被按 2xxx→liability→credit 取反成负数）。
-    仅当项目表无该码 direction 时才回退 resolve_account_direction。
+    1. 名称（客户一级科目名或标准科目名 ``standard_name``，任一）命中备抵正则
+       （累计折旧 / 累计摊销 / 减值准备 / 跌价准备 / 坏账准备 / 库存股 ……）：
+       正常方向是会计事实，项目表的 direction 不能把它改掉。2026-06~07 建的项目（重药安徽、
+       和平药房、医疗器械、陕西华氏）标准科目表把这类科目记成 debit（平台种子一直是 credit）；
+       12-21 让项目表压过名称识别后，它们的累计折旧、减值准备在试算表里全部变成负数，
+       报表公式 ``原值 - 累计折旧`` 于是把折旧加了回去（12-14 合并试算快照里同一科目还是正数）。
+    2. 其余科目采信项目标准科目表显式的 direction（如 2602 未确认融资费用是租赁负债的借方备抵，
+       direction=debit；按编码大类会被猜成 credit 取反成负数）。
+    3. 项目表无该码 direction 时回退 :func:`resolve_account_direction`。
 
     Args:
         code: 科目编码
         name: 科目名称
         project_direction: 项目标准科目表的 direction（枚举或字符串，如 "debit"/"credit"；None=无）
+        standard_name: 项目标准科目表里该码的名称（客户名不含备抵字样时用它识别备抵）
 
     Returns:
         direction ∈ {"debit", "credit"}
     """
+    contra = _contra_direction(name) or _contra_direction(standard_name or "")
+    if contra is not None:
+        return contra
     if project_direction is not None:
         # AccountDirection 枚举 → 字符串值（debit/credit）
         return project_direction.value if hasattr(project_direction, "value") else str(project_direction)

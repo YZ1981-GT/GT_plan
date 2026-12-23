@@ -63,7 +63,9 @@ from app.services.consol_report_values import (
 from app.services.consol_tree_service import iter_nodes
 from app.services.note_table_header_library import ColumnKey, column_keys, load_vocabulary, movement_kind
 from app.services.consol_note_preload import resolve_record
+from app.services.consol_note_no_formula import skip_no_formula
 from app.services.consol_note_retired_cells import clear_retired, retired_cells
+from app.services.consol_note_seed_alias_filter import drop_layout_aliases
 from app.services.consol_note_protection import (
     ProtectionMetadataError,
     protected_cells,
@@ -240,7 +242,7 @@ class SeedPlan:
 
 
 def report_rows_by_name(rows: Iterable[ReportRow]) -> tuple[dict[str, ReportRow], dict[str, str]]:
-    """资产负债表 / 利润表有公式的行按行名分组：唯一（同名各行公式相同）⇒ 取第一行；公式不同 ⇒ 不确定并给原因。"""
+    """资产负债表 / 利润表有公式的行按行名分组（同组版式别名行先去掉）：唯一（同名各行公式相同）⇒ 取第一行；公式不同 ⇒ 不确定并给原因。"""
     groups: dict[str, list[ReportRow]] = {}
     for row in rows:
         text = (row.formula or "").strip()
@@ -252,6 +254,7 @@ def report_rows_by_name(rows: Iterable[ReportRow]) -> tuple[dict[str, ReportRow]
     for key, members in groups.items():
         if not key:
             continue
+        members = drop_layout_aliases(members)  # 公式恰为 ROW('同组另一行') 的版式别名行不算不一致（PHASE3A C2 (b)）
         if len({canonical_formula(r.formula) for r in members}) == 1:
             unique[key] = members[0]
         else:
@@ -1403,6 +1406,8 @@ async def fill_by_formula(
     except ProtectionMetadataError as exc:
         raise NoteFormulaError(str(exc), status=exc.status) from exc
     retired = retired_cells(getattr(record, "last_formula_value", None), breakdown["cells"])
+    if not breakdown["cells"] and not retired:  # 没有公式格也没有已撤销公式可清：不填、不打来源、不覆盖快照（C2 (a)）
+        return await skip_no_formula(db, record, data, table, breakdown, project_id, section_id, node_key)
     new_rows, summary = fill_rows(headers, rows, breakdown["cells"], protected_set, table.get("rows") or [],
                                   retired=retired)
     data.update({"headers": headers, "rows": new_rows})

@@ -104,8 +104,8 @@ async def tb_category_sums(
         raw[cat] = sum((a for _c, a, _n in leaves), Decimal("0"))
         total = Decimal("0")
         for code, amount, name in leaves:
-            project_direction = directions.get(code, (None, None))[0]
-            direction = resolve_direction_with_project_override(code, name, project_direction)
+            project_direction, std_name = directions.get(code, (None, None))
+            direction = resolve_direction_with_project_override(code, name, project_direction, standard_name=std_name)
             total += amount if direction == NATURAL_DIRECTION[cat] else -amount
         natural[cat] = total
     return raw, natural

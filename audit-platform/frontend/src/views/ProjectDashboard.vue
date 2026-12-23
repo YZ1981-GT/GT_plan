@@ -49,6 +49,13 @@
           >
             <span class="gt-chain-step__error-hint">⚠</span>
           </el-tooltip>
+          <el-tooltip
+            v-else-if="step.status === 'skipped' && step.reason"
+            :content="step.reason"
+            placement="top"
+          >
+            <span class="gt-chain-step__skip-hint">原因</span>
+          </el-tooltip>
           <span v-if="step.durationMs" class="gt-chain-step__duration">
             {{ (step.durationMs / 1000).toFixed(1) }}s
           </span>
@@ -443,6 +450,13 @@ onMounted(refresh)
   font-size: var(--gt-font-size-xs);
   color: var(--gt-color-text-tertiary);
   margin-left: 4px;
+}
+.gt-chain-step__skip-hint {
+  margin-left: 4px;
+  font-size: var(--gt-font-size-xs);
+  color: var(--gt-color-wheat);
+  text-decoration: underline dotted;
+  cursor: help;
 }
 .gt-chain-step__error-hint {
   color: var(--gt-color-coral);

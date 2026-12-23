@@ -63,6 +63,29 @@ def resolved_standard_code(bal):
     )
 
 
+def signed_balance_expr(table, period: str, *, fallback=None):
+    """期初 / 期末余额归一为「借正贷负」（``period`` ∈ ``opening`` / ``closing``；tb_balance / tb_aux_balance 通用）。
+
+    借贷分列（``{period}_debit`` / ``{period}_credit``）任一有值 ⇒ 取 ``借 − 贷``：分列是源文件原值，现行 converter、
+    符号迁移脚本、2026-06 一次性方向回填都不改它；方向列却可能写错 —— 回填脚本把「借方栏填负数」判成 debit 且不动余额
+    （和平药房 1122.11 余额 −40,319,819.03 / debit），按方向取绝对值就翻成正数，差额算两遍。
+    分列全空（净额 + 方向导入）才按方向列：credit → −ABS、debit → +ABS、方向缺失 → 原值；
+    调用方在分列全空时另有口径（如只对 v2 行按方向取号）就传 ``fallback``。
+    """
+    debit, credit = table.c[f"{period}_debit"], table.c[f"{period}_credit"]
+    if fallback is None:
+        amount, direction = table.c[f"{period}_balance"], table.c[f"{period}_direction"]
+        fallback = sa.case(
+            (direction == "credit", -sa.func.abs(amount)),
+            (direction == "debit", sa.func.abs(amount)),
+            else_=amount,
+        )
+    return sa.case(
+        (sa.or_(debit.isnot(None), credit.isnot(None)), sa.func.coalesce(debit, 0) - sa.func.coalesce(credit, 0)),
+        else_=fallback,
+    )
+
+
 def period_movement_query(bal, balance_filter, account_codes: list[str] | None = None):
     """按标准科目汇总叶子的本期借 / 贷方发生额：列 ``standard_account_code`` / ``total_debit`` / ``total_credit``。"""
     period_sub = (

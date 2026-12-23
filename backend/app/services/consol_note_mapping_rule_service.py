@@ -228,7 +228,8 @@ async def confirm_mapping(
     """确认映射——校验 + 写规则 + 批量绑定。
 
     Args:
-        entity_node_keys: ``[{node_key, project_id, hash}]`` 要绑定的企业列表
+        entity_node_keys: ``[{node_key, project_id, hash}]`` 要绑定的企业列表（可另带 ``company_name`` / ``source_table``，
+            只用于报错定位）
         excluded_node_keys: 排除的企业 node_key 列表
         current_entity_hashes: ``{node_key: current_hash}``，用于 409 校验
         source_rows_by_entity: 服务端现读的逐企业来源结构行；提供时校验每行恰好处理一次
@@ -249,6 +250,9 @@ async def confirm_mapping(
     if invalid:
         raise MappingRuleError(400, "INVALID_TARGET_ROW", "固定映射目标行不属于当前模板，请重新选择",
                                {"target_row_ids": invalid[:20]})
+    if source_rows_by_entity is not None:
+        _check_total_double_claims(section_id, mappings, source_rows_by_entity, excluded, version.rows or [],
+                                   {str(ent.get("node_key") or ""): ent for ent in entity_node_keys})
 
     # 校验模板版本与项目绑定一致
     binding = (await db.execute(
@@ -613,6 +617,55 @@ def _validate_source_coverage(
                 "多条来源行汇入同一目标行时必须全部选择“合并映射”",
                 {"node_key": node_key, "target_row_ids": implicit[:20]},
             )
+
+
+def _check_total_double_claims(
+    section_id: str,
+    mappings: list[dict[str, Any]],
+    source_rows_by_entity: dict[str, list[dict[str, Any]]],
+    excluded: set[str],
+    template_rows: list[dict[str, Any]],
+    entities: dict[str, dict[str, Any]],
+) -> None:
+    """同一企业来源表里的合计 / 小计行与它包含的行不能映射进同一目标行（R4.3；否则来源合计重复计入金额，R6.2）。
+
+    包含关系按 ``consol_note_source_overlap.covered_rows``（合计构成逐层展开）；浮动保留不进目标行，不在此列。
+    """
+    from app.services.consol_note_source_overlap import covered_rows
+
+    names = {str(r.get("target_row_id") or ""): str(r.get("canonical_name") or "") for r in template_rows}
+    conflicts: list[dict[str, Any]] = []
+    for node_key, rows in source_rows_by_entity.items():
+        covers = covered_rows(rows) if node_key not in excluded else {}
+        claimed: dict[str, set[int]] = {}
+        for mapping in mappings:
+            if covers and mapping.get("mapping_action") in ("map", "map_merge"):
+                claimed.setdefault(str(mapping.get("target_row_id") or ""), set()).update(
+                    _matching_source_indexes(mapping, rows))
+        for target, indexes in claimed.items():
+            for total in sorted(i for i in indexes if i in covers):
+                inner = sorted(indexes & covers[total])
+                if inner:
+                    entity = entities.get(node_key) or {}
+                    conflicts.append({
+                        "node_key": node_key, "company_name": entity.get("company_name") or "",
+                        "source_table": entity.get("source_table") or "", "target_row_id": target,
+                        "target_name": names.get(target, ""), "total_row": _row_ref(rows[total]),
+                        "covered_rows": [_row_ref(rows[i]) for i in inner],
+                    })
+    if not conflicts:
+        return
+    first = conflicts[0]
+    table = f"来源表「{first['source_table']}」" if first["source_table"] else "来源表"
+    inner = "、".join(f"「{row['label']}」" for row in first["covered_rows"][:3])
+    more = f"（共 {len(conflicts)} 处）" if len(conflicts) > 1 else ""
+    raise MappingRuleError(
+        400, "SOURCE_TOTAL_DOUBLE_CLAIM",
+        f"合并表 {section_id}：企业「{first['company_name'] or first['node_key']}」{table}的「{first['total_row']['label']}」"
+        f"包含{inner}，它们同时映射到目标行「{first['target_name'] or first['target_row_id']}」，来源合计会重复计入金额{more}。"
+        f"请把明细行改为浮动保留或映射到对应的明细目标行，或把「{first['total_row']['label']}」改为忽略",
+        {"conflicts": conflicts[:20]},
+    )
 
 
 async def _verify_template_version(db: AsyncSession, vid: UUID) -> ConsolNoteDetailTemplateVersion:

@@ -76,6 +76,7 @@ from app.services.consol_note_topn import (
     topn_table,
     write_topn,
 )
+from app.services.consol_note_unplaced_totals import child_unplaced, unplaced_issues, unplaced_reason
 from app.services.consol_tree_service import TreeNode, build_tree, find_node_by_key, iter_nodes
 from app.services.consol_note_reaggregate_result import (
     ACTION_AGGREGATE, ACTION_ELIM, ACTION_PULL, _FAILED, _KEPT_MANUAL, _PERSISTED, _SKIPPED,
@@ -401,7 +402,7 @@ class _Run:
         await self._snapshot(sid, node, record)
         missing = [e.get("reason") for e in res.get("skipped_entities") or [] if e.get("node_key") == node.node_key]
         return _Outcome(sid, node, ACTION_PULL, _PERSISTED,
-                        f"单体附注没有读到该表：{missing[0]}" if missing else None,
+                        f"单体附注没有读到该表：{missing[0]}" if missing else unplaced_reason(res.get("incomplete_entities"), None),
                         incomplete=bool(res.get("incomplete_entities")), detail={
                             "filled_count": res.get("filled_count", 0),
                             "kept_manual_count": res.get("kept_manual_count", 0),
@@ -561,6 +562,7 @@ class _Run:
         lost_protected = remap_protected(data, record, manual, locked, built.old_to_new)
         for i, cells in verbatim.items():
             new_rows[built.kept_index[i]] = (cells + [""] * width)[:width]
+        unplaced += child_unplaced(node, children, provenance, skeleton, index, amount_cols, built, floating, floating_start, consol_table)
         now = datetime.now(timezone.utc)
         for stale_key in ("_detail_provenance", "_detail_entity_count", "_detail_applied_at"):
             data.pop(stale_key, None)
@@ -585,7 +587,7 @@ class _Run:
         from app.services.consol_note_trace_snapshot import child_links, snapshot
         included = [(child, children[child.node_key]) for child in node.children
                     if any(e['node_key'] == child.node_key and e['included'] for e in provenance)]
-        issues = [{'code': 'unplaced', 'reason': '来源明细未能落入当前模板'}] if unplaced else []
+        issues = unplaced_issues(unplaced)
         data['_source_trace'] = snapshot(
             new_rows, kept=kept, contributions=child_links(included, new_rows, floating, floating_start),
             issues=issues, plans=built.total_plans,
@@ -607,7 +609,7 @@ class _Run:
         update_source_projection(record, _mode, digest=_sd(data))
         await self._snapshot(sid, node, record)
         return _Outcome(sid, node, ACTION_AGGREGATE, _PERSISTED,
-                        "存在未放置行，需复核" if unplaced else None, incomplete=bool(unplaced), detail={
+                        unplaced_reason(unplaced), incomplete=bool(unplaced), detail={
             "filled_count": len(built.automatic_written),
             "kept_manual_count": len(kept),
             "kept_manual": kept,

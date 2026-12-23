@@ -249,9 +249,15 @@ class TestFullChainFromStandaloneNotes:
         assert result["status"] == "applied"
         assert result["applied_entity_count"] == 2
         assert result["unbound_entities"] == [] and result["skipped_entities"] == []
-        assert result["incomplete_entities"] == [{
+        assert result["incomplete_entities"][0] == {
             "node_key": "B:subsidiary", "reason": "单体附注未生成章节 八、1",
-        }]
+        }
+        # A1 来源合计 9999 与明细（2600 / 1050）不符：差额没有可安放的明细，按未放置报出，章节保持待更新（R6.3）
+        a1 = result["incomplete_entities"][1:]
+        assert [(e["node_key"], e["code"]) for e in a1] == [("A1:subsidiary", "unplaced_total")]
+        assert [(c["column"], c["amount"], c["placed"], c["difference"]) for c in a1[0]["cells"]] == [
+            ("期末余额", "9999.00", "2600.00", "7399.00"), ("期初余额", "9999.00", "1050.00", "8949.00")]
+        assert "7,399.00" in a1[0]["reason"] and "8,949.00" in a1[0]["reason"] and "未计入合计" in a1[0]["reason"]
 
         record = await _note_record(db, G, "G:consol")
         rows = {r[0]: r for r in record.data["rows"]}
@@ -270,6 +276,7 @@ class TestFullChainFromStandaloneNotes:
         assert record.data["_detail_entity_count"] == 2
         assert record.is_stale is True
         assert record.stale_reason == "mapping_incomplete"
+        assert [i["code"] for i in record.data["_source_trace"]["issues"]] == ["source_incomplete", "unplaced_total"]
 
     @pytest.mark.asyncio
     async def test_restricted_cash_is_second_table_of_same_section(self, db, user, group):

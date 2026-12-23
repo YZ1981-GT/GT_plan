@@ -145,3 +145,57 @@ class TestPBT:
         r1 = resolve_account_direction(code, name)
         r2 = resolve_account_direction(code, name)
         assert r1 == r2
+
+
+# ---------------------------------------------------------------------------
+# resolve_direction_with_project_override：备抵名称 > 项目表 direction > resolver
+# （缺陷 6.3：12-21 项目表压过备抵名称后，老项目标准表把备抵记成 debit ⇒ 试算表备抵全部变负）
+# ---------------------------------------------------------------------------
+from app.models.audit_platform_models import AccountDirection  # noqa: E402
+from app.services.ledger_import.direction_resolver import resolve_direction_with_project_override  # noqa: E402
+
+
+class TestProjectOverride:
+
+    @pytest.mark.parametrize("code,name", [
+        ("1525", "投资性房地产累计折旧"),
+        ("1526", "投资性房地产累计摊销"),
+        ("1602", "累计折旧"),
+        ("1652", "使用权资产累计折旧"),
+        ("1416", "存货跌价准备"),
+        ("1512", "长期股权投资减值准备"),
+        ("1231", "坏账准备"),
+    ])
+    def test_contra_name_beats_stale_project_debit(self, code, name):
+        """老项目标准表把备抵记成 debit：备抵名称胜出 ⇒ credit（试算表存正数）。"""
+        assert resolve_direction_with_project_override(code, name, "debit") == "credit"
+        assert resolve_direction_with_project_override(code, name, AccountDirection.debit) == "credit"
+
+    def test_treasury_stock_beats_stale_project_credit(self):
+        assert resolve_direction_with_project_override("4201", "库存股", "credit") == "debit"
+
+    def test_standard_name_identifies_contra_when_client_name_does_not(self):
+        """客户一级名不含备抵字样（如「固定资产折旧」）时，用标准科目名识别。"""
+        assert resolve_direction_with_project_override(
+            "1602", "固定资产折旧", "debit", standard_name="累计折旧") == "credit"
+
+    def test_project_direction_kept_for_non_contra_names(self):
+        """12-21 的修复保留：2602 未确认融资费用按项目表 debit，不按编码大类猜 credit。"""
+        assert resolve_direction_with_project_override("2602", "未确认融资费用", "debit") == "debit"
+        assert resolve_direction_with_project_override(
+            "2602", "未确认融资费用", AccountDirection.debit, standard_name="未确认融资费用") == "debit"
+        assert resolve_direction_with_project_override("1521", "投资性房地产", "debit") == "debit"
+
+    def test_falls_back_to_resolver_without_project_direction(self):
+        assert resolve_direction_with_project_override("1001", "库存现金", None) == "debit"
+        assert resolve_direction_with_project_override("1602", "累计折旧", None) == "credit"
+
+    @settings(max_examples=5)
+    @given(code=_code_strategy,
+           name=st.sampled_from(["累计折旧", "投资性房地产累计折旧", "坏账准备-应收账款", "存货跌价准备", "库存股"]),
+           project=st.sampled_from(["debit", "credit", None]))
+    def test_contra_direction_independent_of_project_table(self, code, name, project):
+        """属性：备抵名称时结果与项目表 direction 无关，恒等于 resolver 的备抵判定。"""
+        expected, source = resolve_account_direction(code, name)
+        assert source == "contra_account"
+        assert resolve_direction_with_project_override(code, name, project) == expected

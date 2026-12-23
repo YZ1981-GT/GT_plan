@@ -28,7 +28,12 @@ from app.services.ledger_import.direction_resolver import (
     resolve_account_direction,
     resolve_direction_with_project_override,
 )
-from app.services.tb_balance_rollup import leaf_condition, period_movement_query, resolved_standard_code
+from app.services.tb_balance_rollup import (
+    leaf_condition,
+    period_movement_query,
+    resolved_standard_code,
+    signed_balance_expr,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -96,16 +101,9 @@ class TrialBalanceService:
         # 方向符号修复：tb_balance 余额在部分账套存"无符号绝对值"，方向在 *_direction 列；
         # 直接 SUM 会让借方性质挂账同号累加 → 负债/资产虚增。按方向归一到借正贷负再求和
         # （debit→+ABS / credit→−ABS / 方向缺失→原值兼容已有符号存储）。
-        signed_closing = sa.case(
-            (bal.c.closing_direction == "credit", -sa.func.abs(bal.c.closing_balance)),
-            (bal.c.closing_direction == "debit", sa.func.abs(bal.c.closing_balance)),
-            else_=bal.c.closing_balance,
-        )
-        signed_opening = sa.case(
-            (bal.c.opening_direction == "credit", -sa.func.abs(bal.c.opening_balance)),
-            (bal.c.opening_direction == "debit", sa.func.abs(bal.c.opening_balance)),
-            else_=bal.c.opening_balance,
-        )
+        # 借贷分列有值时优先取 借−贷，不信方向列（方向可能被写错，见 signed_balance_expr）。
+        signed_closing = signed_balance_expr(bal, "closing")
+        signed_opening = signed_balance_expr(bal, "opening")
 
         # 映射口径根治（2026-07）：未映射叶子继承最近已映射父科目标准码。auto_match 常出现
         # 「父科目已映射、部分子科目漏映射」（如 1651→1641 已映射，叶子 1651.02 漏映射），
@@ -201,11 +199,11 @@ class TrialBalanceService:
             elif len(r.account_name or '') < len(existing.account_name or ''):
                 std_map[r.account_code] = r
 
-        # 方向判定：项目标准科目表 direction 权威，优先于 resolver；无则回退（伴生函数）。
+        # 方向判定：备抵名称 > 项目标准科目表 direction > resolver（伴生函数，见其文档）。
         def _direction_for(code_: str, name_: str) -> str:
-            std_row = std_map.get(code_)
-            return resolve_direction_with_project_override(
-                code_, name_ or "", getattr(std_row, "direction", None) if std_row is not None else None)
+            std_row = std_map.get(code_)  # 无该码时 getattr(None, …, None) 取 None
+            return resolve_direction_with_project_override(code_, name_ or "", getattr(std_row, "direction", None),
+                                                           standard_name=getattr(std_row, "account_name", None))
 
         # 3. 获取已有试算表行（批量加载）
         tb_q = sa.select(TrialBalance).where(

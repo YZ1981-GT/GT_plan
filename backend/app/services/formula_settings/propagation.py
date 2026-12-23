@@ -212,6 +212,11 @@ async def propagate_report(project_id: uuid.UUID, year: int | None, slot_keys: l
         # 过期标记先单独落库：重算整体失败（抛异常）时不随重算一起回滚，保留可见的过期（R8.2）
         await db.commit()
         recalculated: dict[str, Any] | None = None
+        if marked and await _is_consolidated(db, project_id):
+            # 合并项目的报表由合并模块生成：单体重算按本项目试算表取数会把合并报表写成 0（ReportEngine 也会拒绝），
+            # 只留过期标记，等合并全量刷新重生成时清掉
+            return {"closure": sorted(closure), "marked": int(marked), "recalculated": None,
+                    "recalc_skipped": "合并项目的报表由合并模块生成，过期行等合并全量刷新重算"}
         if year is not None and marked:
             try:
                 recalculated = await ReportEngine(db).recalculate_stale_rows(project_id, year,

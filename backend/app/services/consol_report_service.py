@@ -280,11 +280,12 @@ class ConsolReportService:
         year: int,
     ) -> BalanceCheckResult:
         """
-        合并资产负债表平衡校验。
+        合并资产负债表平衡校验：资产总计 = 负债和所有者权益总计（没有总计行时 = 负债合计 + 所有者权益合计）。
 
-        校验规则：
-        - 资产总计 = 负债总计 + 所有者权益总计
-        - 包含商誉和少数股东权益的权益合计
+        合计行按「合计标记 + 规范化行名」认（``bs_total_rows``）。原先按 ``"BS-0" in row_code`` 子串认行：国企模板
+        BS-001~BS-099 都命中，资产总计被取成 BS-099、负债合计被取成备忘行 BS-155 的 0、权益恒 0（2026-12-21 实测
+        会报差 7,806,438,506.10，真实差 560,726,267.25）。所有者权益合计已含少数股东权益，不再另加；少数股东权益与
+        商誉只作展示。缺合计行、合计行金额为空、两侧都为 0（报表未生成或被清零）⇒ ``status=unknown``、不算平。
 
         Returns:
             BalanceCheckResult: 校验结果
@@ -306,58 +307,21 @@ class ConsolReportService:
             # 如果报表不存在，尝试从合并试算表计算
             return await self._verify_balance_from_consol_trial(project_id, year)
 
-        # 解析资产负债表行
-        total_assets = Decimal("0")
-        total_liabilities = Decimal("0")
-        total_equity = Decimal("0")
-        goodwill_amount = Decimal("0")
-        minority_interest_amount = Decimal("0")
+        from app.services.bs_total_rows import judge_bs_balance, pick_amount
 
-        for row in bs_rows:
-            amount = row.current_period_amount or Decimal("0")
-            row_code = row.row_code or ""
-
-            # 识别行次代码（需要与 report_config 中定义的 row_code 一致）
-            if "BS-0" in row_code or "资产总计" in (row.row_name or ""):
-                if "非流动资产" not in (row.row_name or "") and "流动资产" not in (row.row_name or ""):
-                    # 资产总计行
-                    total_assets = amount
-            elif "BS-1" in row_code or "负债合计" in (row.row_name or ""):
-                total_liabilities = amount
-            elif "BS-2" in row_code or "所有者权益" in (row.row_name or ""):
-                total_equity = amount
-            elif "商誉" in (row.row_name or ""):
-                goodwill_amount = amount
-            elif "少数股东权益" in (row.row_name or ""):
-                minority_interest_amount = amount
-
-        # 计算权益合计（含少数股东权益）
-        equity_with_mi = total_equity + minority_interest_amount
-
-        # 校验
-        difference = total_assets - (total_liabilities + equity_with_mi)
-        is_balanced = abs(difference) < BALANCE_TOLERANCE  # 允许 ±1 元以内误差（统一容差）
-
-        issues = []
-        if not is_balanced:
-            issues.append(
-                f"资产负债表不平衡：资产总计 {total_assets} ≠ "
-                f"负债 {total_liabilities} + 权益 {equity_with_mi}，"
-                f"差额 {difference}"
-            )
-
-        if total_assets == Decimal("0"):
-            issues.append("资产总计为 0，请先生成合并报表")
-
+        judged = judge_bs_balance(bs_rows, lambda diff: abs(diff) < BALANCE_TOLERANCE)  # ±1 元以内（统一容差）
+        minority = pick_amount(bs_rows, "少数股东权益")
+        goodwill = pick_amount(bs_rows, "商誉")
         return BalanceCheckResult(
-            is_balanced=is_balanced,
-            total_assets=total_assets,
-            total_liabilities=total_liabilities,
-            total_equity=equity_with_mi,
-            minority_interest=minority_interest_amount,
-            goodwill=goodwill_amount,
-            difference=difference,
-            issues=issues,
+            is_balanced=judged.is_balanced,
+            status=judged.status,
+            total_assets=judged.assets or Decimal("0"),
+            total_liabilities=judged.liabilities or Decimal("0"),
+            total_equity=judged.equity or Decimal("0"),
+            minority_interest=minority or Decimal("0"),
+            goodwill=goodwill or Decimal("0"),
+            difference=judged.difference or Decimal("0"),
+            issues=list(judged.issues),
         )
 
     async def _verify_balance_from_consol_trial(
@@ -378,6 +342,7 @@ class ConsolReportService:
         if not consol_rows:
             return BalanceCheckResult(
                 is_balanced=False,
+                status="unknown",
                 issues=["合并试算表为空，请先生成合并试算表"],
             )
 
@@ -416,12 +381,16 @@ class ConsolReportService:
         # 资产包含商誉
         assets_with_goodwill = total_assets + gw_total
 
-        # 校验
+        # 校验：资产为 0 一律不算平（右侧也约为 0 ⇒ 合并试算未算出数，无法判断）
         difference = assets_with_goodwill - (total_liabilities + equity_with_mi)
-        is_balanced = abs(difference) < BALANCE_TOLERANCE
+        is_balanced = assets_with_goodwill != 0 and abs(difference) < BALANCE_TOLERANCE
+        status = "balanced" if is_balanced else (
+            "unknown" if assets_with_goodwill == 0 and abs(difference) < BALANCE_TOLERANCE else "unbalanced")
 
         issues = []
-        if not is_balanced:
+        if status == "unknown":
+            issues.append("合并试算表资产与负债、权益合计均约为 0，无法判断资产负债表是否平衡")
+        elif not is_balanced:
             issues.append(
                 f"资产负债表不平衡（含商誉 {gw_total}）："
                 f"资产 {assets_with_goodwill} ≠ 负债 {total_liabilities} + 权益 {equity_with_mi}，"
@@ -430,6 +399,7 @@ class ConsolReportService:
 
         return BalanceCheckResult(
             is_balanced=is_balanced,
+            status=status,
             total_assets=assets_with_goodwill,
             total_liabilities=total_liabilities,
             total_equity=equity_with_mi,
@@ -707,7 +677,8 @@ class ConsolReportService:
             ("  其中：少数股东权益", float(balance_result.minority_interest or Decimal("0"))),
             ("  其中：商誉", float(balance_result.goodwill or Decimal("0"))),
             ("  差额（资产-负债-权益）", float(balance_result.difference)),
-            ("  校验结果", "通过 ✓" if balance_result.is_balanced else "不通过 ✗"),
+            ("  校验结果", "通过 ✓" if balance_result.is_balanced
+             else "无法判断" if balance_result.status == "unknown" else "不通过 ✗"),
         ]
 
         for row_idx, (label, value) in enumerate(check_items, start=3):

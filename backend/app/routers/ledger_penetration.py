@@ -1213,17 +1213,19 @@ async def validate_data(
     from decimal import Decimal
     from app.models.audit_platform_models import TbAuxBalance, TbBalance, TbLedger
     from app.services.ledger_import.sign_convention_types import CURRENT_SIGN_CONVENTION
+    from app.services.tb_balance_rollup import signed_balance_expr
 
     def signed_balance(table, period: str):
         amount = sa.func.coalesce(table.c[f"{period}_balance"], 0)
         direction = table.c[f"{period}_direction"]
         is_v2 = table.c.sign_convention_version == CURRENT_SIGN_CONVENTION
         # v2 的方向是实际方向。先恢复借正贷负，再汇总，避免反向明细也被加上。
-        return sa.case(
+        # 借贷分列有值优先取 借−贷（方向列可能写错，见 signed_balance_expr）。
+        return signed_balance_expr(table, period, fallback=sa.case(
             (sa.and_(is_v2, direction == "credit"), -sa.func.abs(amount)),
             (sa.and_(is_v2, direction == "debit"), sa.func.abs(amount)),
             else_=amount,
-        )
+        ))
 
     findings = []
 

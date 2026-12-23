@@ -214,13 +214,14 @@ async def _unadjusted_inputs(
 ) -> dict[str, list[dict[str, Any]]]:
     from app.models.audit_platform_models import TbBalance
     from app.services.dataset_query import get_active_filter
-    from app.services.tb_balance_rollup import leaf_condition, resolved_standard_code
+    from app.services.tb_balance_rollup import leaf_condition, resolved_standard_code, signed_balance_expr
 
     bal = TbBalance.__table__
     flt = await get_active_filter(db, bal, project_id, year)
     std = resolved_standard_code(bal).label("std")
     sub = (
-        sa.select(std, bal.c.account_code, bal.c.account_name, bal.c.closing_balance, bal.c.closing_direction,
+        sa.select(std, bal.c.account_code, bal.c.account_name,
+                  signed_balance_expr(bal, "closing").label("closing_signed"),
                   bal.c.debit_amount, bal.c.credit_amount)
         .select_from(bal).where(flt).where(leaf_condition(bal))
     ).subquery("leaf_rows")
@@ -229,11 +230,7 @@ async def _unadjusted_inputs(
         query = query.where(sub.c.std.in_(sorted(codes)))
     out: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in (await db.execute(query)).all():
-        closing = _dec(r.closing_balance)
-        if r.closing_direction == "credit":
-            closing = -abs(closing)
-        elif r.closing_direction == "debit":
-            closing = abs(closing)
+        closing = _dec(r.closing_signed)  # 借正贷负：与写入方 recalc_unadjusted 同一表达式
         is_pl = str(r.std)[:1] in ("5", "6")
         value: Any = {"debit": _dec(r.debit_amount), "credit": _dec(r.credit_amount)} if is_pl else closing
         out[str(r.std)].append({

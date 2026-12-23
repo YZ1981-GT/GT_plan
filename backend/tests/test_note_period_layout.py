@@ -112,7 +112,7 @@ def _row_texts(table, r):
 
 
 def _row_height(row):
-    """行高（致同表样：每行 exact 0.7cm = 397 twip）。"""
+    """行高（致同表样：每行至少 0.7cm = 397 twip，atLeast）。"""
     from docx.oxml.ns import qn
 
     tr_pr = row._tr.find(qn("w:trPr"))
@@ -131,7 +131,7 @@ def test_word_export_two_level_groups_draw_two_header_rows():
     assert _row_texts(table, 0) == ["类 别", "账面余额", "坏账准备", "账面价值"]
     assert _row_texts(table, 1)[1:5] == ["金额", "比例(%)", "金额", "预期信用损失率(%)"]
     assert table.rows[0].cells[0]._tc is table.rows[1].cells[0]._tc, "无分组的标签列跨两行"
-    assert [_row_height(table.rows[r]) for r in range(2)] == [("397", "exact")] * 2, "两行表头都按表样定行高"
+    assert [_row_height(table.rows[r]) for r in range(2)] == [("397", "atLeast")] * 2, "两行表头都按表样定行高"
     assert table.rows[2].cells[1].text.replace(",", "") in ("100.00", "100")
     assert table.rows[2].cells[5].text.replace(",", "") in ("80.00", "80")
 
@@ -151,7 +151,7 @@ def test_word_export_draws_three_header_rows():
     assert texts(0) == ["类 别", "期末数", "期初数"]
     assert texts(1)[1:] == ["账面余额", "坏账准备", "账面价值", "账面余额", "坏账准备", "账面价值"]
     assert texts(2)[1:5] == ["金额", "比例(%)", "金额", "预期信用损失率(%)"]
-    assert [_row_height(table.rows[r]) for r in range(3)] == [("397", "exact")] * 3, "三行表头都按表样定行高"
+    assert [_row_height(table.rows[r]) for r in range(3)] == [("397", "atLeast")] * 3, "三行表头都按表样定行高"
     assert table.rows[0].cells[0]._tc is table.rows[2].cells[0]._tc, "标签列跨三行"
     assert table.rows[3].cells[1].text.replace(",", "") in ("100.00", "100")
     assert table.rows[3].cells[6].text.replace(",", "") in ("90.00", "90")

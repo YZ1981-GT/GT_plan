@@ -60,7 +60,7 @@ def test_chained_event_inherits_actor_through_dispatch():
 
         bus._backfill_year = _noop_year  # type: ignore[assignment]
 
-        async def _no_persist(_p):
+        async def _no_persist(_p, **_kwargs):
             return None
 
         async def _no_notify(_p):

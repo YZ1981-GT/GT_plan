@@ -34,7 +34,7 @@ from app.models.report_schemas import (
 from app.services.dataset_query import active_rows_predicate
 from app.services.event_bus import event_bus
 from app.services.formula_provenance import redact_final_provenance
-from app.services.report_engine import ReportEngine
+from app.services.report_engine import ConsolidatedReportScopeError, ReportEngine
 from app.services.report_layout_conversion import LAYOUT_ALIAS_SOURCE
 from app.services.report_layout_order import order_report_rows
 from app.services.report_freshness import (
@@ -143,6 +143,9 @@ async def generate_reports(
                 "failed_rows": 0,
             },
         }
+    except ConsolidatedReportScopeError as e:
+        await db.rollback()
+        raise HTTPException(status_code=400, detail={"code": "CONSOLIDATED_PROJECT_REPORT", "message": str(e)})
     except Exception as e:
         await db.rollback()
         raise HTTPException(status_code=500, detail=f"报表生成失败: {str(e)}")

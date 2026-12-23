@@ -28,6 +28,8 @@ export interface StepState {
   status: StepStatus
   durationMs?: number
   error?: string
+  /** 跳过原因（依赖失败 / 合并项目不适用单体步骤等，后端步骤结果的 reason） */
+  reason?: string
   /** 后端步骤摘要（生成底稿步 = 统一生成回执，见 utils/workpaperGenerateResult） */
   summary?: unknown
 }
@@ -97,6 +99,8 @@ export function useChainExecution(projectId: Ref<string>) {
   const totalDurationMs = ref<number | null>(null)
   const executionStatus = ref<string>('')
   const conflictMessage = ref('')
+  /** 合并项目：统一刷新跳过了单体步骤，提示改用合并模块全量刷新（后端 result_ref.consolidated_notice） */
+  const consolidatedNotice = ref('')
 
   /** 组件已卸载（cleanup）：不再继续轮询执行记录 */
   let disposed = false
@@ -114,6 +118,7 @@ export function useChainExecution(projectId: Ref<string>) {
     totalDurationMs.value = null
     executionStatus.value = ''
     conflictMessage.value = ''
+    consolidatedNotice.value = ''
   }
 
   /** 获取步骤状态的 computed 快捷方式 */
@@ -180,6 +185,7 @@ export function useChainExecution(projectId: Ref<string>) {
         state.status = (info.status as StepStatus) || state.status
         state.durationMs = info.duration_ms
         state.error = info.error
+        state.reason = info.reason || undefined
         state.summary = info.summary
       } else if (job?.stage === state.key && state.status === 'pending') {
         state.status = 'running'
@@ -198,6 +204,7 @@ export function useChainExecution(projectId: Ref<string>) {
         const chainStatus = job.result_ref?.status
         executionStatus.value = job.status === 'failed' ? 'failed' : (chainStatus || job.status)
         totalDurationMs.value = job.result_ref?.total_duration_ms ?? null
+        consolidatedNotice.value = job.result_ref?.consolidated_notice || ''
         if (job.status === 'failed' && job.error_message) {
           for (const state of stepStates.value) {
             if (state.status === 'pending' || state.status === 'running') {
@@ -224,8 +231,12 @@ export function useChainExecution(projectId: Ref<string>) {
   function finishExecution(results?: any) {
     executing.value = false
 
-    // 显示摘要通知
-    showCompletionMessage()
+    // 显示摘要通知；合并项目的单体步骤按设计跳过，不报「执行完成」，只提示改用合并模块全量刷新
+    if (consolidatedNotice.value) {
+      ElMessage.warning({ message: consolidatedNotice.value, duration: 10000, showClose: true })
+    } else {
+      showCompletionMessage()
+    }
     showWorkpaperReceipt(results)
     showPushReceipt(results)
   }
@@ -233,7 +244,10 @@ export function useChainExecution(projectId: Ref<string>) {
   /** 「公式推送」步的回执：写入 / 未变化 / 跳过与最主要的跳过原因（只报「写入 0 项」会让人以为推送坏了） */
   function showPushReceipt(results?: any) {
     const step = stepStates.value.find((s) => s.key === 'push_formulas')
-    const summary = results?.push_formulas?.summary ?? (step?.status === 'completed' ? step.summary : null)
+    const info = results?.push_formulas
+    // 只有跑完的推送才有写入 / 跳过格数；整步被跳过时摘要是 { skipped: true, reason }，不能当格数报
+    const summary = info ? (info.status === 'completed' ? info.summary : null)
+      : (step?.status === 'completed' ? step.summary : null)
     const text = summarizePushStep(summary)
     if (!text) return
     const cats = summarizeSkipCategories(summary)
@@ -280,6 +294,7 @@ export function useChainExecution(projectId: Ref<string>) {
     totalDurationMs,
     executionStatus,
     conflictMessage,
+    consolidatedNotice,
     completedCount,
     failedCount,
     isAllDone,

@@ -33,7 +33,7 @@ class FormulaHubRefreshBusyError(RuntimeError):
 async def execute_formula_hub_refresh(claim: jobs.PlatformJobClaim, report: ProgressReporter) -> ExecutorOutcome:
     from app.core.database import async_session
     from app.deps import assert_project_permission
-    from app.models.core import User
+    from app.models.core import Project, User
     from app.services.formula_hub.refresh import RefreshBusy, project_refresh_lock, resolve_steps, run_refresh
 
     payload: dict[str, Any] = claim.payload_ref
@@ -47,6 +47,10 @@ async def execute_formula_hub_refresh(claim: jobs.PlatformJobClaim, report: Prog
         if user is None:
             raise FormulaHubRefreshError("刷新任务发起人已不存在")
         await assert_project_permission(db, user, claim.project_id, "edit")
+        # 合并项目跳过只适用于单体的步骤（refresh.CONSOLIDATED_SKIP_REASONS）；读库失败照常抛，不当单体放行
+        report_scope = (await db.execute(
+            sa.select(Project.report_scope).where(Project.id == claim.project_id)
+        )).scalar_one_or_none()
 
     async def progress(current: int, total: int, message: str, stage: str) -> bool:
         return await report(current, total, message, stage)
@@ -58,6 +62,7 @@ async def execute_formula_hub_refresh(claim: jobs.PlatformJobClaim, report: Prog
                 runtime_scopes=payload.get("runtime_scopes") or (),
                 confirm_overwrite=bool(payload.get("confirm_overwrite")),
                 idempotency_key=f"hub:{claim.job_id}", progress=progress,
+                report_scope=report_scope if isinstance(report_scope, str) else None,
             )
     except RefreshBusy as exc:
         raise FormulaHubRefreshBusyError(str(exc)) from exc

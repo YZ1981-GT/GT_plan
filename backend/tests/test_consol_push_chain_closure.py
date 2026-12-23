@@ -451,6 +451,20 @@ class TestConsolNoteDataCellState:
         if not section_id:
             pytest.skip("第一个章节无 section_id")
 
+        # 该章节要真有一条合并附注公式：测试库只配了 BS-006 / BS-045 两行合并报表，种子落不到这个章节；没有公式格时
+        # fill_by_formula 按「没有合并附注公式」返回 skipped_no_formula、不建行不存快照（PHASE3A C2 (a)，2026-12-23）。
+        # 人工公式（source=manual）不受种子同步增删；取哪一行报表不重要，要的是快照里真有这一格的公式值。
+        from datetime import datetime, timezone
+
+        from app.models.consol_push_models import ConsolNoteFormula
+
+        now = datetime.now(timezone.utc)
+        db.add(ConsolNoteFormula(
+            template_type="soe", section_id=section_id, row_index=0, col_index=1,
+            formula="REPORT('BS-006')", source="manual", created_at=now, updated_at=now,
+        ))
+        await db.commit()
+
         from app.services.consol_note_formula_service import fill_by_formula
         result = await fill_by_formula(db, group["ROOT"].id, Y, section_id)
         await db.commit()
@@ -469,3 +483,5 @@ class TestConsolNoteDataCellState:
         assert fv is not None
         assert "cells" in fv
         assert "computed_at" in fv
+        # 公式值 = 合并报表 BS-006 应收账款的合并数：ROOT 1000 + SUB 500
+        assert fv["cells"] == [{"row_index": 0, "col_index": 1, "value": "1500.00"}]

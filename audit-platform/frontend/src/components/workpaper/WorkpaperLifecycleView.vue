@@ -112,6 +112,7 @@
                 {{ summarizePushStep(s.summary) }}<template v-if="summarizeSkipCategories(s.summary)">（{{ summarizeSkipCategories(s.summary) }}）</template>
               </div>
               <div v-if="s.error" class="gt-wp-lc-chain-detail is-error">{{ s.error }}</div>
+              <div v-else-if="s.status === 'skipped' && s.reason" class="gt-wp-lc-chain-detail">{{ s.reason }}</div>
             </li>
           </ul>
           <div v-if="recommendations.length" class="gt-wp-lc-card" style="margin-top: 12px">

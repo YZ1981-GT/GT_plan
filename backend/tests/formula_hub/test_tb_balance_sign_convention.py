@@ -235,8 +235,8 @@ class TestTbBalanceSignConventionPG:
             raw[cat] = sum((a for _c, a, _n in leaves), Decimal("0"))
             total = Decimal("0")
             for c, a, n in leaves:
-                direction = chart.get(c, (None, None))[0]
-                d = resolve_direction_with_project_override(c, n, direction)
+                direction, std_name = chart.get(c, (None, None))
+                d = resolve_direction_with_project_override(c, n, direction, standard_name=std_name)
                 total += a if d == natural[cat] else -a
             signed[cat] = total
         return balance_diff(raw, signed)

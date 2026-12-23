@@ -28,6 +28,7 @@ from app.schemas.ledger_window import (
 from app.services.dataset_service import DatasetService
 from app.services.ledger_penetration_service import _attach_extra_fields
 from app.services import ledger_window_cursor
+from app.services.tb_balance_rollup import signed_balance_expr
 
 Kind = Literal["ledger", "aux_ledger"]
 
@@ -131,11 +132,12 @@ def _visible_condition(columns: Any, query: LedgerWindowQuery, *, auxiliary: boo
 def _signed_opening(table: sa.Table) -> sa.ColumnElement:
     raw = sa.func.coalesce(table.c.opening_balance, 0)
     is_v2 = table.c.sign_convention_version == _V2_SIGN
-    return sa.case(
+    # 借贷分列有值优先取 借−贷（方向列可能写错）；分列全空才按 v2 方向取号
+    return signed_balance_expr(table, "opening", fallback=sa.case(
         (sa.and_(is_v2, table.c.opening_direction == "credit"), -sa.func.abs(raw)),
         (sa.and_(is_v2, table.c.opening_direction == "debit"), sa.func.abs(raw)),
         else_=raw,
-    )
+    ))
 
 
 def _order(columns: Any) -> tuple[sa.ColumnElement, ...]:

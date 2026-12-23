@@ -114,7 +114,9 @@ def _source_row_type(row: Any, label: str) -> str | None:
         if rt in ("total", "subtotal"):
             return rt
         if row.get("is_total") is True:
-            return "total"
+            # is_total 只说明是合计类行，小计 / 合计看行名（同 note_total_terms.row_kind）。底稿披露表投影只带 is_total、
+            # 不带 row_type，原先「小 计」被当成合计：R6.6 坏账准备不折叠，建议层把小计也配到模板合计（重复计入）
+            return "subtotal" if "小计" in norm(label) else "total"
     key = norm(label).rstrip(":")
     if key in ("合计", "总计"):
         return "total"

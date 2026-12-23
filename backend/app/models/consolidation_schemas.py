@@ -668,6 +668,8 @@ class ConsolWorkpaperResult(BaseModel):
 class BalanceCheckResult(BaseModel):
     """资产负债表平衡校验结果"""
     is_balanced: bool
+    #: balanced / unbalanced / unknown（缺合计行、报表未生成或全为 0 时无法判断，``is_balanced`` 为 False）
+    status: Literal["balanced", "unbalanced", "unknown"] = "unknown"
     total_assets: Decimal = Decimal("0")
     total_liabilities: Decimal = Decimal("0")
     total_equity: Decimal = Decimal("0")

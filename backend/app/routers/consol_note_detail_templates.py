@@ -513,6 +513,8 @@ async def _confirm_one_mapping_group(
             compatible_hashes.add(current["legacy_hash"])
         canonical_entities.append({
             "node_key": node_key, "project_id": str(current["project_id"]), "hash": current["hash"],
+            "company_name": current.get("company_name") or "",
+            "source_table": (current.get("source_status") or {}).get("table_name") or "",
         })
         source_rows_by_entity[node_key] = extract_source_rows(current.get("rows") or [])
     if not canonical_hashes:

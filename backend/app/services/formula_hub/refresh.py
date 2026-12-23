@@ -6,6 +6,10 @@
 步骤实现复用既有服务（不复制计算）：试算表 / 生成 / 推送取 ``ChainOrchestrator`` 的步骤函数，
 公式运行时应用取 ``DraftRefreshOrchestrator``，附注从底稿刷新取离屏刷新 ``run_headless_refresh``，
 表间关联取 ``formula_hub.table_linkage``。
+
+合并项目（``report_scope='consolidated'``，由 executor 读出后传入）跳过 :data:`CONSOLIDATED_SKIP_REASONS`
+里只适用于单体的步骤，每步写明中文原因并指向合并模块全量刷新；不在这里转调合并刷新（批量并发时合并项目
+可能先于子企业跑完，顺序另议）。
 """
 from __future__ import annotations
 
@@ -46,6 +50,22 @@ DEPENDENCIES: dict[str, tuple[str, ...]] = {
     "refresh_notes": ("recalc_tb", "push_formulas"),
 }
 DEFAULT_STEPS: tuple[str, ...] = ("recalc_tb", "generate_reports", "link_workpapers", "push_formulas", "refresh_notes")
+
+#: 合并项目上只适用于单体的步骤 → 为什么不适用。这些步骤按本项目自己的四表库 / 试算表取数、写单体那一层；
+#: 合并项目的试算表、报表、附注由合并模块生成（consol_trial、financial_report 合并槽位、consol_note_data）。
+#: generate_reports 照常执行会把与单体共用的 financial_report 槽位写成 0（2026-12-21 重庆医药集团实测 420 行全 0）。
+#: 生成底稿（按 consolidated / group_audit 旗标匹配模板）与底稿表间关联（底稿内部明细 → 审定表）
+#: 合并项目也可以有，照常执行。
+CONSOLIDATED_SKIP_REASONS: dict[str, str] = {
+    "recalc_tb": "合并项目的试算表是合并试算（各子企业审定数汇总），不按本项目四表库重算",
+    "generate_reports": "单体报表生成按本项目试算表取数，合并项目没有自己的试算表，会把合并报表写成 0",
+    "generate_notes": "单体附注生成不适用于合并项目，合并附注由合并模块生成",
+    "push_formulas": "公式推送只服务单体项目，合并项目的取数推送由合并模块负责",
+    "apply_runtime": "公式运行时按本项目四表库与单体报表口径应用，不适用于合并项目",
+    "refresh_notes": "附注从底稿披露表刷新只写单体附注，合并附注由合并模块生成",
+}
+#: 合并项目按设计跳过的步骤带这个标记：重试不会把它们当失败重跑（结果只会一样）
+CONSOLIDATED_SKIP_CODE = "consolidated_project"
 
 
 class RefreshRequestError(ValueError):
@@ -300,6 +320,18 @@ def _step_fns() -> dict[str, StepFn]:
 ProgressFn = Callable[[int, int, str, str], Awaitable[bool]]
 
 
+def _consolidated_skip(step: str, project_id: uuid.UUID, year: int) -> dict[str, Any]:
+    """合并项目跳过单体步骤的结果：原因写进 ``reason``（前端「说明」列直接显示）与 ``summary``。"""
+    from app.services.project_report_scope import consol_refresh_all_endpoint, consolidated_refresh_hint
+
+    reason = f"{CONSOLIDATED_SKIP_REASONS[step]}；{consolidated_refresh_hint(project_id, year)}"
+    return {
+        "status": "skipped", "reason": reason, "skip_code": CONSOLIDATED_SKIP_CODE, "duration_ms": 0,
+        "summary": {"skipped": True, "reason": reason, "report_scope": "consolidated",
+                    "consolidated_refresh_endpoint": consol_refresh_all_endpoint(project_id, year)},
+    }
+
+
 async def run_refresh(
     *,
     project_id: uuid.UUID,
@@ -312,12 +344,20 @@ async def run_refresh(
     progress: ProgressFn | None = None,
     session_factory: Callable[[], Any] | None = None,
     step_fns: dict[str, StepFn] | None = None,
+    report_scope: str | None = None,
 ) -> dict[str, Any]:
-    """按顺序执行；返回 ``{status, steps: {step: {...}}, total_duration_ms}``。不抛步骤内异常。"""
+    """按顺序执行；返回 ``{status, steps: {step: {...}}, total_duration_ms}``。不抛步骤内异常。
+
+    ``report_scope`` 由 executor 从项目读出后传入；合并项目跳过 :data:`CONSOLIDATED_SKIP_REASONS` 里的步骤，
+    返回值另带 ``consolidated_notice``。不传 ⇒ 按单体执行（原行为）。
+    """
+    from app.services.project_report_scope import consolidated_refresh_hint, is_consolidated_scope
+
     if session_factory is None:
         from app.core.database import async_session as session_factory  # type: ignore[no-redef]
     fns = step_fns or _step_fns()
     ordered = resolve_steps(steps)
+    consolidated = is_consolidated_scope(report_scope)
     ctx = {"actor_id": actor_id, "runtime_scopes": list(runtime_scopes), "confirm_overwrite": confirm_overwrite,
            "idempotency_key": idempotency_key}
     results: dict[str, dict[str, Any]] = {s: {"status": "pending", "label": STEP_LABELS[s]} for s in ordered}
@@ -327,6 +367,9 @@ async def run_refresh(
         if progress is not None and not await progress(index, len(ordered), STEP_LABELS[step], step):
             results[step].update(status="cancelled", reason="任务租约已失效或已取消")
             break
+        if consolidated and step in CONSOLIDATED_SKIP_REASONS:
+            results[step].update(_consolidated_skip(step, project_id, year))
+            continue
         if any(dep in failed for dep in DEPENDENCIES.get(step, ())):
             results[step].update(status="skipped", reason="依赖的步骤失败")
             failed.add(step)
@@ -383,5 +426,8 @@ async def run_refresh(
         status = "failed"
     else:
         status = "partially_failed"
-    return {"status": status, "steps": results, "order": ordered,
-            "total_duration_ms": int((time.monotonic() - started) * 1000)}
+    out = {"status": status, "steps": results, "order": ordered,
+           "total_duration_ms": int((time.monotonic() - started) * 1000)}
+    if consolidated:
+        out.update(report_scope="consolidated", consolidated_notice=consolidated_refresh_hint(project_id, year))
+    return out

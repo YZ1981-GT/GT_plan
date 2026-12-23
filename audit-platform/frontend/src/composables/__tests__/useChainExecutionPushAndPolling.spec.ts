@@ -119,3 +119,30 @@ describe('刷新任务轮询', () => {
     expect(get.mock.calls.length).toBe(calls)
   })
 })
+
+describe('合并项目（缺陷 6.1：单体步骤按设计跳过）', () => {
+  it('步骤带跳过原因；结束时提示改用合并模块全量刷新，不报「执行完成」、不出推送回执', async () => {
+    const notice = '合并项目的报表由合并模块生成，请用合并模块的全量刷新（POST /api/consolidation/p1/2025/refresh-all）'
+    const skip = (r: string) => ({ status: 'skipped', reason: `${r}；${notice}`, skip_code: 'consolidated_project',
+      duration_ms: 0, summary: { skipped: true, reason: `${r}；${notice}`, report_scope: 'consolidated' } })
+    const steps = {
+      recalc_tb: skip('合并项目的试算表是合并试算'),
+      generate_reports: skip('单体报表生成按本项目试算表取数'),
+      push_formulas: skip('公式推送只服务单体项目'),
+    }
+    get.mockResolvedValueOnce({ job: { job_id: 'job-1', status: 'succeeded', stage: null, error_message: null,
+      result_ref: { status: 'completed', steps, total_duration_ms: 5, report_scope: 'consolidated',
+        consolidated_notice: notice } } })
+    const c = useChainExecution(ref('p1'))
+    await c.executeFullChain(2025)
+    await vi.waitFor(() => expect(c.executing.value).toBe(false))
+    const gen = c.stepStates.value.find((s) => s.key === 'generate_reports')!
+    expect(gen.status).toBe('skipped')
+    expect(gen.reason).toContain('/api/consolidation/p1/2025/refresh-all')
+    expect(c.consolidatedNotice.value).toBe(notice)
+    const [arg] = vi.mocked(ElMessage.warning).mock.calls.at(-1)!
+    expect((arg as any).message).toBe(notice)
+    expect(ElMessage.success).not.toHaveBeenCalled()
+    expect(ElMessage.info).not.toHaveBeenCalled()
+  })
+})

@@ -21,7 +21,6 @@ import asyncio
 import json
 import logging
 import os
-from datetime import datetime, timezone
 from collections import defaultdict
 from typing import Any, Callable, Coroutine
 from uuid import UUID
@@ -29,6 +28,10 @@ from uuid import UUID
 from pydantic import Field
 
 from app.models.audit_platform_schemas import EventPayload, EventType
+from app.services.event_bus_replay_guard import (
+    LIVE_DISPATCHED_FIELD, LIVE_DISPATCHED_VALUE,
+    is_live_dispatched, new_replay_report, should_mark_live_dispatched,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -229,22 +232,8 @@ class EventBus:
         self._sse_queue_projects: dict[int, UUID | None] = {}
         self._debounce_ms: int = debounce_ms
         self._redis_available: bool | None = None  # 延迟检测
-        self._last_replay_report: dict[str, Any] = {
-            "checked_at": None,
-            "redis_available": None,
-            "read_count": 0,
-            "success_count": 0,
-            "failed_count": 0,
-            "acked_count": 0,
-            # 与 replay_pending_events 的 report 保持同一形状：首次重放之前 /metrics
-            # 也会读这个字典，缺键会直接 KeyError。
-            "dropped_unparseable_count": 0,
-            "claimed_count": 0,
-            "pending_remaining": None,
-            "consumer": None,
-            "exhausted": None,
-            "last_error": None,
-        }
+        # 与 replay_pending_events 的 report 同一形状（同一函数生成）：首次重放之前 /metrics 也读它。
+        self._last_replay_report: dict[str, Any] = new_replay_report(consumer=None, initial=True)
 
     def _build_dedup_key(self, payload: EventPayload) -> str:
         """构建 debounce 去重键。
@@ -457,10 +446,12 @@ class EventBus:
             len(handlers),
         )
 
+        failed = 0
         for handler in handlers:
             try:
                 await handler(payload)
             except Exception as exc:
+                failed += 1
                 handler_name = getattr(handler, "__qualname__", repr(handler))
                 logger.exception(
                     "EventBus: handler %s failed for event %s",
@@ -489,7 +480,10 @@ class EventBus:
         # typed live 事件必须先拿到 XADD 返回的稳定 id 再进入 SSE 队列。若进程在 XADD 后、
         # live notify 前退出，前端重连仍可从 /events/since 补到；Redis 不可用则 id=None，
         # live 照常下发但 health 明确 replay_available=false。
-        event_id = await self._persist_to_stream(payload)
+        # 处理器全部成功才标「已实时分发」，补投据此跳过；有失败 / 本进程无处理器时照旧留给补投。
+        event_id = await self._persist_to_stream(
+            payload, live_dispatched=should_mark_live_dispatched(len(handlers), failed),
+        )
         await self._notify_sse(sse_payload_with_id(payload, event_id))
 
     # ------------------------------------------------------------------
@@ -510,8 +504,11 @@ class EventBus:
             logger.debug("EventBus: Redis not available, running in memory-only mode")
             return None
 
-    async def _persist_to_stream(self, payload: EventPayload) -> str | None:
-        """写入 typed Stream 并返回 Redis message id；失败显式返回 None，业务仍 live 降级。"""
+    async def _persist_to_stream(self, payload: EventPayload, *, live_dispatched: bool = False) -> str | None:
+        """写入 typed Stream 并返回 Redis message id；失败显式返回 None，业务仍 live 降级。
+
+        ``live_dispatched=True``：本进程已跑完全部处理器且无失败，条目带标记，补投时 ACK 跳过不重跑。
+        """
         redis = await self._get_redis()
         if not redis:
             return None
@@ -524,6 +521,8 @@ class EventBus:
                 # Requirement 13.2 / Property 53：typed replay 必须原样保留整份 payload。
                 _STREAM_PAYLOAD_FIELD: serialize_payload_for_stream(payload),
             }
+            if live_dispatched:
+                event_data[LIVE_DISPATCHED_FIELD] = LIVE_DISPATCHED_VALUE
             event_id = await redis.xadd(_STREAM_KEY, event_data, maxlen=_STREAM_MAX_LEN)
             if isinstance(event_id, bytes):
                 return event_id.decode("ascii", errors="strict")
@@ -535,27 +534,7 @@ class EventBus:
 
     @staticmethod
     def _new_replay_report() -> dict[str, Any]:
-        return {
-            "checked_at": datetime.now(timezone.utc).isoformat(),
-            "redis_available": False,
-            "read_count": 0,
-            "success_count": 0,
-            "failed_count": 0,
-            "acked_count": 0,
-            # Requirement 13.9：无法解析而被 ACK 跳过的条目必须可观测。旧实现把它们
-            # 直接 xack 丢掉且只并入 failed_count，运维看不出"事件被丢弃"这件事。
-            "dropped_unparseable_count": 0,
-            # 本轮从 PEL 认领（XAUTOCLAIM）回来的条目数。
-            "claimed_count": 0,
-            # 本轮结束后组里还有多少 pending（取不到时 None）。
-            "pending_remaining": None,
-            "consumer": stream_consumer_name(),
-            # True = 本轮之后既无 pending 也无新条目，可以停止后台续跑。
-            "exhausted": None,
-            "last_error": None,
-            # 项目已不存在而 ACK 跳过的条目数（处理器跑下去只会撞外键）。
-            "skipped_missing_project_count": 0,
-        }
+        return new_replay_report(consumer=stream_consumer_name())
 
     async def _replay_project_exists(self, project_id: Any, report: dict[str, Any]) -> bool:
         """replay 条目的项目是否仍在 ``projects`` 表（含软删除行）；本轮内缓存，查询失败按存在处理。"""
@@ -583,6 +562,12 @@ class EventBus:
     async def _handle_replay_entry(self, redis: Any, msg_id: Any, data: Any, report: dict[str, Any]) -> bool:
         """处理并 ACK 一条 replay 条目；返回是否成功重建并分发。"""
         report["read_count"] += 1
+        if is_live_dispatched(data):
+            # 实时路径已在发布进程跑完全部处理器且无失败：再跑一遍就是重复副作用（附注被重标待刷新）
+            await redis.xack(_STREAM_KEY, _CONSUMER_GROUP, msg_id)
+            report["acked_count"] += 1
+            report["skipped_live_dispatched_count"] += 1
+            return False
         try:
             payload = deserialize_payload_from_stream(data)
         except Exception as item_exc:  # noqa: BLE001 — 形态异常是可预期输入
@@ -717,8 +702,9 @@ class EventBus:
             )
             if report["read_count"]:
                 logger.info(
-                    "EventBus: 本轮恢复 %d 条（认领 %d，剩余 pending %s）",
-                    count, report["claimed_count"], report["pending_remaining"],
+                    "EventBus: 本轮恢复 %d 条（认领 %d，跳过已实时分发 %d，剩余 pending %s）",
+                    count, report["claimed_count"], report["skipped_live_dispatched_count"],
+                    report["pending_remaining"],
                 )
             self._last_replay_report = report
             return count

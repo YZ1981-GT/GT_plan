@@ -125,7 +125,11 @@ def _entry(project: Project, no: str, credit_bank: str) -> EliminationEntry:
 async def _setup(db: AsyncSession, user: User, group: dict[str, Project], *, with_b: bool = True) -> None:
     """单体附注 + 试算表 + A 合并的抵销分录 + 差额公式 + 明细模板绑定 + 确认映射。"""
     await _seed_cash_note(db, group["A"], A_ROWS)
-    await _seed_workpaper_cash_note(db, group["A1"])
+    a1 = await _seed_workpaper_cash_note(db, group["A1"])
+    # A1 来源合计故意写错（9999）留给 pull_e2e 证「合计按本表重算」；来源合计与明细不符会报未放置、上级不汇总（R6.3，
+    # test_consol_note_unplaced_totals），本文件测逐层汇总 ⇒ 去掉 A1 的来源合计行，明细不变，叶子合计只能由明细重算
+    a1.table_data = {**a1.table_data, "sub_table_data": {"货币资金": [
+        r for r in a1.table_data["sub_table_data"]["货币资金"] if not r.get("is_total")]}}
     if with_b:
         await _seed_cash_note(db, group["B"], B_ROWS)
     db.add_all([_tb(group["A"], "1000000"), _tb(group["A1"], "2000"), _tb(group["B"], "300"),

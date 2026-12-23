@@ -70,3 +70,15 @@
 ## 7. 兼容与待定事项
 
 优先沿用现有表、规则、草稿版本、汇总和导出服务。正式签发限制、同企业多表归一、部分范围差额、同名企业归并见建议书第六节。现有记录无法表达多来源关系时先给出迁移和回退评估，旧规则保持可读。实施时以隔离环境核实历史模板和版本差异，保留可复核的来源快照及对照数字。
+
+## 部分范围差额归属（2026-12-23，用户裁定：参与方口径）
+
+本节细化 §6.5「差额户按归属取已批调整和抵销」在部分范围下的做法，调研记录见 `tmp_consol_realrun/phase4/C1_PLAN.md`。
+
+1. **口径。** 章节设了表级范围，且入选项目少于所选节点下全部有单体项目的数据叶时才生效；否则走现有路径，结果和证据逐字节不变。部分范围下逐个差额户 E 看其上级汇总户 H：H 的项目全部入选，E 按正式口径整体计入；H 只被部分选中，才逐笔判定。参与企业只用于判断分录属不属于本表，不拆金额，一笔要么整笔计入、要么整笔不计入。`CalcBasis`、差额表、合并试算、报表和推送都不读参与企业，正式全集团结果不变，因此与 ADR-CTREE-003「参与企业不参与正式金额分摊」相容。
+2. **逐笔判定。** `related_company_codes` 经 `_related_list` 规范化后，把每个代码对到 H 下同企业代码的数据叶。全部对得上且都入选，计入；对得上但有一家未入选，不计入、列为待复核；空、只有一家、树外或 H 外代码、对应多个数据叶，属归属不明。根企业代码按单体母公司户（或本部）判定，不去掉；没有单体项目的数据叶不会入选。母分差额用同一套规则。只把在本表任一公式格有穿透明细的分录列入本表清单。
+3. **归属不明。** 本表涉及归属不明分录时，E 在本表整体沿用全集团结果并提示，即「保留正式全集团结果」取「差额户整体沿用」，不取「只照计归属不明分录」。全量重建 E 的桶与 `basis.elim_totals[E]` 不相等时同样处理。
+4. **数据流与落点。** `process_section` → `prepare_section_scope`（现有）→ `_elim` 调新伴生模块 `consol_note_scope_elimination.scope_elim_cells` 取格 → `fill_by_formula(_precomputed_cells=…)`（现有）→ `elimination_snapshot(note=…)` 写证据 → `_aggregate` 并入提示 → `result()` 汇总。伴生模块只用计入分录按 `ElimTotals.add` 重建 E 的桶，取 `node_measures(replace(basis, elim_totals=…))[E]` 后走现有 `note_cell_values`。报表行快照另存 `run._scope_hoisted[(E, 计入 id 集合)]`，不写 `run._hoisted`。分录取 `run.trace_entries`，与 `elimination_snapshot` 共用。不改 `EntryRecord`、`consol_calc_basis.py`、`consol_note_formula_service.py`；`consol_note_subtree_reaggregate.py` 净减约 3 行。
+5. **后台推送。** H 只被部分选中的差额户写入后，改由重新汇总持有：`_last_write_source` 设为 `subtree_aggregate`，`last_formula_value` 存全集团口径快照。推送只标待更新，不再改回全集团数，与同表根节点现状一致。
+6. **证据与展示。** 穿透只列计入分录，格值与贡献合计一致。每格 `reason` 写口径和计入、未计入的分录。差额户与上级汇总户的 `_source_trace.issues` 写待复核清单和与全集团口径的逐格差异；由下级合并项目承载的分录在上级只写笔数。差额户 `data._scope_elimination` 存结构化证据。不设 `incomplete`，汇总照常完成。不改前端时由「合并附注数据来源」对话框显示；`reaggregate` 结果新增 `scope_eliminations`，完成提示是否显示待定。工作台确认回报不报差额，因为该步骤不算差额。
+7. **验证。** 单元测试覆盖第 2 条每种情形。性质测试：P1 计入、范围外、归属不明三类恰好划分归属 E 的分录；P2 H 全部入选时结果等于全口径；P3 计入分录与其余分录的桶相加等于 `basis.elim_totals[E]`。SQLite 集成测试覆盖全范围零影响、A/B 型范围、归属不明、待复核文本、同一轮两章节 `_hoist` 不串、推送保留，变异至少 5 组。现有 `test_partial_scope_keeps_existing_audit_difference_ownership` 数值不变，说明断言更新。真实集团先做只读影子计算，核五-42-1、五-64-1：范围 A 计入 IA-2025-001、IT-2025-001，IA-2025-002 待复核，五-42-1 差额户 −810,985.50；范围 B 三笔待复核，差额户 0.00；全范围等于现存值。经授权后再做写路径回滚演练。

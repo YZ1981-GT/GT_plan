@@ -142,23 +142,20 @@ class DataHealthMonitor:
             if not total_rows:
                 return HealthCheckItem(check_name="BS平衡", passed=True, status="pass", details="无数据")
 
-            asset_total = Decimal("0")
-            liab_eq_total = Decimal("0")
-            for row in total_rows:
-                name = (row.row_name or "").strip()
-                amt = Decimal(str(row.current_period_amount or 0))
-                if "资产合计" in name or "资产总计" in name:
-                    asset_total = amt
-                elif ("负债和" in name or "负债及" in name) and ("权益" in name or "所有者" in name):
-                    liab_eq_total = amt
+            # 合计行按「合计标记 + 准确行名」认（bs_total_rows）：原先按「资产合计」子串认，流动 / 非流动资产合计
+            # 也命中、谁后到取谁；缺行或两侧都为 0（报表未生成 / 被清零）只提示，不算平
+            from app.services.bs_total_rows import UNKNOWN, judge_bs_balance
 
-            diff = asset_total - liab_eq_total
-            passed = abs(diff) <= _TOLERANCE
+            judged = judge_bs_balance(total_rows, lambda diff: abs(diff) <= _TOLERANCE)
+            if judged.status == UNKNOWN:
+                return HealthCheckItem(check_name="BS平衡", passed=False, status="warning",
+                                       details="；".join(judged.issues), suggestion="请先生成报表")
+            right = judged.liabilities_and_equity or Decimal("0")
             return HealthCheckItem(
-                check_name="BS平衡", passed=passed,
-                status="pass" if passed else "fail",
-                details=f"资产={asset_total:,.2f}, 负债权益={liab_eq_total:,.2f}",
-                suggestion="" if passed else "请执行全链路刷新",
+                check_name="BS平衡", passed=judged.is_balanced,
+                status="pass" if judged.is_balanced else "fail",
+                details=f"资产={judged.assets:,.2f}, 负债权益={right:,.2f}",
+                suggestion="" if judged.is_balanced else "请执行全链路刷新",
             )
         except Exception as e:
             logger.warning("_check_bs_balance error: %s", e)
@@ -277,11 +274,11 @@ class DataHealthMonitor:
                 Decimal(str(amt or 0)) for code, amt in tb_rows
                 if code and code.startswith("1")
             )
-            rpt_asset_total = Decimal("0")
-            for name, amt in rpt_rows:
-                if name and ("资产合计" in name or "资产总计" in name):
-                    rpt_asset_total = Decimal(str(amt or 0))
-                    break
+            from app.services.bs_total_rows import is_assets_total_label
+
+            # 只认「资产总计」：原先子串「资产合计」会先碰到「流动资产合计」
+            rpt_asset_total = next((Decimal(str(amt or 0)) for name, amt in rpt_rows if is_assets_total_label(name)),
+                                   Decimal("0"))
 
             if rpt_asset_total == 0 and tb_asset_total == 0:
                 return HealthCheckItem(check_name="TB vs 报表", passed=True, status="pass", details="资产均为0")

@@ -11,6 +11,9 @@
   科目表（``INSERT … SELECT``，除 id / project_id 外原样）。precheck 只要求本项目年度的余额表、试算表有行（经
   ``get_active_filter``），复制来的余额表即满足；余额表与映射一并复制，是因为报表范围先跑 ``full_recalc``（company_code
   ``001``）：只有试算表时，复制来的 61 行（都是 001）没有余额表 / 映射支撑，未审 / 审定 / 期初被清零，报表全为 0。
+  复制后把试算表（company_code ``001``）的未审数置空（:func:`mark_trial_balance_stale`）：``recalc_unadjusted`` 给每一行已有
+  试算表都写非空金额 ⇒ 第 1 次 ``full_recalc`` 必然改动试算表、计划指纹输入必然变化。原先靠「库内试算表恰好陈旧」，来源项目按
+  现行逻辑重算过就不再陈旧，依赖它的夹具自证一起变红（2026-12-22 医疗器械备抵方向重算后即此）。
 - :class:`Recorder`：包装 ``event_bus.publish`` / ``publish_immediate``（记事件类型、项目、年度、``extra`` 与在时间线上的位置后
   照常调用原实现）、``TrialBalanceService.full_recalc`` / ``ReportEngine.generate_all_reports`` /
   ``DraftRefreshService.trigger_recalc``（记一笔后调用原实现）、``DraftRefreshOrchestrator.generate``（原实现返回后记下结果对象的
@@ -255,6 +258,15 @@ async def copy_rows(session: AsyncSession, table: str, source_id: uuid.UUID, tar
     return int(result.rowcount)
 
 
+async def mark_trial_balance_stale(session: AsyncSession, project_id: uuid.UUID) -> int:
+    """本项目年度试算表 001 行的未审数置空，返回行数。``full_recalc``（company_code ``001``）第一步给每一行已有试算表写非空未审数
+    （与余额表无关），所以重算一定改动试算表；审定数 / 期初 / 三列调整原样保留（``prepare`` 在其后改夹具）。"""
+    result = await session.execute(text(
+        "UPDATE trial_balance SET unadjusted_amount = NULL WHERE project_id = :pid AND year = :year "
+        "AND company_code = '001' AND is_deleted = false"), {"pid": project_id, "year": YEAR})
+    return int(result.rowcount)
+
+
 async def seed_world(session: AsyncSession, purpose: str, prepare: Prepare | None = None) -> Seeded:
     """【测试】项目（名称 ``【测试】fh_t20_<用途>_<10 位十六进制>``）+ 合伙人 + edit 成员 + 复制的四张表；``prepare`` 在提交前改夹具。"""
     located = (await session.execute(text(
@@ -278,6 +290,8 @@ async def seed_world(session: AsyncSession, purpose: str, prepare: Prepare | Non
               for table, by_year, extra in COPIED_TABLES}
     if not all(copied.values()):
         raise AssertionError(f"夹具空转：来源项目有表没有行可复制 {copied}")
+    if not await mark_trial_balance_stale(session, project.id):
+        raise AssertionError("夹具空转：复制来的试算表没有 001 行可置为待重算")
     if prepare is not None:
         await prepare(session, project.id)
     await session.commit()  # pg_tx：只释放保存点，夹具留在外层事务里，请求里的回滚碰不到它

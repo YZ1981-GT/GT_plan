@@ -1163,6 +1163,34 @@ _TYPE_ORDER = (
 )
 
 
+class ConsolidatedReportScopeError(ValueError):
+    """单体报表写入口（全量生成 / 过期行重算 / 增量重算）拒绝合并项目。
+
+    合并报表由 ``ConsolReportService.generate_consol_reports`` 按计算口径的合并数写进与单体共用的
+    ``financial_report`` 槽位，不复用本引擎；本引擎按本项目 ``trial_balance`` 取数，合并项目没有自己的试算表，
+    照常执行会把合并报表写成 0（2026-12-21 重庆医药集团实测 420 行全 0）。
+    """
+
+
+async def is_consolidated_report_project(db: AsyncSession, project_id: UUID) -> bool:
+    """项目 ``report_scope`` 是否为合并（项目不存在 ⇒ 否；读库失败照常抛，不当单体放行）。"""
+    from app.models.core import Project
+    from app.services.project_report_scope import is_consolidated_scope
+
+    return is_consolidated_scope(await db.scalar(sa.select(Project.report_scope).where(Project.id == project_id)))
+
+
+async def reject_consolidated_report_project(db: AsyncSession, project_id: UUID, year: int) -> None:
+    """项目是合并项目 ⇒ 抛 :class:`ConsolidatedReportScopeError`。"""
+    from app.services.project_report_scope import consolidated_refresh_hint
+
+    if await is_consolidated_report_project(db, project_id):
+        raise ConsolidatedReportScopeError(
+            "不能用单体报表生成合并项目的报表：单体生成按本项目试算表取数，合并项目没有自己的试算表，会把合并报表写成 0。"
+            + consolidated_refresh_hint(project_id, year)
+        )
+
+
 class ReportEngine:
     """报表生成引擎
 
@@ -1318,6 +1346,8 @@ class ReportEngine:
 
         Validates: Requirements 2.1, 2.2, 2.5, 18.1, 18.2, 18.3, 13.6, 18.9, 20.5, 20.6
         """
+        # 合并项目的报表由合并模块生成，单体口径会把与之共用的 financial_report 槽位写成 0（先于试算表重算拦下）
+        await reject_consolidated_report_project(self.db, project_id, year)
         # 🔴 报表生成前自动 recalc trial_balance，确保基于最新逻辑计算
         # （修复方向符号/前缀继承等 recalc 逻辑修正后存量项目数据不刷新的问题）
         if not skip_recalc:
@@ -2194,6 +2224,7 @@ class ReportEngine:
         ``applicable_standard=None`` 时按项目真实配置解析准则，避免默认
         ``enterprise`` 导致配置零命中而静默返回成功。
         """
+        await reject_consolidated_report_project(self.db, project_id, year)
         if applicable_standard is None:
             from app.services.report_config_service import ReportConfigService
 
@@ -2310,6 +2341,7 @@ class ReportEngine:
         """
         from app.services.formula_settings.propagation import report_closure
 
+        await reject_consolidated_report_project(self.db, project_id, year)
         # Req 15.5：重置本次增量重算的悬空引用问题清单。
         self.last_regenerate_issues = []
         if applicable_standard is None:
@@ -2682,6 +2714,10 @@ class ReportEngine:
         year = payload.year
         if not year:
             logger.warning("on_trial_balance_updated: missing year, skipping")
+            return
+        if await is_consolidated_report_project(self.db, payload.project_id):
+            # 与公式推送订阅者同口径：合并项目的报表由合并模块生成，单体增量重算不碰它（静默跳过，不刷错误日志）
+            logger.debug("on_trial_balance_updated: 合并项目 %s 跳过单体报表增量重算", payload.project_id)
             return
 
         # spec chain-closure-phase1 R3：必须传项目**真实**准则。

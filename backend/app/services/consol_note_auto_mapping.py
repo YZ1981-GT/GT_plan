@@ -195,11 +195,13 @@ async def _map_section(
         for mapping in auto_mappings:
             if mapping["mapping_action"] in ("map", "map_merge") and target_counts.get(str(mapping.get("target_row_id") or ""), 0) > 1:
                 mapping["mapping_action"] = "map_merge"
+        tables = {s.get("node_key"): s.get("table_name") or "" for s in preview.get("entity_sources") or []}
         await confirm_mapping(
             db, project_id=project_id, section_id=section_id, year=year,
             template_version_id=UUID(str(preview["template_version_id"])), source_structure_hash=group["hash"],
             mappings=auto_mappings,
-            entity_node_keys=[{**e, "hash": group["hash"]} for e in group["entities"]],
+            entity_node_keys=[{**e, "hash": group["hash"], "source_table": tables.get(e["node_key"], "")}
+                              for e in group["entities"]],
             excluded_node_keys=excluded or None, confirmed_by=user_id,
             source_rows_by_entity={
                 e["node_key"]: preview["_source_rows_by_entity"].get(e["node_key"], [])

@@ -1539,12 +1539,14 @@ class ReportExcelExporter:
         asset_rows: list[dict] = []
         liability_rows: list[dict] = []
 
+        from app.services.bs_total_rows import is_assets_total_label
+
         is_liability_section = False
         for row in rows:
             row_name = row.get("row_name", "")
             row_code = row.get("row_code", "")
-            # 资产合计行是资产最后一行
-            if "资产合计" in row_name or "资产总计" in row_name:
+            # 资产总计行是资产最后一行（只认「资产总计」：子串「资产合计」会在「流动资产合计」就切到右栏）
+            if is_assets_total_label(row_name):
                 asset_rows.append(row)
                 is_liability_section = True
                 continue

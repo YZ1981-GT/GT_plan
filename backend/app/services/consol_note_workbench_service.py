@@ -393,7 +393,8 @@ async def _confirm_section(db: AsyncSession, *, project_id: UUID, year: int, tar
                              "reason": "与同结构的其他企业行对应不一致（同一种表结构只能有一套行对应）"})
             continue
         group["entities"].append({"node_key": node_key, "project_id": str(current["project_id"]),
-                                  "hash": current["hash"]})
+                                  "hash": current["hash"], "company_name": current.get("company_name") or "",
+                                  "source_table": (current.get("source_status") or {}).get("table_name") or ""})
         group["rows"][node_key] = reader_rows
         if current.get("legacy_hash"):
             group["legacy"].add(current["legacy_hash"])
