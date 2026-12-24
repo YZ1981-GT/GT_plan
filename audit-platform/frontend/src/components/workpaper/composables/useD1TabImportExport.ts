@@ -1,10 +1,28 @@
 /**
  * useD1TabImportExport — D1 子 Tab 导入导出（导入后 reloadWorkpaperData）
  */
-import { inject, type Ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { h, inject, type Ref } from 'vue'
+import { ElMessage, ElNotification } from 'element-plus'
 import { useD1ImportExport, type ImportResult } from './useD1ImportExport'
 import http from '@/utils/http'
+
+const MAX_WARNING_LINES = 8
+
+/**
+ * 导入成功但有提示（未写入的格、跳过的行等）⇒ 不自动关闭的提醒，逐条列出。
+ * 渲染上下文外的 VNode 拿不到 scoped 样式 ⇒ 换行用内联样式。
+ */
+export function notifyD1ImportWarnings(label: string, warnings: readonly string[]): void {
+  if (!warnings.length) return
+  const lines = warnings.slice(0, MAX_WARNING_LINES)
+  if (warnings.length > MAX_WARNING_LINES) lines.push(`……等共 ${warnings.length} 条`)
+  ElNotification({
+    type: 'warning',
+    title: `${label}导入有 ${warnings.length} 条提示`,
+    message: h('div', { style: 'white-space: pre-line' }, lines.join('\n')),
+    duration: 0,
+  })
+}
 
 export type D1StandardSheet =
   | 'D1-1' | 'D1-2' | 'D1-3' | 'D1-4' | 'D1-5' | 'D1-6' | 'D1-7' | 'D1-8' | 'D1-8T' | 'D1-9'
@@ -51,6 +69,7 @@ export function useD1TabImportExport(wpId: Ref<string>, sheet: D1StandardSheet) 
   async function afterImport(result: ImportResult): Promise<void> {
     if (result.success) {
       ElMessage.success(`成功导入 ${result.rowCount} 行`)
+      notifyD1ImportWarnings(label, result.warnings ?? [])
       if (reloadWorkpaperData) await reloadWorkpaperData()
     } else {
       ElMessage.error(result.errors?.[0] ?? '导入失败')

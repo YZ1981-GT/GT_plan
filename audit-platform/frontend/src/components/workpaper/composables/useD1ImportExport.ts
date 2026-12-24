@@ -42,6 +42,14 @@ export interface ImportResult {
   rowCount: number
   fieldCount: number
   errors?: string[]
+  /** 导入成功但有未写入的格等提示（后端 `notices`，旧接口只有 `warning` 一句） */
+  warnings?: string[]
+}
+
+/** 后端导入提示：优先逐条 `notices`，否则 `warning` 一句。 */
+export function importWarnings(data: { notices?: unknown; warning?: unknown } | null | undefined): string[] {
+  if (Array.isArray(data?.notices)) return data.notices.map(String).filter(Boolean)
+  return data?.warning ? [String(data.warning)] : []
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -134,10 +142,12 @@ export function useD1ImportExport(options: UseD1ImportExportOptions) {
       )
       // 后端可能返回 {data: {rows, row_count, field_count}} 或直接 {rows, row_count, field_count}
       const data = res.data?.data ?? res.data
+      const warnings = importWarnings(data)
       const result: ImportResult = {
         success: true,
         rowCount: data?.imported_count ?? data?.row_count ?? 0,
         fieldCount: data?.field_count ?? 0,
+        ...(warnings.length ? { warnings } : {}),
       }
       if (result.success && reloadWorkpaperData) await reloadWorkpaperData()
       return result
