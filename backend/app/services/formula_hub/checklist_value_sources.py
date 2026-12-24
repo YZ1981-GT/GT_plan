@@ -615,10 +615,13 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
 
         out.extend(d7_details(wp_id, responses))
     elif wp_code == "E1":
-        # E1-1 审定表逐行八个值（spec e1-value-coverage-and-crosscheck R1）。伴生模块，反向依赖本模块 ⇒ 懒加载防环。
+        # E1-1 审定表逐行八个值 + E1-3 银行明细行级值（spec e1-value-coverage-and-crosscheck R1/R2）。
+        # 伴生模块，反向依赖本模块 ⇒ 懒加载防环。
         from app.services.formula_hub.e1_adjudication_values import adjudication_records
+        from app.services.formula_hub.e1_bank_values import bank_detail_records
 
         out.extend(adjudication_records(wp_id, responses))
+        out.extend(bank_detail_records(wp_id, responses))
     else:
         # F/H/I/L/M/N/J/K/G 九循环按注册表分派（伴生模块，行数门禁拆分 2026-12-20）。
         # 各循环裁决注释放伴生模块；D1~E1 之外的码 registry 未登记 ⇒ records_for 返回 []。
@@ -655,8 +658,10 @@ def prune_prefixes(wp_id: Any, wp_code: str) -> list[str]:
                       "D7-4-debit-rows", "D7-4-credit-rows", "D7-4-concentration", "D7-5-rows"])
     elif wp_code == "E1":
         from app.services.formula_hub.e1_adjudication_values import prune_items as e1_adj_prune_items
+        from app.services.formula_hub.e1_bank_values import prune_items as e1_bank_prune_items
 
         items.extend(e1_adj_prune_items())
+        items.extend(e1_bank_prune_items())
     elif wp_code.startswith("F"):
         from app.services.formula_hub.f_cycle_registry import prune_items_for
 

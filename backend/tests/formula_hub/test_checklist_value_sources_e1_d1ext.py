@@ -95,11 +95,12 @@ class TestE1Records:
         assert vals["E1-reconciliation-rows:old:diff"] == 200.0
 
     def test_e1_prune_prefixes(self):
-        """含 E1-1 审定表行值前缀（spec e1-value-coverage-and-crosscheck R1）——
-        清旧键必须覆盖本记录器写的全部条目，漏登记会让改数后的旧键永远留在库里。"""
+        """含 E1-1 审定表行值前缀（spec e1-value-coverage-and-crosscheck R1）与
+        E1-3 银行明细前缀（R2 / 任务 3，2026-12-23）—— 清旧键必须覆盖本记录器写的全部条目，
+        漏登记会让改数后的旧键永远留在库里。"""
         prefixes = set(cvs.prune_prefixes(WP, "E1"))
         assert prefixes == {f"wp:{WP}:E1-cash-detail-rows:", f"wp:{WP}:E1-reconciliation-rows:",
-                            f"wp:{WP}:E1-adj-rows:"}
+                            f"wp:{WP}:E1-adj-rows:", f"wp:{WP}:E1-bank-detail-rows:"}
 
 
 # ── 2. D1 扩展 ────────────────────────────────────────────────────────────────

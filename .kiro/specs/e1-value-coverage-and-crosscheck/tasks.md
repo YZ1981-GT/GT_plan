@@ -20,12 +20,21 @@
 - [x] 2.3 单测 `tests/formula_hub/test_e1_adjudication_values.py`（30 例全绿）
   - _需求: R1.*, R4.1_
 
-- [ ] 3. E1-3 银行明细行级值 —— **本批未做**，范围裁剪见文末「本批交付边界」
-- [ ] 3.1 读前端 `useE1BankDetail` 等权威 composable 钉死逐行算法，写进 design.md
+- [x] 3. E1-3 银行明细行级值（2026-12-24 后补收口）
+  - 独立伴生模块 `e1_bank_values.py`；不改推送独占键、不造无人消费的分组记录
+  - 真库 7 项目 144 行落库 440 条值来源；公式中心 5 条全部有消费结果
+- [x] 3.1 读前端 `useE1BankDetail` 等权威 composable 钉死逐行算法，写进 design.md
+  - design §3.2 钉死两 variant / 三 fx 形态、汇率三态、缺/重复 id、空白行与跨表合计口径
+  - 纠正交接实现 7 处偏差：分组累加原始列、按 id 反查行、编造 `auditedRmb` 等
   - _需求: R2.1, R2.2_
-- [ ] 3.2 实现 `bank_detail_records` + 分组合计
+- [x] 3.2 实现 `bank_detail_records` + 分组合计
+  - 行级 `ending` / `audited`；原币权威行另记 `endingRmb`；缺必要输入整行不记
+  - 两合计复用 `e1_calc.bank_group_totals`，键为同一条目下 `_aggregate:{principalTotal|otherTotal}`
+  - 分组小计放合计 `parts` 供追溯；没有元数据消费者的独立 group-total 记录不落库
   - _需求: R2.1, R2.2, R2.3_
-- [ ] 3.3 单测覆盖 E1-3 逐行与分组合计
+- [x] 3.3 单测覆盖 E1-3 逐行与分组合计
+  - 后端定向 7 例 + 前后端夹具对拍 8 例；前端真实 composable 夹具 1 例覆盖两 variant / 三形态 / 缺重复 id / 历史分组
+  - 关键口径变异 8/8 KILLED，生产文件字节哈希还原一致
   - _需求: R2.*_
 
 - [x] 4. 勾稽 `e1.adjudication_vs_stored_total`
@@ -47,7 +56,10 @@
   - E1 `BINDINGS` 3 → 39 条（9 个 meta id × 行矩阵逐行）；`REALTIME` 49 → 40 条
   - _需求: R3.1_
 
-- [ ] 5.2 登记 E1-3 的 5 条 —— 随任务 3 一起延后
+- [x] 5.2 登记 E1-3 的 5 条（2026-12-24）
+  - `ending-balance` / `audited` / `fx-convert` 走逐行 `EACH_ROW`；两合计走 `_aggregate` 单值
+  - `BINDINGS` 实际 tuple 对象 32 → 37，`REALTIME` 40 → 35（5.1 旧记的 39 混用了 meta id 与行展开计数）
+  - 真库夹具与 `test_every_binding_has_a_real_value_source_record` 证明五条均有真实记录，不是假绑定
   - _需求: R3.2_
 
 - [x] 5.3 保留条目的理由改写为真实原因
@@ -60,6 +72,8 @@
     `E1-adj-rows:*` 写进 `formula_value_provenance`：0 → 48 条（6 行 × 8 个字段）
   - 夹具按刷新后的真库现扫（未软删项目）重生成 **3 → 51 键**，只并入真实存在的键（脚本 `tmp_fm_eval_1222/w_e1fixture.py`）
   - `test_rollout_value_bindings.SUBJECT_MODULES` 纳入 E1 ⇒ E1 每条绑定都必须在真库有记录，否则红
+  - 2026-12-24 后补 E1-3：先事务内写入并逐项校验后回滚（新会话确认 0 条恢复），再对同一 7 个真实项目提交
+    **440 条**银行明细来源；夹具按未删除真实项目精确重扫 **51 → 479 键**，删除交接代码编造的 `r1/r2` 键
   - _需求: R3.1, R3.2_
 
 - [x] 6. 验证与收口
@@ -115,6 +129,22 @@
   - 2026-12-23 用户「推送」：随本会话推送批提交（分离头 worktree 只挑本会话文件与 hunk；版本号见该提交上的 `v1.0.N` 附注标签）
   - _需求: 全部_
 
+### 任务 3 / 5.2 后补批验收（2026-12-24）
+
+- 算法：前端真实 `useE1BankDetail` 生成夹具，后端逐值对拍 `recalcRow` 六列、
+  `calcGroupTotal` 六列及 `crossSheetValues`；前端 27 passed，后端定向 32 passed。
+- 真库：7 个有 E1-3 行的真实项目共 144 行（138 `fc-authoritative` / 6 `base-identity`）；事务演练
+  产出 440 条并逐键核值，公式中心五条都有值，两个合计与页面跨表键差额均 ≤ 0.01；整批回滚后
+  新会话确认恢复 0 条，再执行相同校验后提交 440 条（`tmp_e1_bank/rehearsal.json` / `commit.json`）。
+- 浏览器：陕西华氏 E1-3 公式中心显示期末余额 55 行、审定数 55 行、外币折算 53 行、存款本金
+  −297,771,168.89、其他货币资金 409,938,004.92；控制台 / page error / 失败请求均 0
+  （`tmp_e1_bank/browser/report.json`）。
+- 守卫：`gen_formula_meta.py --check --subject E1` 56 条一致；绑定 / catalog parity / 独占键等 211 passed；
+  行数门通过；变异 8/8 KILLED 且字节级还原。候选与干净 HEAD f854beefa 的共同回归选集均
+  **358 passed / 0 failed**，新增红 0；本批新增测试另行全绿。扩大的 1.1 万级选集曾跑到 98% 后
+  触发 10 分钟超时且无完成摘要，不作为通过证据，也没有据此放宽或跳过任何断言。
+- 提交 / 推送：本批只从分离头 worktree 挑 E1 文件提交，版本以提交上的 `v1.0.N` 附注标签为权威。
+
 ---
 
 ## 附带修复：一条恒不产出的勾稽（不在原计划内，实施中现扫发现）
@@ -136,16 +166,15 @@
 `test_tb_diff_still_produced_without_digital_keys`，并补 `test_tb_diff_skipped_when_no_adjudication_row_at_all`
 守住宁缺勿造底线没被这次放宽破坏。
 
-## 本批交付边界（诚实说明，2026-12-22 晚更新）
+## 本批交付边界（2026-12-24 后补批完成后更新）
 
-| 做了 | 没做 |
+| 已完成 | 有意保留 |
 |---|---|
-| E1-1 审定表 9 条转正（`BINDINGS` 3→39） | E1-3 银行明细 5 条（任务 3 / 5.2） |
-| 新勾稽 `e1.adjudication_vs_stored_total` | 其余 7 个真实项目的刷新落库（只刷了陕西华氏） |
-| 修活 `e1.tb_diff`（8/8 恒死 → 7/8 产出） | 提交推送（等点头） |
-| 修好 E1 勾稽进不了运行记录（见下「附带修复二」） | |
-| 独占键守卫由红转绿（见下「附带修复三」） | |
-| 陕西华氏真实刷新 + 无头浏览器实测（任务 6.3） | |
+| E1-1 审定表 9 个 meta id 转值绑定 | `e1-1.digital-from-detail` / `accrued-interest-from-detail`：真实项目无对应明细，保留 REALTIME |
+| E1-3 银行明细 5 条转值绑定；7 项目 440 条来源已落库 | E1-3 对账单差异 / 函证差异：后端未存差异结果，保留 REALTIME |
+| 新勾稽 `e1.adjudication_vs_stored_total` + 修活 `e1.tb_diff` | 缺 id / 重复 id / 外币待录入行不造行级来源，仍计入页面合计 |
+| 公式中心出口、独占键、真库、前后端对拍、浏览器均验证 | 独立分组小计无 meta 消费方，不落孤儿值；通过合计 `parts` 追溯 |
+| spec 24/24；本批提交推送证据见任务 6.5 后补记录 | — |
 
 ## 附带产物：门禁勾稽活性巡检（不在原计划内）
 

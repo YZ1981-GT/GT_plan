@@ -143,12 +143,43 @@ def audited_by_code(responses) -> dict[str, float] | None
 
 ### 3.2 E1-3 银行明细行级值
 
-归到同一伴生模块的第二个函数 `bank_detail_records(responses)`：逐行记
-`endingBalance` / `fxConvert` / `audited`，按 `section` 分组合计记
-`E1-bank-detail-rows:_group:{section}:total`。
+#### 实施后定稿（2026-12-24，逐行核对 `useE1BankDetail`）
 
-实施前必须读 `useE1BankDetail`（或等价 composable）钉死逐行算法 —— 本设计不预先假定，
-避免凭记忆写错口径。
+实现放独立伴生模块 `formula_hub/e1_bank_values.py`，主文件只懒加载
+`bank_detail_records(wp_id, responses)`；字段归一、variant 缺省、三形态判定复用推送层
+`e1_calc._normalize_bank_row` / `bank_variant` / `classify_fx_form`，避免再造第二套分派。
+
+`recalcRow` 的六个本位币列按下表复刻：
+
+| variant / 形态 | 期末余额 | 审定数 | `e1-3.fx-convert` |
+|---|---|---|---|
+| `rmb` | `opening + increase - decrease` | `ending + adjustment` | 不记（页面没有「外币各列折人民币」） |
+| `multi` · `base-identity` | 同上，保留本位币录入列 | 同上 | 不记（本位币恒等，不是折算） |
+| `multi` · `fc-authoritative` | `(openingFc + increaseFc - decreaseFc) × fxRate` | `(endingFc + adjustmentFc) × fxRate` | 记 `endingRmb = endingFc × fxRate` |
+| `multi` · `foreign-pending` 或原币权威但 `fxRate=0` | 页面暂算 0 | 页面暂算 0 | **整行不记**；这是缺必要输入，不是 0 余额 |
+
+行级值键统一为既有持久化条目：
+
+- `E1-bank-detail-rows:{rowId}:ending`（`e1-3.ending-balance`）；
+- `E1-bank-detail-rows:{rowId}:audited`（`e1-3.audited`）；
+- 原币权威行另记 `E1-bank-detail-rows:{rowId}:endingRmb`（`e1-3.fx-convert`）。
+
+缺 id 的行在前端每次加载都会随机补 id，键不稳定，故不记；重复 id 只记第一行（页面按 id
+定位也取第一行），但二者仍进入页面合计。无名称 / 账号 / 总账银行 / 账户类型且八个录入金额全 0
+的默认空行不记；有账户标识的零余额行是真实账户，照常记 0。
+
+`calcGroupTotal` 先对每行执行上述 `recalcRow`，再按 `(section, group)` 汇总六列；禁止累加原始
+本位币列（原币权威行原始本位币列会被页面覆盖）。分组本身没有元数据消费方，**不造无人消费的
+`group-totals` 值来源记录**。有消费方的两个合计直接复用推送层
+`e1_calc.load_bank_rows + bank_group_totals`（与页面 `crossSheetValues`、推送写 E1-1 跨表键同源）：
+
+- `E1-bank-detail-rows:_aggregate:principalTotal` = 存款本金段银行机构 + 财务公司期末小计；
+- `E1-bank-detail-rows:_aggregate:otherTotal` = 存款本金段其他货币资金期末小计。
+
+两个合计的 `parts` 保存组小计，既满足 R2.2 的分组追溯，又不落孤儿值。前端真 composable
+夹具覆盖两 variant、三形态、缺/重复 id 与历史 section/group 回落；后端逐值对拍行值、六列分组
+及跨表合计。真库 7 个项目 144 行（138 原币权威、6 本位币恒等）落 440 条来源，两个合计与
+页面已存跨表键逐项目差额均 ≤ 0.01。
 
 ### 3.3 注册
 

@@ -1,0 +1,378 @@
+[
+  {
+    "name": "rmb-chain-and-missing-id",
+    "variant": "rmb",
+    "inputRows": [
+      {
+        "id": "rmb-1",
+        "section": "principal",
+        "group": "institution",
+        "bankName": "人民币户",
+        "opening": 100,
+        "increase": 30,
+        "decrease": 10,
+        "adjustment": 5,
+        "openingFc": 900,
+        "increaseFc": 100,
+        "decreaseFc": 50,
+        "adjustmentFc": 7,
+        "fxRate": 6.5
+      },
+      {
+        "section": "principal",
+        "group": "finance",
+        "bankName": "缺 id 户",
+        "opening": 20,
+        "increase": 3,
+        "decrease": 1
+      }
+    ],
+    "expected": {
+      "rows": [
+        {
+          "section": "principal",
+          "group": "institution",
+          "fxCurrency": "人民币",
+          "opening": 100,
+          "increase": 30,
+          "decrease": 10,
+          "ending": 120,
+          "adjustment": 5,
+          "audited": 125,
+          "endingFc": 950,
+          "auditedFc": 957,
+          "fxRate": 6.5
+        },
+        {
+          "section": "principal",
+          "group": "finance",
+          "fxCurrency": "人民币",
+          "opening": 20,
+          "increase": 3,
+          "decrease": 1,
+          "ending": 22,
+          "adjustment": 0,
+          "audited": 22,
+          "endingFc": 0,
+          "auditedFc": 0,
+          "fxRate": 1
+        }
+      ],
+      "groupTotals": {
+        "principal": {
+          "institution": {
+            "opening": 100,
+            "increase": 30,
+            "decrease": 10,
+            "ending": 120,
+            "adjustment": 5,
+            "audited": 125
+          },
+          "finance": {
+            "opening": 20,
+            "increase": 3,
+            "decrease": 1,
+            "ending": 22,
+            "adjustment": 0,
+            "audited": 22
+          },
+          "other": {
+            "opening": 0,
+            "increase": 0,
+            "decrease": 0,
+            "ending": 0,
+            "adjustment": 0,
+            "audited": 0
+          }
+        },
+        "accrued": {
+          "institution": {
+            "opening": 0,
+            "increase": 0,
+            "decrease": 0,
+            "ending": 0,
+            "adjustment": 0,
+            "audited": 0
+          },
+          "finance": {
+            "opening": 0,
+            "increase": 0,
+            "decrease": 0,
+            "ending": 0,
+            "adjustment": 0,
+            "audited": 0
+          },
+          "other": {
+            "opening": 0,
+            "increase": 0,
+            "decrease": 0,
+            "ending": 0,
+            "adjustment": 0,
+            "audited": 0
+          }
+        }
+      },
+      "cross": {
+        "principal": {
+          "opening": 120,
+          "ending": 142
+        },
+        "institution": {
+          "opening": 100,
+          "ending": 120
+        },
+        "finance": {
+          "opening": 20,
+          "ending": 22
+        },
+        "other": {
+          "opening": 0,
+          "ending": 0
+        }
+      }
+    }
+  },
+  {
+    "name": "multi-three-forms-duplicates-and-legacy",
+    "variant": "multi",
+    "inputRows": [
+      {
+        "id": "base",
+        "section": "principal",
+        "group": "institution",
+        "bankName": "人民币户",
+        "opening": 100,
+        "increase": 30,
+        "decrease": 10,
+        "adjustment": 5,
+        "fxCurrency": "CNY",
+        "fxRate": 1
+      },
+      {
+        "id": "fc",
+        "section": "principal",
+        "group": "finance",
+        "bankName": "美元户",
+        "opening": 1,
+        "increase": 2,
+        "decrease": 3,
+        "adjustment": 4,
+        "fxCurrency": "USD",
+        "fxRate": 7.2,
+        "openingFc": 100,
+        "increaseFc": 20,
+        "decreaseFc": 5,
+        "adjustmentFc": 3
+      },
+      {
+        "id": "pending",
+        "section": "principal",
+        "group": "other",
+        "bankName": "待录汇率户",
+        "fxCurrency": "USD",
+        "fxRate": 0
+      },
+      {
+        "id": "dup",
+        "section": "accrued",
+        "group": "institution",
+        "bankName": "重复一",
+        "opening": 11
+      },
+      {
+        "id": "dup",
+        "section": "accrued",
+        "group": "institution",
+        "bankName": "重复二",
+        "opening": 12
+      },
+      {
+        "section": "accrued",
+        "group": "other",
+        "bankName": "缺 id 户",
+        "opening": 13
+      },
+      {
+        "id": "legacy",
+        "section": "weird",
+        "group": "bank",
+        "bankName": "历史行",
+        "opening": 14
+      }
+    ],
+    "expected": {
+      "rows": [
+        {
+          "section": "principal",
+          "group": "institution",
+          "fxCurrency": "CNY",
+          "opening": 100,
+          "increase": 30,
+          "decrease": 10,
+          "ending": 120,
+          "adjustment": 5,
+          "audited": 125,
+          "endingFc": 120,
+          "auditedFc": 120,
+          "fxRate": 1
+        },
+        {
+          "section": "principal",
+          "group": "finance",
+          "fxCurrency": "USD",
+          "opening": 720,
+          "increase": 144,
+          "decrease": 36,
+          "ending": 828,
+          "adjustment": 21.6,
+          "audited": 849.6,
+          "endingFc": 115,
+          "auditedFc": 118,
+          "fxRate": 7.2
+        },
+        {
+          "section": "principal",
+          "group": "other",
+          "fxCurrency": "USD",
+          "opening": 0,
+          "increase": 0,
+          "decrease": 0,
+          "ending": 0,
+          "adjustment": 0,
+          "audited": 0,
+          "endingFc": 0,
+          "auditedFc": 0,
+          "fxRate": 0
+        },
+        {
+          "section": "accrued",
+          "group": "institution",
+          "fxCurrency": "人民币",
+          "opening": 11,
+          "increase": 0,
+          "decrease": 0,
+          "ending": 11,
+          "adjustment": 0,
+          "audited": 11,
+          "endingFc": 11,
+          "auditedFc": 11,
+          "fxRate": 1
+        },
+        {
+          "section": "accrued",
+          "group": "institution",
+          "fxCurrency": "人民币",
+          "opening": 12,
+          "increase": 0,
+          "decrease": 0,
+          "ending": 12,
+          "adjustment": 0,
+          "audited": 12,
+          "endingFc": 12,
+          "auditedFc": 12,
+          "fxRate": 1
+        },
+        {
+          "section": "accrued",
+          "group": "other",
+          "fxCurrency": "人民币",
+          "opening": 13,
+          "increase": 0,
+          "decrease": 0,
+          "ending": 13,
+          "adjustment": 0,
+          "audited": 13,
+          "endingFc": 13,
+          "auditedFc": 13,
+          "fxRate": 1
+        },
+        {
+          "section": "principal",
+          "group": "institution",
+          "fxCurrency": "人民币",
+          "opening": 14,
+          "increase": 0,
+          "decrease": 0,
+          "ending": 14,
+          "adjustment": 0,
+          "audited": 14,
+          "endingFc": 14,
+          "auditedFc": 14,
+          "fxRate": 1
+        }
+      ],
+      "groupTotals": {
+        "principal": {
+          "institution": {
+            "opening": 114,
+            "increase": 30,
+            "decrease": 10,
+            "ending": 134,
+            "adjustment": 5,
+            "audited": 139
+          },
+          "finance": {
+            "opening": 720,
+            "increase": 144,
+            "decrease": 36,
+            "ending": 828,
+            "adjustment": 21.6,
+            "audited": 849.6
+          },
+          "other": {
+            "opening": 0,
+            "increase": 0,
+            "decrease": 0,
+            "ending": 0,
+            "adjustment": 0,
+            "audited": 0
+          }
+        },
+        "accrued": {
+          "institution": {
+            "opening": 23,
+            "increase": 0,
+            "decrease": 0,
+            "ending": 23,
+            "adjustment": 0,
+            "audited": 23
+          },
+          "finance": {
+            "opening": 0,
+            "increase": 0,
+            "decrease": 0,
+            "ending": 0,
+            "adjustment": 0,
+            "audited": 0
+          },
+          "other": {
+            "opening": 13,
+            "increase": 0,
+            "decrease": 0,
+            "ending": 13,
+            "adjustment": 0,
+            "audited": 13
+          }
+        }
+      },
+      "cross": {
+        "principal": {
+          "opening": 834,
+          "ending": 962
+        },
+        "institution": {
+          "opening": 114,
+          "ending": 134
+        },
+        "finance": {
+          "opening": 720,
+          "ending": 828
+        },
+        "other": {
+          "opening": 0,
+          "ending": 0
+        }
+      }
+    }
+  }
+]

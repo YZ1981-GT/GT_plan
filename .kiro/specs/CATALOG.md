@@ -654,7 +654,7 @@
 | 📦已归档 | [`e1-monetary-fund-refactor`](_archive/05-business-features/e1-monetary-fund-refactor/requirements.md) | 66/66 | Requirements Document: E1 货币资金专属组件 |
 | 📦已归档 | [`e1-orphan-components-wiring`](_archive/08-disclosure-notes/e1-orphan-components-wiring/requirements.md) | 14/14 | Requirements Document |
 | 📦已归档 | [`e1-sheet-content-completion`](_archive/05-business-features/e1-sheet-content-completion/tasks.md) | 25/25 | Implementation Plan: E1 货币资金各 sheet 内容完整性补全 |
-| 🟢活跃 | [`e1-value-coverage-and-crosscheck`](e1-value-coverage-and-crosscheck/requirements.md) | 19/24 | E1 货币资金：值来源覆盖与勾稽收口 |
+| 🟢活跃 | [`e1-value-coverage-and-crosscheck`](e1-value-coverage-and-crosscheck/requirements.md) | 24/24 | E1 货币资金：值来源覆盖与勾稽收口 |
 | 📦已归档 | [`e1-variant-recalc-and-mutation-denominator-closure`](_archive/08-disclosure-notes/e1-variant-recalc-and-mutation-denominator-closure/requirements.md) | 13/19 | Requirements Document |
 | 📦已归档 | [`e2e-business-flow`](_archive/05-business-features/e2e-business-flow/requirements.md) | 58/58 | 业务流程端到端联调 — 需求文档 v2.0 |
 | 📦已归档 | [`f-cycle-disclosure-parity`](_archive/08-disclosure-notes/f-cycle-disclosure-parity/requirements.md) ⧉cycle | 38/38 | Requirements: F 类披露表与附注对齐补齐（F1 / F3 / F4 追平 F2） |
