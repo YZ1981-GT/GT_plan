@@ -336,3 +336,39 @@ async def test_excel_save_reselected_source_roundtrip_without_formal_writes(db, 
     assert all(not any(counts.values()) for counts in roundtrip["diff"].values())
     for model in (ConsolNoteTableMapping, ConsolNoteMappingRule, ConsolNoteData):
         assert await db.scalar(sa.select(sa.func.count()).select_from(model)) == 0
+
+
+@pytest.mark.asyncio
+async def test_confirm_skips_unbound_table_without_row_decisions(db, world):
+    """未绑定明细模板的表只有（多为自动预设的）表对应、没有行处理 ⇒ 跳过并回报，不拦其他已就绪的表；
+    表对应照样保存（重庆医药 2026-12-24：7 张未绑模板表把已就绪的 4 张表一起拦住）。"""
+    tables = _override_b((await _load(db, world))["table_mappings"])
+    rows = await _rows_for(db, world, tables)
+    a_map = next(m for m in tables if m["entity_node_key"] == "A:subsidiary")
+    tables = [*tables, {**a_map, "consol_section_id": "五-1-2", "match_type": "static_map"}]
+    result = await wb.confirm_workbench(db, project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None,
+                                        table_mappings=tables, row_mappings=rows, user_id=world["user"].id)
+    assert result["sections"] == [SECTION] and result["bound_count"] == 2
+    assert [s["section_id"] for s in result["skipped"]] == ["五-1-2"]
+    assert "未绑定明细模板" in result["skipped"][0]["reason"]
+    stored = (await db.execute(sa.select(ConsolNoteTableMapping).where(ConsolNoteTableMapping.is_active))).scalars().all()
+    assert ("A:subsidiary", "五-1-2") in {(r.entity_node_key, r.consol_section_id) for r in stored}, "表对应照样保存"
+    rules = (await db.execute(sa.select(ConsolNoteMappingRule))).scalars().all()
+    assert {r.section_id for r in rules} == {SECTION}, "跳过的表不建行对应规则"
+
+
+@pytest.mark.asyncio
+async def test_confirm_still_blocks_unbound_table_with_row_decisions(db, world):
+    """用户对未绑模板表做过行处理（浮动 / 忽略）⇒ 仍报错，不能悄悄丢掉；原因写明处理行数与出路。"""
+    tables = _override_b((await _load(db, world))["table_mappings"])
+    rows = await _rows_for(db, world, tables)
+    a_map = next(m for m in tables if m["entity_node_key"] == "A:subsidiary")
+    tables = [*tables, {**a_map, "consol_section_id": "五-1-2", "match_type": "static_map"}]
+    a_row = next(r for r in rows if r["entity_node_key"] == "A:subsidiary" and r["source_label"] == "银行存款")
+    rows = [*rows, {**a_row, "consol_section_id": "五-1-2", "mapping_action": "ignore", "target_row_id": None}]
+    with pytest.raises(wb.WorkbenchError) as err:
+        await wb.confirm_workbench(db, project_id=world["g"].id, year=Y, consol_parent=SUBJECT, node_key=None,
+                                   table_mappings=tables, row_mappings=rows, user_id=world["user"].id)
+    problem = err.value.detail["problems"][0]
+    assert problem["consol_section_id"] == "五-1-2"
+    assert "未绑定明细模板" in problem["reason"] and "1 行处理" in problem["reason"] and "按来源生成行" in problem["reason"]

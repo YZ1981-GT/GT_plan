@@ -368,7 +368,11 @@ async def _confirm_section(db: AsyncSession, *, project_id: UUID, year: int, tar
 
     sid = target["consol_section_id"]
     if not target.get("template_version_id"):
-        return 0, [{"consol_section_id": sid, "reason": "该合并表未绑定明细模板，请先绑定模板再确认行对应"}]
+        # 没做行处理的未绑模板表由 confirm_workbench 跳过；走到这里说明用户对它做过行处理，悄悄丢掉会丢用户意图
+        decided = sum(1 for r in row_items if r.get("mapping_action"))
+        return 0, [{"consol_section_id": sid,
+                    "reason": f"该合并表未绑定明细模板，已做的 {decided} 行处理无法保存；"
+                              "请先绑定模板（右栏表节点「按来源生成行」）或撤销这些行处理"}]
     scanned = {e["node_key"]: e for e in await scan_all_entities(
         db, consol_project_id=project_id, section_id=sid, year=year, tree=tree)}
     problems: list[dict[str, Any]] = []
@@ -496,15 +500,22 @@ async def confirm_workbench(
     problems: list[dict[str, Any]] = []
     bound = 0
     sections: list[str] = []
+    skipped: list[dict[str, Any]] = []
     for target in source["targets"]:
         sid = target["consol_section_id"]
         mapped = {m["entity_node_key"]: m for m in valid if m["consol_section_id"] == sid}
         if not mapped:
             continue
+        section_rows = [r for r in rows if r.get("consol_section_id") == sid]
+        if not target.get("template_version_id") and not any(r.get("mapping_action") for r in section_rows):
+            # 未绑定明细模板、也没有行处理（表对应多是自动预设）：只保存表对应，不拦其他已就绪的表
+            skipped.append({"section_id": sid, "title": target.get("title") or sid,
+                            "reason": "未绑定明细模板，本次只保存了表对应、未确认行对应；绑定模板后再确认"})
+            continue
         sections.append(sid)
         count, issues = await _confirm_section(
             db, project_id=project_id, year=year, target=target, mapped_entities=mapped,
-            row_items=[r for r in rows if r.get("consol_section_id") == sid], user_id=user_id, tree=tree,
+            row_items=section_rows, user_id=user_id, tree=tree,
             agg_options=effective.get(sid))
         bound += count
         problems.extend(issues)
@@ -519,4 +530,4 @@ async def confirm_workbench(
     if draft is not None:
         await db.delete(draft)
     await db.flush()
-    return {"table_mapping_count": len(valid), "sections": sections, "bound_count": bound}
+    return {"table_mapping_count": len(valid), "sections": sections, "bound_count": bound, "skipped": skipped}
