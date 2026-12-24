@@ -32,6 +32,8 @@ from app.services.note_table_header_library import (
     table_identity,
 )
 from app.services.note_table_header_match import (
+    UnitChoice,
+    _unit,
     choose_unit,
     match_columns,
     row_values,
@@ -304,7 +306,9 @@ def read_source_table(
         "source_provenance": source_provenance,
     }
     if forced_table is not None:
-        # 工作台已确认的表对应（spec consol-note-mapping-workbench R7）：只读这一张表，不再自动认表
+        # 工作台已确认的表对应（spec consol-note-mapping-workbench R7）：只读这一张表及其列续表，不再自动认表。
+        # 「主表+续表」结构的表（如五-5-2 期初数续表）只读主表会因期间列缺失被误判 unreadable，
+        # 因此保留完整 tables 让 _read_aligned 能连到续表，只把主表钉成 forced 那一张（choose_unit 的 forced 参数）。
         try:
             tables = _tables_of(table_data, section_number=standalone_section, source_template=std,
                                 source_provenance=source_provenance)
@@ -314,8 +318,7 @@ def read_source_table(
         if index is None:
             return SourceTable(reason=f"单体附注里已没有工作台确认对应的表「{forced_table[2] or forced_table[0]}」，"
                                       "请在明细对应工作台重新确认", status="stale")
-        table_data = {"_tables": [tables[index]]}
-        kwargs.update(table_name=None, source_provenance=None)
+        kwargs.update(table_name=None, source_provenance=None, forced_primary=index)
     try:
         direct = _read_aligned(table_data, consol_table=consol_table, **kwargs)
     except _SourceProjectionError as exc:
@@ -396,12 +399,14 @@ def _read_aligned(
     consol_section_id: str | None = None,
     standalone_section: str | None = None,
     source_provenance: str | None = None,
+    forced_primary: int | None = None,
 ) -> SourceTable:
     """按合并模板列语义键认列读取（原 ``read_source_table`` 本体）。
 
     ``consol_table`` 为合并附注模板表（``find_table``）；缺失时按单体表自身列输出。
     ``section_title`` 为单体章节标题（旧单表格式的表没有名字时用来确认是主表）。
     ``std`` / ``consol_section_id`` / ``standalone_section`` 用于套标题行库词表里的逐表覆盖。
+    ``forced_primary``：工作台确认表对应时钉死主表序号（仍合并它的列续表，不自动认表）。
     """
     tables = _tables_of(
         table_data,
@@ -429,6 +434,10 @@ def _read_aligned(
         tables, target_keys=target_keys, table_name=table_name, title=title, section_title=section_title,
         links=links, identities=identities, vocab=vocab,
     )
+    if forced_primary is not None:
+        # 工作台确认表对应：跳过按名字 / 结构选表，直接钉主表（列续表经 links 合并，见 _unit）
+        members, row_members = _unit(forced_primary, links)
+        choice = UnitChoice(forced_primary, members, row_members, "workbench")
     if choice.primary is None:
         return SourceTable(reason=choice.reason)
     primary = tables[choice.primary]

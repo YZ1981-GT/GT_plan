@@ -87,3 +87,48 @@ async def test_confirmed_choices_reads_only_active_confirmed_rows():
         assert await confirmed_table_choices(db, pid, 2025, "五-5-1") == {a: ("k1", 1, "k1")}
         assert await confirmed_table_choices(db, pid, 2025, "五-5-2") == {}
     await engine.dispose()
+
+
+# 主表（期末）+「（续：期初数）」列续表：真实国企 八、5「按坏账准备计提方法分类披露」结构（重庆医药 2026-12-24 实测）
+_SPLIT_CONSOL = {
+    "headers": ["类别", "账面余额", "账面价值", "账面余额", "账面价值"],
+    "_column_groups": [{"group": "期末数", "start": 1, "span": 2}, {"group": "期初数", "start": 3, "span": 2}],
+    "rows": [["按单项计提"], ["合计"]],
+}
+_SPLIT_TABLES = {"_tables": [
+    {"name": "（1）其他表", "headers": ["账龄", "期末数"], "rows": [["1年以内", "1"]]},
+    {"name": "（2）按坏账准备计提方法分类披露", "headers": ["类别", "账面余额", "账面价值"],
+     "rows": [["按单项计提", "100", "90"], ["合计", "100", "90"]]},
+    {"name": "（2）按坏账准备计提方法分类披露（续：期初数）", "headers": ["类别", "账面余额", "账面价值"],
+     "rows": [["按单项计提", "80", "70"], ["合计", "80", "70"]]},
+]}
+
+
+def test_forced_table_keeps_column_continuation():
+    """forced 选中主表时仍合并它的列续表；旧实现只读主表 ⇒ 期间缺失、金额列全对不上 ⇒ unreadable。"""
+    forced = (normalize_table_key("（2）按坏账准备计提方法分类披露"), 0, "（2）按坏账准备计提方法分类披露")
+    src = read_source_table(_SPLIT_TABLES, consol_table=_SPLIT_CONSOL, table_name="不相干的名字",
+                            section_title="应收账款", forced_table=forced)
+    assert src.usable and src.table_choice == "workbench", src.reason
+    assert src.matched_columns == [1, 2, 3, 4]
+    row = next(r for r in src.rows if r["label"] == "按单项计提")
+    assert row["values"] == [100.0, 90.0, 80.0, 70.0]
+
+
+def test_forced_table_wins_over_structure_choice():
+    """无名字线索时自动认表会按表头结构选中别的表；forced 仍必须钉住工作台确认的那张（守「只在认表失败时才钉」回退）。"""
+    consol = {"headers": ["项目", "账面余额", "坏账准备"],
+              "_column_groups": [{"group": "期末余额", "start": 1, "span": 2}], "rows": [["甲"], ["合计"]]}
+    tables = {"_tables": [
+        {"name": "结构对得上的表", "headers": ["项目", "账面余额", "坏账准备"],
+         "_column_groups": [{"group": "期末余额", "start": 1, "span": 2}],
+         "rows": [["甲", "100", "10"], ["合计", "100", "10"]]},
+        {"name": "工作台确认的表", "headers": ["项目", "期末余额"],
+         "rows": [["甲", "7"], ["合计", "7"]]},
+    ]}
+    auto = read_source_table(tables, consol_table=consol, section_title="应收账款")
+    assert auto.table_name == "结构对得上的表", "前提：无名字线索时自动认表按结构选中另一张"
+    forced = (normalize_table_key("工作台确认的表"), 0, "工作台确认的表")
+    src = read_source_table(tables, consol_table=consol, section_title="应收账款", forced_table=forced)
+    assert src.table_name == "工作台确认的表" and src.table_choice == "workbench", src.reason
+    assert next(r for r in src.rows if r["label"] == "甲")["values"][0] == 7
