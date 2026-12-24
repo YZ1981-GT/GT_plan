@@ -9,7 +9,7 @@ spec: consol-note-header-library-and-node-reaggregate（R3 / design §8）
   汇总时用已保存的数（手工录的差额）；
 - 汇总节点：Σ 直接下级已保存附注数（下级汇总节点用本轮汇总结果）+ 差额节点；合计 / 小计按本表重算
   （``build_note_rows``，与明细映射拉数同一函数；「……」占位行没有数不写）；手工 / 锁定格不动；写来源标记 ``subtree_aggregate``
-  与下级构成 ``_subtree_provenance``。
+  与下级构成 ``_subtree_provenance``；差额户只在合计 / 小计有数的差额并入合计、标待分配（``consol_note_elim_totals``）。
 
 个别数只从单体附注来：来源是试算表公式（``formula``）的非差额下级不计入并回报原因；没有任何非差额下级
 数据时汇总节点不写（不把只有差额的结果当合并数）。下级按原因跳过（未绑定 / 待确认映射 / 锁定 …）时用它
@@ -83,6 +83,7 @@ from app.services.consol_note_reaggregate_result import (
     _NodeTally, _Outcome, _action, _label, classify_protected_outcome,
 )
 from app.services.consol_note_scope_elimination import forget_section, scope_elim_cells, scope_eliminations, scope_issues
+from app.services.consol_note_elim_totals import elim_unallocated, place_elim_totals
 
 logger = logging.getLogger(__name__)
 
@@ -563,6 +564,8 @@ class _Run:
         for i, cells in verbatim.items():
             new_rows[built.kept_index[i]] = (cells + [""] * width)[:width]
         unplaced += child_unplaced(node, children, provenance, skeleton, index, amount_cols, built, floating, floating_start, consol_table)
+        elim = place_elim_totals(self, sid, node, children, unplaced, built, record, data, skeleton, floating,
+                                 floating_start, consol_table)   # R6.5：差额户只在合计的差额并入合计、待分配
         now = datetime.now(timezone.utc)
         for stale_key in ("_detail_provenance", "_detail_entity_count", "_detail_applied_at"):
             data.pop(stale_key, None)
@@ -587,11 +590,12 @@ class _Run:
         from app.services.consol_note_trace_snapshot import child_links, snapshot
         included = [(child, children[child.node_key]) for child in node.children
                     if any(e['node_key'] == child.node_key and e['included'] for e in provenance)]
-        issues = unplaced_issues(unplaced) + scope_issues(self, sid, node)
+        issues = unplaced_issues(unplaced) + scope_issues(self, sid, node) + elim.issues
         data['_source_trace'] = snapshot(
             new_rows, kept=kept, contributions=child_links(included, new_rows, floating, floating_start),
             issues=issues, plans=built.total_plans,
         )
+        elim.annotate(data['_source_trace'])
         record.data = data
         from app.services.consol_note_stale_state import clear_stale
 
@@ -784,4 +788,5 @@ class _Run:
             "nodes": nodes,
             "pending_entities": list(self.pending.values()),
             "scope_eliminations": scope_eliminations(self),
+            "elim_unallocated": elim_unallocated(self),
         }

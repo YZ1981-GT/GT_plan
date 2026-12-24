@@ -385,8 +385,9 @@ def remember_note(run: Any, note: ScopeElimNote) -> None:
 
 
 def forget_section(run: Any, sid: str) -> None:
-    """章节开始或整章节回滚时丢掉该章节的登记：只回报真正落库的差额户。"""
+    """章节开始或整章节回滚时丢掉该章节的登记：只回报真正落库的差额户与差额并入合计（``consol_note_elim_totals``）。"""
     run.scope_notes = {k: v for k, v in getattr(run, "scope_notes", {}).items() if k[0] != sid}
+    run.elim_placements = {k: v for k, v in getattr(run, "elim_placements", {}).items() if k[0] != sid}
 
 
 def scope_issues(run: Any, sid: str, node: TreeNode) -> list[dict]:

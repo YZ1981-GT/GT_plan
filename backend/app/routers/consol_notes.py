@@ -148,6 +148,8 @@ class ReaggregateResponse(BaseModel):
     nodes: list[dict] = []
     pending_entities: list[dict] = []
     scope_eliminations: list[dict] = []
+    #: 合计里待分配到明细的差额（差额户只在合计 / 小计有数，spec consol-note-d1-refresh-integrity R6.5）
+    elim_unallocated: list[dict] = []
 
 
 @router.post(
@@ -226,6 +228,7 @@ async def reaggregate_consol_notes(
         nodes=result["nodes"],
         pending_entities=result["pending_entities"],
         scope_eliminations=result.get("scope_eliminations") or [],
+        elim_unallocated=result.get("elim_unallocated") or [],
     )
 
 

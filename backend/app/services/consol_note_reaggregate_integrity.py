@@ -6,6 +6,7 @@ from uuid import UUID
 import sqlalchemy as sa
 
 from app.models.consol_note_data_models import ConsolNoteData
+from app.services.consol_note_elim_totals import ISSUE_CODE as ELIM_ISSUE_CODE
 from app.services.consol_note_protection import section_locked
 from app.services.consol_note_scope_elimination import ISSUE_CODES, MODE_PARTICIPANT, remember_note
 from app.services.consol_note_stale_state import ConsolNoteStaleSource, mark_stale
@@ -34,8 +35,8 @@ async def mark_incomplete(run, sid, node, reason, *, annotate=True):
             continue    # 整节锁定的章节不覆盖 data（locked = 不写是平台铁律），只标待更新
         data = copy.deepcopy(record.data or {})
         trace = data.setdefault('_source_trace', {'version': 1, 'cells': []})
-        # 部分范围差额的待复核提示是本次写入的结论，标「未完成」时不能把它冲掉
-        scoped = [item for item in trace.get('issues') or [] if item.get('code') in ISSUE_CODES]
+        # 部分范围差额的待复核提示、差额待分配到明细的提示是本次写入的结论，标「未完成」时不能把它们冲掉
+        scoped = [item for item in trace.get('issues') or [] if item.get('code') in ISSUE_CODES | {ELIM_ISSUE_CODE}]
         trace['issues'] = [{'code': 'source_incomplete', 'reason': reason}, *scoped]
         record.data = data
 
