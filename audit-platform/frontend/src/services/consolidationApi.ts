@@ -701,6 +701,22 @@ export interface ConsolNoteReaggregateResult {
   nodes: ConsolNoteReaggregateNode[]
   /** 需要到「📋 明细映射」确认映射的企业 */
   pending_entities: Array<{ node_key: string; label: string; section_count: number; sections: string[]; reasons: string[] }>
+  /** 部分范围差额户（参与方口径）的判定摘要，需复核的排在前面（spec consol-note-d1-refresh-integrity R6.1） */
+  scope_eliminations?: Array<{
+    section_id: string
+    node_key: string
+    label: string
+    mode: 'participant' | 'unaffected' | 'fallback' | 'host_covered'
+    scope_count: number
+    /** false = 下级合并项目承载的差额，只给笔数 */
+    detail_ok: boolean
+    needs_review: boolean
+    verdict_count: number
+    counts: { included: number; excluded: number; unclear: number }
+    verdicts: Array<{ entry_id: string; entry_no: string; status: 'included' | 'excluded' | 'unclear'; parties: string[]; labels: string[]; reason: string; amount: string }>
+    diffs: Array<{ cell: string; scoped: string | null; full: string | null }>
+    text: string
+  }>
 }
 
 /**

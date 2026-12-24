@@ -2152,7 +2152,7 @@ async function handleReaggregate(): Promise<NoteRefreshResult> {
     // reaggregate 成功只说明服务端编排完成；当前章节仍必须通过独立 GET 证明已持久化。
     const reloadResult = await reloadCurrentSectionAfterRefresh(context)
     if (reloadResult.status === 'done') {
-      if (summary.ok) ElMessage.success(summary.text)
+      if (summary.ok && !summary.warn) ElMessage.success(summary.text)
       else ElMessage.warning(summary.text)
     } else if (reloadResult.status === 'failed') {
       ElMessage.error(`重新汇总未完全完成，章节重读失败：${reloadResult.reason || '未知原因'}`)

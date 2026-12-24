@@ -182,6 +182,24 @@ describe('重新汇总完成提示（节点子树）', () => {
     expect(reaggregateSummary({ sections_updated: 3 })).toEqual({ ok: true, text: '重新汇总完成：更新 3 个章节' })
     expect(reaggregateSummary(null)).toEqual({ ok: true, text: '重新汇总完成：更新 0 个章节' })
   })
+
+  it('部分范围差额户待复核：汇总算完成（ok），提示降为告警并带上第一条说明', () => {
+    const scope = (node_key: string, needs_review: boolean, text: string) => ({
+      section_id: '五-42-1', node_key, label: node_key, mode: needs_review ? 'participant' as const : 'unaffected' as const,
+      scope_count: 2, detail_ok: true, needs_review, verdict_count: 1, counts: { included: 1, excluded: 0, unclear: 0 },
+      verdicts: [], diffs: [], text,
+    })
+    const base = { nodes: [node('G:consol', 'aggregate', 1)], results: [persisted], pending_entities: [], failures: [] }
+    const review = reaggregateSummary({ ...base, scope_eliminations: [
+      scope('G:consol_elim', true, '部分范围差额（本表 2 家企业，按参与方口径）：计入 1 笔；1 笔待复核'),
+      scope('A:consol_elim', true, '第二条'), scope('B:consol_elim', false, '不需复核'),
+    ] })
+    expect(review).toEqual({ ok: true, warn: true, text: '重新汇总完成：写入 1 个节点（拉数 0 / 差额 0 / 汇总 1）；'
+      + '部分范围差额（本表 2 家企业，按参与方口径）：计入 1 笔；1 笔待复核（等 2 处差额户待复核）' })
+    // 都不需复核：不提示、不告警
+    expect(reaggregateSummary({ ...base, scope_eliminations: [scope('B:consol_elim', false, '不需复核')] }))
+      .toEqual({ ok: true, text: '重新汇总完成：写入 1 个节点（拉数 0 / 差额 0 / 汇总 1）' })
+  })
 })
 
 describe('单元格「Σ 汇总」提示（只取下级合并附注，R6.5）', () => {

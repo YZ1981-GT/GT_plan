@@ -184,6 +184,8 @@ export function sectionIdsWithFormulas(list: Pick<ConsolNoteFormulaList, 'sectio
 export interface ReaggregateSummary {
   /** 所选节点都写上了、没有待确认映射的企业、没有出错 */
   ok: boolean
+  /** 有部分范围差额户待复核：汇总已完成，提示用告警 */
+  warn?: boolean
   text: string
 }
 
@@ -192,7 +194,7 @@ export interface ReaggregateSummary {
  * （spec consol-note-header-library-and-node-reaggregate R3.6）。旧响应没有 `nodes` 时退回按章节计数。
  */
 export function reaggregateSummary(
-  res: Partial<Pick<ConsolNoteReaggregateResult, 'nodes' | 'results' | 'pending_entities' | 'failures' | 'sections_updated'>>
+  res: Partial<Pick<ConsolNoteReaggregateResult, 'nodes' | 'results' | 'pending_entities' | 'failures' | 'sections_updated' | 'scope_eliminations'>>
     | null | undefined,
 ): ReaggregateSummary {
   const nodes = res?.nodes || []
@@ -215,7 +217,16 @@ export function reaggregateSummary(
   }
   const failures = res?.failures || []
   if (failures.length) parts.push(`${failures.length} 处出错：${failures[0].error}`)
-  return { ok: !notWritten && !pending.length && !failures.length, text: `${(!notWritten && !pending.length && !failures.length) ? '重新汇总完成' : '重新汇总未完全完成'}：${parts.join('；')}` }
+  const ok = !notWritten && !pending.length && !failures.length
+  // 部分范围差额（spec consol-note-d1-refresh-integrity R6.1）：后端把需复核的排在前面，只显示第一条。
+  // 待复核不算汇总没完成（重跑结果相同），只把提示降为告警
+  const scope = (res?.scope_eliminations || []).filter((s) => s.needs_review)
+  if (scope.length) parts.push(scope[0].text + (scope.length > 1 ? `（等 ${scope.length} 处差额户待复核）` : ''))
+  return {
+    ok,
+    ...(scope.length ? { warn: true } : {}),
+    text: `${ok ? '重新汇总完成' : '重新汇总未完全完成'}：${parts.join('；')}`,
+  }
 }
 
 // ─── 单元格「Σ 汇总」结果 ──────────────────────────────────────────────────────

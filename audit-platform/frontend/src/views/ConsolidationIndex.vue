@@ -1129,7 +1129,7 @@ async function onReaggregateCompleted(job: PlatformJobSnapshot): Promise<void> {
   reaggregateContext.value = null
   if (!context || !isRefreshScopeCurrent(context)) return
   const summary = reaggregateSummary(result)
-  ElMessage[summary.ok ? 'success' : 'warning'](summary.text)
+  ElMessage[summary.ok && !summary.warn ? 'success' : 'warning'](summary.text)
   activeTab.value = 'consol_note'
   await loadConsolNoteTree(true)
   const noteResult = await reloadNoteForRefresh(context)
