@@ -688,16 +688,19 @@ async function onConfirm(apply: boolean) {
   if (!res) return
   const entries = res.applied || []
   const failed = entries.filter((a) => Boolean(a.code))   // 汇总失败的表带错误码
-  ElMessage[failed.length ? 'warning' : 'success'](
+  const skipped = res.skipped || []   // 未绑定明细模板且没有行处理的表：只保存了表对应
+  ElMessage[failed.length || skipped.length ? 'warning' : 'success'](
     `已确认 ${res.table_mapping_count} 条表对应、${res.bound_count} 家企业的行对应`
-    + (apply ? `；汇总 ${entries.length - failed.length} 张表成功${failed.length ? `，${failed.length} 张失败：${failed[0].message}` : ''}` : ''))
-  // 三档汇总回报（R7.3）：逐表中文口径摘要（范围 N 家 / 平汇 X 行 / 归并 Y 组），多行通知展示
-  const lines = entries.map((a) => a.agg_report || a.message).filter(Boolean)
+    + (apply ? `；汇总 ${entries.length - failed.length} 张表成功${failed.length ? `，${failed.length} 张失败：${failed[0].message}` : ''}` : '')
+    + (skipped.length ? `；${skipped.length} 张表未绑定明细模板已跳过` : ''))
+  // 三档汇总回报（R7.3）：逐表中文口径摘要（范围 N 家 / 平汇 X 行 / 归并 Y 组），多行通知展示；跳过的表逐张列在后面
+  const lines = [...entries.map((a) => a.agg_report || a.message), ...skipped.map((s) => `${s.title}：${s.reason}`)]
+    .filter(Boolean)
   if (lines.length) {
     ElNotification({
-      title: failed.length ? '汇总结果（部分失败）' : '汇总结果',
+      title: failed.length ? '汇总结果（部分失败）' : skipped.length ? '确认结果（部分表已跳过）' : '汇总结果',
       message: lines.map((t) => `<div>${t}</div>`).join(''),
-      type: failed.length ? 'warning' : 'success',
+      type: failed.length || skipped.length ? 'warning' : 'success',
       duration: 0,
     })
   }

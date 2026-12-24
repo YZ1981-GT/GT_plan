@@ -284,9 +284,16 @@ export interface WbApplyEntry {
   message?: string
 }
 
+/** 确认时跳过的合并表：未绑定明细模板且没有行处理，只保存了表对应。 */
+export interface WbSkippedSection {
+  section_id: string
+  title: string
+  reason: string
+}
+
 export function confirmWorkbench(projectId: string, scope: WbScope, payload: WbDraftPayload, apply: boolean):
   Promise<{ table_mapping_count: number; sections: string[]; bound_count: number;
-    applied?: WbApplyEntry[] }> {
+    applied?: WbApplyEntry[]; skipped?: WbSkippedSection[] }> {
   return api.post(`${base(projectId)}/confirm`, { ...scope, ...payload, apply })
 }
 

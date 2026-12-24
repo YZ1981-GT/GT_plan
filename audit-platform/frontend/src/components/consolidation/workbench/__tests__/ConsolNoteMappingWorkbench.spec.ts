@@ -336,6 +336,32 @@ describe('ConsolNoteMappingWorkbench 外壳', () => {
     expect(String(notice?.message)).toContain('货币资金：范围 3 家企业，浮动行平汇 12 行')
   })
 
+  it('确认回报：未绑定明细模板被跳过的表逐张列出，提示降为警告', async () => {
+    const rowMap = { entity_node_key: 'A:s', consol_section_id: '五-1-1', source_table_key: 'k1', source_table_ordinal: 0,
+      source_label: '现金', source_group: '', source_group_occurrence: 0, source_occurrence: 0, row_type: 'data',
+      target_row_id: 't1', mapping_action: 'map', match_type: 'exact', confidence: 1, auto: true }
+    const tableMap = { entity_node_key: 'A:s', consol_section_id: '五-1-1', source_table_key: 'k1', source_table_ordinal: 0,
+      match_type: 'static_map', confidence: 0.95, auto: true }
+    api.post.mockImplementation((url: string) => {
+      if (url.includes('/confirm')) {
+        return Promise.resolve({ table_mapping_count: 2, sections: ['五-1-1'], bound_count: 1, applied: [
+          { section_id: '五-1-1', title: '货币资金', status: 'applied', applied_entity_count: 1, agg_report: '货币资金：固定行求和' },
+        ], skipped: [
+          { section_id: '五-1-2', title: '受限制的货币资金', reason: '未绑定明细模板，本次只保存了表对应、未确认行对应；绑定模板后再确认' },
+        ] })
+      }
+      return Promise.resolve({ row_mappings: [] })
+    })
+    await open({ table_mappings: [tableMap] as any, row_mappings: [rowMap] as any })
+    await clickBodyButton('确认并汇总')
+    expect(message.warning).toHaveBeenCalledWith(expect.stringContaining('1 张表未绑定明细模板已跳过'))
+    const notice = (notification as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0]
+    expect(notice?.type).toBe('warning')
+    expect(notice?.title).toBe('确认结果（部分表已跳过）')
+    expect(String(notice?.message)).toContain('货币资金：固定行求和')
+    expect(String(notice?.message)).toContain('受限制的货币资金：未绑定明细模板')
+  })
+
   it('确认失败：展示后端中文错误码消息（如归并列不存在 / 勾选节点超树）', async () => {
     const rowMap = { entity_node_key: 'A:s', consol_section_id: '五-1-1', source_table_key: 'k1', source_table_ordinal: 0,
       source_label: '现金', source_group: '', source_group_occurrence: 0, source_occurrence: 0, row_type: 'data',
