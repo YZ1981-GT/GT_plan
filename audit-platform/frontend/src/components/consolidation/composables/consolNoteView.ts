@@ -184,7 +184,7 @@ export function sectionIdsWithFormulas(list: Pick<ConsolNoteFormulaList, 'sectio
 export interface ReaggregateSummary {
   /** 所选节点都写上了、没有待确认映射的企业、没有出错 */
   ok: boolean
-  /** 有部分范围差额户待复核：汇总已完成，提示用告警 */
+  /** 有部分范围差额待复核或差额待分配到明细：汇总已完成，提示用告警 */
   warn?: boolean
   text: string
 }
@@ -194,7 +194,7 @@ export interface ReaggregateSummary {
  * （spec consol-note-header-library-and-node-reaggregate R3.6）。旧响应没有 `nodes` 时退回按章节计数。
  */
 export function reaggregateSummary(
-  res: Partial<Pick<ConsolNoteReaggregateResult, 'nodes' | 'results' | 'pending_entities' | 'failures' | 'sections_updated' | 'scope_eliminations'>>
+  res: Partial<Pick<ConsolNoteReaggregateResult, 'nodes' | 'results' | 'pending_entities' | 'failures' | 'sections_updated' | 'scope_eliminations' | 'elim_unallocated'>>
     | null | undefined,
 ): ReaggregateSummary {
   const nodes = res?.nodes || []
@@ -222,9 +222,15 @@ export function reaggregateSummary(
   // 待复核不算汇总没完成（重跑结果相同），只把提示降为告警
   const scope = (res?.scope_eliminations || []).filter((s) => s.needs_review)
   if (scope.length) parts.push(scope[0].text + (scope.length > 1 ? `（等 ${scope.length} 处差额户待复核）` : ''))
+  // 只有合计 / 小计有数的差额：已并入本级合计，待分配到明细（R6.5）。同样不算汇总没完成，只降为告警
+  const unallocated = res?.elim_unallocated || []
+  if (unallocated.length) {
+    parts.push(unallocated[0].text + (unallocated.length > 1 ? `（等 ${unallocated.length} 个节点有差额待分配到明细）` : ''))
+  }
+  const warn = scope.length > 0 || unallocated.length > 0
   return {
     ok,
-    ...(scope.length ? { warn: true } : {}),
+    ...(warn ? { warn: true } : {}),
     text: `${ok ? '重新汇总完成' : '重新汇总未完全完成'}：${parts.join('；')}`,
   }
 }

@@ -10,6 +10,9 @@
           <h4 class="gt-note-section-title">{{ selectedNoteSection.title }}</h4>
           <ConsolNoteStaleTag :is-stale="selectedNoteSection.isStale" :reason-label="selectedNoteSection.staleReasonLabel" :stale-at="selectedNoteSection.staleAt" />
           <el-tag v-if="noteAggregateSource" size="small" type="info" role="button" tabindex="0" style="margin-left:8px;flex-shrink:0;cursor:pointer" @click="showSourceDetail = true" @keydown.enter="showSourceDetail = true">{{ noteAggregateSource }} · 查看来源</el-tag>
+          <el-tooltip v-if="elimUnallocatedHint" :content="elimUnallocatedHint" placement="bottom">
+            <el-tag size="small" type="warning" style="margin-left:8px;flex-shrink:0">合计含未分配差额</el-tag>
+          </el-tooltip>
           <div class="gt-note-actions">
             <!-- ── 分组 1：编辑与查看 ────────────── -->
             <el-tooltip content="复制整表（可粘贴到 Word/Excel）" placement="bottom">
@@ -311,6 +314,9 @@
           <h4 class="gt-note-section-title">{{ selectedNoteSection.title }}</h4>
           <ConsolNoteStaleTag :is-stale="selectedNoteSection.isStale" :reason-label="selectedNoteSection.staleReasonLabel" :stale-at="selectedNoteSection.staleAt" />
           <el-tag v-if="noteAggregateSource" size="small" type="info" role="button" tabindex="0" style="margin-left:8px;flex-shrink:0;cursor:pointer" @click="showSourceDetail = true" @keydown.enter="showSourceDetail = true">{{ noteAggregateSource }} · 查看来源</el-tag>
+          <el-tooltip v-if="elimUnallocatedHint" :content="elimUnallocatedHint" placement="bottom">
+            <el-tag size="small" type="warning" style="margin-left:8px;flex-shrink:0">合计含未分配差额</el-tag>
+          </el-tooltip>
           <div class="gt-note-actions">
             <el-button-group size="small">
               <el-button :type="noteEditMode ? '' : 'primary'" @click="leaveNoteEdit">📋 查看</el-button>
@@ -934,6 +940,13 @@ const noteAggregateSource = computed(() => {
   if (source === 'subtree_aggregate') return '🔄 子树汇总'
   if (source === 'formula') return '🧮 公式计算'
   return ''
+})
+
+/** 差额户只在合计 / 小计有数时，重新汇总把差额并入合计并标「待分配到明细」（后端写入的公开提示，R6.5） */
+const elimUnallocatedHint = computed(() => {
+  const data = selectedNoteSection.value?.savedData as Record<string, unknown> | null | undefined
+  const hint = data?._elim_unallocated_hint
+  return typeof hint === 'string' ? hint : ''
 })
 
 /** 服务端来源投影 source_mode（V243）：按此分派主按钮动作 */

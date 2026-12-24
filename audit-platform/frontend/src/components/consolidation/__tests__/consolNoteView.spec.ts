@@ -200,6 +200,20 @@ describe('重新汇总完成提示（节点子树）', () => {
     expect(reaggregateSummary({ ...base, scope_eliminations: [scope('B:consol_elim', false, '不需复核')] }))
       .toEqual({ ok: true, text: '重新汇总完成：写入 1 个节点（拉数 0 / 差额 0 / 汇总 1）' })
   })
+
+  it('差额只有合计：已并入本级合计，完成提示为告警并带待分配说明（R6.5）', () => {
+    const base = { nodes: [node('G:consol', 'aggregate', 1)], results: [persisted], pending_entities: [], failures: [] }
+    const unallocated = (node_key: string, text: string) => ({
+      section_id: '五-42-1', node_key, label: node_key, cells: [], text,
+    })
+    const first = '差额待分配到明细：「合计」「期末余额」列已计入差额户「集团差额」的差额 -810,985.50（没有对应明细）'
+    expect(reaggregateSummary({ ...base, elim_unallocated: [
+      unallocated('G:consol', first), unallocated('A:consol', '第二条'),
+    ] })).toEqual({ ok: true, warn: true, text: '重新汇总完成：写入 1 个节点（拉数 0 / 差额 0 / 汇总 1）；'
+      + `${first}（等 2 个节点有差额待分配到明细）` })
+    // 与部分范围待复核同时存在时两条都显示，仍是告警、不算未完成
+    expect(reaggregateSummary({ ...base, elim_unallocated: [unallocated('G:consol', first)] }).warn).toBe(true)
+  })
 })
 
 describe('单元格「Σ 汇总」提示（只取下级合并附注，R6.5）', () => {

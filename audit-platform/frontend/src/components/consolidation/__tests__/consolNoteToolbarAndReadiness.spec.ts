@@ -37,6 +37,12 @@ describe('ConsolNoteTab 工具栏四组 + 主按钮分派', () => {
     expect(note).toContain('record.source_mode || record._source_mode')
     expect(note).toContain("source === 'detail_mapping' || source === 'subtree_aggregate' || source === 'formula'")
   })
+
+  it('差额待分配到明细：来源标签旁显示提示，依据后端公开提示键（R6.5）', () => {
+    expect(note).toContain('elimUnallocatedHint')
+    expect(note).toContain('_elim_unallocated_hint')
+    expect(note).toContain('合计含未分配差额')
+  })
 })
 
 describe('ConsolidationIndex ReadinessBar 挂载', () => {

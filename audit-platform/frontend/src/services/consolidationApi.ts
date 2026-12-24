@@ -717,6 +717,22 @@ export interface ConsolNoteReaggregateResult {
     diffs: Array<{ cell: string; scoped: string | null; full: string | null }>
     text: string
   }>
+  /** 只有合计 / 小计有数的差额按本级合计并入，待分配到明细（spec consol-note-d1-refresh-integrity R6.5） */
+  elim_unallocated?: Array<{
+    section_id: string
+    node_key: string
+    label: string
+    cells: Array<{
+      row: number
+      col: number
+      row_label: string
+      column: string
+      amount: string
+      sources: string[]
+      protected: boolean
+    }>
+    text: string
+  }>
 }
 
 /**
