@@ -218,8 +218,10 @@ class TestCreateDefaults:
     @pytest.mark.asyncio
     async def test_self_parent_is_top_without_relation_or_ultimate_guess(self, db):
         """上级=本企业 ⇒ 顶层企业：不补关系、不拿自己当上级去补控制方，说明按顶层处理。"""
+        # 上级=本企业须带自引用确认（12-01 起的建项合同，不带 ⇒ 428）
         p = await svc.create_project(
-            _info(client_name="某某有限公司临港店", parent_company_code=CHILD_CODE), db
+            _info(client_name="某某有限公司临港店", parent_company_code=CHILD_CODE,
+                  group_relation_confirmation="self_top"), db
         )
         assert p.parent_company_code == CHILD_CODE
         assert p.relation_to_parent is None, "不能按名称给自己补「分公司」"
@@ -231,7 +233,8 @@ class TestCreateDefaults:
     @pytest.mark.asyncio
     async def test_three_codes_equal_is_ultimate(self, db):
         p = await svc.create_project(
-            _info(parent_company_code=CHILD_CODE, ultimate_company_code=CHILD_CODE), db
+            _info(parent_company_code=CHILD_CODE, ultimate_company_code=CHILD_CODE,
+                  group_relation_confirmation="self_ultimate"), db
         )
         assert p.relation_to_parent is None
         assert p._group_notices == ["三个代码相同，已按「本企业即为最终控制方（集团总部或母公司）」处理"]
@@ -239,13 +242,14 @@ class TestCreateDefaults:
     @pytest.mark.asyncio
     async def test_self_parent_notice_only_when_meaning_changes(self, db):
         """同一组代码再次保存不重复说明；从「顶层」改成「三码相同」时再说明一次。"""
-        p = await svc.create_project(_info(parent_company_code=CHILD_CODE), db)
+        p = await svc.create_project(_info(parent_company_code=CHILD_CODE, group_relation_confirmation="self_top"), db)
         payload = dict(p.wizard_state["steps"]["basic_info"]["data"])
 
         resaved = await svc.update_step(p.id, WizardStep.basic_info, dict(payload), db)
         assert resaved.notices == []
 
         payload["ultimate_company_code"] = CHILD_CODE
+        payload["group_relation_confirmation"] = "self_ultimate"  # 三码含义变了，确认随之换
         upgraded = await svc.update_step(p.id, WizardStep.basic_info, dict(payload), db)
         assert upgraded.notices == ["三个代码相同，已按「本企业即为最终控制方（集团总部或母公司）」处理"]
 
