@@ -373,6 +373,12 @@ OVERRIDES += [
     (r"^(?:\d{2,3}-)?real-project-eval-defect-closure\b", ["platform", "formula", "procedure"]),
     # 公式推送写附注的章节锁序 + 附注公式运行记录可诊断性
     (r"^(?:\d{2,3}-)?formula-push-note-lock-and-diagnosability\b", ["formula", "note", "platform"]),
+    # 2026-12-23 批量归档 234~238：NNN- 前缀干扰 DOMAINS 模式匹配，逐条补特例
+    (r"^234-note-stale-concurrency-deadlock-closure\b", ["note", "formula", "platform"]),
+    (r"^235-note-formula-disclosure-chain-closure\b", ["note", "formula"]),
+    (r"^236-formula-push-note-lock-and-diagnosability\b", ["formula", "note", "platform"]),
+    (r"^237-real-project-eval-defect-closure\b", ["platform", "formula", "procedure"]),
+    (r"^238-attachment-evidence-policy-closure\b", ["attachment", "cycle", "platform"]),
 ]
 
 
