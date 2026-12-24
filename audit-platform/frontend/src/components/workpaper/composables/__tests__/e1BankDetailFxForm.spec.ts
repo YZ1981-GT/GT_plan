@@ -33,6 +33,7 @@ import { mount } from '@vue/test-utils'
 import fc from 'fast-check'
 
 import {
+  canonicalizeBankRowIds,
   useE1BankDetail,
   type BankDetailRow,
   type BankDetailVariant,
@@ -409,5 +410,52 @@ describe('classifyFxForm 形态判定纯函数', () => {
       ),
       { numRuns: 200 },
     )
+  })
+})
+
+
+describe('银行明细行 id 完整性', () => {
+  it('保留首个合法 id，缺失与后续重复 id 分配唯一 id，二次归一幂等', () => {
+    const source = [
+      baseOnlyRow({ id: ' keep ' }),
+      baseOnlyRow({ id: '' }),
+      baseOnlyRow({ id: 'keep' }),
+      baseOnlyRow({ id: 'other' }),
+    ] as unknown as BankDetailRow[]
+    const once = canonicalizeBankRowIds(source)
+    expect(once.map(row => row.id)[0]).toBe('keep')
+    expect(new Set(once.map(row => row.id)).size).toBe(4)
+    expect(once[1].id).toMatch(/^bank-principal-institution-/)
+    expect(once[2].id).toMatch(/^bank-principal-institution-/)
+    expect(once[3].id).toBe('other')
+    expect(canonicalizeBankRowIds(once)).toEqual(once)
+    expect(source[0].id).toBe(' keep ')
+  })
+
+  it('保存前再次归一，程序化写入的重复 id 不会进入后端', () => {
+    const h = mountBankDetail([baseOnlyRow({ id: 'first' })], 'rmb')
+    h.api.rows.value = [
+      { ...h.api.rows.value[0], id: 'dup' },
+      { ...h.api.rows.value[0], id: 'dup', accountNo: 'second' },
+    ]
+    h.api.updateCell('dup', 'bankName', '触发保存')
+    h.unmount()
+    const stored = h.saved.at(-1)?.find(item => item.item_id === STORAGE_KEY)
+    const ids = JSON.parse(String(stored?.remark || '[]')).map((row: RowJson) => row.id)
+    expect(ids).toHaveLength(2)
+    expect(ids[0]).toBe('dup')
+    expect(new Set(ids).size).toBe(2)
+  })
+
+  it('真实 composable 加载旧坏数据后，内存行 id 已全部非空唯一', () => {
+    const h = mountBankDetail([
+      baseOnlyRow({ id: '' }),
+      baseOnlyRow({ id: 'dup' }),
+      baseOnlyRow({ id: 'dup' }),
+    ], 'rmb')
+    const ids = h.api.rows.value.map(row => row.id)
+    expect(ids.every(Boolean)).toBe(true)
+    expect(new Set(ids).size).toBe(ids.length)
+    h.unmount()
   })
 })

@@ -97,3 +97,12 @@
 2. **宁缺勿造**：取不到值就不记条目，不填 0
 3. **三态**：勾稽只有「通过 / 不通过 / 数据不足不产出」，数据不足不得判不通过
 4. **不碰并发会话文件**：实施前核对 `git status` 与文件 mtime
+
+
+## 实施裁决修订（2026-12-24，归档前复核）
+
+以下修订取代上文对应条款的文字歧义，不改历史原文：
+
+- **R2.2**：银行行的 `section` 只有 `principal / accrued`，`group` 才是 `institution / finance / other`。持久化的两个消费者合计严格为：`principalTotal = principal.institution + principal.finance`，`otherTotal = principal.other`。其余分组小计没有独立 meta 消费方，只作为这两个合计 provenance 的 `parts` 留痕，不落孤儿值。
+- **R4.3**：本 spec 交付时沿用三态旧契约，任一侧缺失由 check 函数返回 `None`，即“不产出该 check”，不得构造 `false`。后续 `e1-formula-management-integrity-closure` 才把该状态显式记录为 rich `status="not_executed"`，并保留具体原因。
+- **R4.4**：新勾稽没有空闲公式元数据条目，因此不登记 `CHECK_BINDINGS`。实际挂点是 `e1_extra_checks.EXTRA_CHECK_IDS` + `formula_subjects.SUBJECTS["E1"].check_producer`；勾稽进入运行记录，但不臆造公式中心条目。

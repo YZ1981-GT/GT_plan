@@ -322,6 +322,9 @@
         </div>
 
         <!-- 公式表格（报表/附注/底稿） -->
+        <el-alert v-if="surfacedSourceHealthSummary" :title="surfacedSourceHealthSummary.title"
+          :description="surfacedSourceHealthSummary.detail" :type="surfacedSourceHealthSummary.type"
+          :closable="false" show-icon data-testid="fm-e1-source-health" />
         <!-- spec 公式管理第二轮体检 #3：科目级后端覆盖度提示——本页公式条目的值来源状态一览，
              「页面计算」= 后端不记录该值（公式中心悬浮可看逐条理由），让用户知道哪些数只在前端算。 -->
         <div v-if="surfacedCoverageSummary" class="gt-fm-coverage-bar" data-testid="fm-surfaced-coverage">
@@ -419,7 +422,8 @@
               <span v-else-if="surfacedValueHint(row, formulaResults)" class="gt-fm-surfaced-line" data-testid="surfaced-value-hint" :title="surfacedValueHint(row, formulaResults)?.title || undefined" style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder);cursor:help">{{ surfacedValueHint(row, formulaResults)?.text }}</span>
               <span v-else style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder)">—</span>
               <div v-if="surfacedCheckBadge(row)" class="gt-fm-surfaced-line" data-testid="surfaced-check-badge">
-                <el-tag :type="surfacedCheckBadge(row)!.type" size="small">{{ surfacedCheckBadge(row)!.text }}</el-tag>
+                <el-tag :type="surfacedCheckBadge(row)!.type" size="small" :title="surfacedCheckBadge(row)!.detail || undefined">{{ surfacedCheckBadge(row)!.text }}</el-tag>
+                <div v-if="surfacedCheckBadge(row)!.detail" data-testid="surfaced-check-detail" style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-secondary);white-space:normal">{{ surfacedCheckBadge(row)!.detail }}</div>
                 <div v-if="surfacedCheckBadge(row)!.at" style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-tertiary)">截至 {{ surfacedCheckBadge(row)!.at }}</div>
               </div>
               <div v-else-if="isReadonlyProjectionRow(row) && surfacedRealtimeHint(row)" class="gt-fm-surfaced-line"><el-tag type="info" size="small" :title="surfacedRealtimeHintTitle(row)" data-testid="surfaced-realtime-hint">{{ surfacedRealtimeHint(row) }}</el-tag></div>
@@ -653,7 +657,7 @@ import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
 import {
   surfacedCheckBadge, surfacedDegradedTag, surfacedDescriptionText, surfacedDescriptionTitle,
-  surfacedDrillTarget, surfacedIndent, surfacedRealtimeHint, surfacedRealtimeHintTitle, surfacedSourceText, surfacedSourceTitle,
+  surfacedDrillTarget, surfacedIndent, surfacedRealtimeHint, surfacedRealtimeHintTitle, surfacedSourceHealth, surfacedSourceText, surfacedSourceTitle,
   surfacedValueHint, surfacedValueText, surfacedValueTitle, type SurfacedRow,
 } from './formulaSurfacedRowView'
 import ConsolFormulaManagementPanel from './ConsolFormulaManagementPanel.vue'
@@ -3203,6 +3207,8 @@ const categoryCounts = computed(() => ({
   logic_check: currentRows.value.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === 'logic_check').length,
   reasonability: currentRows.value.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === 'reasonability').length,
 }))
+
+const surfacedSourceHealthSummary = computed(() => surfacedSourceHealth(filteredRows.value))
 
 // spec 公式管理第二轮体检 #3：科目级后端覆盖度（只看带 value_hint / current_value 的公式条目；
 // 只读投影行与无公式行不计入）。无公式条目可统计时返回 null（不显示提示条）。

@@ -292,3 +292,89 @@ class TestE1Persistence:
 
     async def test_empty_workpaper_writes_nothing(self, db_session):
         assert await linkage_e1.save_e1_checklist_sources(db_session, uuid.uuid4(), 2025, WP) == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("health_status", "expected_status"), [("fresh", "linked"), ("stale", "failed")])
+async def test_project_rebuild_reports_health_instead_of_false_success(monkeypatch, db_session,
+                                                                        health_status, expected_status):
+    pid = uuid.uuid4()
+
+    async def find(_db, project_id):
+        assert project_id == pid
+        return [WP]
+
+    async def save(_db, project_id, year, wp_id, _actor):
+        assert (project_id, year, wp_id) == (pid, 2025, WP)
+        return 3
+
+    async def health(_db, wp_id, project_id, year):
+        assert (wp_id, project_id, year) == (WP, pid, 2025)
+        return {"status": health_status, "text": "E1 值来源待刷新" if health_status == "stale" else "已同步"}
+
+    monkeypatch.setattr(linkage_e1, "find_e1_wp_ids", find)
+    monkeypatch.setattr(linkage_e1, "save_e1_checklist_sources", save)
+    monkeypatch.setattr(linkage_e1, "_source_health", health)
+    result = await linkage_e1.run_e1_checklist_sources(db_session, pid, 2025)
+    assert result["status"] == expected_status
+    assert result["sources_written"] == 3
+    if expected_status == "failed":
+        assert "待刷新" in result["reason"]
+
+
+class _IndependentSession:
+    def __init__(self):
+        self.commits = 0
+        self.rollbacks = 0
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_args):
+        return False
+
+    async def commit(self):
+        self.commits += 1
+
+    async def rollback(self):
+        self.rollbacks += 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("health_status", "expected"), [("fresh", 4), ("stale", None)])
+async def test_on_e1_saved_commits_only_when_health_is_current(monkeypatch, health_status, expected):
+    from app.core import database
+
+    session = _IndependentSession()
+
+    async def save(*_args):
+        return 4
+
+    async def health(*_args):
+        return {"status": health_status, "reason": "过期"}
+
+    monkeypatch.setattr(database, "async_session", lambda: session)
+    monkeypatch.setattr(linkage_e1, "save_e1_checklist_sources", save)
+    monkeypatch.setattr(linkage_e1, "_source_health", health)
+    result = await linkage_e1.on_e1_saved(uuid.uuid4(), 2025, WP)
+    assert result == expected
+    assert (session.commits, session.rollbacks) == ((1, 0) if health_status == "fresh" else (0, 1))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("status", "commit_count", "rollback_count"), [
+    ("linked", 1, 0), ("skipped", 1, 0), ("failed", 0, 1),
+])
+async def test_post_push_project_rebuild_uses_independent_transaction(monkeypatch, status, commit_count, rollback_count):
+    from app.core import database
+
+    session = _IndependentSession()
+
+    async def run(*_args, **_kwargs):
+        return {"wp_code": "E1", "status": status, "sources_written": 2}
+
+    monkeypatch.setattr(database, "async_session", lambda: session)
+    monkeypatch.setattr(linkage_e1, "run_e1_checklist_sources", run)
+    result = await linkage_e1.rebuild_e1_sources(uuid.uuid4(), 2025)
+    assert result["status"] == status
+    assert (session.commits, session.rollbacks) == (commit_count, rollback_count)

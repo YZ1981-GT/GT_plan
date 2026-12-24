@@ -187,3 +187,26 @@ async def test_d1_push_silent_check_recorded_without_warning(env_soe, monkeypatc
     assert not any("静默勾稽" in w for w in detail["warnings"])
     assert f"D1：{checks[dx.CHECK_WRITEOFF]['message']}" in detail["warnings"]
     assert _SEEN_TB_ROWS and _SEEN_TB_ROWS[-1]  # 推送取到了试算表，产出收到非空 tb_rows
+
+
+def test_not_executed_check_keeps_none_and_reason_in_run_detail():
+    result = RunResult(project_id=uuid.uuid4(), year=2025, trigger="manual")
+    result.add_check("E1", {"check_id": "e1.tb_diff", "status": "not_executed", "ok": None,
+                            "diff": None, "reason_code": "missing_tb_amount",
+                            "reason": "尚无试算平衡表数", "message": "数据不足", "warn": False})
+    assert result.detail()["checks"] == [{
+        "wp_code": "E1", "check_id": "e1.tb_diff", "status": "not_executed", "ok": None,
+        "diff": None, "message": "数据不足", "reason_code": "missing_tb_amount",
+        "reason": "尚无试算平衡表数", "warn": False,
+    }]
+
+
+def test_check_wire_rejects_unknown_or_ambiguous_status():
+    result = RunResult(project_id=uuid.uuid4(), year=2025, trigger="manual")
+    with pytest.raises(ValueError, match="未知勾稽状态"):
+        result.add_check("E1", {"check_id": "x", "status": "mystery", "ok": None})
+    with pytest.raises(ValueError, match="不得带布尔结论"):
+        result.add_check("E1", {"check_id": "x", "status": "not_executed", "ok": False,
+                                "diff": None, "reason_code": "x", "reason": "x"})
+    with pytest.raises(ValueError, match="ok 必须是 bool"):
+        result.add_check("E1", {"check_id": "x", "ok": None, "diff": None})

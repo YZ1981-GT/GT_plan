@@ -1,10 +1,11 @@
-"""E1 货币资金的后端勾稽（2026-12-17，参照 D1/D5/D6 样板补第二档；前端零改动）。
+"""E1 货币资金的后端勾稽（2026-12-24：布尔门禁 + rich 运行记录双出口）。
 
 纯函数，输入是 checklist 快照 ``{条目: remark}``（推送叠加层，同 :mod:`d6_extra_checks`）；
-:func:`subject_checks` 是 ``formula_subjects.SUBJECTS["E1"].check_producer`` 的产出入口
-（经 ``formula_push/bindings/tier_a.entry_checks`` 调用，结果进运行记录 ``detail.checks``）。
+:func:`subject_checks` 是 ``formula_subjects.SUBJECTS["E1"].check_producer`` 的旧布尔入口，
+只供一致性门禁消费已执行结果；:func:`subject_check_outcomes` 始终返回五项，E1Binding 用它把
+数据不足原因写进运行记录 ``detail.checks``。
 
-四条勾稽（全部 ``warn=False``，只进运行记录与公式中心、不新增推送告警，同 D5/D6 样板）：
+五条勾稽（全部 ``warn=False``，只进运行记录与公式中心、不新增推送告警）：
 
 * :func:`tb_diff_check`（``e1.tb_diff``）：E1-1 审定合计期末审定 − 试算平衡表数
   （``e1_calc.TB_AMOUNT_ENDING_KEY``，推送引擎写入的后端独占键），前端权威 ``useE1Adjudication.diffRow``
@@ -18,7 +19,9 @@
   ``diff`` 记绝对值最大行的差额；没有调节行不产出；
 * :func:`statement_cross_check`（``e1.statement_cross_check``）：E1-6 对账单余额 ↔ E1-3 同账号
   对账单余额，同账号 ``|diff| > 0.01`` 记不一致（前端 ``reconciliationCrossCheck`` 同容差），
-  ``diff`` 记最大不一致差额；两表任一无行 / 没有可配对账号不产出。
+  ``diff`` 记最大不一致差额；两表任一无行 / 没有可配对账号不产出；
+* :func:`adjudication_vs_stored_total_check`（``e1.adjudication_vs_stored_total``）：E1-1 逐行审定汇总 ↔
+  页面库存的按科目码审定合计。该项无空闲元数据映射，只留在运行记录。
 
 E1-3 账户-对账单差异 / 函证差异（``e1-3.statement-diff`` / ``e1-3.confirmation-diff``）**不转**：
 真库明细行（账户级种子）``statementBalance`` / ``confirmAmount`` 恒 0，对不出有信息的差异
@@ -241,13 +244,58 @@ def adjudication_vs_stored_total_check(entries: Mapping[str, Any]) -> dict[str, 
                   f"{' 一致' if ok else f' 差 {diff:,.2f}（库存合计可能是旧会话写入，需重新打开审定表刷新）'}")
 
 
-def subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> list[dict[str, Any]]:
-    """E1 的 Check_Producer（``formula_subjects.SUBJECTS["E1"].check_producer``）。
+def _not_executed(check_id: str, reason_code: str, reason: str) -> dict[str, Any]:
+    """运行记录专用的结构化数据不足结果；门禁入口会过滤它。"""
+    return {"check_id": check_id, "status": "not_executed", "ok": None, "diff": None,
+            "reason_code": reason_code, "reason": reason, "message": f"数据不足：{reason}", "warn": False}
 
-    ``tb_rows`` 形参与 D1/D5/D6 同签名（分派方统一传），E1 的试算平衡表数读推送写入的
-    ``E1-adj-tb-amount-ending`` 键，不用它。
-    """
-    out = [tb_diff_check(entries), check_balance_check(entries),
-           reconciliation_diff_check(entries), statement_cross_check(entries),
-           adjudication_vs_stored_total_check(entries)]
-    return [c for c in out if c is not None]
+
+def _statement_missing(entries: Mapping[str, Any]) -> tuple[str, str]:
+    recon_rows = _json_rows(entries.get(RECON_ITEM))
+    if not recon_rows:
+        return "missing_reconciliation_rows", "E1-6 银行存款余额调节表尚未填写"
+    bank_rows = _json_rows(entries.get(BANK_DETAIL_ITEM))
+    if not bank_rows:
+        return "missing_bank_rows", "E1-3 银行存款明细表尚未填写"
+    bank_accounts = {str(row.get("accountNo") or "").strip() for row in bank_rows}
+    recon_accounts = {str(row.get("accountNo") or "").strip() for row in recon_rows}
+    if not ((bank_accounts - {""}) & (recon_accounts - {""})):
+        return "no_matching_account", "E1-6 与 E1-3 没有可按账号配对的银行账户"
+    return "not_executed", "当前数据不足以完成 E1-6 与 E1-3 交叉核对"
+
+
+def subject_check_outcomes(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> list[dict[str, Any]]:
+    """E1 推送运行记录的完整五项结果；缺数据也保留具体原因。"""
+    tb = tb_diff_check(entries)
+    if tb is None:
+        if _adjudication_total_ending(entries) is None:
+            tb = _not_executed(CHECK_TB_DIFF, "missing_adjudication_rows", "E1-1 审定表尚无可汇总的明细行")
+        else:
+            tb = _not_executed(CHECK_TB_DIFF, "missing_tb_amount", "E1-1 尚无试算平衡表数，请先统一刷新")
+    balance = check_balance_check(entries) or _not_executed(
+        CHECK_BALANCE, "missing_adjustment_rows", "E1-5 调整分录表尚未填写")
+    reconciliation = reconciliation_diff_check(entries) or _not_executed(
+        CHECK_RECONCILIATION_DIFF, "missing_reconciliation_rows", "E1-6 银行存款余额调节表尚未填写")
+    statement = statement_cross_check(entries)
+    if statement is None:
+        code, reason = _statement_missing(entries)
+        statement = _not_executed(CHECK_STATEMENT_CROSS, code, reason)
+    stored = adjudication_vs_stored_total_check(entries)
+    if stored is None:
+        from app.services.formula_hub.e1_adjudication_values import STORED_TOTAL_ITEMS, audited_by_code
+
+        if audited_by_code(entries) is None:
+            stored = _not_executed(CHECK_ADJUDICATION_VS_STORED, "missing_adjudication_rows",
+                                   "E1-1 审定表尚无可汇总的明细行")
+        elif not any(str(entries.get(item) or "").strip() for item in STORED_TOTAL_ITEMS):
+            stored = _not_executed(CHECK_ADJUDICATION_VS_STORED, "missing_stored_totals",
+                                   "E1-1 尚无按科目码保存的审定合计")
+        else:
+            stored = _not_executed(CHECK_ADJUDICATION_VS_STORED, "not_executed",
+                                   "当前数据不足以核对逐行汇总与库存审定合计")
+    return [tb, balance, reconciliation, statement, stored]
+
+
+def subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> list[dict[str, Any]]:
+    """一致性门禁的旧契约：只返回已有布尔结论，数据不足不进入门禁。"""
+    return [c for c in subject_check_outcomes(entries, tb_rows) if c.get("status") != "not_executed"]

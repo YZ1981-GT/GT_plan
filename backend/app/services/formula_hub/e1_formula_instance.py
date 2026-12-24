@@ -1,6 +1,7 @@
 """E1 货币资金：公式中心「实例公式清单」的科目定义（spec formula-center-subject-rollout 批 2）。
 
-E1 无展开维度、不读 checklist、无勾稽产出，本模块只放页签名解析 :func:`resolve_e1_sheet_code`：
+E1 无展开维度；本模块放页签名解析 :func:`resolve_e1_sheet_code`，并由
+:func:`facts_loader` 给公式中心附 E1 值来源健康状态：
 宿主 ``GtE1MonetaryFund.vue`` 内联 ``currentSheet`` 计算（约 553~565 行）+ ``ipoSheetCode`` 分支的逐行移植
 （E1 还没有抽出 ``useE1SheetRouting.ts``，暂无前端真函数生成的跨语言夹具；抽出后照 D4~D7 登记
 ``generateSheetCodeParity`` / ``test_sheet_code_parity``）。
@@ -39,3 +40,12 @@ def resolve_e1_sheet_code(sheet_name: Any) -> str:
     if "国企" in name:
         return "附注国企"
     return name
+
+
+async def facts_loader(db: Any, wp_id: Any, project_id: Any, _meta_entries: list[dict[str, Any]]) -> dict[str, Any]:
+    """E1 surfaced 的科目级值来源健康；只读失败由 health 返回 unknown。"""
+    from app.services.formula_hub.e1_source_health import compute_e1_source_health
+    from app.services.formula_hub.formula_instance import _project_year
+
+    year = await _project_year(db, project_id)
+    return {"source_health": await compute_e1_source_health(db, wp_id, project_id, year)}

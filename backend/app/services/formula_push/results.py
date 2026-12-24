@@ -126,10 +126,25 @@ class RunResult:
             self.warnings.append(text)
 
     def add_check(self, wp_code: str, check: dict[str, Any]) -> None:
-        """记一项勾稽结果；同底稿同标识只记第一次（同 :meth:`add_warning` 去重；只追加，底稿失败时按条数撤下）。"""
-        entry = {"wp_code": wp_code, "check_id": str(check["check_id"]), "ok": bool(check["ok"]),
+        """记一项勾稽结果；旧布尔形状不变，显式 ``not_executed`` 保留数据不足原因。"""
+        status = check.get("status")
+        if status not in (None, "not_executed"):
+            raise ValueError(f"未知勾稽状态: {status!r}")
+        entry = {"wp_code": wp_code, "check_id": str(check["check_id"]),
                  "diff": _jsonable(check.get("diff")), "message": str(check.get("message") or "")}
-        if "warn" in check:  # 可选字段，缺省视为 True；只在产出方给出时记（既有勾稽的记录形状不变）
+        if status == "not_executed":
+            if check.get("ok") is not None or check.get("diff") is not None:
+                raise ValueError("not_executed 勾稽不得带布尔结论或差额")
+            reason_code = str(check.get("reason_code") or "").strip()
+            reason = str(check.get("reason") or "").strip()
+            if not reason_code or not reason:
+                raise ValueError("not_executed 勾稽必须带 reason_code / reason")
+            entry.update(status=status, ok=None, diff=None, reason_code=reason_code, reason=reason)
+        else:
+            if not isinstance(check.get("ok"), bool):
+                raise ValueError("已执行勾稽的 ok 必须是 bool")
+            entry["ok"] = check["ok"]
+        if "warn" in check:
             entry["warn"] = bool(check["warn"])
         if all((c["wp_code"], c["check_id"]) != (wp_code, entry["check_id"]) for c in self.checks):
             self.checks.append(entry)

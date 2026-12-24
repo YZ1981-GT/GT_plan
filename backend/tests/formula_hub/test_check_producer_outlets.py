@@ -59,7 +59,7 @@ def _e1_entries(cash_end: float = 100.0, bank_end: float = 200.0, tb: float | No
 def test_e1_entry_checks_passes_producer_output_through_with_wp_code():
     entries = _e1_entries()
     got = E1Binding().entry_checks(entries)
-    assert got == [{**c, "wp_code": "E1"} for c in e1x.subject_checks(entries, None)]
+    assert got == [{**c, "wp_code": "E1"} for c in e1x.subject_check_outcomes(entries, None)]
     hit = next(c for c in got if c["check_id"] == e1x.CHECK_TB_DIFF)
     assert hit["ok"] is True and hit["diff"] == 0.0 and hit["wp_code"] == "E1" and hit["warn"] is False
 
@@ -77,12 +77,14 @@ def test_e1_entry_checks_lands_in_push_run_detail():
     assert e1x.CHECK_TB_DIFF in ids
 
 
-def test_e1_entry_checks_empty_without_producer(monkeypatch):
+def test_e1_rich_outlet_is_independent_from_gate_producer_registration(monkeypatch):
+    """门禁登记只控制旧布尔 producer；运行记录 rich 出口不能随它静默消失。"""
     monkeypatch.setitem(fs.SUBJECTS, "E1", replace(fs.SUBJECTS["E1"], check_producer=None))
-    assert E1Binding().entry_checks(_e1_entries()) == []
+    got = E1Binding().entry_checks(_e1_entries())
+    assert {c["check_id"] for c in got} == set(e1x.EXTRA_CHECK_IDS)
 
 
-def test_e1_entry_checks_no_data_no_output():
-    """审定表一行都没有 ⇒ 不产出（三态，不是判失败）。"""
+def test_e1_entry_checks_no_data_records_not_executed_reason():
     got = E1Binding().entry_checks({e1x.TB_ENDING_ITEM: "300"})
-    assert all(c["check_id"] != e1x.CHECK_TB_DIFF for c in got)
+    hit = next(c for c in got if c["check_id"] == e1x.CHECK_TB_DIFF)
+    assert hit["status"] == "not_executed" and hit["reason_code"] == "missing_adjudication_rows"

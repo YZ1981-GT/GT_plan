@@ -122,3 +122,25 @@ def test_d1_realtime_registry_wired():
     assert sb.realtime is REALTIME and sb.bindings is BINDINGS and sb.check_bindings is CHECK_BINDINGS
     for subject in ("D2", "D3"):
         assert fvb.subject_bindings(subject).realtime, f"{subject} 的 REALTIME 没有接进登记"
+
+
+def test_attach_check_distinguishes_not_executed_from_missing_run_item(tiny):
+    rich = {"x.gap": {"check_id": "x.gap", "status": "not_executed", "ok": None, "diff": None,
+                       "reason_code": "missing_rows", "reason": "明细尚未填写", "message": "数据不足"}}
+    entry = fv.attach_check({}, "X", "x.check", rich, "2026-12-24T08:00:00Z")
+    assert entry["check_status"] == {
+        "status": "not_executed", "ok": None, "diff": None, "reason_code": "missing_rows",
+        "reason": "明细尚未填写", "message": "数据不足", "at": "2026-12-24T08:00:00Z",
+    }
+    missing = fv.attach_check({}, "X", "x.check", {}, "2026-12-24T08:00:00Z")
+    assert missing["check_status"] == {"ok": None, "diff": None, "at": "2026-12-24T08:00:00Z"}
+
+
+def test_formula_instance_check_parser_accepts_rich_and_rejects_unknown():
+    from app.services.formula_hub import formula_instance as gi
+
+    raw = {"check_id": "x", "status": "not_executed", "ok": None, "diff": None,
+           "reason_code": "missing_rows", "reason": "明细尚未填写", "message": "数据不足"}
+    assert gi._check_of(raw) == raw
+    with pytest.raises(ValueError, match="结构异常"):
+        gi._check_of({**raw, "status": "mystery"})

@@ -298,3 +298,134 @@ async def test_refresh_push_step_uses_the_real_signature_and_skips_followup(monk
     result, error = await pull._push(None, uuid.uuid4(), YEAR, ["D2"], None)
     assert error is None and result is fake
     assert seen["_skip_note_followup"] is True and seen["codes"] == ["D2"]
+
+
+class _PostPushDb:
+    def __init__(self):
+        self.commits = 0
+        self.rollbacks = 0
+
+    async def commit(self):
+        self.commits += 1
+
+    async def rollback(self):
+        self.rollbacks += 1
+
+
+def _push_result(*codes):
+    from app.services.formula_push.results import RunResult
+
+    result = RunResult(project_id=uuid.uuid4(), year=YEAR, trigger="manual")
+    result.workpapers = [{"wp_code": code, "status": "pushed"} for code in codes]
+    return result
+
+
+@pytest.mark.asyncio
+async def test_run_and_commit_rebuilds_e1_sources_after_real_push(monkeypatch):
+    from app.services.formula_hub import linkage_e1
+    from app.services.formula_push import engine
+
+    result = _push_result("E1")
+    calls: list = []
+
+    async def boundary(*_args, **kwargs):
+        await kwargs["_after_commit"](result)
+        return result
+
+    async def rebuild(project_id, year, actor):
+        calls.append((project_id, year, actor))
+        return {"status": "linked", "sources_written": 12}
+
+    monkeypatch.setattr(engine, "_execute_and_commit", boundary)
+    monkeypatch.setattr(linkage_e1, "rebuild_e1_sources", rebuild)
+    db = _PostPushDb()
+    actor = uuid.uuid4()
+    returned = await engine.run_and_commit(
+        db, project_id=result.project_id, year=YEAR, trigger="manual", triggered_by=actor,
+    )
+    assert returned is result
+    assert calls == [(result.project_id, YEAR, actor)]
+    assert (db.commits, db.rollbacks) == (0, 0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("dry_run", "codes"), [(True, ("E1",)), (False, ("D1",))])
+async def test_run_and_commit_skips_e1_rebuild_for_dry_run_or_other_subject(monkeypatch, dry_run, codes):
+    from app.services.formula_hub import linkage_e1
+    from app.services.formula_push import engine
+
+    result = _push_result(*codes)
+
+    async def boundary(*_args, **kwargs):
+        if not kwargs.get("dry_run"):
+            await kwargs["_after_commit"](result)
+        return result
+
+    async def should_not_run(*_args):
+        raise AssertionError("不应重建 E1 来源")
+
+    monkeypatch.setattr(engine, "_execute_and_commit", boundary)
+    monkeypatch.setattr(linkage_e1, "rebuild_e1_sources", should_not_run)
+    db = _PostPushDb()
+    await engine.run_and_commit(
+        db, project_id=result.project_id, year=YEAR, trigger="manual", dry_run=dry_run,
+    )
+    assert (db.commits, db.rollbacks) == (0, 0)
+
+
+@pytest.mark.asyncio
+async def test_run_and_commit_warns_on_failed_e1_rebuild(monkeypatch):
+    from app.services.formula_hub import linkage_e1
+    from app.services.formula_push import engine
+
+    result = _push_result("E1-1")
+
+    async def boundary(*_args, **kwargs):
+        await kwargs["_after_commit"](result)
+        return result
+
+    async def rebuild(*_args):
+        return {"status": "failed", "reason": "来源值不一致"}
+
+    monkeypatch.setattr(engine, "_execute_and_commit", boundary)
+    monkeypatch.setattr(linkage_e1, "rebuild_e1_sources", rebuild)
+    db = _PostPushDb()
+    await engine.run_and_commit(db, project_id=result.project_id, year=YEAR, trigger="manual")
+    assert db.rollbacks == 0 and db.commits == 0
+    assert result.warnings == ["E1 值来源刷新失败：来源值不一致"]
+
+
+@pytest.mark.asyncio
+async def test_after_commit_callback_runs_before_note_followup_and_notification(monkeypatch):
+    from app.services.formula_push import note_followup, persistence
+
+    log: list[str] = []
+    result = _result(uuid.uuid4())
+
+    class _ActionError(Exception):
+        pass
+
+    async def operation(_db, **kwargs):
+        assert "_after_commit" not in kwargs
+        log.append("op")
+        return result
+
+    async def after_commit(res):
+        assert res is result
+        log.append("after")
+
+    async def recalc(_db, _res):
+        log.append("recalc")
+        return {}
+
+    async def notify(_res):
+        log.append("notify")
+
+    monkeypatch.setattr(note_followup, "recalc_pushed_notes", recalc)
+    monkeypatch.setattr(persistence, "notify_committed", notify)
+    returned = await persistence.execute_and_commit(
+        operation, _ActionError, _Db(log), project_id=uuid.uuid4(), year=YEAR,
+        trigger="manual", _after_commit=after_commit,
+    )
+    assert returned is result
+    assert log == ["op", "commit", "after", "recalc", "notify"]

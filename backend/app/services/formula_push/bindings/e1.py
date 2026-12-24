@@ -274,21 +274,12 @@ class E1Binding:
     # ── 结构化勾稽（进运行记录 detail.checks，公式中心据此显示勾稽徽标）────────────
 
     def entry_checks(self, entries: Mapping[str, Any]) -> list[dict[str, Any]]:
-        """结构化勾稽结果：按 ``SUBJECTS["E1"].check_producer``（:mod:`e1_extra_checks`）产出，每项补 ``wp_code``。
+        """E1 完整勾稽 outcome：已执行项带布尔结论，数据不足项带稳定原因。
 
-        🔴 2026-12-22 补（浏览器实测陕西华氏 E1 公式中心时「差异数」显示「未刷新」查出）：E1 的
-        check_producer 自 2026-12-17 就登记了，但本类一直没有这个方法 ⇒ 引擎 ``record_entry_checks``
-        （``getattr`` 缺省空）拿不到 ⇒ ``formula_push_run.detail.checks`` 从来没有 E1 条目 ⇒ 公式中心 E1 四条
-        勾稽在所有项目都显示「未刷新」。一致性门禁走另一条路径直接调 producer，不受影响，所以门禁实测发现不了。
-        登记了 check_producer 的 37 个科目里只有 E1 缺这个出口（同型先例：H 系 balance_adj 族、K1Binding）。
-
-        与 :meth:`..k1.K1Binding.entry_checks` / :meth:`..note_direct.NoteDirectBinding.entry_checks` 同语义；
-        E1 勾稽的试算平衡表数读推送写入的 ``E1-adj-tb-amount-ending`` 条目、不用 ``tb_rows`` ⇒ 传 ``None``。
-        未登记 check_producer ⇒ 空。
+        一致性门禁仍走 ``formula_subjects.SUBJECTS["E1"].check_producer`` 的
+        ``subject_checks`` 旧契约，只消费布尔结论；本推送出口单独调用 rich 入口，避免把
+        ``not_executed`` 误判为失败。每项补 ``wp_code`` 后进入运行记录 ``detail.checks``。
         """
-        from app.services.formula_hub.formula_subjects import SUBJECTS, resolve
+        from app.services.formula_hub.e1_extra_checks import subject_check_outcomes
 
-        spec = SUBJECTS.get(self.wp_code)
-        if spec is None or not spec.check_producer:
-            return []
-        return [{**c, "wp_code": self.wp_code} for c in resolve(spec.check_producer)(entries, None)]
+        return [{**c, "wp_code": self.wp_code} for c in subject_check_outcomes(entries, None)]

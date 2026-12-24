@@ -360,6 +360,12 @@ async def _publish_checklist_saved(
     带上保存人：附注刷新等下游据此记 `updated_by`（R7.2），缺了只能记成系统重算。
     """
     try:
+        e1_sources_synced = False
+        if str(wp_code or "").split("-")[0].strip().upper() == "E1" and year is not None:
+            from app.services.formula_hub.linkage_e1 import on_e1_saved
+
+            # T1 已提交；这里用独立事务同步来源。失败不破坏业务保存，后面的事件会再试一次。
+            e1_sources_synced = await on_e1_saved(project_id, int(year), wp_id, user_id) is not None
         from app.models.audit_platform_schemas import EventPayload, EventType
         from app.services.event_bus import event_bus
 
@@ -373,6 +379,7 @@ async def _publish_checklist_saved(
                 "trigger": "checklist_response_save",
                 "item_ids": item_ids,
                 "atomic": True,
+                **({"e1_sources_synced": True} if e1_sources_synced else {}),
                 **({"user_id": str(user_id)} if user_id else {}),
             },
         ))
@@ -412,6 +419,19 @@ async def _do_batch_save(
             updated_at = EXCLUDED.updated_at
         RETURNING id, item_id, conclusion, remark, wp_ref, updated_by, updated_at
     """)
+
+    # 写入前先完整校验 E1 银行行身份，避免坏项排在批次后部时产生局部写入。
+    for item in body.items:
+        if item.item_id == "E1-bank-detail-rows" and item.remark not in (None, ""):
+            from app.services.formula_hub.e1_bank_identity import bank_row_identity_issues
+
+            issues = bank_row_identity_issues(item.remark)
+            if issues:
+                raise HTTPException(status_code=422, detail={
+                    "code": "invalid_e1_bank_row_identity", "item_id": item.item_id,
+                    "message": "E1-3 银行明细存在缺失、重复或无效的行 id，请重新打开底稿后保存",
+                    "issues": issues, "atomic": True,
+                })
 
     results = []
     for item in body.items:

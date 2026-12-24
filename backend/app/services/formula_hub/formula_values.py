@@ -125,18 +125,19 @@ def attach_values(entry: dict[str, Any], subject: str, meta_id: str, wp_id: str,
 def attach_check(entry: dict[str, Any], subject: str, meta_id: str,
                  checks: Mapping[str, Mapping[str, Any]] | None, at: str | None, *,
                  check_bindings: Mapping[str, str] | None = None) -> dict[str, Any]:
-    """按勾稽绑定附 ``check_status = {ok, diff, at}``（原地修改并返回 ``entry``）。
-
-    ``meta_id`` 不在勾稽绑定里或 ``checks`` 为 None（运行记录读取失败）⇒ 不加字段；映射里缺该勾稽标识
-    （无运行 / 旧记录无 ``checks`` / 本次未产出）⇒ ``ok`` / ``diff`` 为 None，前端显示「未刷新」。
-    ``check_bindings`` 缺省用该科目登记的勾稽绑定（性质测试可传入）。
-    """
+    """按勾稽绑定附 ``check_status``；缺项是未刷新，显式 not_executed 才是数据不足。"""
     table = subject_check_bindings(subject) if check_bindings is None else check_bindings
     check_id = table.get(meta_id)
     if check_id is None or checks is None:
         return entry
     hit = checks.get(check_id)
-    entry["check_status"] = {"ok": hit["ok"] if hit else None, "diff": hit["diff"] if hit else None, "at": at}
+    status: dict[str, Any] = {"ok": hit["ok"] if hit else None,
+                              "diff": hit["diff"] if hit else None, "at": at}
+    if hit and hit.get("status") == "not_executed":
+        for key in ("status", "reason_code", "reason", "message"):
+            if key in hit:
+                status[key] = hit[key]
+    entry["check_status"] = status
     return entry
 
 

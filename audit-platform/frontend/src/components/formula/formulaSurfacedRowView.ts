@@ -24,9 +24,24 @@ export interface SurfacedValuePart {
 }
 
 export interface SurfacedCheckStatus {
+  status?: 'not_executed' | string | null
   ok?: boolean | null
   diff?: number | null
   at?: string | null
+  reason_code?: string | null
+  reason?: string | null
+  message?: string | null
+}
+
+export interface SurfacedSourceHealth {
+  status?: 'fresh' | 'stale' | 'missing' | 'invalid' | 'no_source' | 'unknown' | string | null
+  text?: string | null
+  reason?: string | null
+  expected_count?: number | null
+  actual_count?: number | null
+  invalid_row_count?: number | null
+  source_updated_at?: string | null
+  provenance_updated_at?: string | null
 }
 
 export interface SurfacedRow {
@@ -39,6 +54,7 @@ export interface SurfacedRow {
   current_values?: SurfacedValuePart[] | null
   value_summary?: { count?: number | null; value_key_prefixes?: string[] | null } | null
   check_status?: SurfacedCheckStatus | null
+  source_health?: SurfacedSourceHealth | null
   degraded?: boolean | null
   template_ref?: string | null
   instance_key?: string | null
@@ -58,7 +74,8 @@ export type FormulaResults = Record<string, { value?: number | null } | null | u
 
 export interface SurfacedDrillTarget { key?: string; prefixes?: string[] }
 
-export interface SurfacedCheckBadge { type: 'success' | 'danger' | 'info'; text: string; at?: string }
+export interface SurfacedCheckBadge { type: 'success' | 'danger' | 'info'; text: string; at?: string; detail?: string }
+export interface SurfacedSourceHealthView { type: 'success' | 'info' | 'warning' | 'error'; title: string; detail: string }
 
 export const SURFACED_DEGRADED_TAG = '未读到本底稿，显示通用公式'
 export const SURFACED_REALTIME_HINT = '页面实时计算'
@@ -186,11 +203,23 @@ export function surfacedCheckBadge(row: SurfacedRow | null | undefined): Surface
   const cs = row?.check_status
   if (!cs || typeof cs !== 'object') return null
   let badge: SurfacedCheckBadge
-  if (cs.ok === true) badge = { type: 'success', text: '一致' }
+  if (cs.status === 'not_executed') {
+    badge = { type: 'info', text: '数据不足', detail: cs.reason || cs.message || '当前数据不足，暂不能执行该项核对' }
+  } else if (cs.ok === true) badge = { type: 'success', text: '一致' }
   else if (cs.ok === false) badge = { type: 'danger', text: typeof cs.diff === 'number' ? `差异 ${fmtAmount(cs.diff, 2, true)}` : '不一致' }
   else badge = { type: 'info', text: '未刷新' }
   const at = cs.at ? fmtRunTime(cs.at) : null
   return at ? { ...badge, at } : badge
+}
+
+/** 同一科目的 surfaced 行携带同一 health，只显示一次。 */
+export function surfacedSourceHealth(rows: SurfacedRow[]): SurfacedSourceHealthView | null {
+  const health = rows.find(row => row?.source_health)?.source_health
+  if (!health || typeof health !== 'object' || !health.text) return null
+  const type: SurfacedSourceHealthView['type'] = health.status === 'fresh' ? 'success'
+    : health.status === 'no_source' ? 'info'
+      : health.status === 'invalid' || health.status === 'unknown' ? 'error' : 'warning'
+  return { type, title: health.text, detail: health.reason || '未提供具体原因' }
 }
 
 /** 逻辑审核条目没有勾稽结果绑定时的提示 */

@@ -304,6 +304,9 @@ def build_entries(spec: SubjectSpec, meta_entries: Iterable[Mapping[str, Any]], 
                           name=meta["name"])
             attach_check(entry, spec.code, meta["id"], snap.checks, snap.checks_at)
             attach_hint(entry, spec.code, meta["id"], snap.wp_id, entry.get("instance_key"))
+            health = snap.facts.get("source_health")
+            if isinstance(health, Mapping):
+                entry["source_health"] = dict(health)
         out.append(entry)
     return out
 
@@ -373,11 +376,21 @@ _CHECK_SCAN = 20
 
 
 def _check_of(raw: Any) -> dict[str, Any]:
-    """运行记录里的一项勾稽 → ``CheckResult``；结构不对抛 ValueError（按读取失败处理）。"""
-    ok, diff = raw["ok"], raw.get("diff")
-    if not isinstance(ok, bool) or not (diff is None or isinstance(diff, (int, float)) and not isinstance(diff, bool)):
+    """运行记录里的一项勾稽 → 兼容旧布尔结果与 rich ``not_executed``。"""
+    status, ok, diff = raw.get("status"), raw.get("ok"), raw.get("diff")
+    if status == "not_executed":
+        reason_code = str(raw.get("reason_code") or "").strip()
+        reason = str(raw.get("reason") or "").strip()
+        if ok is not None or diff is not None or not reason_code or not reason:
+            raise ValueError(f"数据不足勾稽结构异常: {raw!r}")
+        return {"check_id": str(raw["check_id"]), "status": status, "ok": None, "diff": None,
+                "reason_code": reason_code, "reason": reason, "message": str(raw.get("message") or "")}
+    if status is not None or not isinstance(ok, bool) or not (
+        diff is None or isinstance(diff, (int, float)) and not isinstance(diff, bool)
+    ):
         raise ValueError(f"勾稽结果结构异常: {raw!r}")
-    return {"check_id": str(raw["check_id"]), "ok": ok, "diff": diff, "message": str(raw.get("message") or "")}
+    return {"check_id": str(raw["check_id"]), "ok": ok, "diff": diff,
+            "message": str(raw.get("message") or "")}
 
 
 async def _latest_checks(db, project_id: Any, year: int | None, code: str,

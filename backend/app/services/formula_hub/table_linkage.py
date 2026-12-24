@@ -451,6 +451,9 @@ async def on_workpaper_saved(payload: Any) -> None:
     code = str(extra.get("wp_code") or "").split("-")[0].strip().upper()
     wp_id = extra.get("wp_id")
     if code == "E1" and project_id and year and wp_id:
+        # checklist 保存端已同步成功时不重复生成；失败 / 旧调用方仍由事件兜底。
+        if extra.get("e1_sources_synced"):
+            return
         # E1 不在关联注册表里（无审定表行同步），保存后只记检查表派生值的来源
         from app.services.formula_hub.linkage_e1 import on_e1_saved
 

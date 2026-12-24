@@ -8,7 +8,7 @@
 * ``crossSheetValues``：存款本金合计 = 存款本金段银行机构组 + 财务公司组的期末余额小计，
   其他货币资金合计 = 存款本金段其他货币资金组的期末余额小计（页面写进 E1-1 取数的跨表键）。
 
-字段归一与形态判定直接用推送层 :mod:`e1_calc`（``_normalize_bank_row`` / ``classify_fx_form`` /
+字段归一与形态判定直接用推送层 :mod:`e1_calc`（``normalize_bank_row`` / ``classify_fx_form`` /
 ``bank_variant``）。两个合计直接调 :func:`e1_calc.bank_group_totals`：推送写跨表键用的也是它，
 公式中心的合计与 E1-1 取到的数出自同一个函数。本模块只补推送层不算的列（本期增加 / 减少、审计调整、审定数）。
 
@@ -77,12 +77,13 @@ class BankRow:
 
 def _text(raw: Mapping[str, Any], field: str) -> str:
     """``String(r[field] || '')``，再去首尾空白。"""
-    return e1_calc._js_truthy_str(raw.get(field), "").strip()
+    value = raw.get(field)
+    return "" if value is None or value is False or value == "" or value == 0 else str(value).strip()
 
 
 def _normalize(raw: Mapping[str, Any]) -> dict[str, Any]:
-    """推送层的字段归一 + 它不取的 ``adjustment``（``parseNum(r.adjustment)``）。"""
-    norm = e1_calc._normalize_bank_row(raw)
+    """推送层公开字段归一 + 它不取的 ``adjustment``。"""
+    norm = e1_calc.normalize_bank_row(raw)
     norm["adjustment"] = parse_num(raw.get("adjustment"))
     return norm
 
@@ -117,13 +118,13 @@ def bank_rows(entries: Mapping[str, Any]) -> list[BankRow] | None:
 
     ``entries`` 是扁平的 ``{item_id: remark}``。
     """
-    parsed = e1_calc._parse_row_list(entries.get(BANK_ROWS_ITEM))
+    parsed = e1_calc.parse_row_list(entries.get(BANK_ROWS_ITEM))
     if parsed is None:
         return None
     variant, _ = e1_calc.bank_variant(entries)
     out: list[BankRow] = []
     for item in parsed:
-        raw = e1_calc._as_dict(item)
+        raw = item if isinstance(item, Mapping) else {}
         norm = _normalize(raw)
         form, values = recalc_row(norm, variant)
         name, account = _text(raw, "bankName"), _text(raw, "accountNo")

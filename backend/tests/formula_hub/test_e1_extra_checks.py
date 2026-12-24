@@ -343,3 +343,40 @@ def test_adjudication_vs_stored_total_skipped_without_stored_keys():
 def test_adjudication_vs_stored_total_skipped_without_detail_rows():
     """审定表明细行取不到 ⇒ 不产出（只有库存合计一侧不足以判定）。"""
     _none(x.subject_checks(_stored(**{"1001": 100}), None), x.CHECK_ADJUDICATION_VS_STORED)
+
+
+# ── rich not_executed outcomes（公式推送运行记录专用）──────────────────────
+
+
+def test_rich_outcomes_keep_all_five_reasons_while_gate_contract_stays_empty():
+    outcomes = {c["check_id"]: c for c in x.subject_check_outcomes({}, None)}
+    assert set(outcomes) == set(x.EXTRA_CHECK_IDS)
+    assert {c["status"] for c in outcomes.values()} == {"not_executed"}
+    assert outcomes[x.CHECK_TB_DIFF]["reason_code"] == "missing_adjudication_rows"
+    assert outcomes[x.CHECK_BALANCE]["reason_code"] == "missing_adjustment_rows"
+    assert outcomes[x.CHECK_RECONCILIATION_DIFF]["reason_code"] == "missing_reconciliation_rows"
+    assert outcomes[x.CHECK_STATEMENT_CROSS]["reason_code"] == "missing_reconciliation_rows"
+    assert outcomes[x.CHECK_ADJUDICATION_VS_STORED]["reason_code"] == "missing_adjudication_rows"
+    assert all(c["ok"] is None and c["diff"] is None and c["reason"] for c in outcomes.values())
+    assert x.subject_checks({}, None) == []
+
+
+def test_rich_outcomes_distinguish_tb_and_cross_check_missing_inputs():
+    entries = _cross_entries(cash_end=100)
+    entries.pop(x.TB_ENDING_ITEM)
+    entries[x.RECON_ITEM] = json.dumps([{"accountNo": "A", "statementBalance": 1}])
+    outcomes = {c["check_id"]: c for c in x.subject_check_outcomes(entries, None)}
+    assert outcomes[x.CHECK_TB_DIFF]["reason_code"] == "missing_tb_amount"
+    assert outcomes[x.CHECK_STATEMENT_CROSS]["reason_code"] == "missing_bank_rows"
+
+    entries[x.BANK_DETAIL_ITEM] = json.dumps([{"accountNo": "B", "statementBalance": 1}])
+    outcomes = {c["check_id"]: c for c in x.subject_check_outcomes(entries, None)}
+    assert outcomes[x.CHECK_STATEMENT_CROSS]["reason_code"] == "no_matching_account"
+
+
+def test_rich_outcomes_preserve_boolean_checks_verbatim():
+    entries = _cross_entries(cash_end=100)
+    entries[x.TB_ENDING_ITEM] = "100"
+    outcomes = {c["check_id"]: c for c in x.subject_check_outcomes(entries, None)}
+    assert outcomes[x.CHECK_TB_DIFF] == _hit(x.subject_checks(entries, None), x.CHECK_TB_DIFF)
+    assert "status" not in outcomes[x.CHECK_TB_DIFF]

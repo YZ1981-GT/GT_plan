@@ -68,6 +68,12 @@ async def save_e1_checklist_sources(db: Any, project_id: uuid.UUID, year: int, w
     return await checklist_value_sources.save_and_prune(db, project_id, year, wp_id, responses, triggered_by, "E1")
 
 
+async def _source_health(db: Any, wp_id: uuid.UUID, project_id: uuid.UUID, year: int) -> dict[str, Any]:
+    from app.services.formula_hub.e1_source_health import compute_e1_source_health
+
+    return await compute_e1_source_health(db, wp_id, project_id, year)
+
+
 async def run_e1_checklist_sources(db: Any, project_id: uuid.UUID, year: int,
                                    triggered_by: uuid.UUID | None = None) -> dict[str, Any]:
     """统一刷新挂钩（``formula_hub.refresh._link_step``）：逐个 E1 底稿写检查表来源；单底稿失败不影响其他。"""
@@ -79,25 +85,59 @@ async def run_e1_checklist_sources(db: Any, project_id: uuid.UUID, year: int,
         return {"wp_code": "E1", "status": "failed", "reason": f"{type(exc).__name__}: {exc}"[:300],
                 "sources_written": 0}
     written = 0
+    failures: list[str] = []
     for wp_id in wp_ids:
         written += await save_e1_checklist_sources(db, project_id, year, wp_id, triggered_by)
+        health = await _source_health(db, wp_id, project_id, year)
+        if health.get("status") not in {"fresh", "no_source"}:
+            failures.append(f"{wp_id}: {health.get('text') or health.get('status')}")
+    if failures:
+        return {"wp_code": "E1", "status": "failed", "reason": "；".join(failures)[:300],
+                "sources_written": written}
     return {"wp_code": "E1", "status": "linked" if wp_ids else "skipped",
             "reason": None if wp_ids else "项目无 E1 底稿", "sources_written": written}
 
 
-async def on_e1_saved(project_id: Any, year: int, wp_id: Any, actor_id: Any = None) -> int:
-    """底稿保存事件挂钩（``table_linkage.on_workpaper_saved`` 的 E1 分支）：独立会话写来源并提交。"""
+async def rebuild_e1_sources(project_id: Any, year: int, actor_id: Any = None) -> dict[str, Any]:
+    """公式推送提交后的项目级重建；独立事务确保读到刚提交的数据。"""
     from app.core.database import async_session
 
     try:
         async with async_session() as db:
-            written = await save_e1_checklist_sources(db, uuid.UUID(str(project_id)), int(year),
-                                                      uuid.UUID(str(wp_id)), _as_uuid(actor_id))
+            result = await run_e1_checklist_sources(
+                db, uuid.UUID(str(project_id)), int(year), _as_uuid(actor_id),
+            )
+            if result.get("status") == "failed":
+                await db.rollback()
+            else:
+                await db.commit()
+            return result
+    except Exception as exc:  # noqa: BLE001 — 主推送已经提交，来源失败由 health 暴露
+        logger.exception("公式推送后重建 E1 值来源失败 project=%s year=%s", project_id, year)
+        return {"wp_code": "E1", "status": "failed", "reason": type(exc).__name__,
+                "sources_written": 0}
+
+
+async def on_e1_saved(project_id: Any, year: int, wp_id: Any, actor_id: Any = None) -> int | None:
+    """独立事务刷新来源：成功返回实际写入数（可为 0），失败返回 None。"""
+    from app.core.database import async_session
+
+    try:
+        async with async_session() as db:
+            pid = uuid.UUID(str(project_id))
+            wid = uuid.UUID(str(wp_id))
+            written = await save_e1_checklist_sources(db, pid, int(year), wid, _as_uuid(actor_id))
+            health = await _source_health(db, wid, pid, int(year))
+            if health.get("status") not in {"fresh", "no_source"}:
+                await db.rollback()
+                logger.warning("E1 保存后来源未同步 project=%s wp=%s: %s", project_id, wp_id,
+                               health.get("reason") or health.get("status"))
+                return None
             await db.commit()
             return written
     except Exception:  # noqa: BLE001
         logger.exception("E1 保存后检查表来源记录失败 project=%s wp=%s", project_id, wp_id)
-        return 0
+        return None
 
 
 def _as_uuid(value: Any) -> uuid.UUID | None:

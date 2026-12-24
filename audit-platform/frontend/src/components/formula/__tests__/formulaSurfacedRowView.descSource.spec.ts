@@ -13,6 +13,7 @@ import {
   surfacedSourceText,
   surfacedSourceTitle,
   surfacedCheckBadge,
+  surfacedSourceHealth,
   type SurfacedRow,
 } from '../formulaSurfacedRowView'
 
@@ -106,5 +107,37 @@ describe('判定型勾稽徽标（diff 为 null）', () => {
 
   it('有差额时仍显示「差异 X」', () => {
     expect(surfacedCheckBadge({ check_status: { ok: false, diff: -5000 } })?.text).toBe(`差异 ${fmtAmount(-5000, 2, true)}`)
+  })
+})
+
+
+describe('数据不足勾稽徽标', () => {
+  it('显式 not_executed 显示数据不足和具体原因，不与未刷新混淆', () => {
+    expect(surfacedCheckBadge({ check_status: {
+      status: 'not_executed', ok: null, diff: null,
+      reason_code: 'missing_tb_amount', reason: '尚无试算平衡表数',
+    } })).toEqual({ type: 'info', text: '数据不足', detail: '尚无试算平衡表数' })
+    expect(surfacedCheckBadge({ check_status: { ok: null, diff: null } })).toEqual({ type: 'info', text: '未刷新' })
+  })
+})
+
+
+describe('E1 值来源健康提示', () => {
+  it('同科目多行只取一份 health，并按五态映射告警类型', () => {
+    expect(surfacedSourceHealth([{ source_health: {
+      status: 'fresh', text: 'E1 值来源已同步', reason: '213 条一致',
+    } }, { source_health: { status: 'stale', text: '不应取到', reason: 'x' } }])).toEqual({
+      type: 'success', title: 'E1 值来源已同步', detail: '213 条一致',
+    })
+    expect(surfacedSourceHealth([{ source_health: {
+      status: 'stale', text: 'E1 值来源待刷新', reason: '缺 2 条',
+    } }])?.type).toBe('warning')
+    expect(surfacedSourceHealth([{ source_health: {
+      status: 'invalid', text: 'E1 行标识异常', reason: '重复 id',
+    } }])?.type).toBe('error')
+    expect(surfacedSourceHealth([{ source_health: {
+      status: 'no_source', text: '暂无来源', reason: '未填写',
+    } }])?.type).toBe('info')
+    expect(surfacedSourceHealth([])).toBeNull()
   })
 })

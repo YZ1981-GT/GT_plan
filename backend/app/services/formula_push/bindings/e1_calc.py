@@ -86,7 +86,7 @@ def _get(entries: Entries, key: str) -> Any:
     return entries.get(key)
 
 
-def _parse_row_list(raw: Any) -> list | None:
+def parse_row_list(raw: Any) -> list | None:
     """行 JSON → list；缺失 / 解析失败 / 非数组 / 空数组 → None（前端这些情形都退回默认行）。"""
     if not raw:
         return None
@@ -249,7 +249,7 @@ def bank_seed_rows(four_table_prefill: Mapping[str, Any], account_prefill: Mappi
 
 def load_cash_rows(raw: Any) -> list[dict] | None:
     """``useE1CashDetail.loadFromResponses`` + ``recalcRow``。None = 无持久化行。"""
-    parsed = _parse_row_list(raw)
+    parsed = parse_row_list(raw)
     if parsed is None:
         return None
     rows: list[dict] = []
@@ -288,7 +288,7 @@ def classify_fx_form(row: Mapping[str, Any]) -> str:
     return "base-identity" if is_base_currency(_str(row.get("fxCurrency"))) else "foreign-pending"
 
 
-def _normalize_bank_row(item: Any) -> dict:
+def normalize_bank_row(item: Any) -> dict:
     """``useE1BankDetail.loadFromResponses`` 的字段归一（只取算式需要的字段）。"""
     r = _as_dict(item)
     section = _str(r.get("section")) if _str(r.get("section")) in ("principal", "accrued") else "principal"
@@ -325,10 +325,10 @@ def recalc_bank_row(row: dict, variant: str) -> dict:
 
 
 def load_bank_rows(raw: Any, variant: str) -> list[dict] | None:
-    parsed = _parse_row_list(raw)
+    parsed = parse_row_list(raw)
     if parsed is None:
         return None
-    return [recalc_bank_row(_normalize_bank_row(item), variant) for item in parsed]
+    return [recalc_bank_row(normalize_bank_row(item), variant) for item in parsed]
 
 
 def bank_group_totals(rows: list[dict]) -> dict[str, dict[str, float]]:
@@ -408,7 +408,7 @@ def plan_cash_row_pushes(raw: Any, seeds: list[dict] | None) -> tuple[list[RowPu
     """现金明细：四表带入的行（种子 id 命中已保存行）逐字段推送；其余行不动。"""
     if not seeds:
         return [], []
-    stored = _parse_row_list(raw)
+    stored = parse_row_list(raw)
     if stored is None:
         return [], [(s["id"], "现金明细尚未建立（打开底稿时由四表带入）") for s in seeds]
     by_id = _first_by_id(stored)
@@ -428,7 +428,7 @@ def plan_cash_row_pushes(raw: Any, seeds: list[dict] | None) -> tuple[list[RowPu
 
 def _bank_push_fields(row: Mapping[str, Any], variant: str) -> tuple[tuple[str, ...], bool] | None:
     """该行由四表推送哪组字段：(字段, 是否镜像到本位币列)；None = 不推送（外币行）。"""
-    norm = _normalize_bank_row(row)
+    norm = normalize_bank_row(row)
     if variant != "multi":
         return _BASE_FIELDS, False
     form = classify_fx_form(norm)
@@ -446,7 +446,7 @@ def plan_bank_row_pushes(
     """银行明细：四表带入的本金行逐字段推送；外币行（原币 × 汇率派生）不推送。"""
     if not seeds:
         return [], []
-    stored = _parse_row_list(raw)
+    stored = parse_row_list(raw)
     if stored is None:
         return [], [(s["id"], "银行存款明细尚未建立（打开底稿时由四表带入）") for s in seeds]
     by_id = _first_by_id(stored)
@@ -457,7 +457,7 @@ def plan_bank_row_pushes(
         if row is None:
             skips.append((seed["id"], f"银行存款明细中没有该行（四表 {seed.get('code')}，在底稿「重新取数」后纳入）"))
             continue
-        if _normalize_bank_row(row)["section"] != "principal":
+        if normalize_bank_row(row)["section"] != "principal":
             skips.append((seed["id"], "该行已移入应计利息段，四表本金数不再推送"))
             continue
         plan = _bank_push_fields(row, variant)

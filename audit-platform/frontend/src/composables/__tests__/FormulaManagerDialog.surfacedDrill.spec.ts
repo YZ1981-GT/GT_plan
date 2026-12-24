@@ -255,6 +255,10 @@ describe('只读投影行：降级 / 缩进 / 勾稽提示', () => {
       surfaced('D1-16', { formula_category: 'logic_check', check_status: { ok: false, diff: 30000, at: RUN_AT } }),
       surfaced('D1-1', { formula_category: 'logic_check', check_status: { ok: true, diff: 0, at: RUN_AT } }),
       surfaced('D1-4', { formula_category: 'logic_check', check_status: { ok: null, diff: null, at: null } }),
+      surfaced('E1-1', { formula_category: 'logic_check', check_status: {
+        status: 'not_executed', ok: null, diff: null, at: RUN_AT,
+        reason_code: 'missing_tb_amount', reason: '尚无试算平衡表数',
+      } }),
     ])
     const d = parseServerTime(RUN_AT)
     const p = (n: number) => String(n).padStart(2, '0')
@@ -275,7 +279,12 @@ describe('只读投影行：降级 / 缩进 / 勾稽提示', () => {
     expect(none.find('.stub-tag').attributes('data-type')).toBe('info')
     expect(none.text()).not.toContain('截至')
 
-    for (const code of ['D1-16', 'D1-1', 'D1-4']) {
+    const insufficient = cell(w, '计算值', 'E1-1').find('[data-testid="surfaced-check-badge"]')
+    expect(insufficient.find('.stub-tag').text()).toBe('数据不足')
+    expect(insufficient.find('[data-testid="surfaced-check-detail"]').text()).toBe('尚无试算平衡表数')
+    expect(insufficient.text()).toContain(`截至 ${at}`)
+
+    for (const code of ['D1-16', 'D1-1', 'D1-4', 'E1-1']) {
       expect(cell(w, '计算值', code).find('[data-testid="surfaced-realtime-hint"]').exists()).toBe(false)
     }
     w.unmount()
@@ -337,6 +346,32 @@ describe('只读投影行：降级 / 缩进 / 勾稽提示', () => {
     inLine('D1-6', '项目', 'surfaced-degraded-tag')
     inLine('D1-16', '计算值', 'surfaced-check-badge')
     inLine('D1-12', '计算值', 'surfaced-current-value')
+    w.unmount()
+  })
+})
+
+
+describe('E1 科目级值来源健康提示', () => {
+  beforeEach(() => {
+    get.mockReset(); post.mockReset()
+    get.mockImplementation(async (url: string) => (String(url).includes('report-config/types') ? [] : {}))
+    scopeLoad.mockReset(); scopeLoad.mockResolvedValue([])
+    acnrListSheets.mockReset(); acnrListSheets.mockResolvedValue([])
+    acnrListCells.mockReset(); acnrListCells.mockResolvedValue([])
+    getNoteTree.mockReset(); getNoteTree.mockResolvedValue([])
+  })
+
+  it('同一科目的多行只显示一条 fresh 提示', async () => {
+    const health = { status: 'fresh', text: 'E1 值来源已同步', reason: '当前 32 条来源与底稿数据一致' }
+    const w = await mountWith([
+      surfaced('E1-1', { source_health: health }),
+      surfaced('E1-2', { source_health: health }),
+    ])
+    const alerts = w.findAll('[data-testid="fm-e1-source-health"]')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0].attributes('title')).toBe('E1 值来源已同步')
+    expect(alerts[0].attributes('description')).toBe('当前 32 条来源与底稿数据一致')
+    expect(alerts[0].attributes('type')).toBe('success')
     w.unmount()
   })
 })

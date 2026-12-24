@@ -381,6 +381,8 @@ OVERRIDES += [
     (r"^238-attachment-evidence-policy-closure\b", ["attachment", "cycle", "platform"]),
     # 2026-12-23 归档 239：d6 上市披露推送（formula/cycle）
     (r"^239-d6-disclosure-groups-push\b", ["formula", "cycle"]),
+    # 2026-12-24 归档 240：E1 值来源覆盖与勾稽（formula/cycle）
+    (r"^240-e1-value-coverage-and-crosscheck\b", ["formula", "cycle"]),
 ]
 
 

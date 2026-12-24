@@ -536,3 +536,30 @@ class TestChecklistSave:
         attempt = prov.get("applied_attempt") or prov.get("current")
         if attempt and "definition_ref" in attempt:
             assert attempt["definition_ref"]["id"] == "wp_checklist:D1"
+
+
+@pytest.mark.asyncio
+async def test_save_and_prune_skips_prune_when_actual_write_count_is_short(monkeypatch):
+    """来源写入少于计划数时，旧值必须保留，不能把一次局部失败扩大为数据丢失。"""
+    rows = [{
+        "rowId": "r1", "noteType": "银行承兑汇票", "faceValue": 100000,
+        "discountRate": 0.05, "maturityDate": "2025-06-01",
+        "discountDate": "2025-03-01", "bookedInterest": 100,
+    }]
+    responses = _resp(**{"D1-interest-rows": rows})
+    planned = cvs.records(WP, responses, "D1")
+    assert planned
+    pruned: list[bool] = []
+
+    async def short_write(_db, _project, _year, _wp, records, _actor, _code):
+        return len(records) - 1
+
+    async def should_not_prune(*_args, **_kwargs):
+        pruned.append(True)
+        return 0
+
+    monkeypatch.setattr(cvs, "save", short_write)
+    monkeypatch.setattr(cvs, "prune_stale", should_not_prune)
+    written = await cvs.save_and_prune(object(), uuid.uuid4(), 2025, WP, responses, None, "D1")
+    assert written == len(planned) - 1
+    assert pruned == []

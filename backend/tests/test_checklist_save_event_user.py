@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -58,3 +59,47 @@ def test_every_save_path_passes_the_current_user():
     assert calls, "保存路径必须发 WORKPAPER_SAVED"
     for call in calls:
         assert any(kw.arg == "user_id" for kw in call.keywords), f"第 {call.lineno} 行没有传 user_id"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("sync_result", "expect_marker"), [(0, True), (None, False)])
+async def test_e1_save_syncs_sources_and_marks_event_only_on_success(monkeypatch, sync_result, expect_marker):
+    from app.services.event_bus import event_bus
+    from app.services.formula_hub import linkage_e1
+
+    captured: list = []
+    sync_calls: list = []
+
+    async def sync(project_id, year, wp_id, actor_id):
+        sync_calls.append((project_id, year, wp_id, actor_id))
+        return sync_result
+
+    async def publish(payload):
+        captured.append(payload)
+
+    monkeypatch.setattr(linkage_e1, "on_e1_saved", sync)
+    monkeypatch.setattr(event_bus, "publish", publish)
+    pid, wid, saver = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await R._publish_checklist_saved(
+        project_id=pid, wp_id=wid, wp_code="E1", year=2025,
+        item_ids=["E1-bank-detail-rows"], user_id=saver,
+    )
+    assert sync_calls == [(pid, 2025, wid, saver)]
+    assert captured[0].extra.get("e1_sources_synced", False) is expect_marker
+
+
+@pytest.mark.asyncio
+async def test_e1_saved_event_skips_duplicate_source_rebuild(monkeypatch):
+    from app.services.formula_hub import linkage_e1, table_linkage
+
+    calls: list = []
+
+    async def should_not_run(*args):
+        calls.append(args)
+
+    monkeypatch.setattr(linkage_e1, "on_e1_saved", should_not_run)
+    await table_linkage.on_workpaper_saved(SimpleNamespace(
+        project_id=uuid.uuid4(), year=2025, actor_id=uuid.uuid4(),
+        extra={"wp_code": "E1", "wp_id": str(uuid.uuid4()), "e1_sources_synced": True},
+    ))
+    assert calls == []

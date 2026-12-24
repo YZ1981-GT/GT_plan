@@ -140,6 +140,17 @@ def _adjustment_keys(item_key: str, period: str) -> tuple[str, ...]:
     return tuple(keys)
 
 
+def adjudication_input_items() -> set[str]:
+    """会影响 E1-1 审定来源值的 checklist item 集，供 freshness 精确选时间戳。"""
+    items: set[str] = set()
+    for item_key, _item_name in ROW_MATRIX:
+        for keys in _unaudited_keys(item_key).values():
+            items.update(keys)
+        for period in e1_calc.PERIODS:
+            items.update(_adjustment_keys(item_key, period))
+    return items
+
+
 def _change_rate(change: float, opening_audited: float) -> float | None:
     """复刻 ``useE1FormulaEngine.calcChangeRate``（E1 专属边界，禁套用其他科目）。
 

@@ -697,8 +697,8 @@ async def save_and_prune(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID,
                          wp_code: str) -> int:
     """组记录 → 落库 → 清掉本底稿检查表条目下本次不再产生的旧键（供各 linkage 一行接入）。
 
-    落库与清理各自 fail-open；返回本次写入条数（0 表示无记录或写入失败）。
-    D2 额外查试算表 1122 本期借方发生额作覆盖率分母（:func:`records` 是纯函数拿不到 db）。
+    保存完整后才清旧；保存失败或计划数与实际数不等时跳过清理，防止新值没写成却删掉旧值。
+    返回实际写入条数。D2 额外查试算表 1122 本期借方发生额作覆盖率分母。
     """
     coverage_denominator = None
     pledge_denominator = None
@@ -707,10 +707,13 @@ async def save_and_prune(db, project_id: uuid.UUID, year: int, wp_id: uuid.UUID,
         pledge_denominator = await _d2_pledge_denominator(db, project_id, year, wp_id)
     recs = records(wp_id, responses, wp_code, coverage_denominator=coverage_denominator,
                    pledge_denominator=pledge_denominator)
-    if recs:
-        await save(db, project_id, year, wp_id, recs, triggered_by, wp_code)
+    written = await save(db, project_id, year, wp_id, recs, triggered_by, wp_code) if recs else 0
+    if recs and written != len(recs):
+        logger.warning("%s 检查表来源计划 %d 条、实际写入 %d 条；为防数据损失跳过旧键清理",
+                       wp_code, len(recs), written)
+        return written
     await prune_stale(db, project_id, year, wp_id, {r[0] for r in recs}, wp_code)
-    return len(recs)
+    return written
 
 
 async def _d2_coverage_denominator(db, project_id: uuid.UUID, year: int) -> float | None:

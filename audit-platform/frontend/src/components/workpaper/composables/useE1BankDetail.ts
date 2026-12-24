@@ -103,6 +103,24 @@ function generateRowId(section: BankDetailSection, group: BankDetailGroup): stri
   return `bank-${section}-${group}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
+/** 保留首个合法 id；缺失及后续重复 id 获得新 id。纯函数、二次调用幂等。 */
+export function canonicalizeBankRowIds(rows: BankDetailRow[]): BankDetailRow[] {
+  const used = new Set<string>()
+  return rows.map(row => {
+    let id = String(row.id || '').trim()
+    if (!id || used.has(id)) {
+      let attempt = 0
+      do {
+        const base = generateRowId(row.section, row.group)
+        id = attempt === 0 ? base : `${base}-${attempt}`
+        attempt += 1
+      } while (used.has(id))
+    }
+    used.add(id)
+    return id === row.id ? row : { ...row, id }
+  })
+}
+
 /**
  * 一行在 `multi` 口径下的三种形态。
  *
@@ -255,7 +273,7 @@ export function useE1BankDetail(options: UseE1BaseOptions & { variant: Ref<BankD
     try {
       const parsed = JSON.parse(raw)
       if (!Array.isArray(parsed) || !parsed.length) { rows.value = defaultRows(); return }
-      rows.value = parsed.map((r: Record<string, unknown>) => {
+      rows.value = canonicalizeBankRowIds(parsed.map((r: Record<string, unknown>) => {
         const legacyGroup = String(r.group || '')
         const section = (['principal', 'accrued'].includes(String(r.section))
           ? String(r.section) : 'principal') as BankDetailSection
@@ -289,13 +307,13 @@ export function useE1BankDetail(options: UseE1BaseOptions & { variant: Ref<BankD
           decreaseFc: parseNum(r.decreaseFc), endingFc: 0,
           adjustmentFc: parseNum(r.adjustmentFc), auditedFc: 0,
         }, variant.value)
-      })
+      }))
     } catch { rows.value = defaultRows() }
   }
   loadFromResponses()
 
-  function serializeRows(): string {
-    return JSON.stringify(rows.value.map(row => Object.fromEntries(USER_FIELDS.map(field => [field, row[field]]))))
+  function serializeRows(source: BankDetailRow[] = rows.value): string {
+    return JSON.stringify(source.map(row => Object.fromEntries(USER_FIELDS.map(field => [field, row[field]]))))
   }
 
   watch(() => allResponses.value.get(STORAGE_KEY)?.remark, (next, prev) => {
@@ -365,7 +383,9 @@ export function useE1BankDetail(options: UseE1BaseOptions & { variant: Ref<BankD
     saveTimer = setTimeout(() => { saveTimer = null; persistToResponses() }, 2000)
   }
   function persistToResponses(): void {
-    const serialized = serializeRows()
+    const canonical = canonicalizeBankRowIds(rows.value)
+    rows.value = canonical
+    const serialized = serializeRows(canonical)
     const rowItem = { item_id: STORAGE_KEY, conclusion: null, remark: serialized }
     const variantItem = { item_id: VARIANT_KEY, conclusion: null, remark: variant.value }
     allResponses.value.set(STORAGE_KEY, rowItem)
@@ -375,7 +395,7 @@ export function useE1BankDetail(options: UseE1BaseOptions & { variant: Ref<BankD
 
   function addRow(section: BankDetailSection, group: BankDetailGroup): void {
     if (isReadonly.value) return
-    rows.value = [...rows.value, recalcRow(createEmptyRow(section, group), variant.value)]
+    rows.value = canonicalizeBankRowIds([...rows.value, recalcRow(createEmptyRow(section, group), variant.value)])
     scheduleSave()
   }
   function removeRow(rowId: string): void {
