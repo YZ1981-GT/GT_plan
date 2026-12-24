@@ -50,6 +50,8 @@ from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
 from app.services.formula_hub.d1_zero_confirmation import D1_ZERO_CONFIRMED_ITEM, d1_zero_confirmation
+from app.routers.wp_render_strategies._d1_import_export import _d1_1_rows as d1_1_rows
+from app.routers.wp_render_strategies._d1_import_export._d1_cells import upsert_d1_response, wp_project_id
 from app.routers.wp_render_strategies._d1_import_export._d1_8t_endorse import (
     D1_8T_HEADERS,
     D1_8T_OPTIONAL_HEADERS,
@@ -1654,16 +1656,9 @@ async def _persist_d1_5_entries(wp_id: str, rows: list[dict], db: AsyncSession) 
     """写入 D1-entry-rows JSON，并同步 legacy keys 供旧逻辑读取。"""
     import sqlalchemy as sa
 
-    remark_json = json.dumps(rows, ensure_ascii=False)
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, 'D1-entry-rows', :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "remark": remark_json},
-    )
+    project_id = await wp_project_id(db, wp_id)
+    await upsert_d1_response(db, wp_id, "D1-entry-rows", remark=json.dumps(rows, ensure_ascii=False),
+                             project_id=project_id)
 
     await db.execute(
         sa.text("DELETE FROM checklist_responses WHERE wp_id = :wp_id AND item_id LIKE 'D1-entry-%' AND item_id != 'D1-entry-rows'"),
@@ -1699,21 +1694,7 @@ async def _persist_d1_5_entries(wp_id: str, rows: list[dict], db: AsyncSession) 
         ])
 
     for item_id, conclusion, remark in legacy_items:
-        await db.execute(
-            sa.text("""
-                INSERT INTO checklist_responses (id, wp_id, item_id, conclusion, remark, updated_at)
-                VALUES (:id, :wp_id, :item_id, :conclusion, :remark, NOW())
-                ON CONFLICT (wp_id, item_id)
-                DO UPDATE SET conclusion = :conclusion, remark = :remark, updated_at = NOW()
-            """),
-            {
-                "id": str(uuid4()),
-                "wp_id": wp_id,
-                "item_id": item_id,
-                "conclusion": conclusion,
-                "remark": remark,
-            },
-        )
+        await upsert_d1_response(db, wp_id, item_id, conclusion=conclusion, remark=remark, project_id=project_id)
     await db.commit()
 
 
@@ -1780,31 +1761,7 @@ async def _load_scalar_remark(wp_id: str, item_id: str, db: AsyncSession) -> str
     return str(row.remark)
 
 
-async def _fetch_d1_response_map(wp_id: str, db: AsyncSession, prefix: str) -> dict[str, str]:
-    import sqlalchemy as sa
 
-    result = await db.execute(
-        sa.text(
-            "SELECT item_id, remark FROM checklist_responses "
-            "WHERE wp_id = :wp_id AND item_id LIKE :prefix"
-        ),
-        {"wp_id": wp_id, "prefix": f"{prefix}%"},
-    )
-    return {row.item_id: (row.remark or "") for row in result.fetchall()}
-
-
-async def _upsert_d1_cell(db: AsyncSession, wp_id: str, item_id: str, remark: str) -> None:
-    import sqlalchemy as sa
-
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark},
-    )
 
 
 async def _export_d1_5_data(wp_id: str, db: AsyncSession) -> StreamingResponse:
@@ -1879,26 +1836,22 @@ async def _export_d1_16_data(wp_id: str, db: AsyncSession) -> StreamingResponse:
 
 
 async def _export_d1_1_data(wp_id: str, db: AsyncSession) -> StreamingResponse:
-    responses = await _fetch_d1_response_map(wp_id, db, "D1-adj-")
+    from uuid import UUID
+
+    from app.services.formula_hub.linkage_d1 import _read_responses, read_raw
+
+    # 金额取审定表行数组（按统一刷新同一规则同步明细，与页面一致）；票据种类按 D1-2 动态出行
+    view, adj_rows = d1_1_rows.synced_view(await _read_responses(db, UUID(str(wp_id))))
     wb = Workbook()
     ws = wb.active
     ws.title = "D1-1"
     ws.append(_SHEET_HEADERS["D1-1"])
     ws.freeze_panes = "A2"
-    for row_key, label in _D1_1_ROWS:
-        values = [row_key, label]
-        for field_key, _header, is_text in _D1_1_FIELDS:
-            if row_key == "tb":
-                raw_tb = responses.get(_D1_1_TB_KEYS.get(field_key, ""), "")
-                values.append(_safe_float(raw_tb) if raw_tb else ("" if is_text else 0.0))
-                continue
-            item_id = f"D1-adj-{row_key}-{field_key}"
-            raw = responses.get(item_id, "")
-            if is_text:
-                values.append(raw)
-            else:
-                values.append(_safe_float(raw) if raw else 0.0)
+    for values in d1_1_rows.export_values(view, adj_rows, _D1_1_FIELDS):
         ws.append(values)
+    ws.append(["tb", d1_1_rows.TB_LABEL, *[
+        _safe_float(read_raw(view, _D1_1_TB_KEYS[f])) if f in _D1_1_TB_KEYS else ("" if is_text else 0.0)
+        for f, _h, is_text in _D1_1_FIELDS]])
     zero = d1_zero_confirmation({D1_ZERO_CONFIRMED_ITEM: {"remark": await _load_scalar_remark(
         wp_id, D1_ZERO_CONFIRMED_ITEM, db)}})
     ws.append([*_D1_1_ZERO_ROW, *[None] * (len(_D1_1_FIELDS) - 1), "是" if zero["confirmed"] else "否"])
@@ -2035,72 +1988,44 @@ async def _import_d1_1_data(
     data_start: int = 2,
     confirmed_by: str = "",
 ) -> dict[str, Any]:
-    rows_data: list[dict[str, Any]] = []
-    row_count = 0
+    """D1-1 审定表：金额写进行数组 ``D1-adj-rows``（规则见 ``_d1_1_rows``），确认无业务标记见 ``_confirm_d1_zero``。"""
+    parsed: list[dict[str, Any]] = []
     truncated = False
-    valid_row_keys = {rk for rk, _ in _D1_1_ROWS}
     zero_confirmed_in_file = False
 
-    for row in ws.iter_rows(min_row=data_start, values_only=True):
+    for line, row in enumerate(ws.iter_rows(min_row=data_start, values_only=True), start=data_start):
         if all(v is None for v in row):
             continue
-        parsed_row_key = _safe_str(_col_val(row, actual_headers, "行键"))
-        parsed_label = _safe_str(_col_val(row, actual_headers, "项目"))
-        if parsed_row_key == _D1_1_ZERO_ROW[0] or (not parsed_row_key and parsed_label.startswith("本期确认无业务")):
+        row_key = _safe_str(_col_val(row, actual_headers, "行键"))
+        label = _safe_str(_col_val(row, actual_headers, "项目"))
+        if row_key == _D1_1_ZERO_ROW[0] or (not row_key and label.startswith("本期确认无业务")):
             zero_confirmed_in_file = _safe_str(_col_val(row, actual_headers, _D1_1_ZERO_COLUMN)) == "是"
             continue
-        if not parsed_row_key:
-            for rk, label in _D1_1_ROWS:
-                if label == parsed_label:
-                    parsed_row_key = rk
-                    break
-        if not parsed_row_key or parsed_row_key not in valid_row_keys:
-            continue
-        row_count += 1
-        if row_count > _ROW_LIMIT:
+        if len(parsed) >= _ROW_LIMIT:
             truncated = True
             break
-        parsed: dict[str, Any] = {"rowKey": parsed_row_key}
-        for field_key, header, is_text in _D1_1_FIELDS:
-            val = _col_val(row, actual_headers, header)
-            parsed[field_key] = _safe_str(val) if is_text else _safe_float(val)
-        rows_data.append(parsed)
+        parsed.append({"rowKey": row_key, "label": label, "excel_row": line,
+                       **{f: _col_val(row, actual_headers, header) for f, header, _t in _D1_1_FIELDS}})
 
-    field_count = 0
-    for row_data in rows_data:
-        row_key = row_data.get("rowKey", "")
-        if not row_key:
-            continue
-        for field_key, _header, is_text in _D1_1_FIELDS:
-            val = row_data.get(field_key)
-            if val is None or (not is_text and val == ""):
-                continue
-            if row_key == "tb":
-                if field_key in _D1_1_TB_KEYS:
-                    await _upsert_d1_cell(db, wp_id, _D1_1_TB_KEYS[field_key], str(_safe_float(val)))
-                    field_count += 1
-                continue
-            item_id = f"D1-adj-{row_key}-{field_key}"
-            remark = str(val) if is_text else str(_safe_float(val))
-            await _upsert_d1_cell(db, wp_id, item_id, remark)
-            field_count += 1
-
-    zero_written = False
-    if zero_confirmed_in_file:
-        zero_written = await _confirm_d1_zero(db, wp_id, confirmed_by)
+    outcome = await d1_1_rows.import_rows(db, wp_id, parsed, _D1_1_FIELDS, _D1_1_TB_KEYS)
+    zero_written = await _confirm_d1_zero(db, wp_id, confirmed_by) if zero_confirmed_in_file else False
 
     await db.commit()
     result: dict[str, Any] = {
         "ok": True,
-        "imported_count": len(rows_data),
-        "row_count": len(rows_data),
-        "field_count": field_count,
+        "imported_count": outcome["applied_rows"],
+        "row_count": len(parsed),
+        "field_count": outcome["field_count"],
     }
     if zero_written:
         result["zero_confirmed"] = True
+    notices = list(outcome["notices"])
     if truncated:
-        result["warning"] = f"数据行数超过{_ROW_LIMIT}行限制，已截断"
+        notices.append(f"数据行数超过{_ROW_LIMIT}行限制，已截断")
         result["truncated"] = True
+    if notices:
+        result["notices"] = notices
+        result["warning"] = "；".join(notices)
     return result
 
 
@@ -2111,7 +2036,6 @@ async def _import_d1_14_data(
     db: AsyncSession,
     data_start: int = 2,
 ) -> dict[str, Any]:
-    import sqlalchemy as sa
 
     rows_count = 0
     truncated = False
@@ -2141,21 +2065,7 @@ async def _import_d1_14_data(
         else:
             remark_val = remark
 
-        await db.execute(
-            sa.text("""
-                INSERT INTO checklist_responses (id, wp_id, item_id, conclusion, remark, updated_at)
-                VALUES (:id, :wp_id, :item_id, :conclusion, :remark, NOW())
-                ON CONFLICT (wp_id, item_id)
-                DO UPDATE SET conclusion = :conclusion, remark = :remark, updated_at = NOW()
-            """),
-            {
-                "id": str(uuid4()),
-                "wp_id": wp_id,
-                "item_id": item_id,
-                "conclusion": conclusion_val,
-                "remark": remark_val,
-            },
-        )
+        await upsert_d1_response(db, wp_id, item_id, conclusion=conclusion_val, remark=remark_val)
 
     await db.commit()
     result: dict[str, Any] = {
@@ -2175,7 +2085,6 @@ async def _import_d1_16_data(
     ws: Any,
     db: AsyncSession,
 ) -> dict[str, Any]:
-    import sqlalchemy as sa
 
     reversal_rows: list[dict] = []
     writeoff_rows: list[dict] = []
@@ -2215,16 +2124,7 @@ async def _import_d1_16_data(
         ("D1-writeoff-reversal-rows", reversal_rows),
         ("D1-writeoff-writeoff-rows", writeoff_rows),
     ]:
-        remark_json = json.dumps(rows, ensure_ascii=False)
-        await db.execute(
-            sa.text("""
-                INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-                VALUES (:id, :wp_id, :item_id, :remark, NOW())
-                ON CONFLICT (wp_id, item_id)
-                DO UPDATE SET remark = :remark, updated_at = NOW()
-            """),
-            {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark_json},
-        )
+        await upsert_d1_response(db, wp_id, item_id, remark=json.dumps(rows, ensure_ascii=False))
     await db.commit()
 
     count = len(reversal_rows) + len(writeoff_rows)
@@ -2334,7 +2234,6 @@ async def _import_d1_13_data(
     db: AsyncSession,
 ) -> dict[str, Any]:
     """D1-13 多section导入：解析各section并写入 checklist_responses"""
-    import sqlalchemy as sa
 
     population: dict[str, Any] = {}
     specific_rows: list[dict] = []
@@ -2421,22 +2320,9 @@ async def _import_d1_13_data(
         ("D1-sampling-conclusion", None, conclusion.get("auditConclusion", "")),
     ]
 
+    project_id = await wp_project_id(db, wp_id)
     for item_id, conclusion_val, remark in items_to_write:
-        await db.execute(
-            sa.text("""
-                INSERT INTO checklist_responses (id, wp_id, item_id, conclusion, remark, updated_at)
-                VALUES (:id, :wp_id, :item_id, :conclusion, :remark, NOW())
-                ON CONFLICT (wp_id, item_id)
-                DO UPDATE SET conclusion = :conclusion, remark = :remark, updated_at = NOW()
-            """),
-            {
-                "id": str(uuid4()),
-                "wp_id": wp_id,
-                "item_id": item_id,
-                "conclusion": conclusion_val,
-                "remark": remark,
-            },
-        )
+        await upsert_d1_response(db, wp_id, item_id, conclusion=conclusion_val, remark=remark, project_id=project_id)
     await db.commit()
 
     count = len(specific_rows) + len(vouching_rows)
@@ -2857,7 +2743,6 @@ async def d1_import_data(
     wb.close()
 
     # 写入 checklist_responses
-    import sqlalchemy as sa
 
     item_ids = _SHEET_ITEM_ID[sheet]
     if isinstance(item_ids, list):
@@ -2865,16 +2750,7 @@ async def d1_import_data(
     else:
         item_id = item_ids
 
-    remark_json = json.dumps(rows_data, ensure_ascii=False)
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark_json},
-    )
+    await upsert_d1_response(db, wp_id, item_id, remark=json.dumps(rows_data, ensure_ascii=False))
     await db.commit()
 
     result_data: dict[str, Any] = {
@@ -2899,7 +2775,6 @@ async def _import_d1_4_data(
     data_start: int = 2,
 ) -> dict[str, Any]:
     """D1-4 坏账准备：按「按组合计提」分界拆分为 individual / portfolio 两组写入"""
-    import sqlalchemy as sa
 
     individual_rows: list[dict] = []
     portfolio_rows: list[dict] = []
@@ -2968,16 +2843,7 @@ async def _import_d1_4_data(
         ("D1-bd-individual-rows", individual_rows),
         ("D1-bd-portfolio-rows", portfolio_rows),
     ]:
-        remark_json = json.dumps(rows, ensure_ascii=False)
-        await db.execute(
-            sa.text("""
-                INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-                VALUES (:id, :wp_id, :item_id, :remark, NOW())
-                ON CONFLICT (wp_id, item_id)
-                DO UPDATE SET remark = :remark, updated_at = NOW()
-            """),
-            {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark_json},
-        )
+        await upsert_d1_response(db, wp_id, item_id, remark=json.dumps(rows, ensure_ascii=False))
     await db.commit()
 
     total = len(individual_rows) + len(portfolio_rows)
@@ -3004,7 +2870,6 @@ async def _import_d1_15_data(
     data_start: int = 2,
 ) -> dict[str, Any]:
     """D1-15 双section格式导入：解析section分隔符，分别写入组合行和单项行"""
-    import sqlalchemy as sa
 
     portfolio_rows: list[dict] = []
     individual_rows: list[dict] = []
@@ -3067,16 +2932,7 @@ async def _import_d1_15_data(
         ("D1-ecl-portfolio-rows", portfolio_rows),
         ("D1-ecl-individual-rows", individual_rows),
     ]:
-        remark_json = json.dumps(rows_data, ensure_ascii=False)
-        await db.execute(
-            sa.text("""
-                INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-                VALUES (:id, :wp_id, :item_id, :remark, NOW())
-                ON CONFLICT (wp_id, item_id)
-                DO UPDATE SET remark = :remark, updated_at = NOW()
-            """),
-            {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark_json},
-        )
+        await upsert_d1_response(db, wp_id, item_id, remark=json.dumps(rows_data, ensure_ascii=False))
 
     await db.commit()
 
@@ -3102,7 +2958,6 @@ async def _import_d1_7_data(
     data_start: int = 2,
 ) -> dict[str, Any]:
     """D1-7 备查簿导入：按"票据类型"列拆分为 bank/commercial 两组，写回dict存储。"""
-    import sqlalchemy as sa
 
     bank_rows: list[dict] = []
     commercial_rows: list[dict] = []
@@ -3126,15 +2981,7 @@ async def _import_d1_7_data(
         {"bankRows": bank_rows, "commercialRows": commercial_rows},
         ensure_ascii=False,
     )
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "item_id": "D1-memo-rows", "remark": remark_json},
-    )
+    await upsert_d1_response(db, wp_id, "D1-memo-rows", remark=remark_json)
     await db.commit()
 
     result_data: dict[str, Any] = {
@@ -3683,7 +3530,7 @@ async def d1_import_aux_balance(
     new_rows = [r for r in rows_data if r["customerName"] not in existing_names]
     merged = list(existing_rows) + new_rows
 
-    await _upsert_d1_cell(db, wp_id, item_id, json.dumps(merged, ensure_ascii=False))
+    await upsert_d1_response(db, wp_id, item_id, remark=json.dumps(merged, ensure_ascii=False))
     await db.commit()
 
     truncated = total_units > len(rows_data)
