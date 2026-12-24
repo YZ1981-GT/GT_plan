@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **863** = 活跃 **4** + 已归档 **859**；
+> **统计**：全部 spec **863** = 活跃 **3** + 已归档 **860**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -16,8 +16,8 @@
 
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
-| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 85 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
-| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 135 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
+| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 86 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
+| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 134 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 36 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 110 | `backend/app/services/workpaper_sync` | — |
 | **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 519 | `backend/app/services/auto_data_resolvers` | — |
@@ -31,7 +31,7 @@
 | （未归类） | 0 | — | — |
 
 <a id="domain-formula"></a>
-## 公式管理 / 公式推送 / 取数链（85 个）
+## 公式管理 / 公式推送 / 取数链（86 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -89,6 +89,7 @@
 | 📦已归档 | [`235-note-formula-disclosure-chain-closure`](_archive/235-note-formula-disclosure-chain-closure/requirements.md) ⧉formula | 18/18 | 附注公式管理与披露表取数链路收口 — 需求 |
 | 📦已归档 | [`236-formula-push-note-lock-and-diagnosability`](_archive/236-formula-push-note-lock-and-diagnosability/requirements.md) ⧉note+platform | 12/12 | 需求：公式推送附注锁序接入与附注公式可诊断性 |
 | 📦已归档 | [`237-real-project-eval-defect-closure`](_archive/237-real-project-eval-defect-closure/requirements.md) ⧉formula+procedure | 19/19 | 需求：真实项目实测缺陷收口（2026-12-22） |
+| 📦已归档 | [`239-d6-disclosure-groups-push`](_archive/239-d6-disclosure-groups-push/requirements.md) ⧉cycle | 7/7 | d6-disclosure-groups-push 需求 |
 | 📦已归档 | [`52-formula-management-ux-improvements`](_archive/52-formula-management-ux-improvements/requirements.md) | 23/23 | 公式管理体验优化 — 需求文档 |
 | 📦已归档 | [`58-formula-settings-wiring-closure`](_archive/58-formula-settings-wiring-closure/requirements.md) | 14/14 | 需求文档：公式设置接线收口与 stash 事故抢救（formula-settings-wiring-closure） |
 | 📦已归档 | [`59-unified-formula-registry`](_archive/59-unified-formula-registry/requirements.md) | 18/18 | 需求：统一公式注册表（Unified Formula Registry） |
@@ -124,7 +125,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-note"></a>
-## 附注 / 披露表 / 底稿→附注同步（135 个）
+## 附注 / 披露表 / 底稿→附注同步（134 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -181,7 +182,6 @@
 | 📦已归档 | [`d2-ar-disclosure-soe-alignment`](_archive/08-disclosure-notes/d2-ar-disclosure-soe-alignment/requirements.md) ⧉cycle | 25/25 | Requirements: d2-ar-disclosure-soe-alignment |
 | 📦已归档 | [`d2-ar-disclosure-template-alignment`](_archive/08-disclosure-notes/d2-ar-disclosure-template-alignment/requirements.md) ⧉cycle | 31/31 | Requirements Document |
 | 📦已归档 | [`d4-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/d4-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 33/33 | Requirements Document |
-| 🟢活跃 | [`d6-disclosure-groups-push`](d6-disclosure-groups-push/requirements.md) ⧉cycle | 7/7 | d6-disclosure-groups-push 需求 |
 | 📦已归档 | [`disclosure-columns-coverage-rollout`](_archive/08-disclosure-notes/disclosure-columns-coverage-rollout/requirements.md) | 71/71 | Requirements Document |
 | 📦已归档 | [`disclosure-note-follow-actual-content`](_archive/08-disclosure-notes/disclosure-note-follow-actual-content/requirements.md) | 74/74 | Requirements Document |
 | 📦已归档 | [`disclosure-note-formula-and-report-sync`](_archive/08-disclosure-notes/disclosure-note-formula-and-report-sync/requirements.md) | 29/29 | Requirements Document |
@@ -481,6 +481,7 @@
 | 📦已归档 | [`232-l-cycle-formula-second-tier-closure`](_archive/232-l-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 31/31 | L 循环公式管理第二档收口 — 需求 |
 | 📦已归档 | [`233-m-n-cycle-formula-second-tier-closure`](_archive/233-m-n-cycle-formula-second-tier-closure/requirements.md) ⧉cycle | 34/34 | M/N 循环公式管理第二档收口 — 需求 |
 | 📦已归档 | [`238-attachment-evidence-policy-closure`](_archive/238-attachment-evidence-policy-closure/requirements.md) ⧉cycle+platform | 10/10 | 需求：附件证据口径与治理收口 |
+| 📦已归档 | [`239-d6-disclosure-groups-push`](_archive/239-d6-disclosure-groups-push/requirements.md) ⧉cycle | 7/7 | d6-disclosure-groups-push 需求 |
 | 📦已归档 | [`28-four-table-extraction-entry-completion`](_archive/28-four-table-extraction-entry-completion/requirements.md) | 24/24 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`45-d2-inspection-sync-coverage`](_archive/45-d2-inspection-sync-coverage/requirements.md) ⧉cycle | 38/40 | D2 检查底稿双向回写覆盖 — Requirements |
@@ -640,7 +641,6 @@
 | 📦已归档 | [`d5-receivables-financing`](_archive/05-business-features/d5-receivables-financing/requirements.md) | 58/58 | Requirements Document: D5 应收款项融资底稿专属HTML精美组件 |
 | 📦已归档 | [`d567-sync-coverage-via-row-table-engine`](_archive/17-2026-10-03-verified-batch/d567-sync-coverage-via-row-table-engine/requirements.md) ⧉cycle | 23/23 | Requirements Document |
 | 📦已归档 | [`d6-contract-assets`](_archive/05-business-features/d6-contract-assets/requirements.md) ⧉platform | 85/85 | Requirements Document: D6 合同资产底稿专属HTML精美组件 |
-| 🟢活跃 | [`d6-disclosure-groups-push`](d6-disclosure-groups-push/requirements.md) ⧉cycle | 7/7 | d6-disclosure-groups-push 需求 |
 | 📦已归档 | [`d6-enhancement-polish`](_archive/05-business-features/d6-enhancement-polish/requirements.md) | 17/17 | Requirements: D6 合同资产底稿增强打磨 |
 | 📦已归档 | [`d7-contract-liabilities`](_archive/05-business-features/d7-contract-liabilities/requirements.md) | 77/77 | Requirements Document: D7 合同负债底稿专属HTML精美组件 |
 | 📦已归档 | [`d7-contract-liabilities-enhancement`](_archive/05-business-features/d7-contract-liabilities-enhancement/requirements.md) | 13/13 | Requirements Document |

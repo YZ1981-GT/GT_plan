@@ -379,6 +379,8 @@ OVERRIDES += [
     (r"^236-formula-push-note-lock-and-diagnosability\b", ["formula", "note", "platform"]),
     (r"^237-real-project-eval-defect-closure\b", ["platform", "formula", "procedure"]),
     (r"^238-attachment-evidence-policy-closure\b", ["attachment", "cycle", "platform"]),
+    # 2026-12-23 归档 239：d6 上市披露推送（formula/cycle）
+    (r"^239-d6-disclosure-groups-push\b", ["formula", "cycle"]),
 ]
 
 
