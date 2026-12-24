@@ -218,6 +218,17 @@ def _side_label(side: _Side) -> str:
     return name if row is None else f"{name}「{row[0]}」行"
 
 
+_UNFILLED_REASON = "明细未填写（没有录入金额的明细行，合计为 0）"
+
+
+def _unfilled(table: dict, key: str) -> bool:
+    """明细表除合计 / 小计行外没有任何一行在该列录了金额（录 0 也算录了）。"""
+    raw = table.get("rows")
+    rows = [r for r in raw if isinstance(r, dict)] if isinstance(raw, list) else []
+    details = [r for r in rows if r.get("is_total") is not True and _norm_label(r.get("label")) != "合计"]
+    return all(_amount(table, r, key)[0] is None for r in details)
+
+
 def check_d1_note_related_tables(table_data: Any, template_type: str, section_code: str | None) -> list[dict[str, Any]]:
     """单项 / 组合明细 vs 分类表、坏账准备变动表 vs 主表准备、重要核销 ≤ 本期实际核销（按分比较）。
 
@@ -245,6 +256,9 @@ def check_d1_note_related_tables(table_data: Any, template_type: str, section_co
                 continue
             row, error = _pick_row(matches[0], row_spec)
             amount, error = (None, error) if error else _amount(matches[0], row, key)
+            # C2：明细表取合计行时，合计 0 而明细一行没录 ⇒ 是没填，不是已记录的 0（不以零补缺，R2.2）
+            if side is left_side and row_spec is None and amount == 0 and _unfilled(matches[0], key):
+                amount, error = None, _UNFILLED_REASON
             values.append(amount)
             if error:
                 errors.append(f"{name}：{error}")

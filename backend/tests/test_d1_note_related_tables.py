@@ -223,6 +223,28 @@ def test_listed_variant_compares_per_note_type_and_both_periods():
     }
 
 
+def test_listed_detail_table_without_rows_is_unfilled_not_zero():
+    """C2（任务 13 隔离集团实测）：上市组合明细表一行明细都没有、只有合计行且为 0 ⇒ 报「明细未填写」，不当成已记录的 0。
+
+    修复前报 −1,000.00 / −40.00 等「差额」，看起来像组合明细与分类表对不上；R2.2 要求缺分配依据时说明原因、不以零补缺。
+    """
+    td = _listed_note()
+    bank = "组合计提项目：银行承兑汇票"
+    td["sub_table_data"][bank] = [{"label": "合计", "end_balance": 0, "end_provision": 0, "prior_balance": 0,
+                                   "prior_provision": 0, "is_total": True}]
+    findings = [f for f in check_d1_note_related_tables(td, "listed", "五、4") if f["main_table"] == bank]
+    assert {(f["period"], f["metric"]) for f in findings} == {
+        ("期末", "账面余额"), ("期末", "坏账准备"), ("期初", "账面余额"), ("期初", "坏账准备")}
+    assert all(f["status"] == "unknown" and f["difference"] is None and f["main_amount"] is None
+               and f["reason"] == f"{bank}：明细未填写（没有录入金额的明细行，合计为 0）" for f in findings)
+    # 有明细行（哪怕录的是 0）就是已填写，照常比出差额
+    td["sub_table_data"][bank].insert(0, {"label": "1年以内", "end_balance": 0, "end_provision": 0,
+                                          "prior_balance": 0, "prior_provision": 0})
+    filled = [f for f in check_d1_note_related_tables(td, "listed", "五、4") if f["main_table"] == bank]
+    assert {f["status"] for f in filled} == {"difference"}
+    assert {(f["period"], f["metric"]): f["difference"] for f in filled}[("期末", "账面余额")] == "-1000.00"
+
+
 async def test_related_table_change_invalidates_confirmation_digest(monkeypatch):
     td = full_soe_note("sample")
     async with d1_world(monkeypatch, "sample") as env:
