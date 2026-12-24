@@ -833,6 +833,9 @@ _WORKER_BINDINGS: tuple[tuple[str, str], ...] = (
     ("consol_operation_worker", "app.workers.consol_operation_worker"),
     # V274（operation-log-and-last-login）：登录/操作日志按保留期每日清理。
     ("log_retention_worker", "app.workers.log_retention_worker"),
+    # 2026-12-23 共享库深查产出：过期编辑锁批量释放（惰性清理只覆盖被再次 acquire 的资源，
+    # 没人再碰的死锁永远 released_at IS NULL，实测最老 206 天）。
+    ("editing_lock_cleanup_worker", "app.workers.editing_lock_cleanup_worker"),
 )
 
 # Stable worker names (always-on workers plus the conditional ImportJobRunner) — pinned
@@ -858,6 +861,7 @@ WORKER_TASK_NAMES: tuple[str, ...] = (
     "oo_apply_redrive_worker",
     "consol_operation_worker",
     "log_retention_worker",
+    "editing_lock_cleanup_worker",
     "ImportJobRunner.run_forever",
 )
 

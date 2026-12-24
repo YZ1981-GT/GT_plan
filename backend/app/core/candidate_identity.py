@@ -86,6 +86,8 @@ CANDIDATE_MODE_POLICY: dict[str, tuple[Action, str]] = {
     "oo_apply_redrive_worker": _SKIP_WORKER,
     "consol_operation_worker": _SKIP_WORKER,
     "log_retention_worker": _SKIP_WORKER,
+    # 2026-12-23：过期编辑锁批量释放 worker（写共享锁表 ⇒ 候选模式跳过）
+    "editing_lock_cleanup_worker": _SKIP_WORKER,
     "ImportJobRunner.run_forever": _SKIP_WORKER,
     "warm_workpaper_sync_registry": ("skip", "optional_prewarm"),
     "verify_lazy_routes": ("run", "in_process_only"),

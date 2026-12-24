@@ -26,6 +26,7 @@ import logging
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.consolidation_models import (
@@ -69,6 +70,9 @@ _RULE_TYPE_TO_ACCOUNT: dict[str, tuple[str, str]] = {
     "internal_inventory_unrealized": ("1405", "库存商品"),
     "internal_dividend": ("6111", "投资收益"),
 }
+
+#: 自动生成草稿的来源标识（origin/origin_key 走 V172 机制：部分唯一索引保证同键至多一笔未删分录）
+ORIGIN_AUTO_RULE = "auto_rule"
 
 
 def _build_child_projects_for_rule(
@@ -150,13 +154,36 @@ async def auto_generate_draft_eliminations(
     - 金额 == 0：跳过（不生成、不报错，EH4 / 4.3）。
     - 金额 != 0：生成 EliminationEntry，**强制 review_status=draft**（S3 / 4.2），db.add。
 
+    幂等（2026-12-23 修）：每类规则对应确定性的 ``origin_key=AUTO:{rule_type}``（origin=auto_rule），
+    已有未删草稿时**更新金额**而非再建一笔 —— 修掉「连点两次生成 2 笔同 entry_no 草稿」
+    （真库 76fecd78 实证）。部分唯一索引 ``ux_elim_entries_origin``（V172）兜底并发。
+    串行化用与工作底稿生成链同一把 advisory 锁（``_serialize_generation`` 同 key）。
+
     本函数**不触发任何重算**（S3）；审批后由 Phase 1 事件链触发（4.4）。
 
     Returns:
-        本次生成的 EliminationEntry 列表（已持久化，含 id）。
+        本次生成/更新的 EliminationEntry 列表（已持久化，含 id）。
     """
+    from app.services.consol_elimination_sheet_service import _serialize_generation
+
+    # 与工作底稿生成链同锁：两条链都写 draft 分录，串行避免交错。
+    await _serialize_generation(db, project_id, year)
+
     trades = await get_trades(db, project_id, year)
     arap_list = await get_arap_list(db, project_id, year)
+
+    # 已有未删草稿按 origin_key 取（部分唯一索引保证同键至多一笔未删的）
+    existing_rows = (await db.execute(
+        sa_select(EliminationEntry).where(
+            EliminationEntry.project_id == project_id,
+            EliminationEntry.year == year,
+            EliminationEntry.origin == ORIGIN_AUTO_RULE,
+            EliminationEntry.is_deleted == False,  # noqa: E712 — SA 列比较需用 ==
+        )
+    )).scalars().all()
+    existing_by_key: dict[str, EliminationEntry] = {
+        e.origin_key: e for e in existing_rows if e.origin_key
+    }
 
     # 归属预填（spec consol-tree-three-code-autobuild 任务 8.4）：交易各方都在同一母公司的分公司闭包内
     # ⇒ 预填该企业的母分差额，否则留空（本项目合并差额）。只是草稿默认值，审批前由审计师确认。
@@ -201,6 +228,22 @@ async def auto_generate_draft_eliminations(
 
             branch_code = suggest_branch_entity(tree, project_id, related)
 
+        origin_key = f"AUTO:{rule_type}"
+        existing = existing_by_key.get(origin_key)
+        if existing is not None:
+            # 幂等：已有未删草稿只改金额（状态/编号/归属不动——审计师可能改过归属）
+            existing.debit_amount = amount
+            existing.credit_amount = amount
+            existing.lines = [{
+                "account_code": existing.account_code or account_code,
+                "account_name": existing.account_name or account_name,
+                "debit_amount": str(amount),
+                "credit_amount": str(amount),
+                "rule_type": rule_type,
+            }]
+            created.append(existing)
+            continue
+
         entry = EliminationEntry(
             id=uuid4(),
             project_id=project_id,
@@ -228,6 +271,9 @@ async def auto_generate_draft_eliminations(
             is_continuous=False,
             # S3 / ADR-CONSOL-203：自动生成强制草稿，绝不直接 APPROVED
             review_status=ReviewStatusEnum.draft,
+            # V172 机制：来源键确定性 → 重复生成更新同一笔（部分唯一索引兜底并发）
+            origin=ORIGIN_AUTO_RULE,
+            origin_key=origin_key,
         )
         db.add(entry)
         created.append(entry)

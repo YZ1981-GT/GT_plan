@@ -128,7 +128,7 @@ class TestBuildChildProjectsShape:
 
 
 class _RecordingDB:
-    """记录 db.add(entry) 调用的 AsyncMock db 替身。"""
+    """记录 db.add(entry) 调用的 AsyncMock db 替身（get_bind：幂等修复后串行化要用，SQLite/内存场景跳过 advisory）。"""
 
     def __init__(self):
         self.added: list = []
@@ -137,6 +137,23 @@ class _RecordingDB:
 
     def add(self, entry):
         self.added.append(entry)
+
+    def get_bind(self):
+        from sqlalchemy.dialects.sqlite.base import SQLiteDialect
+
+        return type("Bind", (), {"dialect": SQLiteDialect()})()
+
+    async def execute(self, *args, **kwargs):
+        """origin_key 查询替身：基类默认无既有草稿（空结果）。"""
+        from types import SimpleNamespace
+
+        return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: []))
+
+    def begin_nested(self):
+        """归属预填的 SAVEPOINT 替身（build_tree 会被吞掉，给个空上下文即可）。"""
+        import contextlib
+
+        return contextlib.nullcontext()
 
 
 class TestS3AutoEliminationDraftOnly:
@@ -230,6 +247,57 @@ class TestS3AutoEliminationDraftOnly:
         assert db.added == []
         # 无草稿时不应 commit（服务仅在 created 非空时 commit）
         db.commit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_existing_draft_updated_not_duplicated(self):
+        """幂等修复（2026-12-23）：已有未删 AUTO 草稿 ⇒ 更新金额而非新建（真库 76fecd78 出过 2 份同号草稿）。"""
+        pid = uuid4()
+        existing_ar = SimpleNamespace(
+            id=uuid4(), entry_no="AUTO-internal_ar-001",
+            origin="auto_rule", origin_key="AUTO:internal_ar",
+            account_code="1122", account_name="应收账款",
+            debit_amount=Decimal("100"), credit_amount=Decimal("100"),
+            lines=[], review_status=ReviewStatusEnum.draft,
+        )
+        calls = {"execute": 0}
+
+        class _DbWithExisting(_RecordingDB):
+            def __init__(self):
+                super().__init__()
+                self._exec_calls = 0
+
+            async def execute(self, *args, **kwargs):
+                self._exec_calls += 1
+                if self._exec_calls == 1:  # 第一次 execute 是 origin_key 查询
+                    from types import SimpleNamespace as NS
+
+                    return NS(scalars=lambda: NS(all=lambda: [existing_ar]))
+                return NS(scalars=lambda: NS(all=lambda: []))
+
+            def begin_nested(self):
+                import contextlib
+
+                return contextlib.nullcontext()
+
+        trades = [_fake_trade(trade_amount=Decimal("500.00"))]
+        arap = [_fake_arap(debtor_amount=Decimal("250.00"), creditor_amount=Decimal("250.00"))]
+        db = _DbWithExisting()
+        with patch(f"{_MODULE}.get_trades", new=AsyncMock(return_value=trades)), \
+                patch(f"{_MODULE}.get_arap_list", new=AsyncMock(return_value=arap)):
+            created = await auto_generate_draft_eliminations(db, pid, 2025)
+
+        # internal_ar 命中已有草稿 → 更新复用；internal_revenue 无已有 → 新建（每规则独立幂等键）
+        assert len(created) == 2
+        assert len(db.added) == 1, "只有无既有草稿的规则才新建"
+        assert db.added[0].origin_key == "AUTO:internal_revenue"
+        ar_entry = next(e for e in created if e.origin_key == "AUTO:internal_ar")
+        assert ar_entry is existing_ar, "既有草稿对象应被复用而非重建"
+        assert ar_entry.debit_amount > Decimal("0"), "金额应更新为本次来源计算值（>0 即非零）"
+        assert str(ar_entry.lines[0]["rule_type"]) == "internal_ar"
+        rev_entry = next(e for e in created if e.origin_key == "AUTO:internal_revenue")
+        assert rev_entry.debit_amount == Decimal("250.00"), "by_company_pair 规则按单边（总/2）计"
+        for e in created:
+            assert e.review_status == ReviewStatusEnum.draft
 
 
 class TestRuleTypesConstant:

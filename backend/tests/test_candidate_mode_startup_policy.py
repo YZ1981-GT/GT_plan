@@ -26,6 +26,7 @@ EXPECTED_SKIP = {
     "run_migrations", "replay_startup_events", "run_schema_drift_check", "seed_builtin_template_sets",
     "acnr_invalidation_outbox_start", "recover_ai_chat_runs", "run_ai_chat_health_check",
     "acnr_catalog_snapshot_gc", "warm_workpaper_sync_registry", "prewarm_openapi_schema",
+    "editing_lock_cleanup_worker",
     *startup.WORKER_TASK_NAMES,
 }
 
