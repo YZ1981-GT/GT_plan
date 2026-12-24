@@ -147,6 +147,7 @@ class ReaggregateResponse(BaseModel):
     mode: str = "subtree"
     nodes: list[dict] = []
     pending_entities: list[dict] = []
+    scope_eliminations: list[dict] = []
 
 
 @router.post(
@@ -224,6 +225,7 @@ async def reaggregate_consol_notes(
         mode=result["mode"],
         nodes=result["nodes"],
         pending_entities=result["pending_entities"],
+        scope_eliminations=result.get("scope_eliminations") or [],
     )
 
 

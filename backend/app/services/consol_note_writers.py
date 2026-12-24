@@ -75,6 +75,8 @@ def _w(
 
 _AUTOMATIC_DETAIL_PROTECTION = ("section_locked", "protected_cells")
 _AUTOMATIC_CELL_PROTECTION = ("protected_cells",)
+#: M1 持有改写的保护依据：本入口不改金额格，但来源投影要把手工 / 锁定格算进 mixed 判定
+_SCOPE_HOLD_PROTECTION = ("parse_manual_cells", "parse_locked_cells")
 
 
 # 直接改变 consol_note_data.data 的入口。路由、任务和前端批量导入都写在
@@ -191,6 +193,25 @@ CONSOL_NOTE_WRITERS: tuple[ConsolNoteWriterSpec, ...] = (
         "stale",
         permission=("edit",),
         evidence="sa.update(ConsolNoteData).values(**stale_values(GROUP_TREE_CHANGED))，不写 data",
+    ),
+    _w(
+        "consol-note-stale-incomplete-annotate",
+        "app.services.consol_note_reaggregate_integrity:mark_incomplete",
+        "重新汇总时下级没算出 / 本章失败：把当前子树与祖先合并附注标为待更新（原因 source_incomplete）；"
+        "annotate 分支把诊断写进 data._source_trace.issues（不写金额行）",
+        "automatic",
+        permission=("edit", "background"),
+        protection_basis=("section_locked",),
+        evidence="record.data=data（仅 _source_trace.issues 诊断）；mark_stale 标待更新；annotate 前检查 section_locked，整节锁定不覆盖 data",
+    ),
+    _w(
+        "consol-note-scope-elimination-hold",
+        "app.services.consol_note_reaggregate_integrity:_hold_by_reaggregate",
+        "部分范围重新汇总：差额户改由重新汇总持有（M1）——写入来源标记 subtree_aggregate + 全集团口径公式快照 + 来源投影",
+        "automatic",
+        permission=("edit", "background"),
+        protection_basis=_SCOPE_HOLD_PROTECTION,
+        evidence="record.data 由调用方 elimination_snapshot 赋值；本函数改 data._last_write_source / last_formula_value / 来源投影，手工与锁定格解析走 parse_manual_cells / parse_locked_cells",
     ),
 )
 

@@ -195,11 +195,14 @@ async def test_partial_scope_keeps_existing_audit_difference_ownership(db, user,
     result = await reaggregate_subtree(db, group['G'].id, _YEAR, section_ids=[_SECTION])
     assert result['status'] == 'persisted', result
     bank = cell(await trace(db, user, group))
-    assert bank['value'] == '1900.00'  # A1单体2000 + A正式差额-100，不按范围猜分录交易方
+    assert bank['value'] == '1900.00'  # A1单体2000 + A正式差额-100；IA-1 归属不明 ⇒ (a) 保留全集团口径
     sub = next(c for c in bank['children'] if c['node_key'] == 'A:consol')
     elim = next(c for c in sub['children'] if c['node_key'] == 'A:consol_elim')
     assert elim['entries'][0]['entry_no'] == 'IA-1'
-    assert '未按部分企业范围拆分' in elim['reason']
+    # 新口径（spec consol-note-d1-refresh-integrity R6.1）：无参与企业 ⇒ 归属不明 ⇒ 回退提示，
+    # 不再写「未按部分企业范围拆分」
+    assert '归属不明' in elim['reason']
+    assert '未按部分企业范围拆分' not in elim['reason']
 
 
 @pytest.mark.asyncio

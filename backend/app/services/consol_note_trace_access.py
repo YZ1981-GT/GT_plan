@@ -35,7 +35,8 @@ def public_content(data):
 
 
 def sensitive_key(key):
-    return key == '_source_trace' or key.startswith(('_detail_', '_agg_', '_subtree_'))
+    # _scope_：部分范围差额判定证据（分录号、参与企业），同其他来源旁注只存服务端、不进普通读写载荷
+    return key == '_source_trace' or key.startswith(('_detail_', '_agg_', '_subtree_', '_scope_'))
 
 
 def preserve_sidecars(data, base):

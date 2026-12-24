@@ -82,6 +82,7 @@ from app.services.consol_note_reaggregate_result import (
     ACTION_AGGREGATE, ACTION_ELIM, ACTION_PULL, _FAILED, _KEPT_MANUAL, _PERSISTED, _SKIPPED,
     _NodeTally, _Outcome, _action, _label, classify_protected_outcome,
 )
+from app.services.consol_note_scope_elimination import forget_section, scope_elim_cells, scope_eliminations, scope_issues
 
 logger = logging.getLogger(__name__)
 
@@ -169,6 +170,8 @@ class _Run:
         self.incomplete: dict[str, TreeNode] = {}   # 当前章节没算完整的节点
         # 报表行值按差额节点各算一次（与章节无关）；spec consol-note-reaggregate-perf P0-2
         self._hoisted: dict[str, Any] = {}
+        # 部分范围差额归属（spec consol-note-d1-refresh-integrity R6.1）：逐章节判定，跨章节汇总
+        self.scope_notes: dict[tuple[str, str], Any] = {}
 
     async def _hoist(self, node: TreeNode, children: list[tuple[str, dict[str, Decimal]]]) -> Any:
         """按**差额节点**各缓存一份（v1.0.423 曾按所选节点共用一份 ⇒ 差额格填成上级合并数）。"""
@@ -286,6 +289,7 @@ class _Run:
             from app.services.consol_note_reaggregate_prefetch import prefetch_section_sources, prepare_section_scope
             self.scope_keys, self.scope_branches = prepare_section_scope(self, section_id)
             await prefetch_section_sources(self, section_id)
+            forget_section(self, section_id)
             async with self.db.begin_nested():
                 for n in self.order:
                     current = n
@@ -298,12 +302,14 @@ class _Run:
                 # 聚合节点只改内存 ORM；每章节统一 flush，保持章节 SAVEPOINT 原子性。
                 await self.db.flush()
         except AggOptionError as exc:
+            forget_section(self, section_id)   # 章节已回滚：本章差额户的部分范围判定不回报
             outcomes = [_Outcome(section_id, n, _action(n), _FAILED if n is self.node else _SKIPPED,
                                  exc.message if n is self.node or current is None else "本章节未写入",
                                  detail={"code": exc.code}) for n in self.order]
         except Exception as exc:  # noqa: BLE001 —— 意外异常整章节回滚，继续下一章节（ADR-RA-003）
             logger.exception("重新汇总章节失败 project=%s section=%s node=%s", self.project_id, section_id,
                              current.node_key if current else None)
+            forget_section(self, section_id)
             error = f"{type(exc).__name__}: {exc}"
             self.failures.append({"section_id": section_id, "node_key": current.node_key if current else None,
                                   "status": _FAILED, "error": error})
@@ -423,14 +429,7 @@ class _Run:
                 for child in node.children
                 if child.node_key in self.measures
             ]
-            cells = await note_cell_values(
-                self.view.rows,
-                self.formulas[sid],
-                self.measures[node.node_key],
-                categories=self.view.basis.categories,
-                children=children,
-                hoisted=await self._hoist(node, children),
-            )
+            cells, note = await scope_elim_cells(self, sid, node, children)
             res = await fill_by_formula(
                 self.db, self.project_id, self.year, sid, node_key=node.node_key,
                 template_type=self.template_type, _view_context=self.view,
@@ -447,11 +446,12 @@ class _Run:
         record = self._exact_record(sid, node.node_key)
         from app.services.consol_note_reaggregate_integrity import elimination_snapshot
         if record is not None:
-            await elimination_snapshot(self, sid, node, record, res.get('kept_manual') or [])
+            await elimination_snapshot(self, sid, node, record, res.get('kept_manual') or [], note=note)
         return _Outcome(sid, node, ACTION_ELIM, _PERSISTED, detail={
             "filled_count": len(res.get("filled") or []),
             "kept_manual_count": res.get("kept_manual_count", 0),
             "kept_manual": res.get("kept_manual") or [],
+            **({"scope_elimination": note.summary(full=note.detail_ok)} if note is not None else {}),
         })
 
     # ── 汇总节点：Σ 直接下级已保存数 + 差额 ──
@@ -587,7 +587,7 @@ class _Run:
         from app.services.consol_note_trace_snapshot import child_links, snapshot
         included = [(child, children[child.node_key]) for child in node.children
                     if any(e['node_key'] == child.node_key and e['included'] for e in provenance)]
-        issues = unplaced_issues(unplaced)
+        issues = unplaced_issues(unplaced) + scope_issues(self, sid, node)
         data['_source_trace'] = snapshot(
             new_rows, kept=kept, contributions=child_links(included, new_rows, floating, floating_start),
             issues=issues, plans=built.total_plans,
@@ -783,4 +783,5 @@ class _Run:
             "failures": self.failures,
             "nodes": nodes,
             "pending_entities": list(self.pending.values()),
+            "scope_eliminations": scope_eliminations(self),
         }
