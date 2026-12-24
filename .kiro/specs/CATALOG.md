@@ -168,7 +168,7 @@
 | 📦已归档 | [`chain-closure-phase3-push-rollout`](_archive/25-2026-10-06-playwright-verified/chain-closure-phase3-push-rollout/requirements.md) | 15/22 | 需求：全链条闭环 · 阶段三（推送引擎入库 + 单一写入方收口 + 铺开） |
 | 📦已归档 | [`consol-disclosure-note-persistence`](_archive/09-consolidation-phases/consol-disclosure-note-persistence/requirements.md) ⧉note | 9/9 | Requirements Document |
 | 🟢活跃 | [`consol-note-agg-rules-three-tiers`](consol-note-agg-rules-three-tiers/requirements.md) ⧉note | 12/12 | 合并附注汇总三档规则 — 需求 |
-| 🟢活跃 | [`consol-note-d1-refresh-integrity`](consol-note-d1-refresh-integrity/requirements.md) ⧉note | 13/14 | D1 单体刷新与集团合并附注需求评审稿 |
+| 🟢活跃 | [`consol-note-d1-refresh-integrity`](consol-note-d1-refresh-integrity/requirements.md) ⧉note | 17/18 | D1 单体刷新与集团合并附注需求评审稿 |
 | 📦已归档 | [`consol-note-node-refresh-and-formula-orchestration`](_archive/25-2026-10-06-playwright-verified/consol-note-node-refresh-and-formula-orchestration/requirements.md) ⧉note | 28/28 | 需求文档：合并附注节点级自动刷新与公式编排 |
 | 📦已归档 | [`consol-note-refresh-multi-header-fix`](_archive/24-consol-note-and-key-isolation/consol-note-refresh-multi-header-fix/requirements.md) ⧉note | 4/4 | 完善合并附注刷新对多级表头的列定位 |
 | 📦已归档 | [`consol-note-tab-request-safety-and-identity`](_archive/55-batch-2026-10-21/consol-note-tab-request-safety-and-identity/requirements.md) ⧉note | 11/11 | 需求：合并附注页请求安全与身份校验（ConsolNoteTab CP-05） |
@@ -295,7 +295,7 @@
 | 📦已归档 | [`consol-elimination-single-source-push`](_archive/09-consolidation-phases/consol-elimination-single-source-push/requirements.md) | 65/65 | 需求文档：合并抵销分录单源与差额表推送（consol-elimination-single-source-push） |
 | 📦已归档 | [`consol-node-key-isolation-and-shared-context`](_archive/24-consol-note-and-key-isolation/consol-node-key-isolation-and-shared-context/requirements.md) | 64/64 | 需求文档：合并节点隔离、共享上下文与工作底稿联动 |
 | 🟢活跃 | [`consol-note-agg-rules-three-tiers`](consol-note-agg-rules-three-tiers/requirements.md) ⧉note | 12/12 | 合并附注汇总三档规则 — 需求 |
-| 🟢活跃 | [`consol-note-d1-refresh-integrity`](consol-note-d1-refresh-integrity/requirements.md) ⧉note | 13/14 | D1 单体刷新与集团合并附注需求评审稿 |
+| 🟢活跃 | [`consol-note-d1-refresh-integrity`](consol-note-d1-refresh-integrity/requirements.md) ⧉note | 17/18 | D1 单体刷新与集团合并附注需求评审稿 |
 | 📦已归档 | [`consol-note-node-refresh-and-formula-orchestration`](_archive/25-2026-10-06-playwright-verified/consol-note-node-refresh-and-formula-orchestration/requirements.md) ⧉note | 28/28 | 需求文档：合并附注节点级自动刷新与公式编排 |
 | 📦已归档 | [`consol-note-refresh-multi-header-fix`](_archive/24-consol-note-and-key-isolation/consol-note-refresh-multi-header-fix/requirements.md) ⧉note | 4/4 | 完善合并附注刷新对多级表头的列定位 |
 | 📦已归档 | [`consol-note-tab-request-safety-and-identity`](_archive/55-batch-2026-10-21/consol-note-tab-request-safety-and-identity/requirements.md) ⧉note | 11/11 | 需求：合并附注页请求安全与身份校验（ConsolNoteTab CP-05） |
