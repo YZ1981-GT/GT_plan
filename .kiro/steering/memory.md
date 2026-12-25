@@ -37,6 +37,7 @@ inclusion: always
 - Docker 容器：`audit-postgres`(5432) / `audit-redis`(6379→6379) / `audit-metabase`(3000)；health 端点 `/api/health`
 - 🔴 **Docker Desktop 重启后宿主端口转发可能陈旧**（vpnkit 仍转发到容器旧 IP）：容器 healthy、容器网内 `redis-cli ping` 通，宿主连 6379 却连上即断 ⇒ health 503 + **登录 500**（`auth_service` 的 login / refresh / logout 对 Redis=None 无降级，待修）。确认：`$env:LOCALAPPDATA/Docker/log/host/com.docker.backend.exe.log` 里有 `unable to connect … tcp forward … connection refused`；处置 `docker restart <容器>`（数据卷保留；2026-10-01 实测 DBSIZE 前后一致）
 - **前端唯一路径**：`audit-platform/frontend/`（仓库根无 `frontend/`；`audit-platform/backend/` 是 7 月误提交的旧副本，2026-10-20 已删，曾让按目录名找仓库根的测试停错层）；views/components/composables 在其 `src/` 下
+- 🔴 **前端类型检查必须用 `vue-tsc --noEmit` 而非裸 `tsc --noEmit`**（2026-12-25 实证）：裸 tsc 报 1917 错（1423 TS2307 + 494 其他），全是因为 tsc 不能解析 `.vue` SFC 类型；`vue-tsc` 通过 Volar 正确解析后 **0 错误**。需 `$env:NODE_OPTIONS="--max-old-space-size=12288"` 防 OOM
 - Playwright MCP 已装（workspace `.kiro/settings/mcp.json`）；新增依赖见 #dev-history（locust/marked+dompurify/decimal.js/python-docx/PyYAML/fast-check/Jinja2/jsonpatch + 外部 LibreOffice）
 - 🔴 **execute_pwsh 传 `cwd=true`（布尔）会被 schema 拒绝**（2026-12-18 实踩，连续 6 次拒 `cwd: boolean`）：cwd 必须是字符串路径；L 会话因此卡死 pytest，改用不带 cwd 的绝对路径命令或 control_pwsh_process
 - **scripts 规约**：`_` 前缀=一次性用完即删，无前缀=正式工具；`backend/scripts/` 分 8 子目录（check/seed/gen/analyze/ops/fix/migrate/e2e）；仓库根 `scripts/run.py` 统一入口
@@ -61,7 +62,7 @@ inclusion: always
 
 ### 活跃 spec（任务状态以各目录 tasks.md 为准）
 
-> 🟢 **2026-12-25 全部归档**：7 个活跃 spec 全部 100% 完成并归档至 `_archive/240~246`（e1-value-coverage-and-crosscheck 24/24 · consol-note-d1-refresh-integrity 18/18 · consol-note-agg-rules-three-tiers 12/12 · note-deliverable-content-and-template-quality 14/14 · bulk-export-incremental-baseline-integrity 15/15 · checklist-response-write-contract-closure 13/13 · note-word-export-entry-unification 13/13）。活跃 spec 目录现为 **0**。INDEX Active 0 / Archived 870，CATALOG 867（`--check` 无漂移）。
+> 🟢 **2026-12-25 全部归档**：8 个活跃 spec 全部 100% 完成并归档至 `_archive/240~247`（e1-value-coverage-and-crosscheck 24/24 · consol-note-d1-refresh-integrity 18/18 · consol-note-agg-rules-three-tiers 12/12 · note-deliverable-content-and-template-quality 14/14 · bulk-export-incremental-baseline-integrity 15/15 · checklist-response-write-contract-closure 13/13 · note-word-export-entry-unification 13/13 · **e1-formula-management-integrity-closure 29/29**（v1.0.677 推送 dev1.0，本会话归档 `_archive/247`））。活跃 spec 目录现为 **1**（并发会话创建的 `writer-bulk-m10-review-followups` 0/17）。INDEX Active 1 / Archived 870（247 待入库），CATALOG 869（`--check` 无漂移）。
 
 - 🟢 **`checklist-response-write-contract-closure` 13/13 收口（2026-12-24，未提交；证据 `tmp_checklist_writer/TASK11_REPORT.md`、`tmp_checklist_writer/task12/TASK12_BROWSER_REPORT.md`）**：41 个漏 `project_id` INSERT 与 7 个幽灵列站点均清零，39 个函数统一走 `ChecklistResponseWriter`；一次性 PG、HEAD 差集和四川物流 H5/M10/G7/bulk 真实浏览器验收通过，业务数据指纹已精确恢复。顺修 M10 空白页/旧导入回显与 bulk preflight sheet 误拒 404；范围外仅全平台 CAS token 统一及 G6/G7/L6/N3 死代码删除，spec 可归档。
 - 🔴 **bulk 增量导出并发暂态（2026-12-24，未由本 spec 覆盖）**：当前未提交改造把 manifest `sha256` 写成 XLSX 语义哈希，但导入完整性仍按 raw bytes 校验，真实 UI 导出的 D3-1/D3-2 原包均不匹配；正确收口应拆分“增量语义哈希”与“包内原始完整性哈希”，本轮仅在测试变造包重算 raw SHA 留证。

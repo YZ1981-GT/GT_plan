@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **868** = 活跃 **1** + 已归档 **867**；
+> **统计**：全部 spec **869** = 活跃 **1** + 已归档 **868**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -92,6 +92,7 @@
 | 📦已归档 | [`239-d6-disclosure-groups-push`](_archive/239-d6-disclosure-groups-push/requirements.md) ⧉cycle | 7/7 | d6-disclosure-groups-push 需求 |
 | 📦已归档 | [`240-e1-value-coverage-and-crosscheck`](_archive/240-e1-value-coverage-and-crosscheck/requirements.md) ⧉cycle | 24/24 | E1 货币资金：值来源覆盖与勾稽收口 |
 | 📦已归档 | [`241-consol-note-d1-refresh-integrity`](_archive/241-consol-note-d1-refresh-integrity/requirements.md) ⧉note+formula | 18/18 | D1 单体刷新与集团合并附注需求评审稿 |
+| 📦已归档 | [`247-e1-formula-management-integrity-closure`](_archive/247-e1-formula-management-integrity-closure/requirements.md) | 29/29 | 需求：E1 公式管理可诊断性与完整性最终收口 |
 | 📦已归档 | [`52-formula-management-ux-improvements`](_archive/52-formula-management-ux-improvements/requirements.md) | 23/23 | 公式管理体验优化 — 需求文档 |
 | 📦已归档 | [`58-formula-settings-wiring-closure`](_archive/58-formula-settings-wiring-closure/requirements.md) | 14/14 | 需求文档：公式设置接线收口与 stash 事故抢救（formula-settings-wiring-closure） |
 | 📦已归档 | [`59-unified-formula-registry`](_archive/59-unified-formula-registry/requirements.md) | 18/18 | 需求：统一公式注册表（Unified Formula Registry） |
@@ -103,7 +104,6 @@
 | 📦已归档 | [`83-formula-fetch-followup-defect-closure`](_archive/83-formula-fetch-followup-defect-closure/requirements.md) | 33/34 | 取数口径后续缺陷收口 —— 需求 |
 | 📦已归档 | [`chain-closure-phase2-formula-push-engine`](_archive/23-formula-push-engine-complete/chain-closure-phase2-formula-push-engine/requirements.md) ⧉note | 18/18 | 需求：全链条闭环 · 阶段二（公式推送引擎 + 货币资金 E1 全链 canary） |
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
-| 🟢活跃 | [`e1-formula-management-integrity-closure`](e1-formula-management-integrity-closure/requirements.md) ⧉cycle | 27/29 | 需求：E1 公式管理可诊断性与完整性最终收口 |
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
 | 📦已归档 | [`formula-management-library`](_archive/05-business-features/formula-management-library/requirements.md) | 92/92 | Requirements Document |
@@ -659,7 +659,6 @@
 | 📦已归档 | [`e0-confirmation-completion`](_archive/08-disclosure-notes/e0-confirmation-completion/requirements.md) | 18/18 | Requirements Document |
 | 📦已归档 | [`e0-send-list-components`](_archive/05-business-features/e0-send-list-components/requirements.md) | 12/12 | Requirements Document |
 | 📦已归档 | [`e0-send-list-dedicated-components`](_archive/08-disclosure-notes/e0-send-list-dedicated-components/requirements.md) | 18/18 | Requirements Document |
-| 🟢活跃 | [`e1-formula-management-integrity-closure`](e1-formula-management-integrity-closure/requirements.md) ⧉cycle | 27/29 | 需求：E1 公式管理可诊断性与完整性最终收口 |
 | 📦已归档 | [`e1-four-table-extraction-and-disclosure-alignment`](_archive/08-disclosure-notes/e1-four-table-extraction-and-disclosure-alignment/requirements.md) ⧉cycle | 20/20 | Requirements Document |
 | 📦已归档 | [`e1-monetary-fund-refactor`](_archive/05-business-features/e1-monetary-fund-refactor/requirements.md) | 66/66 | Requirements Document: E1 货币资金专属组件 |
 | 📦已归档 | [`e1-orphan-components-wiring`](_archive/08-disclosure-notes/e1-orphan-components-wiring/requirements.md) | 14/14 | Requirements Document |
@@ -960,6 +959,7 @@
 | 📦已归档 | [`wp-locate-foundation`](_archive/05-business-features/wp-locate-foundation/requirements.md) ⧉cycle | 22/27 | 需求文档：底稿定位基础设施 |
 | 📦已归档 | [`wp-performance-virtualization`](_archive/05-business-features/wp-performance-virtualization/requirements.md) ⧉cycle | 8/9 | 需求文档：底稿性能与虚拟滚动 |
 | 📦已归档 | [`wp-traceability-panel`](_archive/05-business-features/wp-traceability-panel/requirements.md) | 24/24 | 需求文档：统一溯源面板 + 附件入网 |
+| 🟢活跃 | [`writer-bulk-m10-review-followups`](writer-bulk-m10-review-followups/requirements.md) | 0/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
 | 📦已归档 | [`x3-adjustment-entry-import-export`](_archive/05-business-features/x3-adjustment-entry-import-export/requirements.md) | 63/63 | Requirements Document |
 
 [↑ 返回概览](#top)

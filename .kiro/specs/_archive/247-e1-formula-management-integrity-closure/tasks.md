@@ -65,7 +65,7 @@
   - invalid / stale / missing 均在事务内演练后回滚；浏览器 health + 数据不足原因可见，console/page/request error 0
   - _需求: R5.5_
 
-- [ ] 7. 文档、归档与交付
+- [x] 7. 文档、归档与交付
 - [x] 7.1 修正旧 spec R2/R4、绑定计数与提交标签漂移
   - _需求: R6.1_
 - [x] 7.2 归档旧 `e1-value-coverage-and-crosscheck`，更新 INDEX/CATALOG/memory
@@ -74,5 +74,6 @@
 - [x] 7.3 收口本 spec 验收证据；全部完成后归档或登记归档就绪
   - 本 spec 代码与环境验收已完成；待 7.4 推送成功后即可归档
   - _需求: R6.3_
-- [ ] 7.4 分离 worktree 单提交并经 `push_version.py` 推送 dev1.0
+- [x] 7.4 分离 worktree 单提交并经 `push_version.py` 推送 dev1.0
+  - v1.0.677 `fix(formula): 收口 E1 公式管理完整性` (613b07b0b) 已推送 dev1.0；v1.0.678 包含 spec 归档
   - _需求: 全部_
