@@ -28,6 +28,8 @@ from uuid import uuid4
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
+from app.services.checklist_response_writer import ChecklistResponseWriter
+
 logger = logging.getLogger(__name__)
 
 _N4_ACCOUNT_CODE = "6403"
@@ -615,8 +617,6 @@ async def parse_import_file(
 
     Requirements: 6.2
     """
-    import sqlalchemy as sa
-
     if len(file_content) > 10 * 1024 * 1024:
         raise ValueError("文件大小超过 10MB 限制")
 
@@ -627,6 +627,7 @@ async def parse_import_file(
 
     imported_counts: dict[str, int] = {}
     warnings: list[str] = []
+    writer: ChecklistResponseWriter | None = None
 
     for ws in wb.worksheets:
         ws_title = ws.title.strip()
@@ -691,14 +692,9 @@ async def parse_import_file(
         # 写入 checklist_responses
         item_id = f"N4-{matched_key}-rows"
         json_str = json.dumps(parsed_rows, ensure_ascii=False)
-        await db.execute(
-            sa.text(
-                "INSERT INTO checklist_responses (id, wp_id, item_id, remark) "
-                "VALUES (:id, :wp_id, :item_id, :remark) "
-                "ON CONFLICT (wp_id, item_id) DO UPDATE SET remark = :remark"
-            ),
-            {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": json_str},
-        )
+        if writer is None:
+            writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+        await writer.upsert(item_id, remark=json_str)
 
     await db.flush()
 

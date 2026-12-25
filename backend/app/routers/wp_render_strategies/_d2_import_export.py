@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
+from app.services.checklist_response_writer import ChecklistResponseWriter
 from app.routers.wp_render_strategies._cycle_import_export_common import (
     AGING_PERIOD_LABELS,
     load_json_rows,
@@ -32,9 +33,14 @@ from app.routers.wp_render_strategies._cycle_import_export_common import (
     safe_float,
     safe_str,
     subject_aging_periods,
-    upsert_json_rows,
 )
 from app.routers.wp_render_strategies._aging_export_headers import _looks_like_aging
+from app.routers.wp_render_strategies._d2_disclosure_import_export import (
+    DISCLOSURE_SHEETS as _D2_DISCLOSURE_SHEETS,
+    export_disclosure_data as _export_disclosure_data,
+    export_disclosure_template as _export_disclosure_template,
+    import_disclosure_data as _import_disclosure_data,
+)
 
 try:
     from openpyxl import Workbook, load_workbook
@@ -46,13 +52,6 @@ except ImportError:
 router = APIRouter(prefix="/api/workpapers", tags=["D2导入导出"])
 
 # ─── Constants ────────────────────────────────────────────────────────────────
-
-from app.routers.wp_render_strategies._d2_disclosure_import_export import (
-    DISCLOSURE_SHEETS as _D2_DISCLOSURE_SHEETS,
-    export_disclosure_data as _export_disclosure_data,
-    export_disclosure_template as _export_disclosure_template,
-    import_disclosure_data as _import_disclosure_data,
-)
 
 VALID_SHEETS = frozenset({
     'D2-1', 'D2-2', 'D2-3', 'D2-4', 'D2-5', 'D2-6', 'D2-7', 'D2-8', 'D2-9', 'D2-10', 'D2-11', 'D2-12', 'D2-13',
@@ -1315,18 +1314,9 @@ async def _fetch_d2_adj_map(db: AsyncSession, wp_id: str) -> dict[str, str]:
 
 
 async def _upsert_d2_adj_cell(
-    db: AsyncSession, wp_id: str, item_id: str, remark: str,
+    writer: ChecklistResponseWriter, item_id: str, remark: str,
 ) -> None:
-    import sqlalchemy as sa
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark},
-    )
+    await writer.upsert(item_id, remark=remark)
 
 
 def _parse_d2_1_row(row: tuple, columns: list[str]) -> dict | None:
@@ -1386,7 +1376,7 @@ async def _export_d2_1_data(
 
 
 async def _import_d2_1_data(
-    wp_id: str, ws: Any, db: AsyncSession,
+    ws: Any, writer: ChecklistResponseWriter,
 ) -> dict[str, Any]:
     columns = SHEET_COLUMNS['D2-1']
     rows_data: list[dict] = []
@@ -1409,10 +1399,9 @@ async def _import_d2_1_data(
                 continue
             item_id = f"D2-adj-{row_key}-{field_key}"
             remark = str(val) if is_text else str(safe_float(val))
-            await _upsert_d2_adj_cell(db, wp_id, item_id, remark)
+            await _upsert_d2_adj_cell(writer, item_id, remark)
             field_count += 1
 
-    await db.commit()
     return {
         'code': 200,
         'message': '导入成功',
@@ -1453,10 +1442,8 @@ async def _export_d2_5_data(
 
 
 async def _import_d2_5_data(
-    wp_id: str, ws: Any, db: AsyncSession,
+    ws: Any, writer: ChecklistResponseWriter,
 ) -> dict[str, Any]:
-    import sqlalchemy as sa
-
     columns = SHEET_COLUMNS['D2-5']
     rows_data: list[tuple[str, str]] = []
     row_count = 0
@@ -1473,16 +1460,7 @@ async def _import_d2_5_data(
         rows_data.append((item_id, safe_str(row_dict.get('值'))))
 
     for item_id, remark in rows_data:
-        await db.execute(
-            sa.text("""
-                INSERT INTO checklist_responses (id, wp_id, item_id, conclusion, remark, updated_at)
-                VALUES (:id, :wp_id, :item_id, NULL, :remark, NOW())
-                ON CONFLICT (wp_id, item_id)
-                DO UPDATE SET remark = :remark, updated_at = NOW()
-            """),
-            {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark},
-        )
-    await db.commit()
+        await writer.upsert(item_id, remark=remark)
 
     return {
         'code': 200,
@@ -1604,15 +1582,13 @@ async def export_data(
     )
 
 
-@router.post("/{wp_id}/d2/import-data")
-async def import_data(
+async def _d2_import_data_impl(
     wp_id: str,
-    sheet: str = Query(..., description="Sheet名称"),
-    file: UploadFile = File(...),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """解析xlsx回写checklist_responses"""
+    sheet: str,
+    file: UploadFile,
+    db: AsyncSession,
+) -> dict[str, Any]:
+    """解析 xlsx 并写入当前事务；提交由 HTTP 或 bulk 编排层负责。"""
     _validate_sheet(sheet)
 
     if not file.filename or not file.filename.endswith('.xlsx'):
@@ -1630,7 +1606,8 @@ async def import_data(
 
     # 附注披露页：多工作表（每张披露表一个 worksheet），不走单 sheet 解析
     if sheet in _D2_DISCLOSURE_SHEETS:
-        return await _import_disclosure_data(wp_id, sheet, wb, db)
+        writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+        return await _import_disclosure_data(wp_id, sheet, wb, db, writer)
 
     # 按 sheet 名选取数据工作表（模板首个 sheet 是"编制说明"，不能用 wb.active）
     ws = _select_data_ws(wb, sheet)
@@ -1643,7 +1620,8 @@ async def import_data(
                 "message": "列名不匹配",
                 "data": {"invalidColumns": invalid_columns},
             }
-        return await _import_d2_1_data(wp_id, ws, db)
+        writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+        return await _import_d2_1_data(ws, writer)
     if sheet == 'D2-5':
         invalid_columns = _validate_columns(ws, sheet)
         if invalid_columns:
@@ -1652,7 +1630,8 @@ async def import_data(
                 "message": "列名不匹配",
                 "data": {"invalidColumns": invalid_columns},
             }
-        return await _import_d2_5_data(wp_id, ws, db)
+        writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+        return await _import_d2_5_data(ws, writer)
 
     invalid_columns = _validate_columns(ws, sheet)
     if invalid_columns:
@@ -1677,8 +1656,12 @@ async def import_data(
     skipped_columns = _d2_2_skipped_aging_columns(rows, segments) if sheet == 'D2-2' else []
 
     storage_map = _rows_to_storage_map(sheet, rows, segments)
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
     for item_id, stored_rows in storage_map.items():
-        await upsert_json_rows(db, wp_id, item_id, stored_rows, field='remark')
+        await writer.upsert(
+            item_id,
+            remark=json.dumps(stored_rows, ensure_ascii=False),
+        )
 
     total_rows = sum(len(v) for v in storage_map.values())
     field_count = (
@@ -1697,6 +1680,24 @@ async def import_data(
         ]
 
     return {"data": result}
+
+
+@router.post("/{wp_id}/d2/import-data")
+async def import_data(
+    wp_id: str,
+    sheet: str = Query(..., description="Sheet名称"),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """HTTP 单表导入：整个请求成功后只提交一次。"""
+    try:
+        result = await _d2_import_data_impl(wp_id, sheet, file, db)
+        await db.commit()
+        return result
+    except Exception:
+        await db.rollback()
+        raise
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1753,6 +1754,11 @@ async def d2_import_aux_balance(
 
     project_id = str(wp_row.project_id)
     year = int(wp_row.audit_year or 0)
+    writer = await ChecklistResponseWriter.for_workpaper(
+        db,
+        wp_id,
+        expected_project_id=project_id,
+    )
 
     agg = await aggregate_d_cycle_aux(db, project_id, year, "D2")
 
@@ -1787,7 +1793,15 @@ async def d2_import_aux_balance(
         r for r in rows_data if str(r["customerName"]).strip() not in existing_names
     ]
     merged = existing_rows + new_rows
-    await upsert_json_rows(db, wp_id, _D2_2_DETAIL_ITEM_ID, merged, field="remark")
+    try:
+        await writer.upsert(
+            _D2_2_DETAIL_ITEM_ID,
+            remark=json.dumps(merged, ensure_ascii=False),
+        )
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
 
     return {
         "ok": True,

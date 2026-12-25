@@ -223,6 +223,7 @@ export function useH5Detail(opts: {
     rows, activeSegment, auditNote, auditConclusion,
     subtotalRow, crossValidation,
     addRow, removeRow, updateCell, saveNote, saveConclusion,
+    reloadRows: _loadRows,
     SEGMENT_CONFIGS,
   }
 }

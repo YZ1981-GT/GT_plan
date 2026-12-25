@@ -112,7 +112,7 @@ def mode(request, monkeypatch):
 @pytest.fixture
 def light_exporters(monkeypatch):
     """导出包里的报表 Excel / 附注 Word 生成换成小桩（判定发生在它们之前，与本条无关）。"""
-    from app.services.note_word_exporter import NoteWordExporter
+    from app.services.note_word_exporter import NoteExportMeta, NoteWordExporter
     from app.services.report_excel_exporter import ReportExcelExporter
 
     calls: list[str] = []
@@ -123,10 +123,10 @@ def light_exporters(monkeypatch):
 
     async def _word(self, **_kw):
         calls.append("word")
-        return BytesIO(b"docx")
+        return BytesIO(b"docx"), NoteExportMeta()
 
     monkeypatch.setattr(ReportExcelExporter, "export", _excel)
-    monkeypatch.setattr(NoteWordExporter, "export", _word)
+    monkeypatch.setattr(NoteWordExporter, "export_with_meta", _word)
     return calls
 
 

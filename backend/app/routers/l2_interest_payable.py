@@ -15,6 +15,7 @@ Requirements: 6.5
 from __future__ import annotations
 
 from app.core.import_limits import IMPORT_ROW_LIMIT
+from app.services.checklist_response_writer import ChecklistResponseWriter
 import inspect
 import io
 import json
@@ -383,7 +384,6 @@ async def l2_import_data(
             db=db,
             current_user=current_user,
         )
-    import sqlalchemy as sa
 
     # 读取上传文件
     content = await file.read()
@@ -414,23 +414,17 @@ async def l2_import_data(
             continue
         parsed_rows.append(_parse_row(row, actual_headers))
 
-    # 写入 checklist_responses
-    json_str = json.dumps(parsed_rows, ensure_ascii=False)
-
-    await db.execute(
-        sa.text(
-            "INSERT INTO checklist_responses (id, wp_id, item_id, remark) "
-            "VALUES (:id, :wp_id, :item_id, :remark) "
-            "ON CONFLICT (wp_id, item_id) DO UPDATE SET remark = :remark"
-        ),
-        {
-            "id": str(uuid4()),
-            "wp_id": wp_id,
-            "item_id": _ITEM_ID,
-            "remark": json_str,
-        },
-    )
-    await db.commit()
+    # 写入 checklist_responses（project_id 由 writer 从 active 底稿解析）
+    try:
+        writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+        await writer.upsert(
+            _ITEM_ID,
+            remark=json.dumps(parsed_rows, ensure_ascii=False),
+        )
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
 
     return {"row_count": len(parsed_rows), "sheet": "L2-2"}
 

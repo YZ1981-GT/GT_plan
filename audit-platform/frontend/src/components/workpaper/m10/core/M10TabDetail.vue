@@ -1,7 +1,6 @@
 <template>
   <div class="m10-tab-detail">
     <!-- HTML 结构化模式（双模式已上移至入口级 GtM10OtherEquityInstruments，避免双重切换栏） -->
-    <template>
       <!-- ═══ 标题 + 操作栏 ═══ -->
       <div class="section-header">
         <div class="section-header-left">
@@ -671,7 +670,6 @@
           <li>6. CAS37分类判定在M10-4检查表逐条进行</li>
         </ul>
       </details>
-    </template>
   </div>
 </template>
 
@@ -698,7 +696,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { Plus, Check } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useM10FormData } from '../../composables/useM10FormData'
-import { useM10Detail, M10_DETAIL_TABS, type M10DetailRow, type M10DetailTab, type M10InstrumentType } from '../../composables/useM10Detail'
+import { useM10Detail, M10_DETAIL_TABS, normalizeM10StoredDetailRow, type M10DetailRow, type M10DetailTab, type M10InstrumentType } from '../../composables/useM10Detail'
 import { useM10ImportExport } from '../../composables/useM10ImportExport'
 
 const props = defineProps<{
@@ -827,21 +825,28 @@ function _restoreRows() {
     try {
       const parsed = JSON.parse(fullData.remark)
       if (Array.isArray(parsed) && parsed.length > 0) {
-        detailRows.value = parsed
-        return
+        const normalized = parsed
+          .map((row, index) => normalizeM10StoredDetailRow(row, `m10-full-${index + 1}`))
+          .filter((row): row is M10DetailRow => row !== null)
+        if (normalized.length > 0) {
+          detailRows.value = normalized
+          return
+        }
       }
     } catch { /* fall through to per-row */ }
   }
-  // 降级：从逐行 per-row keys 恢复（逐行 JSON 是唯一来源后，这条是主路径）
-  const restored: any[] = []
-  for (const [key, resp] of formData.allResponses.value) {
-    if (key.startsWith('M10-2-row-') && key.endsWith('-data') && resp.remark) {
-      try {
-        restored.push(JSON.parse(resp.remark))
-      } catch { /* skip */ }
-    }
+  // 页面原生行写 remark/camelCase；旧导入端点写 conclusion/snake_case，二者都要可回显。
+  const restored: M10DetailRow[] = []
+  for (const [itemId, resp] of formData.allResponses.value) {
+    if (!itemId.startsWith('M10-2-row-')) continue
+    const raw = resp.remark ?? resp.conclusion
+    if (!raw) continue
+    try {
+      const row = normalizeM10StoredDetailRow(JSON.parse(raw), `m10-import-${itemId.slice('M10-2-row-'.length)}`)
+      if (row) restored.push(row)
+    } catch { /* skip malformed row */ }
   }
-  if (restored.length > 0) detailRows.value = restored
+  detailRows.value = restored
 }
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────

@@ -246,6 +246,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import { FolderOpened, Reading } from '@element-plus/icons-vue'
 import { downloadFile } from '@/utils/http'
+import { showDeliveryWarnings } from '@/utils/deliveryWarnings'
 import ApprovalPanel from '@/components/deliverable/ApprovalPanel.vue'
 import CompletenessBanner from '@/components/deliverable/CompletenessBanner.vue'
 import TrioRetryButton from '@/components/deliverable/TrioRetryButton.vue'
@@ -658,18 +659,6 @@ async function confirmGenerateReports() {
   } finally {
     generating.value = false
   }
-}
-
-/** 交付件导出提醒弹窗（后端返回的中文提醒，转义后逐条列出；不阻断导出） */
-function showDeliveryWarnings(warnings: string[] | undefined, title: string) {
-  if (!warnings?.length) return
-  const esc = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  ElMessageBox.alert(
-    warnings.map(w => `• ${esc(w)}`).join('<br/>'),
-    title,
-    { confirmButtonText: '我知道了', type: 'warning', dangerouslyUseHTMLString: true },
-  ).catch(() => {})
 }
 
 function goGenerateNotes() {

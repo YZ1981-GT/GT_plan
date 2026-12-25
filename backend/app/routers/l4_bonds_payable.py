@@ -29,10 +29,6 @@ from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
 from app.services.l4_bonds_payable_service import (
-    calc_equity_component,
-    calc_initial_amount,
-    calc_liability_component,
-    calc_premium_discount,
     export_data,
     export_template,
     generate_eir_schedule,
@@ -148,11 +144,14 @@ async def l4_import_data(
     """
     content = await file.read()
     try:
-        result = await import_data(wp_id, content, db)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
-    await db.commit()
+        try:
+            result = await import_data(wp_id, content, db)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
     return result
 
 

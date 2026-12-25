@@ -16,6 +16,7 @@ Requirements: 6.5
 from __future__ import annotations
 
 from app.core.import_limits import IMPORT_ROW_LIMIT
+from app.services.checklist_response_writer import ChecklistResponseWriter
 import io
 import json
 import logging
@@ -281,9 +282,8 @@ async def l6_import_data(
     except Exception:
         raise HTTPException(400, "无法解析xlsx文件")
 
-    import sqlalchemy as sa
-
     imported_counts: dict[str, int] = {}
+    pending_writes: list[tuple[str, str]] = []
     field_count = 0
     warnings: list[str] = []
 
@@ -348,19 +348,24 @@ async def l6_import_data(
 
         imported_counts[matched_key] = len(parsed_rows)
 
-        # 写入 checklist_responses（upsert）
-        item_id = f"L6-{matched_key}-rows"
-        json_str = json.dumps(parsed_rows, ensure_ascii=False)
-        await db.execute(
-            sa.text(
-                "INSERT INTO checklist_responses (id, wp_id, item_id, remark) "
-                "VALUES (:id, :wp_id, :item_id, :remark) "
-                "ON CONFLICT (wp_id, item_id) DO UPDATE SET remark = :remark"
-            ),
-            {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": json_str},
+        # 延后到 workbook 全部解析完成后统一写入，避免后续 sheet 解析失败留下半批事务。
+        pending_writes.append(
+            (
+                f"L6-{matched_key}-rows",
+                json.dumps(parsed_rows, ensure_ascii=False),
+            )
         )
 
-    await db.flush()
+    try:
+        if pending_writes:
+            writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+            for item_id, remark in pending_writes:
+                await writer.upsert(item_id, remark=remark)
+        await db.flush()
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
 
     result: dict[str, Any] = {
         "imported_count": sum(imported_counts.values()),

@@ -67,6 +67,7 @@ from app.core.startup_registry import start_all_workers as _start_workers  # noq
 from app.core.tracing import setup_tracing
 from app.middleware.audit_log import AuditLogMiddleware
 from app.middleware.audit_chain_error_handler import audit_chain_error_handler
+from app.middleware.checklist_response_error_handler import checklist_response_writer_error_handler
 from app.middleware.error_handler import (
     evidence_governance_error_handler,
     generic_exception_handler,
@@ -90,6 +91,7 @@ from app.services.acnr.http_errors import (
 from app.services.acnr.project_registry_lock import RegistryLockError
 from app.services.acnr.resolver import VersionInvalidError, VersionNotFoundError
 from app.services.audit_chain.head import AuditChainError as _AuditChainError
+from app.services.checklist_response_writer import ChecklistResponseWriterError
 
 
 @asynccontextmanager
@@ -199,6 +201,8 @@ app.add_exception_handler(VersionInvalidError, version_invalid_error_handler)
 app.add_exception_handler(_EvidenceGovernanceError, evidence_governance_error_handler)
 # 审计链 fail-closed 拒绝写入 → 503 + 中文原因（不再是笼统的 500）；同样须先于泛型处理器注册。
 app.add_exception_handler(_AuditChainError, audit_chain_error_handler)
+# 底稿条目写入：底稿不存在 / 已删除 → 404，项目归属不符 → 409（不落到泛型 500）。
+app.add_exception_handler(ChecklistResponseWriterError, checklist_response_writer_error_handler)
 app.add_exception_handler(Exception, generic_exception_handler)
 
 # --- 中间件（LIFO：最后添加的最先执行=洋葱最外层） ---

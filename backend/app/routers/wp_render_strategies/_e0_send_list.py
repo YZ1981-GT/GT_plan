@@ -167,7 +167,6 @@ async def render_e0_send_list_e05(ctx: RenderContext) -> dict | None:
     # F3-2 取数（transient，不落库）— 对称 E0-3 的 E1-3 取数
     if isinstance(result, dict):
         try:
-            from app.services.e0_send_list.f3_2_notes_source import build_e05_prefill
             prefill = await _build_e05_prefill_from_f3(ctx.db, ctx.project_id)
             if prefill is not None:
                 result["_prefill"] = prefill
@@ -199,7 +198,7 @@ async def _build_e05_prefill_from_f3(db, project_id) -> dict | None:
 
     # 读 F3-2 的行数据（在 checklist_responses 里）
     cr_query = sa.text("""
-        SELECT value FROM checklist_responses
+        SELECT remark FROM checklist_responses
         WHERE wp_id = :wp_id AND item_id = 'F3-2-rows'
     """)
     cr_result = await db.execute(cr_query, {"wp_id": f3_wp_id})

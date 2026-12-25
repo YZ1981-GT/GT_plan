@@ -561,15 +561,11 @@ async def bulk_export_data(
 ) -> StreamingResponse:
     """批量导出底稿 Tab **数据**为 ZIP（含已填写数据快照）。
 
-    - 循环多选（body.cycles）；None/空 = 全部含 I/E 的循环
-    - only_with_data=True → 仅导出有数据的 Tab（跳过空表），Req 3.3
-    - 权限：≥ 只读（require_project_access("readonly")），Req 5.2
-    - 返回 application/zip，中文文件名 RFC5987 编码
-
-    Requirements: 1.2, 3.1, 3.3, 5.2
+    数据基线只在 ZIP（含可选 AES）生成成功后，在项目导出锁内持久化并提交。
     """
     from app.core.build_version import get_build_version
     from app.services.bulk_tab import bulk_export_service
+    from app.services.bulk_tab.incremental_baseline import persist_incremental_baseline
 
     project, audit_year = await _load_project_meta(db, project_id)
 
@@ -586,20 +582,29 @@ async def bulk_export_data(
         logger.info("bulk_export_data: concurrent export already running for project %s, queuing", project_id)
 
     async with _PROJECT_EXPORT_LOCKS[_lock_key]:
-        zip_buffer = await bulk_export_service.export(
-            db=db,
-            project_id=project_id,
-            cycles=body.cycles or None,
-            mode="data",
-            only_with_data=body.only_with_data,
-            incremental=body.incremental,
-            password=body.password or None,
-            exported_by=current_user.username,
-            platform_version=platform_version,
-            audit_year=audit_year,
-            # Task 10 · manifest 只由可见集构建（Req 8.6/9）
-            visible_filter=make_bulk_visible_filter(db, current_user),
-        )
+        try:
+            result = await bulk_export_service.export_with_baseline(
+                db=db,
+                project_id=project_id,
+                cycles=body.cycles or None,
+                mode="data",
+                only_with_data=body.only_with_data,
+                incremental=body.incremental,
+                password=body.password or None,
+                exported_by=current_user.username,
+                platform_version=platform_version,
+                audit_year=audit_year,
+                visible_filter=make_bulk_visible_filter(db, current_user),
+            )
+            if result.baseline_update is None:
+                raise RuntimeError("数据导出未生成增量基线")
+            await persist_incremental_baseline(db, project_id, result.baseline_update)
+            await db.commit()
+        except BaseException:
+            await db.rollback()
+            raise
+
+    zip_buffer = result.buffer
 
     zip_buffer.seek(0)
 

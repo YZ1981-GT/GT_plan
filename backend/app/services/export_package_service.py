@@ -159,18 +159,29 @@ class ExportPackageService:
             )
 
         # ── 生成 Word 附注（formal 来源）─────────────────────────────────
+        # 改名导入：本函数已有局部变量 warnings_text（一致性检查警告正文）
+        from app.services.note_export_mode import (
+            NoteTemplateMissingError,
+            resolve_note_export_mode,
+            warnings_text as note_warnings_text_for,
+        )
         from app.services.note_word_exporter import NoteWordExporter
 
         word_exporter = NoteWordExporter(self.db)
         try:
             from app.services.note_section_catalog import normalize_report_scope
 
-            word_output = await word_exporter.export(
+            # 与交付中心「生成附注」同一排版与交付口径（spec note-word-export-entry-unification R4）
+            word_output, note_meta = await word_exporter.export_with_meta(
                 project_id=project_id,
                 year=year,
                 template_type=project.template_type or "soe",
                 report_scope=normalize_report_scope(project.report_scope),
+                mode=resolve_note_export_mode(),
+                flatten_formulas=True,
             )
+        except NoteTemplateMissingError as e:
+            raise ExportPackageBuildError(f"附注 Word 生成失败，组合包未生成：{e}") from e
         except Exception as e:
             raise ExportPackageBuildError(
                 f"附注 Word 生成失败，组合包未生成（不产出空文件）: {e}"
@@ -180,6 +191,8 @@ class ExportPackageService:
             raise ExportPackageBuildError(
                 "附注 Word 生成返回 0 字节，组合包未生成（不产出空文件）"
             )
+        note_warnings = [str(w) for w in (getattr(note_meta, "delivery_warnings", None) or [])]
+        note_warnings_text = note_warnings_text_for(note_warnings)
 
         # ── 单位策略快照（formal 来源必须带 policy digest）───────────────
         #
@@ -229,7 +242,20 @@ class ExportPackageService:
                 "sha256": hashlib.sha256(word_bytes).hexdigest(),
                 "classification": "formal",
                 "policy_digest": policy_digest,
+                # 模板里没有对应位置而未导出的章节等（与交付中心「生成附注」同一份提醒）
+                **({"delivery_warnings": note_warnings} if note_warnings else {}),
             })
+            if note_warnings_text:
+                note_warnings_bytes = note_warnings_text.encode("utf-8")
+                zf.writestr("_附注导出提醒.txt", note_warnings_bytes)
+                manifest_files.append({
+                    "filename": "_附注导出提醒.txt",
+                    "type": "note_delivery_warnings",
+                    "format": "txt",
+                    "size_bytes": len(note_warnings_bytes),
+                    "sha256": hashlib.sha256(note_warnings_bytes).hexdigest(),
+                    "classification": "metadata",
+                })
 
             # ── 可选：审计报告 / 审定表（接真件来源）────────────────────
             #
@@ -282,12 +308,15 @@ class ExportPackageService:
 
             # Warnings file (if force_export with failures)
             if warnings_text:
-                zf.writestr("_warnings.txt", warnings_text.encode("utf-8"))
+                warning_bytes = warnings_text.encode("utf-8")
+                zf.writestr("_warnings.txt", warning_bytes)
                 manifest_files.append({
                     "filename": "_warnings.txt",
                     "type": "warnings",
                     "format": "txt",
-                    "size_bytes": len(warnings_text.encode("utf-8")),
+                    "size_bytes": len(warning_bytes),
+                    "sha256": hashlib.sha256(warning_bytes).hexdigest(),
+                    "classification": "metadata",
                 })
 
             # manifest.json

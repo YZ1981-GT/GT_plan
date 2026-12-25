@@ -759,16 +759,14 @@ async def render_disclosure_notes(
     await db.flush()
 
     exporter = NoteWordExporter(db)
-    # 附注导出模式灰度（task 10.4）：
-    #   - body.mode 显式指定 "template"/"programmatic" → 直接使用
-    #   - 否则跟随 settings.USE_TEMPLATE_FILL_SERVICE（默认 True → template）
-    # 生产可通过 .env 覆盖为 False 回退 programmatic；格式抽检见 task 18。
-    from app.core.config import settings
+    # 附注导出模式（task 10.4 灰度；spec note-word-export-entry-unification 收口为单一判定）：
+    #   body.mode 显式指定优先，否则跟随 settings.USE_TEMPLATE_FILL_SERVICE（默认 True → template）
+    from app.services.note_export_mode import resolve_note_export_mode
 
-    if body.mode in ("template", "programmatic"):
-        export_mode = body.mode
-    else:
-        export_mode = "template" if settings.USE_TEMPLATE_FILL_SERVICE else "programmatic"
+    try:
+        export_mode = resolve_note_export_mode(body.mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     # export_with_meta：额外拿到章节级元数据（kept_codes / 锚点 / Rendered_Block_Hash），
     # 供落 deliverable_section_state —— 溯源 / stale 刷新 / 回填三条链的共同前提。

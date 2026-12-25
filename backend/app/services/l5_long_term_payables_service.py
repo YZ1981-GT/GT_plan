@@ -20,6 +20,7 @@ Requirements: 4.2-4.4, 6.1-6.5
 from __future__ import annotations
 
 from app.core.import_limits import IMPORT_ROW_LIMIT
+from app.services.checklist_response_writer import ChecklistResponseWriter
 import io
 import json
 import logging
@@ -440,8 +441,6 @@ async def import_data(
 
     Requirements: 8.2
     """
-    import sqlalchemy as sa
-
     if len(file_content) > 10 * 1024 * 1024:
         raise ValueError("文件大小超过 10MB 限制")
 
@@ -451,6 +450,7 @@ async def import_data(
         raise ValueError("无法解析xlsx文件")
 
     imported_counts: dict[str, int] = {}
+    writer: ChecklistResponseWriter | None = None
 
     for ws in wb.worksheets:
         ws_title = ws.title.strip()
@@ -506,17 +506,10 @@ async def import_data(
 
         imported_counts[matched_key] = len(parsed_rows)
 
-        # 写入 checklist_responses
-        item_id = f"L5-{matched_key}-rows"
-        json_str = json.dumps(parsed_rows, ensure_ascii=False)
-        await db.execute(
-            sa.text(
-                "INSERT INTO checklist_responses (id, wp_id, item_id, remark) "
-                "VALUES (:id, :wp_id, :item_id, :remark) "
-                "ON CONFLICT (wp_id, item_id) DO UPDATE SET remark = :remark"
-            ),
-            {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": json_str},
-        )
+        # 写入 checklist_responses（一次导入复用同一底稿 scope）
+        if writer is None:
+            writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+        await writer.upsert(f"L5-{matched_key}-rows", remark=json.dumps(parsed_rows, ensure_ascii=False))
 
     await db.flush()
 

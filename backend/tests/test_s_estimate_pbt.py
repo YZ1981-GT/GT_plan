@@ -13,9 +13,7 @@ from __future__ import annotations
 
 import inspect
 from decimal import Decimal
-from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -23,6 +21,7 @@ from app.services.s_estimate_tb_writeback_service import (
     S_ESTIMATE_COMPONENT_TYPES,
     SEstimateTBWritebackService,
 )
+from app.services.tb_audited_writer import publish_rows
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -61,11 +60,12 @@ class TestProperty8WritebackDirection:
 
         验证方式：源码检查 + 方法签名不含 commit 调用。
         """
-        source = inspect.getsource(SEstimateTBWritebackService.writeback_audited_amount)
-        # flush 必须存在
-        assert "await self.db.flush()" in source, "必须调用 db.flush()"
-        # commit 不应存在
-        assert "self.db.commit()" not in source, "不应直接 commit，由上层统一提交"
+        service_source = inspect.getsource(
+            SEstimateTBWritebackService.writeback_audited_amount
+        )
+        writer_source = inspect.getsource(publish_rows)
+        assert "await session.flush()" in writer_source, "统一发布门必须调用 session.flush()"
+        assert ".commit(" not in service_source + writer_source, "不应直接 commit，由上层统一提交"
 
     @settings(max_examples=5)
     @given(

@@ -329,6 +329,32 @@ def _make_import_fn(api_prefix: str, module_name: str):
 
 
 # ---------------------------------------------------------------------------
+# C24 bulk import：复用无提交核心，事务只由 bulk worker 控制。
+# ---------------------------------------------------------------------------
+
+
+async def _c24_import(
+    db: AsyncSession,
+    wp_id: str,
+    sheet_code: str,
+    xlsx_bytes: bytes,
+    strategy: str,
+) -> TabImportResult:
+    del strategy
+    from app.routers.wp_render_strategies._c24_import_export import (
+        _c24_import_data_impl,
+    )
+
+    upload = _make_upload_file(xlsx_bytes, sheet_code)
+    try:
+        result = await _c24_import_data_impl(wp_id=wp_id, file=upload, db=db)
+    except Exception as exc:  # noqa: BLE001 — 单 sheet 失败逐条记，不整包崩
+        logger.warning("c24 import_data failed for sheet=%s: %s", sheet_code, exc)
+        return TabImportResult(status="failed", errors=[str(exc)])
+    return _convert_import_response(result)
+
+
+# ---------------------------------------------------------------------------
 # J3 bespoke adapter（路径异形：/import-export/{template|export|import}）
 #
 # J3 的 I/E 路由 prefix=`/api/workpapers/{wp_id}/import-export`，端点后缀为
@@ -377,16 +403,21 @@ async def _j3_import(
 def register_kfgh_cycle_adapters() -> None:
     """将 wp_render_strategies I/E 统一族的全部 api_prefix 适配器注册到 registry。
 
-    覆盖 F/G/H/K（Task 8.1）+ C24/E1/I/J1/J2/L0（补齐，同构路径通用包装）
+    覆盖 F/G/H/K（Task 8.1）+ C24/E1/I/J1/J2/L0；C24 import 单独走无提交核心，
     + J3（异形路径，bespoke）。D 循环由 `_d_cycle_adapters` 单独注册。
     M/N/S 独立路由族不在此（见文件头 §说明）。
     """
     for api_prefix, module_name in _PREFIX_TO_MODULE.items():
+        import_fn = (
+            _c24_import
+            if api_prefix == "c24-journal"
+            else _make_import_fn(api_prefix, module_name)
+        )
         register_adapter(
             api_prefix,
             AdapterSpec(
                 export_fn=_make_export_fn(api_prefix, module_name),
-                import_fn=_make_import_fn(api_prefix, module_name),
+                import_fn=import_fn,
             ),
         )
     # J3 bespoke（异形路径）

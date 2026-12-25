@@ -4,10 +4,10 @@
  * Spec: .kiro/specs/h5-oil-gas-assets/ Task 3.3
  * Requirements: 3.3, 7.2-7.3
  *
- * 动态行表格 × 3端点：
- *   POST /api/workpapers/{wpId}/h5/export-template
- *   POST /api/workpapers/{wpId}/h5/export-data
- *   POST /api/workpapers/{wpId}/h5/import-data  (multipart/form-data)
+ * 动态行表格 × 3端点（wpId 由 body/Form 携带）：
+ *   POST /api/h5/export-template
+ *   POST /api/h5/export-data
+ *   POST /api/h5/import-data  (multipart/form-data)
  *
  * H5-2 明细表（动态行）需要导入导出
  *
@@ -135,20 +135,16 @@ export function useH5ImportExport(params: UseH5ImportExportOptions): UseH5Import
   const isImporting = ref(false)
   const lastError = ref<string | null>(null)
 
-  function apiBase(): string {
-    return `/api/workpapers/${wpId.value}`
-  }
-
   /**
-   * 导出模板 — POST /api/workpapers/{wpId}/h5/export-template
+   * 导出模板 — POST /api/h5/export-template
    */
   async function exportTemplate(): Promise<void> {
     lastError.value = null
     isExporting.value = true
     try {
       const response = await http.post(
-        `${apiBase()}/h5/export-template`,
-        { sheet_code: sheetCode },
+        '/api/h5/export-template',
+        { wpId: wpId.value, sheet: sheetCode },
         { responseType: 'blob' },
       )
       const contentDisposition = response.headers?.['content-disposition']
@@ -168,15 +164,15 @@ export function useH5ImportExport(params: UseH5ImportExportOptions): UseH5Import
   }
 
   /**
-   * 导出数据 — POST /api/workpapers/{wpId}/h5/export-data
+   * 导出数据 — POST /api/h5/export-data
    */
   async function exportData(): Promise<void> {
     lastError.value = null
     isExporting.value = true
     try {
       const response = await http.post(
-        `${apiBase()}/h5/export-data`,
-        { sheet_code: sheetCode },
+        '/api/h5/export-data',
+        { wpId: wpId.value, sheet: sheetCode },
         { responseType: 'blob' },
       )
       const contentDisposition = response.headers?.['content-disposition']
@@ -196,8 +192,8 @@ export function useH5ImportExport(params: UseH5ImportExportOptions): UseH5Import
   }
 
   /**
-   * 导入数据 — POST /api/workpapers/{wpId}/h5/import-data
-   * multipart/form-data 上传 xlsx 文件, body 含 sheet_code
+   * 导入数据 — POST /api/h5/import-data
+   * multipart/form-data 上传 xlsx 文件, body 含 wp_id / sheet
    */
   async function importData(file: File): Promise<H5ImportResult | null> {
     lastError.value = null
@@ -205,9 +201,10 @@ export function useH5ImportExport(params: UseH5ImportExportOptions): UseH5Import
     try {
       const formData = new FormData()
       formData.append('file', file)
-      formData.append('sheet_code', sheetCode)
+      formData.append('wp_id', wpId.value)
+      formData.append('sheet', sheetCode)
 
-      const response = await http.post(`${apiBase()}/h5/import-data`, formData, {
+      const response = await http.post('/api/h5/import-data', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
 

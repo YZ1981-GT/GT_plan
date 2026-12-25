@@ -14,14 +14,18 @@ from __future__ import annotations
 import io
 import json
 import logging
-from typing import Any
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, UploadFile, File
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 import sqlalchemy as sa
 
 from app.deps import get_db
+from app.services.checklist_response_writer import (
+    ChecklistResponseWriter,
+    ChecklistResponseWriterError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -30,9 +34,12 @@ router = APIRouter(prefix="/api/workpapers/{wp_id}/j2", tags=["j2-import-export"
 
 @router.get("/export-template")
 async def export_template(wp_id: str, db: AsyncSession = Depends(get_db, scope="function")):
-    """导出J2设定受益计划空白模板."""
+    """导出J2设定受益计划空白模板。"""
+    del wp_id, db
+    wb = None
     try:
         import openpyxl
+
         wb = openpyxl.Workbook()
 
         # Sheet1: 审定表
@@ -70,78 +77,84 @@ async def export_template(wp_id: str, db: AsyncSession = Depends(get_db, scope="
         output.seek(0)
 
         filename = "J2_设定受益计划_模板.xlsx"
-        encoded = filename.encode("utf-8").decode("latin-1")
-
+        encoded = quote(filename)
         return StreamingResponse(
             output,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            headers={
-                "Content-Disposition": f"attachment; filename*=UTF-8''{filename}",
-            },
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded}"},
         )
-    except Exception as e:
-        logger.error("J2 export template failed: %s", e)
-        return {"error": str(e)}
+    except Exception as exc:
+        logger.exception("J2 export template failed")
+        raise HTTPException(status_code=500, detail="J2 模板导出失败") from exc
+    finally:
+        if wb is not None:
+            wb.close()
 
 
 @router.get("/export-data")
 async def export_data(wp_id: str, db: AsyncSession = Depends(get_db, scope="function")):
-    """导出J2当前数据."""
+    """导出J2当前数据。"""
+    wb = None
     try:
         import openpyxl
 
-        # 从 checklist_responses 读取当前数据
         result = await db.execute(
             sa.text(
-                "SELECT item_id, content FROM checklist_responses "
+                "SELECT item_id, remark FROM checklist_responses "
                 "WHERE wp_id = :wp_id AND item_id LIKE :pfx LIMIT 5000"
             ),
             {"wp_id": wp_id, "pfx": "J2-%"},
         )
-        responses = {}
-        for row in result.fetchall():
-            responses[row.item_id] = row.content or ""
+        responses = {row.item_id: row.remark or "" for row in result.fetchall()}
 
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = "J2数据"
+        # 对外 Excel 契约继续使用 content；数据库真实列统一为 remark。
         ws.append(["item_id", "content"])
-        for k, v in responses.items():
-            ws.append([k, v])
+        for item_id, content in responses.items():
+            ws.append([item_id, content])
 
         output = io.BytesIO()
         wb.save(output)
         output.seek(0)
 
         filename = "J2_设定受益计划_数据.xlsx"
-
+        encoded = quote(filename)
         return StreamingResponse(
             output,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            headers={
-                "Content-Disposition": f"attachment; filename*=UTF-8''{filename}",
-            },
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded}"},
         )
-    except Exception as e:
-        logger.error("J2 export data failed: %s", e)
-        return {"error": str(e)}
+    except Exception as exc:
+        logger.exception("J2 export data failed for workpaper %s", wp_id)
+        raise HTTPException(status_code=500, detail="J2 数据导出失败") from exc
+    finally:
+        if wb is not None:
+            wb.close()
 
 
 @router.post("/import-data")
 async def import_data(wp_id: str, file: UploadFile = File(...), db: AsyncSession = Depends(get_db)):
-    """导入J2数据."""
+    """导入J2数据；路由统一提交，失败整体回滚。"""
+    wb = None
     try:
         import openpyxl
-        content = await file.read()
-        wb = openpyxl.load_workbook(io.BytesIO(content))
 
+        content = await file.read()
+        try:
+            wb = openpyxl.load_workbook(io.BytesIO(content), data_only=True)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="无法解析J2 xlsx文件") from exc
+
+        # 同一导入批次只解析一次底稿归属，两类 sheet 共用该 writer scope。
+        scope = await ChecklistResponseWriter.for_workpaper(db, wp_id)
         imported_count = 0
 
-        # 处理审定表sheet
         if "审定表J2-1" in wb.sheetnames:
             ws = wb["审定表J2-1"]
             adj_data = []
-            for row_idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=1):
+            for row in ws.iter_rows(min_row=2, values_only=True):
                 if row and row[0]:
                     adj_data.append({
                         "label": row[0],
@@ -152,36 +165,51 @@ async def import_data(wp_id: str, file: UploadFile = File(...), db: AsyncSession
                         "reasonAnalysis": row[7] or "",
                     })
             if adj_data:
-                await _save_response(db, wp_id, "J2-adjudication-data", json.dumps(adj_data, ensure_ascii=False))
+                await _save_response(
+                    scope,
+                    "J2-adjudication-data",
+                    json.dumps(adj_data, ensure_ascii=False),
+                )
                 imported_count += len(adj_data)
 
-        # 处理精算假设sheet
         if "精算假设" in wb.sheetnames:
             ws = wb["精算假设"]
             assumptions = {}
-            key_map = {"折现率": "discountRate", "薪酬增长率": "salaryGrowthRate", "死亡率": "mortalityRate", "离职率": "turnoverRate"}
+            key_map = {
+                "折现率": "discountRate",
+                "薪酬增长率": "salaryGrowthRate",
+                "死亡率": "mortalityRate",
+                "离职率": "turnoverRate",
+            }
             for row in ws.iter_rows(min_row=2, values_only=True):
                 if row and row[0] in key_map:
                     assumptions[key_map[row[0]]] = float(row[1] or 0)
             if assumptions:
-                await _save_response(db, wp_id, "J2-actuarial-assumptions", json.dumps(assumptions))
+                await _save_response(
+                    scope,
+                    "J2-actuarial-assumptions",
+                    json.dumps(assumptions),
+                )
                 imported_count += 1
 
         await db.commit()
         return {"imported_count": imported_count, "status": "success"}
-    except Exception as e:
-        logger.error("J2 import data failed: %s", e)
+    except (ChecklistResponseWriterError, HTTPException):
         await db.rollback()
-        return {"error": str(e)}
+        raise
+    except Exception as exc:
+        await db.rollback()
+        logger.exception("J2 import failed for workpaper %s", wp_id)
+        raise HTTPException(status_code=500, detail="J2 数据导入失败") from exc
+    finally:
+        if wb is not None:
+            wb.close()
 
 
-async def _save_response(db: AsyncSession, wp_id: str, item_id: str, content: str):
-    """upsert checklist_response."""
-    await db.execute(
-        sa.text(
-            "INSERT INTO checklist_responses (wp_id, item_id, content) "
-            "VALUES (:wp_id, :item_id, :content) "
-            "ON CONFLICT (wp_id, item_id) DO UPDATE SET content = :content"
-        ),
-        {"wp_id": wp_id, "item_id": item_id, "content": content},
-    )
+async def _save_response(
+    scope: ChecklistResponseWriter,
+    item_id: str,
+    content: str,
+) -> None:
+    """把 J2 外部 ``content`` 载荷存入真实列 ``remark``。"""
+    await scope.upsert(item_id, remark=content)

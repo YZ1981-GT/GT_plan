@@ -14,8 +14,10 @@ import io
 import logging
 from typing import Any
 
-from sqlalchemy.ext.asyncio import AsyncSession
 import sqlalchemy as sa
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.services.checklist_response_writer import ChecklistResponseWriter
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +86,7 @@ async def calc_fx_conversion(
     # 从 checklist_responses 读取 M1-4 sheet 的已存数据
     result = await db.execute(
         sa.text("""
-            SELECT item_id, value
+            SELECT item_id, remark AS value
             FROM checklist_responses
             WHERE wp_id = :wp_id AND item_id LIKE 'M1-4-%'
             ORDER BY item_id
@@ -156,7 +158,7 @@ async def calc_dividend_estimation(
     """
     result = await db.execute(
         sa.text("""
-            SELECT item_id, value
+            SELECT item_id, remark AS value
             FROM checklist_responses
             WHERE wp_id = :wp_id AND item_id LIKE 'M1-5-%'
             ORDER BY item_id
@@ -271,7 +273,7 @@ async def export_data(wp_id: str, db: AsyncSession) -> io.BytesIO:
     # 读取 checklist_responses 中的 M1 数据
     result = await db.execute(
         sa.text("""
-            SELECT item_id, value
+            SELECT item_id, remark AS value
             FROM checklist_responses
             WHERE wp_id = :wp_id AND (
                 item_id LIKE 'M1-2-%' OR
@@ -377,6 +379,7 @@ async def import_data(
 
     imported_count = 0
     warnings: list[str] = []
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
 
     # sheet名称匹配（容错）
     sheet_mapping = {
@@ -408,15 +411,7 @@ async def import_data(
                 if col_idx < len(row) and row[col_idx] is not None:
                     item_id = f"{sheet_key}-{row_idx:03d}-{field}"
                     value = str(row[col_idx])
-
-                    await db.execute(
-                        sa.text("""
-                            INSERT INTO checklist_responses (wp_id, item_id, value)
-                            VALUES (:wp_id, :item_id, :value)
-                            ON CONFLICT (wp_id, item_id) DO UPDATE SET value = :value
-                        """),
-                        {"wp_id": wp_id, "item_id": item_id, "value": value},
-                    )
+                    await writer.upsert(item_id, remark=value)
                     imported_count += 1
 
     wb.close()

@@ -50,24 +50,29 @@ async def export_word(
     )
     snapshot = confirmation.snapshot
     project = snapshot.project
+    from app.services.note_export_mode import NoteTemplateMissingError, resolve_note_export_mode, warnings_headers
     from app.services.note_word_exporter import NoteWordExporter
 
     exporter = NoteWordExporter(db)
     try:
-        output = await exporter.export(
+        # 与交付中心「生成附注」同一排版与交付口径（spec note-word-export-entry-unification R2）
+        output, meta = await exporter.export_with_meta(
             project_id=project_id,
             year=body.year,
             template_type=normalize_template_type(project.template_type),
             report_scope=normalize_report_scope(project.report_scope),
             sections=body.sections,
             skip_empty=body.skip_empty,
+            mode=resolve_note_export_mode(body.mode),
             flatten_formulas=True,
             preloaded_notes=snapshot.notes if normalize_report_scope(project.report_scope) == "standalone" else None,
             unit_policy=snapshot.unit_policy,
         )
+    except NoteTemplateMissingError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as e:
         logger.exception("Word export failed for project %s", project_id)
-        raise HTTPException(status_code=500, detail=f"Word export failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="附注导出失败，请稍后重试或联系管理员") from e
 
     company_short = _get_company_short_name(project)
     filename = sanitize_export_filename(f"{company_short}_{body.year}年度财务报表附注.docx")
@@ -75,7 +80,11 @@ async def export_word(
     return StreamingResponse(
         output,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": disposition, "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
+        headers={
+            "Content-Disposition": disposition,
+            "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            **warnings_headers(meta.delivery_warnings),
+        },
     )
 
 

@@ -23,6 +23,8 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.checklist_response_writer import ChecklistResponseWriter
+
 logger = logging.getLogger(__name__)
 
 _ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
@@ -327,8 +329,6 @@ async def import_data(
     Returns:
         { imported_count: int, warnings: list[str] }
     """
-    import sqlalchemy as sa
-
     target_sheet = sheet or "M8-2"
     if target_sheet not in _SHEET_CONFIGS:
         raise ValueError(f"不支持的sheet: {target_sheet}")
@@ -359,6 +359,8 @@ async def import_data(
     missing = [h for h in expected_headers[:4] if h not in header_row]
     if missing:
         raise ValueError(f"列头不匹配，缺少: {missing}")
+
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
 
     # 解析数据行
     warnings: list[str] = []
@@ -407,29 +409,10 @@ async def import_data(
     sheet_num = target_sheet.split("-")[1]  # "2" or "4"
     for idx, row_data in enumerate(items_to_save, start=1):
         item_id = f"M8-{sheet_num}-row-{idx}-data"
-
-        # Upsert: checklist_responses 无 ORM 模型，走裸 SQL
-        existing_result = await db.execute(
-            sa.text("SELECT id FROM checklist_responses WHERE wp_id = :wp_id AND item_id = :item_id LIMIT 1"),
-            {"wp_id": wp_id, "item_id": item_id},
+        await writer.upsert(
+            item_id,
+            remark=json.dumps(row_data, ensure_ascii=False),
         )
-        existing_row = existing_result.first()
-
-        remark_json = json.dumps(row_data, ensure_ascii=False)
-
-        if existing_row:
-            await db.execute(
-                sa.text("UPDATE checklist_responses SET remark = :remark WHERE wp_id = :wp_id AND item_id = :item_id"),
-                {"remark": remark_json, "wp_id": wp_id, "item_id": item_id},
-            )
-        else:
-            await db.execute(
-                sa.text(
-                    "INSERT INTO checklist_responses (wp_id, item_id, conclusion, remark) "
-                    "VALUES (:wp_id, :item_id, NULL, :remark)"
-                ),
-                {"wp_id": wp_id, "item_id": item_id, "remark": remark_json},
-            )
 
     return {"imported_count": imported_count, "warnings": warnings}
 

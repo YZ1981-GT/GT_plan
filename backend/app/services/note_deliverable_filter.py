@@ -31,6 +31,8 @@ import unicodedata
 from dataclasses import dataclass, replace
 from typing import Any, Iterable
 
+from app.services.note_guidance_patterns import is_plain_guidance_paragraph
+
 __all__ = [
     "FilterStats",
     "deliverable_text_blocks",
@@ -208,6 +210,8 @@ def _judge(line: str) -> _LineVerdict:
     t = _BULLET_RE.sub("", _nfkc(line).strip())
     if not t:
         return _LineVerdict()
+    if is_plain_guidance_paragraph(t):
+        return _LineVerdict(drop=True)
     if _HINT_HEADER_RE.match(t) or _META_HEADER_RE.match(t) or _TEMPLATE_INTRO_RE.search(t):
         return _LineVerdict(drop=True, cut_tail=True)
     if _BRACKET_HINT_RE.match(t):

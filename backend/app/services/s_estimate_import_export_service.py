@@ -26,6 +26,8 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.checklist_response_writer import ChecklistResponseWriter
+
 logger = logging.getLogger(__name__)
 
 _ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
@@ -267,8 +269,6 @@ async def import_data(
     Returns:
         { imported_count: int, warnings: list[str] }
     """
-    import sqlalchemy as sa
-
     target_sheet = sheet or "S21-2"
     if target_sheet not in _SHEET_CONFIGS:
         raise ValueError(f"不支持的 sheet: {target_sheet}")
@@ -299,11 +299,17 @@ async def import_data(
     if missing:
         raise ValueError(f"列头不匹配，缺少: {missing}")
 
-    # 分类处理
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+
+    # 分类处理；两个分支共用上层解析出的底稿 scope。
     if cfg["type"] == "grid":
-        result = await _import_grid_data(wp_id, ws, db, target_sheet)
+        result = await _import_grid_data(
+            wp_id, ws, db, target_sheet, writer=writer
+        )
     else:
-        result = await _import_dynamic_rows(wp_id, ws, db, target_sheet, cfg["fields"])
+        result = await _import_dynamic_rows(
+            wp_id, ws, db, target_sheet, cfg["fields"], writer=writer
+        )
 
     return result
 
@@ -313,6 +319,8 @@ async def _import_grid_data(
     ws: Any,
     db: AsyncSession,
     sheet_key: str,
+    *,
+    writer: ChecklistResponseWriter,
 ) -> dict[str, Any]:
     """导入 S21-2 网格数据（按行=类目，列=1~12月）"""
     import sqlalchemy as sa
@@ -356,13 +364,7 @@ async def _import_grid_data(
             "monthly": monthly,
         }, ensure_ascii=False)
 
-        await db.execute(
-            sa.text(
-                "INSERT INTO checklist_responses (wp_id, item_id, remark) "
-                "VALUES (:wp_id, :item_id, :remark)"
-            ),
-            {"wp_id": wp_id, "item_id": item_id, "remark": data_json},
-        )
+        await writer.upsert(item_id, remark=data_json)
         imported_count += 1
 
     await db.flush()
@@ -375,6 +377,8 @@ async def _import_dynamic_rows(
     db: AsyncSession,
     sheet_key: str,
     fields: list[str],
+    *,
+    writer: ChecklistResponseWriter,
 ) -> dict[str, Any]:
     """导入 S20 动态行明细"""
     import sqlalchemy as sa
@@ -413,13 +417,7 @@ async def _import_dynamic_rows(
         item_id = f"{item_prefix}{row_idx:04d}"
         data_json = json.dumps(row_data, ensure_ascii=False)
 
-        await db.execute(
-            sa.text(
-                "INSERT INTO checklist_responses (wp_id, item_id, remark) "
-                "VALUES (:wp_id, :item_id, :remark)"
-            ),
-            {"wp_id": wp_id, "item_id": item_id, "remark": data_json},
-        )
+        await writer.upsert(item_id, remark=data_json)
         imported_count += 1
 
     await db.flush()

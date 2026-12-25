@@ -19,11 +19,11 @@ Requirements: 4.4-4.7, 6.2-6.4, 7.2-7.3, 9.1-9.6, 10.1-10.3
 from __future__ import annotations
 
 from app.core.import_limits import IMPORT_ROW_LIMIT
+from app.services.checklist_response_writer import ChecklistResponseWriter
 import io
 import json
 import logging
 from typing import Any, Literal
-from urllib.parse import quote
 from uuid import uuid4
 
 from openpyxl import Workbook, load_workbook
@@ -560,8 +560,6 @@ async def import_data(wp_id: str, file_content: bytes, db: Any) -> dict[str, Any
 
     Requirements: 12.2
     """
-    import sqlalchemy as sa
-
     if len(file_content) > 10 * 1024 * 1024:
         raise ValueError("文件大小超过 10MB 限制")
 
@@ -572,6 +570,14 @@ async def import_data(wp_id: str, file_content: bytes, db: Any) -> dict[str, Any
 
     imported_counts: dict[str, int] = {}
     merged_detail_rows: list[dict] = []
+    # 一个 workbook 可命中 L4-6 / L4-7 / L4-2 三个条目：同一底稿 scope，按需解析一次归属
+    writer: ChecklistResponseWriter | None = None
+
+    async def _save(item_id: str, rows: list[dict]) -> None:
+        nonlocal writer
+        if writer is None:
+            writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+        await writer.upsert(item_id, remark=json.dumps(rows, ensure_ascii=False))
 
     for ws in wb.worksheets:
         ws_title = ws.title.strip()
@@ -627,25 +633,9 @@ async def import_data(wp_id: str, file_content: bytes, db: Any) -> dict[str, Any
         if matched_key and matched_key.startswith("L4-2"):
             merged_detail_rows.extend(parsed_rows)
         elif matched_key == "L4-6":
-            json_str = json.dumps(parsed_rows, ensure_ascii=False)
-            await db.execute(
-                sa.text(
-                    "INSERT INTO checklist_responses (id, wp_id, item_id, remark) "
-                    "VALUES (:id, :wp_id, :item_id, :remark) "
-                    "ON CONFLICT (wp_id, item_id) DO UPDATE SET remark = :remark"
-                ),
-                {"id": str(uuid4()), "wp_id": wp_id, "item_id": "L4-initial-measure-rows", "remark": json_str},
-            )
+            await _save("L4-initial-measure-rows", parsed_rows)
         elif matched_key == "L4-7":
-            json_str = json.dumps(parsed_rows, ensure_ascii=False)
-            await db.execute(
-                sa.text(
-                    "INSERT INTO checklist_responses (id, wp_id, item_id, remark) "
-                    "VALUES (:id, :wp_id, :item_id, :remark) "
-                    "ON CONFLICT (wp_id, item_id) DO UPDATE SET remark = :remark"
-                ),
-                {"id": str(uuid4()), "wp_id": wp_id, "item_id": "L4-schedule-rows", "remark": json_str},
-            )
+            await _save("L4-schedule-rows", parsed_rows)
 
     # 写入L4-2明细（合并五区段）
     if merged_detail_rows:
@@ -661,15 +651,7 @@ async def import_data(wp_id: str, file_content: bytes, db: Any) -> dict[str, Any
                 key = bond_name or row_data.get("rowId", str(uuid4()))
                 merged_map[key] = row_data
         final_rows = list(merged_map.values())
-        json_str = json.dumps(final_rows, ensure_ascii=False)
-        await db.execute(
-            sa.text(
-                "INSERT INTO checklist_responses (id, wp_id, item_id, remark) "
-                "VALUES (:id, :wp_id, :item_id, :remark) "
-                "ON CONFLICT (wp_id, item_id) DO UPDATE SET remark = :remark"
-            ),
-            {"id": str(uuid4()), "wp_id": wp_id, "item_id": "L4-detail-rows", "remark": json_str},
-        )
+        await _save("L4-detail-rows", final_rows)
         imported_counts["L4-2-merged"] = len(final_rows)
 
     await db.flush()

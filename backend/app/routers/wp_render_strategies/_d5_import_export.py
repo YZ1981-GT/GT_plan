@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
+from app.services.checklist_response_writer import ChecklistResponseWriter
 
 logger = logging.getLogger(__name__)
 
@@ -212,15 +213,13 @@ async def d5_export_data(
     )
 
 
-@router.post("/api/workpapers/{wp_id}/d5/import-data")
-async def d5_import_data(
+async def _d5_import_data_impl(
     wp_id: str,
-    sheet: str = Query(..., description="Sheet编码如D5-2"),
-    file: UploadFile = File(...),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    sheet: str,
+    file: UploadFile,
+    db: AsyncSession,
 ) -> dict[str, Any]:
-    """解析上传xlsx，校验格式，写入 checklist_responses"""
+    """解析 xlsx 并写入当前事务；提交由 HTTP 或 bulk 编排层负责。"""
     _validate_sheet(sheet)
 
     if not file.filename or not file.filename.endswith(".xlsx"):
@@ -284,12 +283,9 @@ async def d5_import_data(
 
     wb.close()
 
-    # 写入 checklist_responses
-    import sqlalchemy as sa
-
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
     if sheet == "D5-1":
-        field_count = await _persist_d5_1_rows(wp_id, rows_data, db)
-        await db.commit()
+        field_count = await _persist_d5_1_rows(rows_data, writer)
         result_data: dict[str, Any] = {"ok": True, "imported_count": len(rows_data), "field_count": field_count, "errors": []}
         if truncated:
             result_data["warning"] = f"数据行数超过{_ROW_LIMIT}行限制，已截断"
@@ -297,18 +293,7 @@ async def d5_import_data(
         return result_data
 
     item_id = _SHEET_ITEM_ID[sheet]
-    remark_json = json.dumps(rows_data, ensure_ascii=False)
-
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark_json},
-    )
-    await db.commit()
+    await writer.upsert(item_id, remark=json.dumps(rows_data, ensure_ascii=False))
 
     result_data: dict[str, Any] = {"ok": True, "imported_count": len(rows_data), "errors": []}
     if truncated:
@@ -316,6 +301,24 @@ async def d5_import_data(
         result_data["truncated"] = True
 
     return result_data
+
+
+@router.post("/api/workpapers/{wp_id}/d5/import-data")
+async def d5_import_data(
+    wp_id: str,
+    sheet: str = Query(..., description="Sheet编码如D5-2"),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """HTTP 单表导入：整个请求成功后只提交一次。"""
+    try:
+        result = await _d5_import_data_impl(wp_id, sheet, file, db)
+        await db.commit()
+        return result
+    except Exception:
+        await db.rollback()
+        raise
 
 
 @router.post("/api/workpapers/{wp_id}/d5/import-aux-balance")
@@ -354,6 +357,7 @@ async def d5_import_aux_balance(
 
     project_id = str(wp_row.project_id)
     year = int(wp_row.audit_year or 0)
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id, expected_project_id=project_id)
 
     agg = await aggregate_d_cycle_aux(db, project_id, year, "D5")
 
@@ -400,17 +404,12 @@ async def d5_import_aux_balance(
     new_rows = [r for r in rows_data if r["itemName"] not in existing_names]
     merged = existing_rows + new_rows
 
-    remark_json = json.dumps(merged, ensure_ascii=False)
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark_json},
-    )
-    await db.commit()
+    try:
+        await writer.upsert(item_id, remark=json.dumps(merged, ensure_ascii=False))
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
 
     return {
         "ok": True,
@@ -614,18 +613,8 @@ async def _fetch_d5_response_map(wp_id: str, db: AsyncSession, prefix: str) -> d
     return {row.item_id: (row.remark or "") for row in result.fetchall()}
 
 
-async def _upsert_d5_response(db: AsyncSession, wp_id: str, item_id: str, remark: str) -> None:
-    import sqlalchemy as sa
-
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark},
-    )
+async def _upsert_d5_response(writer: ChecklistResponseWriter, item_id: str, remark: str) -> None:
+    await writer.upsert(item_id, remark=remark)
 
 
 async def _stream_d5_1_export(
@@ -688,7 +677,7 @@ def _parse_d5_1_row(row: tuple, actual_headers: list[str]) -> dict | None:
     return parsed
 
 
-async def _persist_d5_1_rows(wp_id: str, rows_data: list[dict], db: AsyncSession) -> int:
+async def _persist_d5_1_rows(rows_data: list[dict], writer: ChecklistResponseWriter) -> int:
     field_count = 0
     for row in rows_data:
         row_key = row.get("rowKey", "")
@@ -700,7 +689,7 @@ async def _persist_d5_1_rows(wp_id: str, rows_data: list[dict], db: AsyncSession
                 continue
             item_id = f"D5-1-adj-{row_key}-{field_key}"
             remark = str(val) if is_text else str(_safe_float(val))
-            await _upsert_d5_response(db, wp_id, item_id, remark)
+            await _upsert_d5_response(writer, item_id, remark)
             field_count += 1
     return field_count
 

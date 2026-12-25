@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.deps import authorize_wp_edit, authorize_wp_read, get_current_user
 from app.models.core import User
+from app.services.checklist_response_writer import ChecklistResponseWriter
 
 logger = logging.getLogger(__name__)
 
@@ -174,12 +175,17 @@ class H5ExportRequest(BaseModel):
 @router.post("/export-template")
 async def h5_export_template(
     body: H5ExportRequest,
+    db: AsyncSession = Depends(get_db, scope="function"),
     user: User = Depends(get_current_user),
 ) -> StreamingResponse:
     """导出H5空白xlsx模板"""
     sheet = body.sheet
     if sheet not in _SUPPORTED_SHEETS:
         raise HTTPException(status_code=400, detail=f"不支持的sheet: {sheet}")
+
+    # wp_id 在请求体中，registry 的路径门禁无法覆盖；模板下载同样须先验证底稿读权。
+    wp_uuid = _parse_h5_wp_id(body.wpId)
+    await authorize_wp_read(db, user, wp_uuid)
 
     headers = _SHEET_HEADERS[sheet]
     wb = Workbook()
@@ -240,8 +246,6 @@ async def h5_export_data(
 
     headers = _SHEET_HEADERS[sheet]
     field_map = _FIELD_MAPS[sheet]
-    # 反转映射：field_name → column_name
-    reverse_map = {v: k for k, v in field_map.items()}
 
     wb = Workbook()
     ws = wb.active
@@ -354,9 +358,14 @@ async def h5_import_data(
 
     wb.close()
 
-    # 存入 checklist_responses
+    # 存入 checklist_responses；本路由持有单请求事务，writer 只 flush。
     item_id = _SHEET_ITEM_ID[sheet]
-    await _save_rows_to_db(db, wp_id, item_id, rows)
+    try:
+        await _save_rows_to_db(db, wp_id, item_id, rows)
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
 
     return {
         "imported_count": len(rows),
@@ -391,15 +400,6 @@ async def _load_rows_from_db(db: AsyncSession, wp_id: str, item_id: str) -> list
 
 
 async def _save_rows_to_db(db: AsyncSession, wp_id: str, item_id: str, rows: list[dict]) -> None:
-    """保存行数据到 checklist_responses（upsert）"""
-    json_data = json.dumps(rows, ensure_ascii=False)
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, conclusion)
-            VALUES (gen_random_uuid(), :wp_id, :item_id, :remark, NULL)
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark
-        """),
-        {"wp_id": wp_id, "item_id": item_id, "remark": json_data},
-    )
-    await db.flush()
+    """通过共享 writer 保存整张明细表；一个请求只解析一次底稿归属。"""
+    scope = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+    await scope.upsert(item_id, remark=json.dumps(rows, ensure_ascii=False))

@@ -175,8 +175,12 @@ async def test_two_http_downloads_confirm_change_reconfirm_and_real_docx(monkeyp
         assert "officedocument.wordprocessingml.document" in result.headers["content-type"]
         assert "attachment" in result.headers["content-disposition"]
         assert result.content[:2] == b"PK"
+        # 两个下载入口出交付版（模板排版，spec note-word-export-entry-unification D1=A）：每节包在内容控件里，
+        # python-docx 的 doc.tables 不下钻 ⇒ 按单元格元素递归取文字
+        from docx.oxml.ns import qn
+
         doc = Document(BytesIO(result.content))
-        cells = [cell.text for table in doc.tables for row in table.rows for cell in row.cells]
+        cells = ["".join(t.text or "" for t in tc.iter(qn("w:t"))) for tc in doc.element.body.iter(qn("w:tc"))]
         assert "1,619.92" in cells and "12,775.02" in cells
         # 渲染没有改写已存表，也没有自行同步或提交。
         assert note.table_data == _two_period_sample()
@@ -317,3 +321,78 @@ async def test_real_loader_reads_tb_rows_and_d1_1_and_fails_closed(monkeypatch):
     assert d1["status"] == "unknown" and "读取D1-1 审定表失败" in d1["reason"]
     assert all("reason" not in f for f in _book(snap.d1_findings).values())
     assert db.log[:2] == ["begin_nested", "rollback"]
+
+
+# ─── 快照副本带齐 Word 导出读的附注列（spec note-word-export-entry-unification 任务 8 实测发现）──────────
+
+#: Word 导出（模板与程序化两种排版）的入口模块；其余读附注的模块按 ``from app.services.note_* import`` 逐层找出，
+#: 导出链路新加模块不用手工登记
+_EXPORT_ROOTS = ("note_word_exporter", "note_template_export_fill", "note_template_block_fill")
+
+
+def _export_modules(services) -> set[str]:
+    import ast
+
+    seen, todo = set(_EXPORT_ROOTS), list(_EXPORT_ROOTS)
+    while todo:
+        for node in ast.walk(ast.parse((services / f"{todo.pop()}.py").read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("app.services.note_"):
+                mod = node.module.removeprefix("app.services.")
+                if "." not in mod and mod not in seen and (services / f"{mod}.py").exists():
+                    seen.add(mod)
+                    todo.append(mod)
+    return seen
+
+
+def _note_columns_read_by_export() -> dict[str, set[str]]:
+    import ast
+    from pathlib import Path
+
+    import sqlalchemy as sa
+
+    from app.models.report_models import DisclosureNote
+
+    columns = {c.key for c in sa.inspect(DisclosureNote).column_attrs}
+    services = Path(service.__file__).resolve().parent
+    read: dict[str, set[str]] = {}
+    for name in sorted(_export_modules(services)):
+        for node in ast.walk(ast.parse((services / f"{name}.py").read_text(encoding="utf-8"))):
+            attr = None
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "getattr"
+                    and len(node.args) >= 2 and isinstance(node.args[1], ast.Constant)):
+                attr = node.args[1].value
+            elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in {"note", "n"}:
+                attr = node.attr
+            if isinstance(attr, str) and attr in columns:
+                read.setdefault(attr, set()).add(name)
+    return read
+
+
+def test_snapshot_copies_every_note_column_the_word_export_reads():
+    """交付中心与两个下载入口把快照副本当 ``preloaded_notes`` 渲染：副本少一列，导出就当它是空值。
+
+    2026-12-24 重药安徽实测：副本缺 ``section_id`` ⇒ 模板块按 section_id 兜底认领附注失效，交付件比
+    直接读库少 12 节（四章会计政策等），导出提醒里还把它们说成「附注模板里没有对应位置」。
+    """
+    read = _note_columns_read_by_export()
+    missing = {col: sorted(mods) for col, mods in read.items() if col not in service._NOTE_FIELDS}
+    assert not missing, f"Word 导出读这些附注列，但导出确认快照没有复制：{missing}"
+
+
+def test_export_column_scan_sees_the_section_id_fallback():
+    """反向：扫描确实顺着导入找到模板块兜底认领（读 section_id 的模块）；扫不到时上一条恒绿。"""
+    from pathlib import Path
+
+    modules = _export_modules(Path(service.__file__).resolve().parent)
+    assert {"note_deliverable_outline", "note_deliverable_filter", "note_content_utils"} <= modules
+    read = _note_columns_read_by_export()
+    assert "note_deliverable_outline" in read.get("section_id", set())
+    assert {"note_section", "text_content", "table_data"} <= set(read)
+
+
+@pytest.mark.asyncio
+async def test_snapshot_note_carries_section_id():
+    _, note, db = world()
+    note.section_id = "sec-ar-notes"
+    snap = await capture(db)
+    assert snap.notes[0].section_id == "sec-ar-notes"

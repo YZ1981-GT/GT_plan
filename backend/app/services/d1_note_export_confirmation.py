@@ -36,9 +36,12 @@ logger = logging.getLogger(__name__)
 _CONFIRMATION_TTL_SECONDS = 600
 _CONFIRMATION_REQUIRED = "D1_NOTE_EXPORT_CONFIRMATION_REQUIRED"
 _CONFIRMATION_STALE = "D1_NOTE_EXPORT_CONFIRMATION_STALE"
+#: 快照副本要带上 Word 导出链路读到的全部附注列（守卫 test_d1_note_export_confirmation）：
+#: 少了 section_id，模板块按 section_id 兜底认领附注失效，交付件静默少章节（2026-12-24 重药安徽少 12 节）
 _NOTE_FIELDS = (
     "id", "note_section", "section_title", "sort_order", "text_content", "table_data",
     "guidance_text", "source_template", "status", "is_empty", "updated_at", "is_deleted",
+    "section_id",
 )
 
 

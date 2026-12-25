@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **864** = 活跃 **3** + 已归档 **861**；
+> **统计**：全部 spec **868** = 活跃 **1** + 已归档 **867**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -16,22 +16,22 @@
 
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
-| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 88 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
-| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 134 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
+| **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 89 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
+| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 36 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
-| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 110 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 520 | `backend/app/services/auto_data_resolvers` | — |
+| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 112 | `backend/app/services/workpaper_sync` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 521 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 28 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 31 | `backend/app/services/procedure_trim_engine.py` | — |
-| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 162 | `backend/app/core/startup_registry.py` | — |
+| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 166 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
 | （未归类） | 0 | — | — |
 
 <a id="domain-formula"></a>
-## 公式管理 / 公式推送 / 取数链（88 个）
+## 公式管理 / 公式推送 / 取数链（89 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -91,6 +91,7 @@
 | 📦已归档 | [`237-real-project-eval-defect-closure`](_archive/237-real-project-eval-defect-closure/requirements.md) ⧉formula+procedure | 19/19 | 需求：真实项目实测缺陷收口（2026-12-22） |
 | 📦已归档 | [`239-d6-disclosure-groups-push`](_archive/239-d6-disclosure-groups-push/requirements.md) ⧉cycle | 7/7 | d6-disclosure-groups-push 需求 |
 | 📦已归档 | [`240-e1-value-coverage-and-crosscheck`](_archive/240-e1-value-coverage-and-crosscheck/requirements.md) ⧉cycle | 24/24 | E1 货币资金：值来源覆盖与勾稽收口 |
+| 📦已归档 | [`241-consol-note-d1-refresh-integrity`](_archive/241-consol-note-d1-refresh-integrity/requirements.md) ⧉note+formula | 18/18 | D1 单体刷新与集团合并附注需求评审稿 |
 | 📦已归档 | [`52-formula-management-ux-improvements`](_archive/52-formula-management-ux-improvements/requirements.md) | 23/23 | 公式管理体验优化 — 需求文档 |
 | 📦已归档 | [`58-formula-settings-wiring-closure`](_archive/58-formula-settings-wiring-closure/requirements.md) | 14/14 | 需求文档：公式设置接线收口与 stash 事故抢救（formula-settings-wiring-closure） |
 | 📦已归档 | [`59-unified-formula-registry`](_archive/59-unified-formula-registry/requirements.md) | 18/18 | 需求：统一公式注册表（Unified Formula Registry） |
@@ -127,7 +128,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-note"></a>
-## 附注 / 披露表 / 底稿→附注同步（134 个）
+## 附注 / 披露表 / 底稿→附注同步（136 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -149,6 +150,10 @@
 | 📦已归档 | [`234-note-stale-concurrency-deadlock-closure`](_archive/234-note-stale-concurrency-deadlock-closure/requirements.md) ⧉formula+platform | 11/11 | 附注 stale 并发死锁根除 — 需求 |
 | 📦已归档 | [`235-note-formula-disclosure-chain-closure`](_archive/235-note-formula-disclosure-chain-closure/requirements.md) ⧉formula | 18/18 | 附注公式管理与披露表取数链路收口 — 需求 |
 | 📦已归档 | [`236-formula-push-note-lock-and-diagnosability`](_archive/236-formula-push-note-lock-and-diagnosability/requirements.md) ⧉note+platform | 12/12 | 需求：公式推送附注锁序接入与附注公式可诊断性 |
+| 📦已归档 | [`241-consol-note-d1-refresh-integrity`](_archive/241-consol-note-d1-refresh-integrity/requirements.md) ⧉note+formula | 18/18 | D1 单体刷新与集团合并附注需求评审稿 |
+| 📦已归档 | [`242-consol-note-agg-rules-three-tiers`](_archive/242-consol-note-agg-rules-three-tiers/requirements.md) ⧉note | 12/12 | 合并附注汇总三档规则 — 需求 |
+| 📦已归档 | [`243-note-deliverable-content-and-template-quality`](_archive/243-note-deliverable-content-and-template-quality/requirements.md) ⧉platform | 14/14 | 需求：附注交付正文与 Word 模板质量收口 |
+| 📦已归档 | [`246-note-word-export-entry-unification`](_archive/246-note-word-export-entry-unification/requirements.md) ⧉platform | 13/13 | 附注 Word 导出入口统一走模板排版 |
 | 📦已归档 | [`48-consol-note-detail-template-and-mapping`](_archive/48-consol-note-detail-template-and-mapping/requirements.md) | 36/38 | 合并附注明细模板与多企业行映射规则 — 需求 |
 | 📦已归档 | [`49-disclosure-note-template-word-realignment`](_archive/49-disclosure-note-template-word-realignment/requirements.md) | 36/38 | 附注模板按四版 Word 重新对齐 + 存量项目修复 + 编辑留痕补齐 + 大模型改为手动 + 和平药房重建 |
 | 📦已归档 | [`50-disclosure-note-doc-upload-and-batch-fill`](_archive/50-disclosure-note-doc-upload-and-batch-fill/requirements.md) | 61/61 | 附注正文导入、批量编制与集团内容模板 |
@@ -169,8 +174,6 @@
 | 📦已归档 | [`chain-closure-phase2-formula-push-engine`](_archive/23-formula-push-engine-complete/chain-closure-phase2-formula-push-engine/requirements.md) ⧉note | 18/18 | 需求：全链条闭环 · 阶段二（公式推送引擎 + 货币资金 E1 全链 canary） |
 | 📦已归档 | [`chain-closure-phase3-push-rollout`](_archive/25-2026-10-06-playwright-verified/chain-closure-phase3-push-rollout/requirements.md) | 15/22 | 需求：全链条闭环 · 阶段三（推送引擎入库 + 单一写入方收口 + 铺开） |
 | 📦已归档 | [`consol-disclosure-note-persistence`](_archive/09-consolidation-phases/consol-disclosure-note-persistence/requirements.md) ⧉note | 9/9 | Requirements Document |
-| 🟢活跃 | [`consol-note-agg-rules-three-tiers`](consol-note-agg-rules-three-tiers/requirements.md) ⧉note | 12/12 | 合并附注汇总三档规则 — 需求 |
-| 🟢活跃 | [`consol-note-d1-refresh-integrity`](consol-note-d1-refresh-integrity/requirements.md) ⧉note | 17/18 | D1 单体刷新与集团合并附注需求评审稿 |
 | 📦已归档 | [`consol-note-node-refresh-and-formula-orchestration`](_archive/25-2026-10-06-playwright-verified/consol-note-node-refresh-and-formula-orchestration/requirements.md) ⧉note | 28/28 | 需求文档：合并附注节点级自动刷新与公式编排 |
 | 📦已归档 | [`consol-note-refresh-multi-header-fix`](_archive/24-consol-note-and-key-isolation/consol-note-refresh-multi-header-fix/requirements.md) ⧉note | 4/4 | 完善合并附注刷新对多级表头的列定位 |
 | 📦已归档 | [`consol-note-tab-request-safety-and-identity`](_archive/55-batch-2026-10-21/consol-note-tab-request-safety-and-identity/requirements.md) ⧉note | 11/11 | 需求：合并附注页请求安全与身份校验（ConsolNoteTab CP-05） |
@@ -287,6 +290,8 @@
 | 📦已归档 | [`192-consolidation-autotree-formula-chain-integrity-closure`](_archive/192-consolidation-autotree-formula-chain-integrity-closure/requirements.md) | 60/60 | 合并自动树与公式全链路一致性收口 — 需求 |
 | 📦已归档 | [`209-consol-note-mapping-workbench`](_archive/209-consol-note-mapping-workbench/requirements.md) ⧉note | 13/14 | 合并附注明细映射工作台 — 需求 |
 | 📦已归档 | [`210-consol-standalone-linkage-gaps`](_archive/210-consol-standalone-linkage-gaps/requirements.md) | 3/3 | 合并与单体联动断点修复 — 需求 |
+| 📦已归档 | [`241-consol-note-d1-refresh-integrity`](_archive/241-consol-note-d1-refresh-integrity/requirements.md) ⧉note+formula | 18/18 | D1 单体刷新与集团合并附注需求评审稿 |
+| 📦已归档 | [`242-consol-note-agg-rules-three-tiers`](_archive/242-consol-note-agg-rules-three-tiers/requirements.md) ⧉note | 12/12 | 合并附注汇总三档规则 — 需求 |
 | 📦已归档 | [`27-consol-tree-three-code-autobuild`](_archive/27-consol-tree-three-code-autobuild/requirements.md) | 70/70 | 需求文档：合并企业树按三码自动构建（consol-tree-three-code-autobuild） |
 | 📦已归档 | [`64-partner-manager-edit-permission`](_archive/64-partner-manager-edit-permission/requirements.md) ⧉procedure | 110/110 | Requirements Document |
 | 📦已归档 | [`72-consol-autotree-linkage-closure`](_archive/72-consol-autotree-linkage-closure/requirements.md) | 24/24 | 需求：合并模块自动建树、左树联动与四维表收口 |
@@ -296,8 +301,6 @@
 | 📦已归档 | [`consol-disclosure-note-persistence`](_archive/09-consolidation-phases/consol-disclosure-note-persistence/requirements.md) ⧉note | 9/9 | Requirements Document |
 | 📦已归档 | [`consol-elimination-single-source-push`](_archive/09-consolidation-phases/consol-elimination-single-source-push/requirements.md) | 65/65 | 需求文档：合并抵销分录单源与差额表推送（consol-elimination-single-source-push） |
 | 📦已归档 | [`consol-node-key-isolation-and-shared-context`](_archive/24-consol-note-and-key-isolation/consol-node-key-isolation-and-shared-context/requirements.md) | 64/64 | 需求文档：合并节点隔离、共享上下文与工作底稿联动 |
-| 🟢活跃 | [`consol-note-agg-rules-three-tiers`](consol-note-agg-rules-three-tiers/requirements.md) ⧉note | 12/12 | 合并附注汇总三档规则 — 需求 |
-| 🟢活跃 | [`consol-note-d1-refresh-integrity`](consol-note-d1-refresh-integrity/requirements.md) ⧉note | 17/18 | D1 单体刷新与集团合并附注需求评审稿 |
 | 📦已归档 | [`consol-note-node-refresh-and-formula-orchestration`](_archive/25-2026-10-06-playwright-verified/consol-note-node-refresh-and-formula-orchestration/requirements.md) ⧉note | 28/28 | 需求文档：合并附注节点级自动刷新与公式编排 |
 | 📦已归档 | [`consol-note-refresh-multi-header-fix`](_archive/24-consol-note-and-key-isolation/consol-note-refresh-multi-header-fix/requirements.md) ⧉note | 4/4 | 完善合并附注刷新对多级表头的列定位 |
 | 📦已归档 | [`consol-note-tab-request-safety-and-identity`](_archive/55-batch-2026-10-21/consol-note-tab-request-safety-and-identity/requirements.md) ⧉note | 11/11 | 需求：合并附注页请求安全与身份校验（ConsolNoteTab CP-05） |
@@ -313,7 +316,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-writeback"></a>
-## 底稿双向回写 / OO 在线编辑（110 个）
+## 底稿双向回写 / OO 在线编辑（112 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -337,6 +340,8 @@
 | 📦已归档 | [`204-e1-detail-backend-seed`](_archive/204-e1-detail-backend-seed/requirements.md) ⧉cycle+writeback | 7/7 | 需求：E1 货币资金明细后端自动归集 |
 | 📦已归档 | [`205-workpaper-sync-online-edit-availability-closure`](_archive/205-workpaper-sync-online-edit-availability-closure/requirements.md) ⧉cycle+writeback | 23/23 | 需求：底稿在线编辑可用性收口（只改现有，不新增功能） |
 | 📦已归档 | [`22-disclosure-multitable-refresh-and-edit-writeback`](_archive/22-disclosure-multitable-refresh-and-edit-writeback/requirements.md) ⧉note | 8/8 | 附注多表刷新与编辑反写闭环 |
+| 📦已归档 | [`244-bulk-export-incremental-baseline-integrity`](_archive/244-bulk-export-incremental-baseline-integrity/requirements.md) ⧉writeback | 15/15 | 需求：底稿批量增量导出基线完整性 |
+| 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
 | 📦已归档 | [`32-workpaper-sync-pure-static-lane-and-combined-workbook-resolution`](_archive/32-workpaper-sync-pure-static-lane-and-combined-workbook-resolution/requirements.md) | 72/72 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`37-m2-m3-m4-m7-m10-bidirectional-pipeline`](_archive/37-m2-m3-m4-m7-m10-bidirectional-pipeline/requirements.md) | 18/18 | M2/M3/M4/M7/M10 双向回写管线 · 需求 |
@@ -431,7 +436,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（520 个）
+## A~S 循环底稿业务（科目/程序/检查表）（521 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -485,6 +490,7 @@
 | 📦已归档 | [`238-attachment-evidence-policy-closure`](_archive/238-attachment-evidence-policy-closure/requirements.md) ⧉cycle+platform | 10/10 | 需求：附件证据口径与治理收口 |
 | 📦已归档 | [`239-d6-disclosure-groups-push`](_archive/239-d6-disclosure-groups-push/requirements.md) ⧉cycle | 7/7 | d6-disclosure-groups-push 需求 |
 | 📦已归档 | [`240-e1-value-coverage-and-crosscheck`](_archive/240-e1-value-coverage-and-crosscheck/requirements.md) ⧉cycle | 24/24 | E1 货币资金：值来源覆盖与勾稽收口 |
+| 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
 | 📦已归档 | [`28-four-table-extraction-entry-completion`](_archive/28-four-table-extraction-entry-completion/requirements.md) | 24/24 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`45-d2-inspection-sync-coverage`](_archive/45-d2-inspection-sync-coverage/requirements.md) ⧉cycle | 38/40 | D2 检查底稿双向回写覆盖 — Requirements |
@@ -1119,7 +1125,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-platform"></a>
-## 平台基建 / 性能 / 治理 / 发布（162 个）
+## 平台基建 / 性能 / 治理 / 发布（166 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1150,6 +1156,10 @@
 | 📦已归档 | [`236-formula-push-note-lock-and-diagnosability`](_archive/236-formula-push-note-lock-and-diagnosability/requirements.md) ⧉note+platform | 12/12 | 需求：公式推送附注锁序接入与附注公式可诊断性 |
 | 📦已归档 | [`237-real-project-eval-defect-closure`](_archive/237-real-project-eval-defect-closure/requirements.md) ⧉formula+procedure | 19/19 | 需求：真实项目实测缺陷收口（2026-12-22） |
 | 📦已归档 | [`238-attachment-evidence-policy-closure`](_archive/238-attachment-evidence-policy-closure/requirements.md) ⧉cycle+platform | 10/10 | 需求：附件证据口径与治理收口 |
+| 📦已归档 | [`243-note-deliverable-content-and-template-quality`](_archive/243-note-deliverable-content-and-template-quality/requirements.md) ⧉platform | 14/14 | 需求：附注交付正文与 Word 模板质量收口 |
+| 📦已归档 | [`244-bulk-export-incremental-baseline-integrity`](_archive/244-bulk-export-incremental-baseline-integrity/requirements.md) ⧉writeback | 15/15 | 需求：底稿批量增量导出基线完整性 |
+| 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
+| 📦已归档 | [`246-note-word-export-entry-unification`](_archive/246-note-word-export-entry-unification/requirements.md) ⧉platform | 13/13 | 附注 Word 导出入口统一走模板排版 |
 | 📦已归档 | [`38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse`](_archive/38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse/requirements.md) | 29/29 | M2 / M3 / M4 / M7 / M10 —— SHEET_MAP 错位与粒度折叠收口 · 需求 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`52-m7-m9-service-modules-and-lazy-import-guard`](_archive/52-m7-m9-service-modules-and-lazy-import-guard/requirements.md) | 10/10 | 需求：M7 / M9 缺失 service 补齐 + lazy import 守卫不再跳过缺失模块 |

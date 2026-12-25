@@ -33,6 +33,7 @@ import sqlalchemy as sa
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
+from app.services.checklist_response_writer import ChecklistResponseWriter
 
 from app.routers.wp_render_strategies._x3_adjustment_import_export import (
     X3_SHEET_SPECS,
@@ -364,20 +365,13 @@ async def n3_import_data(
     item_id = _SHEET_ITEM_ID[sheet]
     json_str = json.dumps(parsed_rows, ensure_ascii=False)
 
-    await db.execute(
-        sa.text(
-            "INSERT INTO checklist_responses (id, wp_id, item_id, remark) "
-            "VALUES (:id, :wp_id, :item_id, :remark) "
-            "ON CONFLICT (wp_id, item_id) DO UPDATE SET remark = :remark"
-        ),
-        {
-            "id": str(uuid4()),
-            "wp_id": wp_id,
-            "item_id": item_id,
-            "remark": json_str,
-        },
-    )
-    await db.commit()
+    try:
+        writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+        await writer.upsert(item_id, remark=json_str)
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
 
     field_count = len(_FIELD_MAPS.get(sheet, {}))
     result: dict[str, Any] = {

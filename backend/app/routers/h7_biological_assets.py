@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -70,6 +70,12 @@ async def import_data(
     sheet: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
-    """导入H7底稿数据."""
-    result = await import_h7_data(wp_id, file, sheet, db)
+    """导入H7底稿数据；路由拥有事务，service 只写入并 flush。"""
+    try:
+        result = await import_h7_data(wp_id, file, sheet, db)
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        logger.exception("H7 import failed for workpaper %s", wp_id)
+        raise
     return {"data": result}

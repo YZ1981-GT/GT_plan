@@ -90,25 +90,6 @@ const ORPHAN_BASELINE: readonly string[] = [
   // 它用 `catch { return }` 兜底，文件消失后会静默恒绿（fail-open 假绿）。
 
   /**
-   * h5 **不能**走 dropdown，且这份 composable 自己也是坏的 —— 双重问题：
-   *
-   * ① 它拼 `/api/workpapers/${wpId}/h5/export-template` 等**路径形态**，而运行期
-   *    2113 条路由里 `/api/workpapers/{wp_id}/h5/*` 一条都不存在
-   *    （`_h5_import_export.py` 工厂声明了但从未 include_router）。
-   * ② h5 的真实端点是第三形态，由 `app/routers/h5_oil_gas_assets.py` 提供：
-   *      POST /api/h5/export-template   body: H5ExportRequest
-   *      POST /api/h5/export-data       body: H5ExportRequest
-   *      POST /api/h5/import-data       Form: wp_id / sheet / file
-   *    wp_id 在 body/Form 里，不在路径里。
-   *
-   * ⇒ 既不能挂 dropdown（必 404，本轮曾误挂后回退），也不能直接接线这份
-   *   composable（它调的地址不存在）。要修得先把 URL 与传参形态改成
-   *   body/Form 版，属独立任务。后端守卫
-   *   `test_ie_prefix_reachability.py::NON_PATH_FORM_PREFIXES` 已把 h5 钉死。
-   */
-  'components/workpaper/composables/useH5ImportExport.ts',
-
-  /**
    * `useK1WriteoffImportExport` 是**纯客户端 Excel** 导入导出（`useExcelIO()`），
    * 三态后端端点一个都不调（实证：三态端点集合为空）。它自带：
    *   · `REVERSAL_COLUMNS` 列定义（与致同 K1-9 模板列对齐）
@@ -429,9 +410,21 @@ describe('孤儿基线', () => {
     expect(stale, `基线条目在磁盘上不存在（已删或改名，须同步下调基线）: ${stale.join(', ')}`).toEqual([])
   })
 
-  it('基线为 5（J2 孤儿链整链删除后从 6 收缩为 5）', () => {
+  it('基线为 4（H5 专用接线后从 5 收缩为 4）', () => {
     expect(ORPHAN_BASELINE.some((p) => p.includes('/j2/'))).toBe(false)
-    expect(ORPHAN_BASELINE.length).toBe(5)
+    expect(ORPHAN_BASELINE.some((p) => p.endsWith('/useH5ImportExport.ts'))).toBe(false)
+    expect(ORPHAN_BASELINE.length).toBe(4)
+  })
+
+  it('H5 专用 composable 已递归可达真实 Vue 渲染宿主', () => {
+    const moduleKey = 'components/workpaper/composables/useH5ImportExport'
+    const graph = buildGraph()
+    expect(graph.moduleToRel.has(moduleKey), 'useH5ImportExport 模块未进入真实 import 图').toBe(true)
+    expect(
+      reachesRenderHost(moduleKey, graph),
+      'useH5ImportExport 尚未从 H5 页面真实消费，不能仅从孤儿基线删除',
+    ).toBe(true)
+    expect(currentOrphans()).not.toContain(`${moduleKey}.ts`)
   })
 
   it('Task 16 / 17 删除组确已不在磁盘（防"标了删实际没删"）', () => {
@@ -481,24 +474,19 @@ describe('孤儿基线', () => {
   })
 
   /**
-   * 🔴 这条仍是**故意打红的占位**（Wave 1 的先打红设计），Task 17 后剩 6 个。
-   *
-   * 6 个都不是"没做"，而是**各有实证阻塞**，每条的原因写在 `ORPHAN_BASELINE`
-   * 对应条目的注释里：
-   *   · useH5ImportExport         h5 端点是非路径形态，composable 自己的 URL 也是坏的
+   * 这条仍是故意打红的占位。H5 已通过专用 composable 接到 H5-2，当前剩余 4 个：
    *   · useK1WriteoffImportExport 纯客户端 Excel，dropdown 替代不了，缺 K1-9 宿主
    *   · useL4ImportExport         l4 后端不接受 sheet 参数，分段能力待裁决
-   *   · useK0 / useL0             函证族，sheet ↔ 区域映射待核（l0 在 GAP_REGISTRY 豁免）
+   *   · useK0 / useL0            函证族，sheet ↔ 区域映射待核（l0 在 GAP_REGISTRY 豁免）
    *
-   * J2 孤儿链已整链删除，不再占基线。
    * 它保持红色是有意的：转绿要么靠真处置，要么靠往 `ORPHAN_EXEMPTIONS` 写明理由
    * （该表上限 3，且有 stale 检测：豁免项一旦接上渲染宿主立即打红）。
-   * 直接改成 `toBeLessThanOrEqual(6)` 会让"剩 6 个"变成新常态 —— 不做。
+   * 直接改成 `toBeLessThanOrEqual(4)` 会让“剩 4 个”变成新常态，因此不做。
    */
   // 2026-11-25：常驻红会让 frontend-build CI 永久红（红成常态 = 没人看）。棘轮已由上面
   // 「基线只许下调」「基线条目均真实存在」「当前孤儿 ⊆ 基线」三条钉住，故本条改 it.fails：
   // 仍有孤儿时「预期失败」= 通过；全部处置后本条转红，届时去掉 .fails。不是放宽成 <= N。
-  it.fails('尚未实现（剩 5 个，各有实证阻塞，见基线注释）：孤儿应全部处置完毕', () => {
+  it.fails('尚未实现（剩 4 个，各有实证阻塞，见基线注释）：孤儿应全部处置完毕', () => {
     const cur = currentOrphans()
     expect(
       cur,

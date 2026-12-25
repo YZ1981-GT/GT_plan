@@ -52,6 +52,14 @@ _PSEUDO_COLS = {
 # ── 系统 schema：带此 schema 限定的表不是业务实体表
 _SYSTEM_SCHEMAS = {"information_schema", "pg_catalog", "pg_temp"}
 
+# 任务 10 已闭环的 checklist_responses 幽灵列，现算与基线都必须保持为 0。
+_CHECKLIST_RESPONSE_GHOST_COLUMNS = frozenset({
+    "checklist_responses.value",
+    "checklist_responses.content",
+    "checklist_responses.status",
+    "checklist_responses.evidence",
+})
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 基线：现存「无限定列」违规（列键 → 引用文件集，路径用正斜杠）。
@@ -69,17 +77,6 @@ _UNQUALIFIED_BASELINE: dict[str, set[str]] = {
     },
     "projects.balance_sheet_date": {
         "backend/app/routers/wp_render_strategies/_a111_subsequent_events_inquiry.py",
-    },
-    # checklist_responses 无 value / content 列（真实载荷在 remark JSON）；对应 import/export 与 M 系列
-    # 服务查询在 try/except 守卫下降级。
-    "checklist_responses.value": {
-        "backend/app/routers/wp_render_strategies/_e0_send_list.py",
-        "backend/app/services/m1_dividends_payable_service.py",
-        "backend/app/services/m2_paid_in_capital_service.py",
-        "backend/app/services/m6_retained_earnings_service.py",
-    },
-    "checklist_responses.content": {
-        "backend/app/routers/wp_render_strategies/_j2_import_export.py",
     },
     # linkage_service：working_paper 无 wp_code / wp_name（在 wp_index）；trial_balance 无 row_code / row_name。
     # 该服务查询在 try/except 守卫下降级（联动提示缺失，不 500）。
@@ -290,6 +287,20 @@ def test_no_new_unqualified_column_violations(scan_result):
             )
 
 
+def test_checklist_response_ghost_columns_are_zero(scan_result):
+    """任务 10 已收口的四个幽灵列不得现算出现，也不得重新加入基线。"""
+    findings, _ = scan_result
+    baseline_hits = _CHECKLIST_RESPONSE_GHOST_COLUMNS.intersection(_UNQUALIFIED_BASELINE)
+    current_hits = _CHECKLIST_RESPONSE_GHOST_COLUMNS.intersection(findings)
+    assert not baseline_hits, f"checklist_responses 幽灵列被重新加入基线：{sorted(baseline_hits)}"
+    assert not current_hits, (
+        "checklist_responses 幽灵列现算必须为 0："
+        + ", ".join(
+            f"{key} <- {sorted(findings[key])}" for key in sorted(current_hits)
+        )
+    )
+
+
 def test_baseline_entries_still_exist_no_rot(scan_result):
     """基线每条仍必须真实出现 —— 修复后必须删除对应项（防基线腐烂成空转白名单）。"""
     findings, _ = scan_result
@@ -380,3 +391,13 @@ def test_reverse_selfcheck_system_schema_not_ghost():
     for tree in trees:
         _check_stmt(tree, schema, set(), ghosts)
     assert "columns" not in ghosts, "information_schema.columns 被误当成幽灵表 columns"
+
+
+def test_public_checklist_zero_guard_rejects_injected_finding():
+    """断言级故障注入：公开幽灵列守卫收到坏现算结果时必须真实打红。"""
+    injected = (
+        {"checklist_responses.value": {"backend/app/fake.py"}},
+        {},
+    )
+    with pytest.raises(AssertionError, match="幽灵列现算必须为 0"):
+        test_checklist_response_ghost_columns_are_zero(injected)

@@ -147,9 +147,11 @@ class _SpyNoteExporter:
     def __init__(self, db):  # noqa: ANN001
         self._db = db
 
-    async def export(self, *, project_id, year, template_type):  # noqa: ANN001, ANN201
+    async def export_with_meta(self, **_kw):  # noqa: ANN003, ANN201
+        from app.services.note_word_exporter import NoteExportMeta
+
         type(self).calls.append("note")
-        return io.BytesIO(b"docx-bytes")
+        return io.BytesIO(b"docx-bytes"), NoteExportMeta()
 
 
 class _SpyTrialBalance:
@@ -564,6 +566,8 @@ def _bulk_app():
     )
     db = MagicMock()
     db.get = AsyncMock(return_value=project)
+    db.commit = AsyncMock()
+    db.rollback = AsyncMock()
     db.get_bind = MagicMock(return_value=SimpleNamespace(dialect=SimpleNamespace(name="sqlite")))
 
     async def _db():

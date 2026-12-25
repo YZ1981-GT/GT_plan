@@ -27,6 +27,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
+from app.services.checklist_response_writer import (
+    ChecklistResponseWorkpaperNotFound,
+    ChecklistResponseWriter,
+)
 from app.services.d_cycle_extraction.detail_aggregation import (
     build_d6_detail_rows_from_aux,
 )
@@ -241,15 +245,13 @@ async def d6_export_data(
     )
 
 
-@router.post("/api/workpapers/{wp_id}/d6/import-data")
-async def d6_import_data(
+async def _d6_import_data_impl(
     wp_id: str,
-    sheet: str = Query(..., description="Sheet编码如D6-2"),
-    file: UploadFile = File(...),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    sheet: str,
+    file: UploadFile,
+    db: AsyncSession,
 ) -> dict[str, Any]:
-    """解析上传xlsx，校验格式，写入 checklist_responses"""
+    """解析 xlsx 并写入当前事务；提交由 HTTP 或 bulk 编排层负责。"""
     _validate_sheet(sheet)
 
     if not file.filename or not file.filename.endswith(".xlsx"):
@@ -328,33 +330,12 @@ async def d6_import_data(
             })
         rows_data = [{"groupName": g, "rows": grouped[g]} for g in order]
 
-    # 写入 checklist_responses
-    import sqlalchemy as sa
-
-    # project_id 为 NOT NULL 列：即使 ON CONFLICT DO UPDATE，PG 仍先校验 INSERT 行的 NOT NULL
-    pid_row = (
-        await db.execute(
-            sa.text("SELECT project_id FROM working_paper WHERE id = :wp_id"),
-            {"wp_id": wp_id},
-        )
-    ).fetchone()
-    if pid_row is None:
-        raise HTTPException(404, "底稿不存在")
-    project_id = str(pid_row[0])
-
-    item_id = _SHEET_ITEM_ID[sheet]
-    remark_json = json.dumps(rows_data, ensure_ascii=False)
-
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, project_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :project_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "project_id": project_id, "item_id": item_id, "remark": remark_json},
-    )
-    await db.commit()
+    # 写入 checklist_responses：project_id 由 writer 从 active 底稿解析（NOT NULL 列，PG 先校验再判冲突）
+    try:
+        writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+    except ChecklistResponseWorkpaperNotFound as exc:
+        raise HTTPException(404, "底稿不存在") from exc
+    await writer.upsert(_SHEET_ITEM_ID[sheet], remark=json.dumps(rows_data, ensure_ascii=False))
 
     result_data: dict[str, Any] = {"ok": True, "imported_count": len(rows_data), "errors": []}
     if truncated:
@@ -362,6 +343,24 @@ async def d6_import_data(
         result_data["truncated"] = True
 
     return result_data
+
+
+@router.post("/api/workpapers/{wp_id}/d6/import-data")
+async def d6_import_data(
+    wp_id: str,
+    sheet: str = Query(..., description="Sheet编码如D6-2"),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """HTTP 单表导入：整个请求成功后只提交一次。"""
+    try:
+        result = await _d6_import_data_impl(wp_id, sheet, file, db)
+        await db.commit()
+        return result
+    except Exception:
+        await db.rollback()
+        raise
 
 
 @router.post("/api/workpapers/{wp_id}/d6/import-aux-balance")
@@ -396,6 +395,7 @@ async def d6_import_aux_balance(
 
     project_id = str(wp_row.project_id)
     year = int(wp_row.audit_year or 0)
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id, expected_project_id=project_id)
 
     # 归集经共享件（active dataset + 单一 aux_type + 报表映射前缀），并拿回结构化 reason 码
     # （Requirement 3.1 / 5.2：五端点统一消费 `aggregate_aux_by_name_ex` 的 reason，
@@ -436,17 +436,12 @@ async def d6_import_aux_balance(
     new_rows = [r for r in rows_data if r["contractName"] not in existing_names]
     merged = existing_rows + new_rows
 
-    remark_json = json.dumps(merged, ensure_ascii=False)
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "item_id": item_id, "remark": remark_json},
-    )
-    await db.commit()
+    try:
+        await writer.upsert(item_id, remark=json.dumps(merged, ensure_ascii=False))
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
 
     return {
         "ok": True,

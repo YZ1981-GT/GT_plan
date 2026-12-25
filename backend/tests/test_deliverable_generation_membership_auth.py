@@ -58,7 +58,7 @@ from app.services.export_package_service import ExportPackageService
 from app.services.llm_client import LLMInvocationResult, LLMInvocationStatus
 from app.services.full_deliverables_executor import FullDeliverablesExecutor
 from app.services.note_trim_sort_service import NoteTrimSortService
-from app.services.note_word_exporter import NoteWordExporter
+from app.services.note_word_exporter import NoteExportMeta, NoteWordExporter
 from app.services.reference_doc_service import ReferenceDocService
 from app.services.report_note_sync_service import ReportNoteSyncService
 from tests.authz_world import (
@@ -148,7 +148,8 @@ def _stub_business(world: AuthzWorld) -> dict[str, ServiceStub]:
         "get_job_items": (ExportJobService, "get_job_items", []),
         "retry_failed": (ExportJobService, "retry_failed", 0),
         "run_full_deliverables": (FullDeliverablesExecutor, "run", SimpleNamespace(job_id=JOB)),
-        "export_note_word": (NoteWordExporter, "export", io.BytesIO(b"PK\x03\x04 docx")),
+        # 两个下载入口走 export_with_meta（spec note-word-export-entry-unification：统一模式 + 导出提醒）
+        "export_note_word": (NoteWordExporter, "export_with_meta", (io.BytesIO(b"PK\x03\x04 docx"), NoteExportMeta())),
         "export_package": (ExportPackageService, "export_package", io.BytesIO(b"PK\x03\x04 zip")),
         # 真结果类型：一致性检查端点要读 status_counts()（五态计数，spec formula-hub-integrity-closure 任务 39），
         # SimpleNamespace 桩没有这个方法 ⇒ 放行的身份全部 500

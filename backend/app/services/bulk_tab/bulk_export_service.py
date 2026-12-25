@@ -6,7 +6,7 @@
 
 fail-soft：单 Tab 导出失败 → log warning, skip that tab, continue with rest。
 mode=data + only_with_data：空表（无数据行）标 skipped("no_data")。
-service 只 flush 不 commit。
+生成函数不写基线；调用方在成功边界后负责持久化、flush 与 commit。
 
 Requirements: 1.1, 1.2, 1.7, 3.1, 3.2, 3.3, 6.3
 """
@@ -17,25 +17,40 @@ import io
 import json
 import logging
 import re
+from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+# 跳过原因文案、README、附加文件在伴生模块（行数门）；这些名字仍从本模块导入（测试与调用方依赖）
+from app.services.bulk_tab.bulk_export_extras import (  # noqa: F401
+    NOTHING_TO_EXPORT_PREFIX,
+    NOTHING_VISIBLE_MESSAGE,
+    SKIP_REASON_ADVICE,
+    SKIP_REASON_LABELS,
+    _render_readme,
+    _summarize_skip_reasons,
+    _write_project_data_files,
+)
 from app.services.bulk_tab.exceptions import (
     BulkExportEncryptionFailedError,
     BulkExportEncryptionUnavailableError,
     BulkExportNothingToExportError,
     BulkExportPasswordInvalidError,
 )
+from app.services.bulk_tab.incremental_baseline import (
+    BaselineUpdate,
+    load_data_baseline,
+)
 from app.services.bulk_tab.manifest_builder import (
-    BulkManifest,
     ManifestFileEntry,
     ManifestSkippedEntry,
     build_manifest,
 )
 from app.services.bulk_tab.single_tab_adapter import export_tab
 from app.services.bulk_tab.zip_handler import ZipAssembler
+from app.services.bulk_tab.xlsx_content_hash import xlsx_content_sha256
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +64,14 @@ class ProgressCallback(Protocol):
     """SSE 进度回调协议。"""
 
     def tick(self, message: str = "") -> None: ...
+
+
+@dataclass(frozen=True)
+class BulkExportResult:
+    """完整 ZIP 与在成功边界后才可持久化的数据基线。"""
+
+    buffer: io.BytesIO
+    baseline_update: BaselineUpdate | None
 
 
 # ---------------------------------------------------------------------------
@@ -105,93 +128,6 @@ def _is_empty_xlsx(xlsx_bytes: bytes) -> bool:
         # 解析失败保守不跳过
         logger.debug("_is_empty_xlsx: 无法解析 xlsx，保守返回 False")
         return False
-
-
-# ---------------------------------------------------------------------------
-# 跳过原因中文文案（Req 8.1 / 8.2）
-#
-# 单一真源：零 Tab 拦截的错误汇总、README 的「跳过原因」段、`_底稿目录.xlsx` 的状态列
-# 三处共用。原实现三处各自输出英文代码（`resolve_instance_miss` 等），用户看不懂也不知道
-# 下一步该做什么 —— 真栈实测就是在这里卡住的（导出 0 张底稿，界面只说「已导出」）。
-#
-# `manifest.json` 里仍写原始代码（供程序读取，导入侧与外部工具依赖它）。
-# ---------------------------------------------------------------------------
-
-#: `skip_reason` → 用户可读的中文短标签（用于 `_底稿目录.xlsx` 状态列、README 分类计数）
-SKIP_REASON_LABELS: dict[str, str] = {
-    "resolve_instance_miss": "未生成底稿",
-    "no_data": "无数据",
-    "unchanged": "与上次导出相同",
-    "export_failed": "导出失败",
-    "no_adapter": "该表格暂未接入导入导出",
-    "unknown": "原因未知",
-}
-
-#: `skip_reason` → 一句「这是什么、你可以怎么办」。零 Tab 拦截时按类别汇总给用户。
-SKIP_REASON_ADVICE: dict[str, str] = {
-    "resolve_instance_miss": (
-        "有 {n} 张表格找不到对应底稿（尚未生成，或同一编号存在多份无法确定用哪份），"
-        "请先在「底稿列表」点「生成底稿」"
-    ),
-    "no_data": (
-        "有 {n} 张表格没有数据，被「仅导出有数据的 Tab」过滤掉了，"
-        "取消该选项可导出空白表格"
-    ),
-    "unchanged": (
-        "有 {n} 张表格与上次导出内容相同，被「增量导出」跳过，"
-        "取消该选项可导出全部"
-    ),
-    "export_failed": "有 {n} 张表格导出时出错，请稍后重试或联系技术支持",
-    "no_adapter": "有 {n} 张表格所属类型暂未接入批量导入导出",
-    "unknown": "有 {n} 张表格因未知原因未能导出",
-}
-
-#: 一张都没导出、且 `skipped` 也是空的（全部被可见集过滤掉）时的说明。
-#: 🔴 刻意不提「有多少张被权限挡住」—— 那会泄露不可见底稿的存在性（Task 10 可见集设计）。
-NOTHING_VISIBLE_MESSAGE = "所选循环中没有您可导出的底稿"
-
-#: 零 Tab 拦截错误信息的开头。
-NOTHING_TO_EXPORT_PREFIX = "没有可导出的底稿，已取消导出"
-
-
-def _summarize_skip_reasons(manifest: BulkManifest) -> tuple[str, dict[str, int]]:
-    """把 `manifest.skipped` 与 `unsupported_cycles` 汇总成一句中文原因（Req 8.1）。
-
-    一类一句、用「；」连接 —— ElMessage 会吞掉换行，多行文案在界面上会糊成一团。
-
-    Returns:
-        ``(message, counts)``：``message`` 给用户；``counts`` 按类别计数，
-        只用于日志与测试（``unsupported_cycles`` 记在键 ``unsupported_cycle`` 下）。
-    """
-    from collections import Counter
-
-    counts: Counter[str] = Counter(s.skip_reason for s in manifest.skipped)
-
-    parts: list[str] = []
-    # 按 SKIP_REASON_ADVICE 的声明顺序输出，让「未生成底稿」这类最常见、最可行动的排在前面
-    for reason, template in SKIP_REASON_ADVICE.items():
-        n = counts.get(reason, 0)
-        if n:
-            parts.append(template.format(n=n))
-    # 声明顺序之外的新类别不能静默消失
-    for reason, n in sorted(counts.items()):
-        if reason not in SKIP_REASON_ADVICE:
-            parts.append(f"有 {n} 张表格未能导出（{reason}）")
-
-    if manifest.unsupported_cycles:
-        from app.services.bulk_tab.scenario_registry import UNSUPPORTED_CYCLE_REASON
-        from app.services.dashboard_aggregator_service import CYCLE_NAMES
-
-        counts["unsupported_cycle"] = len(manifest.unsupported_cycles)
-        names = "、".join(
-            f"{c} {CYCLE_NAMES.get(c, '')}".strip() for c in manifest.unsupported_cycles
-        )
-        parts.append(f"{names}：{UNSUPPORTED_CYCLE_REASON}")
-
-    if not parts:
-        parts.append(NOTHING_VISIBLE_MESSAGE)
-
-    return f"{NOTHING_TO_EXPORT_PREFIX}：" + "；".join(parts) + "。", dict(counts)
 
 
 # ---------------------------------------------------------------------------
@@ -260,185 +196,7 @@ def _validate_password(password: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Helper: README.txt 渲染
-# ---------------------------------------------------------------------------
-
-
-def _render_readme(manifest: BulkManifest, extra_files: list[str] | None = None) -> str:
-    """生成 README.txt 内容（Req 1.7；跳过原因与附加文件按 Req 8.1 / 8.2 / 8.5 改写）。
-
-    包含：
-    - 导出摘要（**所选**循环逐个列状态，含 0 张的与整个不支持的）
-    - 跳过原因（中文，先按类别给张数再列明细）
-    - ZIP 使用说明
-    - 导出信息（项目/模式/循环/导出时间）
-    - 逐 Tab 文件列表（含编制提示链接引导）
-    - 附加文件说明（**按实际写入**逐行生成）
-
-    Args:
-        manifest: 已完成导出的 manifest（``files`` 已剔除未导出条目）。
-        extra_files: 实际写入的附加文件 zip 路径。``None`` / 空 ⇒ 该段写「本次未附带」。
-            模板模式恒为空（Req 8.2）。
-    """
-    mode_label = "模板" if manifest.mode == "template" else "数据"
-    lines: list[str] = [
-        "=" * 60,
-        "审计底稿批量导出",
-        "=" * 60,
-        "",
-        f"导出时间: {manifest.exported_at}",
-        f"导出人: {manifest.exported_by}",
-        f"审计年度: {manifest.audit_year}",
-        f"平台版本: {manifest.platform_version}",
-        "",
-        "─" * 40,
-        "导出摘要",
-        "─" * 40,
-        "",
-    ]
-
-    # Per-cycle summary
-    from collections import Counter
-    cycle_counts: Counter[str] = Counter()
-    for f in manifest.files:
-        # Extract cycle from zip_path first segment
-        parts = f.zip_path.split("/")
-        cycle_counts[parts[0] if parts else "?"] += 1
-
-    lines.append(f"已导出底稿: {len(manifest.files)} 张")
-    lines.append(f"未导出: {len(manifest.skipped)} 张")
-    lines.append("")
-    lines.append("各循环状态:")
-    # 🔴 逐个**所选**循环列出，不是只列有导出的：原实现用 cycle_counts（由已导出文件的
-    # zip_path 首段得出）当键，于是「勾了但 0 张」的循环在 README 里整个消失 ——
-    # 恰好是用户最需要解释的那些。
-    _unsupported = set(manifest.unsupported_cycles)
-    for cycle in manifest.cycles:
-        if cycle in _unsupported:
-            lines.append(f"  {cycle}: 未纳入（该循环暂未接入批量导入导出）")
-            continue
-        count = cycle_counts.get(cycle, 0)
-        skip_count = sum(1 for s in manifest.skipped if s.parent_wp_code.startswith(cycle))
-        detail = f"导出 {count} 张"
-        if skip_count:
-            detail += f", 未导出 {skip_count} 张"
-        lines.append(f"  {cycle}: {detail}")
-    # 所选循环之外的（理论上不该有，真出现说明 zip_path 首段与 cycles 不一致）也不隐藏
-    for cycle in sorted(set(cycle_counts) - set(manifest.cycles)):
-        lines.append(f"  {cycle}: 导出 {cycle_counts[cycle]} 张（不在所选循环内）")
-
-    if manifest.unsupported_cycles:
-        from app.services.bulk_tab.scenario_registry import UNSUPPORTED_CYCLE_REASON
-        from app.services.dashboard_aggregator_service import CYCLE_NAMES
-
-        lines.append("")
-        lines.append("未纳入的循环:")
-        for cycle in manifest.unsupported_cycles:
-            _name = CYCLE_NAMES.get(cycle, "")
-            lines.append(f"  {cycle} {_name}".rstrip() + f" — {UNSUPPORTED_CYCLE_REASON}")
-
-    if manifest.skipped:
-        from collections import Counter as _Counter
-
-        lines.append("")
-        lines.append("未导出原因:")
-        # 先按类别给张数（用户先要知道「主要是什么问题」），再列明细定位具体表格
-        _by_reason: _Counter[str] = _Counter(s.skip_reason for s in manifest.skipped)
-        for reason, n in _by_reason.most_common():
-            lines.append(f"  {SKIP_REASON_LABELS.get(reason, reason)}: {n} 张")
-        lines.append("")
-        lines.append("  明细:")
-        for s in manifest.skipped[:20]:  # limit display
-            _label = SKIP_REASON_LABELS.get(s.skip_reason, s.skip_reason)
-            lines.append(f"    {s.sheet_code}: {_label}")
-        if len(manifest.skipped) > 20:
-            lines.append(f"    ...（共 {len(manifest.skipped)} 项，仅显示前 20 项）")
-
-    lines.append("")
-    lines.append("─" * 40)
-    lines.append("附加文件")
-    lines.append("─" * 40)
-    # 🔴 按**实际写入**逐行生成。原实现固定列 5 个文件、再用「缺失即该项暂无数据」一句
-    # 带过，模板包里也照列 —— 用户无法区分「这项没数据」与「这个包压根不该有这项」。
-    _extra_notes: dict[str, str] = {
-        "_报表/财务报表.xlsx": "四张财务报表（审定数）",
-        "_报表/财务报表_未审数.xlsx": "四张财务报表（未审数）",
-        "_附注/财务报表附注.docx": "附注正文",
-        "_试算表/试算平衡表.xlsx": "科目余额试算表",
-    }
-    _written = list(extra_files or [])
-    for path in _written:
-        lines.append(f"  {path} — {_extra_notes.get(path, '')}".rstrip(" —"))
-    lines.append("  _底稿目录.xlsx — 底稿清单索引")
-    lines.append("  manifest.json — 完整导出清单与逐文件 sha256")
-    if not _written:
-        if manifest.mode == "template":
-            lines.append("  （模板包不附带报表、附注、试算表 —— 它们属于项目数据）")
-        else:
-            lines.append("  （本次未附带报表 / 附注 / 试算表：相应数据暂不可用）")
-    lines.append("")
-    lines.append("─" * 40)
-    lines.append("使用说明")
-    lines.append("─" * 40)
-    lines.append("")
-
-    if manifest.mode == "template":
-        lines.extend([
-            "本模板包只含表格骨架与表头，不附带报表、附注、试算表。",
-            "",
-            "1. 解压本 ZIP 到本地文件夹。",
-            "2. 按需打开各 Excel 文件，参照编制提示填写数据。",
-            "3. 填写完毕后，将整个文件夹重新压缩为 ZIP（保持目录结构不变）。",
-            "4. 在系统中选择「导入全部数据」上传 ZIP 即可批量导入。",
-            "",
-            "注意事项：",
-            "- 请勿修改文件名或目录结构，否则导入时将无法识别。",
-            "- 请勿修改表头行（第一行），仅在数据行填写。",
-            "- 支持部分导入：未修改的文件可删除，系统会跳过缺失文件。",
-        ])
-    else:
-        lines.extend([
-            "1. 各 xlsx 文件可直接在 Excel 中打开编辑。",
-            "2. 编辑后可通过「批量导入」功能回写平台。",
-            "3. manifest.json 包含完整导出清单和文件哈希。",
-        ])
-
-    lines.extend([
-        "",
-        "─" * 40,
-        "导出信息",
-        "─" * 40,
-        "",
-        f"- 项目ID: {manifest.project_id}",
-        f"- 审计年度: {manifest.audit_year}",
-        f"- 导出模式: {mode_label}",
-        f"- 审计循环: {', '.join(manifest.cycles)}",
-        f"- 导出时间: {manifest.exported_at}",
-        f"- 导出人: {manifest.exported_by}",
-        f"- 平台版本: {manifest.platform_version}",
-        "",
-        "─" * 40,
-        "文件清单",
-        "─" * 40,
-        "",
-    ])
-
-    for f in manifest.files:
-        if f.sha256:
-            lines.append(f"- [{f.sheet_code}] {f.sheet_name}")
-            lines.append(f"  路径: {f.zip_path}")
-            lines.append("")
-
-    lines.append("")
-    lines.append("---")
-    lines.append("本文件由系统自动生成，请勿手动修改。")
-    lines.append("")
-
-    return "\n".join(lines)
-
-
-# ---------------------------------------------------------------------------
-# Main export function
+# Main export functions
 # ---------------------------------------------------------------------------
 
 
@@ -457,7 +215,40 @@ async def export(
     progress: Any | None = None,
     visible_filter: Any | None = None,
 ) -> io.BytesIO:
-    """批量导出底稿为 ZIP。
+    """兼容旧调用方，只返回完整 ZIP；事务型调用方应使用 ``export_with_baseline``。"""
+    result = await export_with_baseline(
+        db=db,
+        project_id=project_id,
+        cycles=cycles,
+        mode=mode,
+        only_with_data=only_with_data,
+        incremental=incremental,
+        password=password,
+        exported_by=exported_by,
+        platform_version=platform_version,
+        audit_year=audit_year,
+        progress=progress,
+        visible_filter=visible_filter,
+    )
+    return result.buffer
+
+
+async def export_with_baseline(
+    db: AsyncSession,
+    project_id: UUID,
+    cycles: list[str] | None,
+    mode: Literal["template", "data"],
+    *,
+    only_with_data: bool = False,
+    incremental: bool = False,
+    password: str | None = None,
+    exported_by: str = "",
+    platform_version: str = "",
+    audit_year: int = 0,
+    progress: Any | None = None,
+    visible_filter: Any | None = None,
+) -> BulkExportResult:
+    """生成批量导出 ZIP，并返回成功边界后才可持久化的基线增量。
 
     编排流程：
     1. build_manifest 获取 BulkManifest
@@ -468,7 +259,7 @@ async def export(
     6. finalize 返回 BytesIO
 
     fail-soft: 单 Tab 失败 → log warning, skip, continue。
-    service 只 flush 不 commit。
+    本函数不写数据库；调用方在产物成功边界后持久化 ``baseline_update``。
 
     Args:
         db: AsyncSession（只 flush 不 commit）。
@@ -482,7 +273,8 @@ async def export(
         progress: SSE 进度回调（可选）。
 
     Returns:
-        BytesIO 包含完整 ZIP；给了 ``password`` 时每个条目都已 AES 加密。
+        ``BulkExportResult``，包含完整 ZIP 和 data-only 基线增量；给了
+        ``password`` 时 ZIP 每个条目都已 AES 加密并通过复核。
 
     Raises:
         AcnrCatalogUnavailableError: ACNR catalog 不可用。
@@ -518,17 +310,12 @@ async def export(
     # ─── Step 3: Export each tab ──────────────────────────────────────
     exportable_entries = manifest.exportable()
 
-    # ─── Incremental: load previous hashes ────────────────────────────
+    # ─── Incremental: data-only v2 baseline keyed by stable addr_id ───
     prev_hashes: dict[str, str] = {}
-    if incremental:
-        try:
-            from app.models.core import Project
-            proj = await db.get(Project, project_id)
-            if proj and proj.wizard_state:
-                prev_manifest = proj.wizard_state.get('_last_bulk_export_manifest', {})
-                prev_hashes = prev_manifest.get('file_hashes', {})
-        except Exception:
-            pass  # fall back to full export
+    if mode == "data" and incremental:
+        prev_hashes = await load_data_baseline(db, project_id)
+    # 与 manifest.files 的本轮 ZIP 子集分开登记；unchanged 也属于成功计算。
+    computed_hashes: dict[str, str] = {}
 
     # Task 10 · 可见集过滤（Req 8.6/8.14/9）：manifest 只由 gate 可见集构建。不可见底稿在 export_tab
     # （读正文）之前被剔除，其 sha256 保持空 → Step 4 从 manifest.files 移除，不泄露存在性。
@@ -628,11 +415,13 @@ async def export(
                 progress.tick(f"跳过 {entry.sheet_code}（无数据）")
             continue
 
-        # ─── 计算 sha256 并写入 ZIP ───────────────────────────────────
-        file_hash = _sha256(xlsx_bytes)
+        # 哈希先登记，再判断是否写入本轮 ZIP。累计基线不能从裁剪后的 manifest 反推。
+        file_hash = xlsx_content_sha256(xlsx_bytes)
+        if mode == "data":
+            computed_hashes[entry.addr_id] = file_hash
 
-        # ─── Incremental: skip if hash unchanged ──────────────────────
-        if incremental and prev_hashes.get(entry.sheet_code) == file_hash:
+        # ─── Incremental: skip if addr_id hash unchanged ─────────────
+        if mode == "data" and incremental and prev_hashes.get(entry.addr_id) == file_hash:
             entry.sha256 = ""  # mark as skipped
             manifest.skipped.append(
                 ManifestSkippedEntry(
@@ -681,8 +470,9 @@ async def export(
 
     # ─── Step 3b: 附加文件（报表 / 附注 / 试算表）—— 只在数据模式（Req 8.2）─────
     extra_files: list[str] = []
+    note_failure: str | None = None
     if mode == "data":
-        extra_files = await _write_project_data_files(
+        extra_files, note_failure = await _write_project_data_files(
             db=db,
             project_id=project_id,
             audit_year=audit_year,
@@ -768,7 +558,7 @@ async def export(
     zip_assembler.write("manifest.json", manifest_json)
 
     # ─── Step 6: Write README.txt ─────────────────────────────────────
-    readme_text = _render_readme(manifest, extra_files).encode("utf-8")
+    readme_text = _render_readme(manifest, extra_files, note_failure=note_failure).encode("utf-8")
     zip_assembler.write("README.txt", readme_text)
 
     # ─── Step 7: Finalize ─────────────────────────────────────────────
@@ -781,125 +571,22 @@ async def export(
         skipped_count,
     )
 
-    # ─── Step 8: Persist manifest for incremental export ─────────────
-    try:
-        from app.models.core import Project
-        from sqlalchemy.orm.attributes import flag_modified
-        proj = await db.get(Project, project_id)
-        if proj:
-            ws = proj.wizard_state or {}
-            ws['_last_bulk_export_manifest'] = {
-                'exported_at': manifest.exported_at,
-                'mode': manifest.mode,
-                'file_hashes': {f.sheet_code: f.sha256 for f in manifest.files if f.sha256},
-            }
-            proj.wizard_state = {**ws}  # trigger ORM dirty
-            flag_modified(proj, 'wizard_state')
-            await db.flush()
-    except Exception as exc:
-        logger.warning("bulk_export: failed to persist manifest for incremental — %s", exc)
-
-    # ─── Step 9: Optional password protection（fail-closed）───────────
+    # ─── Step 8: finalize / optional AES, then expose baseline update ──
+    # 基线不能在此函数内 flush：同步调用方要在返回流之前 commit，异步调用方还必须先
+    # 原子发布文件。只有完整 ZIP（以及可选 AES 复核）成功后才返回待提交增量。
     zip_result = zip_assembler.finalize()
     if password:
-        return _encrypt_zip(zip_result, password)
-    return zip_result
-
-
-# ---------------------------------------------------------------------------
-# 附加文件：报表 / 附注 / 试算表（Req 8.2 —— 只在数据模式写）
-# ---------------------------------------------------------------------------
-
-
-async def _write_project_data_files(
-    db: AsyncSession,
-    project_id: UUID,
-    audit_year: int,
-    zip_assembler: ZipAssembler,
-) -> list[str]:
-    """把项目级附加文件写进 ZIP，返回**实际写入**的 zip 路径列表。
-
-    🔴 只在 ``mode == "data"`` 时调用。改造前它无条件执行，于是「导出空白模板」这个
-    明确声称「不含任何项目数据」的场景，包里照样带着审定报表、未审报表、附注、试算表
-    —— 模板包被发给被审计单位或现场人员时，等于把全套项目数据一起发了出去。
-
-    返回实际写入清单而不是布尔：README 的「附加文件」段据此逐行生成。原实现固定列 5 个
-    文件、再用「缺失即该项暂无数据」一句带过，用户无法区分「这项没数据」与「这个包压根
-    不该有这项」。
-
-    fail-soft 沿用原行为：四个导出器任一抛错只记 warning，不让整包失败。
-    """
-    written: list[str] = []
-    try:
-        from app.services.report_excel_exporter import ReportExcelExporter
-        report_exporter = ReportExcelExporter(db)
-        # Export audited version
-        report_bytes_io = await report_exporter.export(
-            project_id=project_id, year=audit_year, flatten_formulas=True
+        zip_result = _encrypt_zip(zip_result, password)
+    baseline_update = (
+        BaselineUpdate(
+            exported_at=manifest.exported_at,
+            file_hashes=computed_hashes,
         )
-        report_bytes = report_bytes_io.getvalue()
-        zip_assembler.write("_报表/财务报表.xlsx", report_bytes)
-        written.append("_报表/财务报表.xlsx")
-        # Export unadjusted version if mode parameter is supported
-        import inspect
-        _export_sig = inspect.signature(report_exporter.export)
-        if 'mode' in _export_sig.parameters:
-            try:
-                report_unadj_io = await report_exporter.export(
-                    project_id=project_id, year=audit_year, flatten_formulas=True, mode="unadjusted"
-                )
-                zip_assembler.write("_报表/财务报表_未审数.xlsx", report_unadj_io.getvalue())
-                written.append("_报表/财务报表_未审数.xlsx")
-            except Exception as unadj_exc:
-                logger.debug("bulk_export: unadjusted report failed: %s", unadj_exc)
-    except Exception as exc:
-        logger.warning("bulk_export: skip reports — %s", exc)
+        if mode == "data"
+        else None
+    )
+    return BulkExportResult(buffer=zip_result, baseline_update=baseline_update)
 
-    try:
-        from app.services.note_word_exporter import NoteWordExporter
-        note_exporter = NoteWordExporter(db)
-        # Determine template_type from project
-        from app.models.core import Project
-        project = await db.get(Project, project_id)
-        template_type = getattr(project, 'template_type', 'soe') or 'soe'
-        note_bytes_io = await note_exporter.export(
-            project_id=project_id, year=audit_year, template_type=template_type
-        )
-        note_bytes = note_bytes_io.getvalue()
-        zip_assembler.write("_附注/财务报表附注.docx", note_bytes)
-        written.append("_附注/财务报表附注.docx")
-    except Exception as exc:
-        logger.warning("bulk_export: skip notes — %s", exc)
-
-    try:
-        # Trial balance export as xlsx
-        from app.services.trial_balance_service import TrialBalanceService
-        import io as _io
-        from openpyxl import Workbook as _Wb
-        tb_svc = TrialBalanceService(db)
-        tb_rows = await tb_svc.get_trial_balance(project_id, audit_year)
-        if tb_rows:
-            wb = _Wb()
-            ws = wb.active
-            ws.title = "试算平衡表"
-            ws.append(["科目编码", "科目名称", "期初余额", "未审数", "审计调整(AJE)", "重分类调整(RJE)", "审定数"])
-            for r in tb_rows:
-                ws.append([
-                    getattr(r, 'standard_account_code', ''),
-                    getattr(r, 'account_name', ''),
-                    round(float(getattr(r, 'opening_balance', 0) or 0), 2),
-                    round(float(getattr(r, 'unadjusted_amount', 0) or 0), 2),
-                    round(float(getattr(r, 'aje_adjustment', 0) or 0), 2),
-                    round(float(getattr(r, 'rje_adjustment', 0) or 0), 2),
-                    round(float(getattr(r, 'audited_amount', 0) or 0), 2),
-                ])
-            buf = _io.BytesIO()
-            wb.save(buf)
-            zip_assembler.write("_试算表/试算平衡表.xlsx", buf.getvalue())
-            written.append("_试算表/试算平衡表.xlsx")
-    except Exception as exc:
-        logger.warning("bulk_export: skip trial_balance — %s", exc)
-    return written
 
 # ---------------------------------------------------------------------------
 # 密码保护（fail-closed）

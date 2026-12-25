@@ -8,25 +8,42 @@
       <div class="toolbar-right">
         <span class="chip-wrap"><GtIndexChip value="wp:H5-2" :context-project-id="projectId" /></span>
         <el-tag size="small" type="info">共 {{ state.rows.value.length }} 行</el-tag>
-        <!--
-          🔴 H5 不能挂 `CycleImportExportDropdown`（2026-08-12 实证）
-
-          该组件拼的是**路径形态** `/api/workpapers/{wp_id}/{prefix}/export-data`，
-          而 h5 的真实端点是第三形态，由 `app/routers/h5_oil_gas_assets.py` 提供：
-            POST /api/h5/export-template   body: H5ExportRequest（wp_id 在 body 里）
-            POST /api/h5/export-data       body: H5ExportRequest
-            POST /api/h5/import-data       Form: wp_id / sheet(默认 H5-2) / file
-          运行期路由表（2113 条）里 `/api/workpapers/{wp_id}/h5/*` **完全不存在**
-          ——`_h5_import_export.py` 工厂虽声明了这三条，但从未 include_router。
-
-          ⇒ 挂 dropdown 必 404。registry 的 72 个前缀中，只有 h5 与 n4 是这种
-            「registry 有登记但路径形态不可达」的情况，已由后端守卫
-            `backend/tests/test_ie_prefix_reachability.py` 钉死清单。
-
-          h5 的导入导出要接线，得走适配 body/Form 形态的 composable，
-          而现存 `composables/useH5ImportExport.ts` 也拼了错的路径形态
-          （`/api/workpapers/${wpId}/h5/...`），本身即坏 —— 修它属独立任务。
-        -->
+        <el-dropdown
+          v-if="!isReadonly"
+          trigger="click"
+          :disabled="importExportBusy"
+          @command="handleImportExport"
+        >
+          <el-button
+            size="small"
+            :loading="importExportBusy"
+            data-testid="h5-import-export-button"
+          >
+            导入导出 ▾
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="exportTemplate" data-testid="h5-export-template">
+                导出模板
+              </el-dropdown-item>
+              <el-dropdown-item command="exportData" data-testid="h5-export-data">
+                导出数据
+              </el-dropdown-item>
+              <el-dropdown-item command="importData" data-testid="h5-import-data">
+                导入数据
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <input
+          v-if="!isReadonly"
+          ref="importFileInput"
+          type="file"
+          accept=".xlsx"
+          data-testid="h5-import-file-input"
+          style="display: none"
+          @change="handleImportFileSelected"
+        />
       </div>
     </div>
 
@@ -201,12 +218,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, toRef } from 'vue'
-import { ElMessageBox } from 'element-plus'
-import { MagicStick } from '@element-plus/icons-vue'
+import { computed, inject, onMounted, ref, toRef } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import GtIndexChip from '../../GtIndexChip.vue'
 import { useH5Detail, SEGMENT_CONFIGS } from '../../composables/useH5Detail'
 import { useH5FormData } from '../../composables/useH5FormData'
+import { useH5ImportExport } from '../../composables/useH5ImportExport'
 
 const props = defineProps<{
   wpId: string
@@ -218,7 +235,16 @@ const props = defineProps<{
 const openReviewDialog = inject<(id: string) => void>('openReviewDialog', () => {})
 const allResponsesRef = computed(() => props.allResponses)
 
-const formData = useH5FormData({ wpId: toRef(props, 'wpId'), projectId: toRef(props, 'projectId') })
+const formData = useH5FormData({
+  wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
+  allResponses: allResponsesRef as any,
+})
+const importExport = useH5ImportExport({ wpId: toRef(props, 'wpId'), sheetCode: 'H5-2' })
+const importFileInput = ref<HTMLInputElement | null>(null)
+const importExportBusy = computed(
+  () => importExport.isExporting.value || importExport.isImporting.value,
+)
 
 const state = useH5Detail({
   allResponses: allResponsesRef as any,
@@ -226,6 +252,13 @@ const state = useH5Detail({
   projectId: toRef(props, 'projectId'),
   onSave: (itemId, value) => formData.setResponse(itemId, value),
 })
+
+async function refreshFromStore(): Promise<void> {
+  await formData.selfLoad()
+  state.reloadRows()
+}
+
+onMounted(() => { void refreshFromStore() })
 
 const segmentOptions = SEGMENT_CONFIGS.map((s) => ({ label: s.label, value: s.key }))
 
@@ -237,6 +270,39 @@ const displayRows = computed(() => {
 
 function onUpdate(rowId: string, field: string, value: any) {
   state.updateCell(rowId, field as any, value ?? 0)
+}
+
+async function handleImportExport(command: string) {
+  if (props.isReadonly || importExportBusy.value) return
+
+  if (command === 'exportTemplate') {
+    await importExport.exportTemplate()
+    return
+  }
+
+  if (command === 'exportData') {
+    await formData.flushPendingSaves()
+    await importExport.exportData()
+    return
+  }
+
+  if (command === 'importData') {
+    importFileInput.value?.click()
+  }
+}
+
+async function handleImportFileSelected(event: Event) {
+  const input = event.currentTarget as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || props.isReadonly) return
+
+  await formData.flushPendingSaves()
+  const result = await importExport.importData(file)
+  if (result) {
+    await refreshFromStore()
+    ElMessage.success('导入已完成，页面数据已刷新')
+  }
 }
 
 async function handleAddRow() {

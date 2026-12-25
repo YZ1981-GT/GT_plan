@@ -21,8 +21,6 @@ import asyncio
 import json
 from types import SimpleNamespace
 
-import pytest
-
 from app.services.aging_config_service import (
     PRESET_SEGMENTS,
     AgingPreset,
@@ -112,6 +110,9 @@ class _RowsResult:
     def fetchone(self):
         return self._rows[0] if self._rows else None
 
+    def first(self):
+        return self.fetchone()
+
 
 class _EndpointSession:
     """驱动生产 D3/D7 端点的假会话（不查真库、不解析报表映射）.
@@ -130,12 +131,20 @@ class _EndpointSession:
         sql = str(stmt)
         if "audit_year" in sql:
             return _RowsResult([SimpleNamespace(project_id="proj-1", audit_year=2025)])
+        if "SELECT project_id FROM working_paper" in sql:
+            return _RowsResult([("proj-1",)])
         if "SELECT remark" in sql:
             return _RowsResult([SimpleNamespace(remark=self._existing_remark)])
         if "INSERT INTO checklist_responses" in sql:
             self.captured_remark = (params or {}).get("remark")
             return _RowsResult([])
         return _RowsResult([])
+
+    def get_bind(self):
+        return SimpleNamespace(dialect=SimpleNamespace(name="postgresql"))
+
+    async def flush(self):
+        pass
 
     async def commit(self):
         pass

@@ -31,6 +31,7 @@ import {
   calcEquityEndBalance,
   calcSubtotal,
 } from '../composables/useM10FormulaEngine'
+import { normalizeM10StoredDetailRow } from '../composables/useM10Detail'
 import { useM10CrossSheet } from '../composables/useM10CrossSheet'
 import type { ChecklistResponse } from '../composables/useM10CrossSheet'
 
@@ -543,6 +544,57 @@ describe('M10 CAS37区分 + 负债部分联动 集成测试', () => {
       expect(calcClassificationConsistency(
         summary.totalEquityAmount, summary.totalLiabilityAmount, summary.totalAmount,
       )).toBe(true)
+    })
+  })
+
+  describe('6. M10-2 导入存量形态兼容', () => {
+    it('将后端 conclusion/snake_case 导入行映射为页面行', () => {
+      const row = normalizeM10StoredDetailRow({
+        instrument_name: '任务12永续债',
+        instrument_type: '永续债',
+        issue_date: '2025-01-01',
+        maturity: '永续',
+        issue_amount: 100,
+        coupon_rate: '1%',
+        period_begin: 90,
+        issued_this_period: 10,
+        redeemed_this_period: 0,
+        interest_dividend: 1,
+        period_end: 100,
+        classification: '权益工具',
+        remark: '任务12备注',
+      }, 'm10-import-0001')
+
+      expect(row).toMatchObject({
+        key: 'm10-import-0001',
+        instrumentType: 'perpetualBond',
+        instrumentName: '任务12永续债',
+        issueDate: '2025-01-01',
+        faceValue: 100,
+        couponRate: 1,
+        beginning: 90,
+        grossIssuance: 10,
+        endBalance: 100,
+        unadjustedEnd: 100,
+        auditedEnd: 100,
+        interestDue: 1,
+        classification: 'equity',
+        remark: '任务12备注',
+      })
+    })
+
+    it('保留页面原生 remark/camelCase 行形态', () => {
+      const row = normalizeM10StoredDetailRow({
+        key: 'native-row', instrumentType: 'preferredStock', instrumentName: '优先股A',
+        beginning: 20, grossIssuance: 3, issuanceCost: 1, redemption: 2,
+        classification: 'liability', isRedeemable: true,
+      }, 'fallback')
+
+      expect(row).toMatchObject({
+        key: 'native-row', instrumentType: 'preferredStock', instrumentName: '优先股A',
+        beginning: 20, grossIssuance: 3, issuanceCost: 1, netIssuance: 2,
+        redemption: 2, endBalance: 20, classification: 'liability', isRedeemable: true,
+      })
     })
   })
 })

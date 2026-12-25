@@ -13,6 +13,7 @@ from __future__ import annotations
 import io
 from datetime import datetime, timezone
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -23,6 +24,27 @@ from app.services.tb_audited_writer import (
     PublishRowSkip,
     PublishRowsResult,
 )
+
+
+def _checklist_writer_db() -> MagicMock:
+    """提供真实 ChecklistResponseWriter 所需的同步 get_bind 与 scope 查询。"""
+    db = MagicMock()
+
+    async def execute(
+        statement: object,
+        _params: object | None = None,
+    ) -> SimpleNamespace:
+        sql = " ".join(str(statement).split()).lower()
+        if "select project_id from working_paper" in sql:
+            return SimpleNamespace(first=lambda: (uuid4(),))
+        return SimpleNamespace()
+
+    db.execute = AsyncMock(side_effect=execute)
+    db.flush = AsyncMock()
+    db.get_bind = MagicMock(
+        return_value=SimpleNamespace(dialect=SimpleNamespace(name="sqlite"))
+    )
+    return db
 
 
 def _published_result(
@@ -233,10 +255,7 @@ class TestImportExportRoundtrip:
             _S21_CATEGORIES,
         )
 
-        db = AsyncMock()
-        # mock execute for import_data's DB writes
-        db.execute = AsyncMock(return_value=MagicMock())
-        db.flush = AsyncMock()
+        db = _checklist_writer_db()
 
         # Step 1: 导出模板
         template_buffer = await export_template("test-wp-id", db, sheet="S21-2")
@@ -282,9 +301,7 @@ class TestImportExportRoundtrip:
             import_data,
         )
 
-        db = AsyncMock()
-        db.execute = AsyncMock(return_value=MagicMock())
-        db.flush = AsyncMock()
+        db = _checklist_writer_db()
 
         # 导出 S20-unrelated 模板
         template_buffer = await export_template("test-wp-id", db, sheet="S20-unrelated")

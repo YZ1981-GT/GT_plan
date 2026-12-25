@@ -19,6 +19,8 @@ import sqlalchemy as sa
 from openpyxl import Workbook, load_workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.checklist_response_writer import ChecklistResponseWriter
+
 logger = logging.getLogger(__name__)
 
 # ─── M10-2 明细表列头定义 ────────────────────────────────────────────────────
@@ -103,7 +105,7 @@ async def export_data(
     rows = (
         await db.execute(
             sa.text(
-                "SELECT item_id, conclusion, evidence "
+                "SELECT item_id, conclusion "
                 "FROM checklist_responses "
                 "WHERE wp_id = :wid AND item_id LIKE 'M10-2-row-%' "
                 "ORDER BY item_id"
@@ -176,6 +178,7 @@ async def import_data(
 
     imported_count = 0
     warnings: list[str] = []
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
 
     for row_idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=1):
         # 跳过全空行
@@ -218,17 +221,7 @@ async def import_data(
 
         item_id = f"M10-2-row-{row_idx:04d}"
         conclusion_json = json.dumps(row_data, ensure_ascii=False)
-
-        # upsert到checklist_responses
-        await db.execute(
-            sa.text(
-                "INSERT INTO checklist_responses (wp_id, item_id, conclusion, status) "
-                "VALUES (:wid, :iid, :conclusion, 'imported') "
-                "ON CONFLICT (wp_id, item_id) "
-                "DO UPDATE SET conclusion = :conclusion, status = 'imported'"
-            ),
-            {"wid": wp_id, "iid": item_id, "conclusion": conclusion_json},
-        )
+        await writer.upsert(item_id, conclusion=conclusion_json)
         imported_count += 1
 
     return {"imported_count": imported_count, "warnings": warnings}
@@ -293,7 +286,7 @@ async def get_classification_detail(
     rows = (
         await db.execute(
             sa.text(
-                "SELECT item_id, conclusion, evidence "
+                "SELECT item_id, conclusion "
                 "FROM checklist_responses "
                 "WHERE wp_id = :wid AND item_id LIKE :prefix "
                 "ORDER BY item_id"

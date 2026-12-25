@@ -25,7 +25,9 @@ from fastapi import UploadFile
 import pytest
 
 from app.services.bulk_tab import bulk_async_runner
+from app.services.bulk_tab.bulk_export_service import BulkExportResult
 from app.services.bulk_tab.bulk_progress import bulk_progress_service
+from app.services.bulk_tab.incremental_baseline import BaselineUpdate
 from app.services.bulk_tab.snapshot_guard import AtomicityMode
 
 
@@ -43,11 +45,12 @@ def _reset_import_reservations():
 
 
 class _FakeSession:
-    """假 AsyncSession，支持 async with + commit/execute。"""
+    """假 AsyncSession，支持 async with + commit/rollback/execute。"""
 
     def __init__(self, user=None):
         self._user = user
         self.committed = False
+        self.rolled_back = False
 
     async def __aenter__(self):
         return self
@@ -57,6 +60,9 @@ class _FakeSession:
 
     async def commit(self):
         self.committed = True
+
+    async def rollback(self):
+        self.rolled_back = True
 
     async def execute(self, *_a, **_k):
         result = MagicMock()
@@ -97,22 +103,28 @@ def _make_zip_bytes(n_files: int) -> bytes:
 async def test_run_export_happy_path(tmp_path, monkeypatch):
     """_run_export：total 回填 + ZIP 落盘 + result_path + complete。"""
     monkeypatch.setattr(bulk_async_runner, "BULK_EXPORT_DIR", tmp_path)
-    factory, _ = _fake_session_factory()
+    factory, session = _fake_session_factory()
     monkeypatch.setattr(bulk_async_runner, "async_session_factory", factory)
 
     task = bulk_progress_service.create_task("proj-1", "user-1", "export-data", total=0)
 
+    project_id = uuid.uuid4()
     zip_buf = io.BytesIO(b"PK-fake-zip-bytes")
+    baseline = BaselineUpdate(exported_at="2026-12-24T00:00:00Z", file_hashes={"a": "h"})
+    persist = AsyncMock()
     with patch(
         "app.services.bulk_tab.manifest_builder.build_manifest",
         AsyncMock(return_value=_make_manifest_stub(5)),
     ), patch(
-        "app.services.bulk_tab.bulk_export_service.export",
-        AsyncMock(return_value=zip_buf),
+        "app.services.bulk_tab.bulk_export_service.export_with_baseline",
+        AsyncMock(return_value=BulkExportResult(zip_buf, baseline)),
+    ), patch(
+        "app.services.bulk_tab.incremental_baseline.persist_incremental_baseline",
+        persist,
     ):
         await bulk_async_runner._run_export(
             task.task_id,
-            project_id=uuid.uuid4(),
+            project_id=project_id,
             cycles=["D"],
             mode="data",
             only_with_data=False,
@@ -129,13 +141,17 @@ async def test_run_export_happy_path(tmp_path, monkeypatch):
     assert Path(t.result_path).exists()
     assert Path(t.result_path).read_bytes() == b"PK-fake-zip-bytes"
     assert t.result_filename == "项目_2025_底稿批量数据.zip"
+    assert session.committed is True
+    assert session.rolled_back is False
+    persist.assert_awaited_once_with(session, project_id, baseline)
+    assert not list(tmp_path.glob("*.tmp"))
 
 
 @pytest.mark.asyncio
 async def test_run_export_failure(tmp_path, monkeypatch):
-    """_run_export：export 抛异常 → fail 标记 + error。"""
+    """_run_export：export 抛异常 → rollback + fail 标记 + error。"""
     monkeypatch.setattr(bulk_async_runner, "BULK_EXPORT_DIR", tmp_path)
-    factory, _ = _fake_session_factory()
+    factory, session = _fake_session_factory()
     monkeypatch.setattr(bulk_async_runner, "async_session_factory", factory)
 
     task = bulk_progress_service.create_task("proj-1", "user-1", "export-data", total=0)
@@ -144,7 +160,7 @@ async def test_run_export_failure(tmp_path, monkeypatch):
         "app.services.bulk_tab.manifest_builder.build_manifest",
         AsyncMock(return_value=_make_manifest_stub(3)),
     ), patch(
-        "app.services.bulk_tab.bulk_export_service.export",
+        "app.services.bulk_tab.bulk_export_service.export_with_baseline",
         AsyncMock(side_effect=RuntimeError("boom")),
     ):
         await bulk_async_runner._run_export(
@@ -163,6 +179,8 @@ async def test_run_export_failure(tmp_path, monkeypatch):
     assert t.status == "failed"
     assert "boom" in (t.error or "")
     assert t.result_path is None
+    assert session.rolled_back is True
+    assert not list(tmp_path.iterdir())
 
 
 # ---------------------------------------------------------------------------
@@ -661,3 +679,172 @@ async def test_import_admission_enforces_spool_budget(tmp_path, monkeypatch):
 
     assert exc_info.value.status_code == 429
     assert exc_info.value.detail["reason"] == "bulk_import_spool_budget"
+
+
+# ---------------------------------------------------------------------------
+# 导出事务 / 原子文件发布（bulk-export-incremental-baseline-integrity）
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure_at", ["write", "replace", "persist", "commit"])
+async def test_run_export_failure_cleans_temp_and_published_files(
+    tmp_path, monkeypatch, failure_at
+):
+    monkeypatch.setattr(bulk_async_runner, "BULK_EXPORT_DIR", tmp_path)
+    factory, session = _fake_session_factory()
+    monkeypatch.setattr(bulk_async_runner, "async_session_factory", factory)
+    task = bulk_progress_service.create_task("proj-1", "user-1", "export-data", total=0)
+    baseline = BaselineUpdate("now", {"addr": "hash"})
+    result = BulkExportResult(io.BytesIO(b"PK-fake-zip"), baseline)
+    persist = AsyncMock(
+        side_effect=RuntimeError("persist failed") if failure_at == "persist" else None
+    )
+    if failure_at == "commit":
+        session.commit = AsyncMock(side_effect=RuntimeError("commit failed"))
+
+    if failure_at == "write":
+        def _fail_write(_self, _data):
+            raise OSError("write failed")
+        monkeypatch.setattr(Path, "write_bytes", _fail_write)
+    if failure_at == "replace":
+        monkeypatch.setattr(
+            bulk_async_runner.os,
+            "replace",
+            lambda *_args: (_ for _ in ()).throw(OSError("replace failed")),
+        )
+
+    with patch(
+        "app.services.bulk_tab.manifest_builder.build_manifest",
+        AsyncMock(return_value=_make_manifest_stub(1)),
+    ), patch(
+        "app.services.bulk_tab.bulk_export_service.export_with_baseline",
+        AsyncMock(return_value=result),
+    ), patch(
+        "app.services.bulk_tab.incremental_baseline.persist_incremental_baseline",
+        persist,
+    ):
+        await bulk_async_runner._run_export(
+            task.task_id,
+            project_id=uuid.uuid4(),
+            cycles=["D"],
+            mode="data",
+            only_with_data=False,
+            exported_by="tester",
+            platform_version="v1",
+            audit_year=2025,
+            filename="x.zip",
+        )
+
+    progress = bulk_progress_service.get_task(task.task_id)
+    assert progress.status == "failed"
+    assert progress.result_path is None
+    assert session.rolled_back is True
+    assert not list(tmp_path.iterdir())
+    if failure_at in {"persist", "commit"}:
+        persist.assert_awaited_once()
+    else:
+        persist.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_run_export_orders_publish_before_commit_before_complete(tmp_path, monkeypatch):
+    events: list[str] = []
+    monkeypatch.setattr(bulk_async_runner, "BULK_EXPORT_DIR", tmp_path)
+    factory, session = _fake_session_factory()
+    monkeypatch.setattr(bulk_async_runner, "async_session_factory", factory)
+    task = bulk_progress_service.create_task("proj-1", "user-1", "export-data", total=0)
+    result = BulkExportResult(
+        io.BytesIO(b"PK-fake-zip"), BaselineUpdate("now", {"addr": "hash"})
+    )
+
+    original_write = Path.write_bytes
+    original_replace = bulk_async_runner.os.replace
+    original_complete = bulk_progress_service.complete
+
+    def _write(path, data):
+        events.append("write")
+        return original_write(path, data)
+
+    def _replace(source, target):
+        events.append("replace")
+        return original_replace(source, target)
+
+    async def _persist(*_args):
+        events.append("persist")
+
+    async def _commit():
+        events.append("commit")
+        session.committed = True
+
+    def _complete(*args, **kwargs):
+        events.append("complete")
+        return original_complete(*args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_bytes", _write)
+    monkeypatch.setattr(bulk_async_runner.os, "replace", _replace)
+    monkeypatch.setattr(session, "commit", _commit)
+    monkeypatch.setattr(bulk_progress_service, "complete", _complete)
+    with patch(
+        "app.services.bulk_tab.manifest_builder.build_manifest",
+        AsyncMock(return_value=_make_manifest_stub(1)),
+    ), patch(
+        "app.services.bulk_tab.bulk_export_service.export_with_baseline",
+        AsyncMock(return_value=result),
+    ), patch(
+        "app.services.bulk_tab.incremental_baseline.persist_incremental_baseline",
+        _persist,
+    ):
+        await bulk_async_runner._run_export(
+            task.task_id,
+            project_id=uuid.uuid4(),
+            cycles=["D"],
+            mode="data",
+            only_with_data=False,
+            exported_by="tester",
+            platform_version="v1",
+            audit_year=2025,
+            filename="x.zip",
+        )
+
+    assert events == ["write", "replace", "persist", "commit", "complete"]
+
+
+@pytest.mark.asyncio
+async def test_run_template_export_does_not_persist_or_commit_data_baseline(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(bulk_async_runner, "BULK_EXPORT_DIR", tmp_path)
+    factory, session = _fake_session_factory()
+    monkeypatch.setattr(bulk_async_runner, "async_session_factory", factory)
+    task = bulk_progress_service.create_task("proj-1", "user-1", "export-template", total=0)
+    result = BulkExportResult(io.BytesIO(b"PK-template"), None)
+    persist = AsyncMock(side_effect=AssertionError("模板导出不得写数据基线"))
+    with patch(
+        "app.services.bulk_tab.manifest_builder.build_manifest",
+        AsyncMock(return_value=_make_manifest_stub(1)),
+    ), patch(
+        "app.services.bulk_tab.bulk_export_service.export_with_baseline",
+        AsyncMock(return_value=result),
+    ), patch(
+        "app.services.bulk_tab.incremental_baseline.persist_incremental_baseline",
+        persist,
+    ):
+        await bulk_async_runner._run_export(
+            task.task_id,
+            project_id=uuid.uuid4(),
+            cycles=["D"],
+            mode="template",
+            only_with_data=False,
+            exported_by="tester",
+            platform_version="v1",
+            audit_year=2025,
+            filename="template.zip",
+        )
+
+    progress = bulk_progress_service.get_task(task.task_id)
+    assert progress.status == "complete"
+    assert Path(progress.result_path).read_bytes() == b"PK-template"
+    assert session.committed is False
+    assert session.rolled_back is False
+    persist.assert_not_awaited()

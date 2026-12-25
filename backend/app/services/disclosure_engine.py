@@ -39,6 +39,7 @@ from app.services.note_section_catalog import (
     normalize_section_code,
     section_title_for_scope,
 )
+from app.services.note_guidance_patterns import is_plain_guidance_paragraph
 from app.services.note_title_hint import merge_title_hint_guidance
 from app.services.parent_company_note_sections import (
     PARENT_PROJECT_MISSING_KEY,
@@ -265,6 +266,8 @@ def is_guidance_paragraph(para: str) -> bool:
     s = (para or "").strip()
     if not s:
         return False
+    if is_plain_guidance_paragraph(s):
+        return True
     wrapped = (
         (s.startswith("（") and s.endswith("）"))
         or (s.startswith("(") and s.endswith(")"))

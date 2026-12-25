@@ -183,11 +183,14 @@ async def m3_import_data(
 
     content = await file.read()
     try:
-        result = await import_data(wp_id, content, db, sheet=sheet)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
-    await db.commit()
+        try:
+            result = await import_data(wp_id, content, db, sheet=sheet)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
     return result
 
 

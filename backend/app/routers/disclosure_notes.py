@@ -1252,27 +1252,37 @@ async def export_word(
     snapshot = confirmation.snapshot
 
     from fastapi.responses import StreamingResponse
+    from app.services.note_export_mode import NoteTemplateMissingError, resolve_note_export_mode, warnings_headers
     from app.services.note_section_catalog import normalize_report_scope, normalize_template_type
     from app.services.note_word_exporter import NoteWordExporter
 
     exporter = NoteWordExporter(db)
     try:
-        output = await exporter.export(
+        # 与交付中心「生成附注」同一排版与交付口径（spec note-word-export-entry-unification R2）
+        output, meta = await exporter.export_with_meta(
             project_id, year,
             template_type=normalize_template_type(snapshot.project.template_type),
             report_scope=normalize_report_scope(snapshot.project.report_scope),
             sections=body.sections,
             skip_empty=body.skip_empty,
+            mode=resolve_note_export_mode(body.mode),
+            flatten_formulas=True,
             preloaded_notes=snapshot.notes if normalize_report_scope(snapshot.project.report_scope) == "standalone" else None,
             unit_policy=snapshot.unit_policy,
         )
-        return StreamingResponse(
-            output,
-            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            headers={"Content-Disposition": f"attachment; filename=disclosure_notes_{year}.docx"},
-        )
+    except NoteTemplateMissingError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"导出失败: {str(e)}")
+        logger.exception("附注 Word 导出失败: project=%s year=%s", project_id, year)
+        raise HTTPException(status_code=500, detail="附注导出失败，请稍后重试或联系管理员") from e
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={
+            "Content-Disposition": f"attachment; filename=disclosure_notes_{year}.docx",
+            **warnings_headers(meta.delivery_warnings),
+        },
+    )
 
 
 @router.post("/{project_id}/upload-history")

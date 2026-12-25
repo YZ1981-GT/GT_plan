@@ -1,9 +1,8 @@
-"""``checklist_responses`` 裸 SQL INSERT 必须写 ``project_id`` 的棘轮（spec consol-note-d1-refresh-integrity 收尾）。
+"""``checklist_responses`` 裸 SQL INSERT 必须写 ``project_id`` 的零基线守卫。
 
-真库 ``checklist_responses.project_id`` NOT NULL、无默认；PG 先校验待插入元组的 NOT NULL 再判 ``ON CONFLICT`` ⇒
-漏写时新行、已有行都报 NotNullViolation（2026-12-24 一次性临时库实测）。同日现扫 ``backend/app``：D1 导入的 10 处
-已改走 ``_d1_import_export/_d1_cells.upsert_d1_response``，其余冻结在 ``BASELINE``——新增 ⇒ 红；修掉一处 ⇒ 也红，
-提示把基线对应计数减掉（只减不增）。
+真库 ``checklist_responses.project_id`` NOT NULL、无默认；PG 在 ``ON CONFLICT`` 前校验待插入元组，
+因此漏列时新行与已有行都会失败。任务 10 已把生产残留清零，``BASELINE`` 固定为空，现扫发现任一
+遗漏都直接报错，不再允许用“稍后下调”的基线掩盖。
 
 口径（AST）：字符串常量 / f-string 里出现 ``INSERT INTO checklist_responses (列…) VALUES|SELECT`` 且列清单没有
 ``project_id``，按「文件::所在函数」计数。注释不在 AST 里；docstring 里的这类字样后面不跟 VALUES / SELECT，不计。
@@ -12,55 +11,18 @@ from __future__ import annotations
 
 import ast
 import re
+import sys
 import warnings
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 APP = Path(__file__).resolve().parents[1] / "app"
 _INSERT = re.compile(r"INSERT\s+INTO\s+checklist_responses\s*\(([^)]*)\)\s*(?:VALUES|SELECT)\b", re.I | re.S)
 
-#: 2026-12-24 现算（D1 导入修复后）41 处 / 39 个函数。修掉一处就把对应计数减 1，减到 0 删掉该键
-BASELINE: dict[str, int] = {
-    "app/routers/h5_oil_gas_assets.py::_save_rows_to_db": 1,
-    "app/routers/l1_short_term_loans.py::l1_import_data": 1,
-    "app/routers/l2_interest_payable.py::l2_import_data": 1,
-    "app/routers/l6_special_payables.py::l6_import_data": 1,
-    "app/routers/n3_deferred_tax_liabilities.py::n3_import_data": 1,
-    "app/routers/n5_income_tax_expense.py::n5_import_data": 1,
-    "app/routers/wp_render_strategies/_c24_import_export.py::c24_import_data": 1,
-    "app/routers/wp_render_strategies/_d2_import_export.py::_import_d2_5_data": 1,
-    "app/routers/wp_render_strategies/_d2_import_export.py::_upsert_d2_adj_cell": 1,
-    "app/routers/wp_render_strategies/_d3_import_export.py::_upsert_response": 1,
-    "app/routers/wp_render_strategies/_d3_import_export.py::d3_import_aux_balance": 1,
-    "app/routers/wp_render_strategies/_d3_import_export.py::d3_import_data": 1,
-    "app/routers/wp_render_strategies/_d5_import_export.py::_upsert_d5_response": 1,
-    "app/routers/wp_render_strategies/_d5_import_export.py::d5_import_aux_balance": 1,
-    "app/routers/wp_render_strategies/_d5_import_export.py::d5_import_data": 1,
-    "app/routers/wp_render_strategies/_d6_import_export.py::d6_import_aux_balance": 1,
-    "app/routers/wp_render_strategies/_g6_other_bond_investment_main_service.py::save_adjudication": 1,
-    "app/routers/wp_render_strategies/_g7_long_term_equity_main_service.py::save_adjudication": 1,
-    "app/routers/wp_render_strategies/_g7_long_term_equity_subsidiary_service.py::save_control_judgment": 1,
-    "app/routers/wp_render_strategies/_g7_long_term_equity_subsidiary_service.py::save_measurement": 1,
-    "app/routers/wp_render_strategies/_j2_import_export.py::_save_response": 1,
-    "app/services/h7_biological_assets_service.py::import_h7_data": 1,
-    "app/services/l4_bonds_payable_service.py::import_data": 3,
-    "app/services/l5_long_term_payables_service.py::import_data": 1,
-    "app/services/l6_special_payables_service.py::import_data": 1,
-    "app/services/l7_other_noncurrent_liabilities_service.py::import_data": 1,
-    "app/services/l8_financial_expenses_service.py::import_data": 1,
-    "app/services/m10_other_equity_instruments_service.py::import_data": 1,
-    "app/services/m1_dividends_payable_service.py::import_data": 1,
-    "app/services/m2_paid_in_capital_service.py::import_data": 1,
-    "app/services/m3_treasury_stock_service.py::import_data": 1,
-    "app/services/m4_capital_reserve_service.py::import_data": 1,
-    "app/services/m5_surplus_reserve_service.py::import_data": 1,
-    "app/services/m6_retained_earnings_service.py::import_data": 1,
-    "app/services/m8_general_risk_reserve_service.py::import_data": 1,
-    "app/services/n3_deferred_tax_liabilities_service.py::import_data": 1,
-    "app/services/n4_taxes_and_surcharges_service.py::parse_import_file": 1,
-    "app/services/s_estimate_import_export_service.py::_import_dynamic_rows": 1,
-    "app/services/s_estimate_import_export_service.py::_import_grid_data": 1,
-}
+#: 2026-12-24 任务 10 收口：生产代码现扫必须为 0；禁止重新抬高基线。
+BASELINE: dict[str, int] = {}
 
 
 def _text(node: ast.AST) -> str | None:
@@ -106,18 +68,13 @@ def scan() -> dict[str, int]:
     return out
 
 
-def test_no_new_insert_without_project_id():
-    grown = {k: v for k, v in scan().items() if v > BASELINE.get(k, 0)}
-    assert not grown, (
+def test_real_scan_has_zero_insert_without_project_id():
+    assert BASELINE == {}, "任务 10 已收口，BASELINE 不得重新抬高"
+    offenders = scan()
+    assert not offenders, (
         "checklist_responses 裸 INSERT 漏写 project_id（真库 NOT NULL，PG 上新行、已有行都会失败）："
-        f"{grown}。请写 project_id（可按底稿取：SELECT project_id FROM working_paper WHERE id = :wp_id），"
-        "或改用 WorkpaperMutationAdapter / 各模块已有的写入 helper")
-
-
-def test_baseline_has_no_stale_entries():
-    current = scan()
-    stale = {k: (v, current.get(k, 0)) for k, v in BASELINE.items() if current.get(k, 0) < v}
-    assert not stale, f"以下位置已修好，请把 BASELINE 对应计数减掉（基线值, 现值）：{stale}"
+        f"{offenders}。请改用 ChecklistResponseWriter；不得把违规重新加入 BASELINE。"
+    )
 
 
 def test_d1_import_has_no_raw_insert_without_project_id():
@@ -141,3 +98,15 @@ def good(db, column):
     # INSERT INTO checklist_responses (id, wp_id) VALUES (...)  注释不计
 '''
     assert _violations(source) == Counter({"bad": 1, "bad_select": 1})
+
+
+def test_public_zero_guard_rejects_injected_violation(monkeypatch):
+    """断言级故障注入：扫描器若返回坏站点，公开零基线守卫必须真实打红。"""
+    module = sys.modules[__name__]
+    monkeypatch.setattr(
+        module,
+        "scan",
+        lambda: {"app/routers/fake.py::bad_insert": 1},
+    )
+    with pytest.raises(AssertionError, match="漏写 project_id"):
+        test_real_scan_has_zero_insert_without_project_id()

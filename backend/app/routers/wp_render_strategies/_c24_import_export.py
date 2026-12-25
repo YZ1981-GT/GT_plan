@@ -21,7 +21,6 @@ from typing import Any
 
 from app.core.import_limits import IMPORT_ROW_LIMIT
 from urllib.parse import quote
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
@@ -31,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
+from app.services.checklist_response_writer import ChecklistResponseWriter
 
 logger = logging.getLogger(__name__)
 
@@ -255,16 +255,12 @@ async def c24_export_data(
     )
 
 
-@router.post("/api/workpapers/{wp_id}/c24-journal/import-data")
-async def c24_import_data(
+async def _c24_import_data_impl(
     wp_id: str,
-    file: UploadFile = File(...),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    file: UploadFile,
+    db: AsyncSession,
 ) -> dict[str, Any]:
-    """解析上传的分录xlsx，校验格式，写入 checklist_responses。"""
-    import sqlalchemy as sa_mod
-
+    """解析 xlsx 并写入当前事务；提交由 HTTP 编排层负责。"""
     if not file.filename or not file.filename.endswith(".xlsx"):
         raise HTTPException(400, "请上传 .xlsx 格式文件")
 
@@ -326,19 +322,9 @@ async def c24_import_data(
     if row_errors and not rows_data:
         raise HTTPException(400, detail=row_errors)
 
-    # 写入 checklist_responses
-    remark_json = json.dumps(rows_data, ensure_ascii=False)
-
-    await db.execute(
-        sa_mod.text("""
-            INSERT INTO checklist_responses (id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :wp_id, :item_id, :remark, NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {"id": str(uuid4()), "wp_id": wp_id, "item_id": _ITEM_ID, "remark": remark_json},
-    )
-    await db.commit()
+    # 写入 checklist_responses（project_id 由 writer 从 active 底稿解析）
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+    await writer.upsert(_ITEM_ID, remark=json.dumps(rows_data, ensure_ascii=False))
 
     result_data: dict[str, Any] = {
         "ok": True,
@@ -350,3 +336,20 @@ async def c24_import_data(
         result_data["truncated"] = True
 
     return result_data
+
+
+@router.post("/api/workpapers/{wp_id}/c24-journal/import-data")
+async def c24_import_data(
+    wp_id: str,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """HTTP 单表导入：整个请求成功后只提交一次。"""
+    try:
+        result = await _c24_import_data_impl(wp_id, file, db)
+        await db.commit()
+        return result
+    except Exception:
+        await db.rollback()
+        raise

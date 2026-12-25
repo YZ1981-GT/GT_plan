@@ -35,8 +35,8 @@ from app.routers.wp_render_strategies._cycle_import_export_common import (
     resolve_aging_segments,
     safe_float,
     safe_str,
-    upsert_json_rows,
 )
+from app.services.checklist_response_writer import ChecklistResponseWriter
 
 try:
     from openpyxl import Workbook
@@ -204,33 +204,6 @@ async def _load_texts(db: AsyncSession, wp_id: str, variant: str) -> dict[str, s
         key = str(item_id)[len(prefix) + len('note-'):]
         out[key] = '' if remark is None else str(remark)
     return out
-
-
-async def _upsert_text(db: AsyncSession, wp_id: str, item_id: str, text: str) -> None:
-    proj = await db.execute(
-        sa.text(
-            "SELECT project_id FROM working_paper WHERE id = :wp_id AND is_deleted = false"
-        ),
-        {"wp_id": wp_id},
-    )
-    project_id = proj.scalar_one_or_none()
-    if not project_id:
-        raise HTTPException(status_code=404, detail=f"底稿不存在: {wp_id}")
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, project_id, wp_id, item_id, remark, updated_at, created_at)
-            VALUES (:id, :project_id, :wp_id, :item_id, :remark, NOW(), NOW())
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = NOW()
-        """),
-        {
-            "id": str(uuid4()),
-            "project_id": str(project_id),
-            "wp_id": wp_id,
-            "item_id": item_id,
-            "remark": text,
-        },
-    )
 
 
 # ─── 工作簿构建 ───────────────────────────────────────────────────────────────
@@ -526,7 +499,13 @@ def parse_disclosure_workbook(
     return storage, notes, warnings
 
 
-async def import_disclosure_data(wp_id: str, sheet: str, wb: Any, db: AsyncSession) -> dict[str, Any]:
+async def import_disclosure_data(
+    wp_id: str,
+    sheet: str,
+    wb: Any,
+    db: AsyncSession,
+    writer: ChecklistResponseWriter,
+) -> dict[str, Any]:
     variant = resolve_variant(sheet)
     segments = await resolve_aging_segments(db, wp_id, 'D2')
     storage, notes, warnings = parse_disclosure_workbook(wb, variant, segments)
@@ -546,16 +525,15 @@ async def import_disclosure_data(wp_id: str, sheet: str, wb: Any, db: AsyncSessi
     for suffix, rows in storage.items():
         if suffix == 'portfolios':
             # portfolios 是父子结构（非扁平行），直接整体写入
-            await _upsert_text(db, wp_id, prefix + suffix, json.dumps(rows, ensure_ascii=False))
+            payload = json.dumps(rows, ensure_ascii=False)
             row_count += sum(len(g.get('rows') or []) for g in rows)
-            continue
-        await upsert_json_rows(db, wp_id, prefix + suffix, rows, field='remark')
-        row_count += len(rows)
+        else:
+            payload = json.dumps(rows, ensure_ascii=False)
+            row_count += len(rows)
+        await writer.upsert(prefix + suffix, remark=payload)
 
     for key, text in notes.items():
-        await _upsert_text(db, wp_id, f"{prefix}note-{key}", text)
-
-    await db.commit()
+        await writer.upsert(f"{prefix}note-{key}", remark=text)
 
     result: dict[str, Any] = {
         "rowCount": row_count,

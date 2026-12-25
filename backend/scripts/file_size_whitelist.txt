@@ -1342,7 +1342,7 @@ backend/app/routers/consol_note_sections.py  1087
 #   2026-10-06 鍑€澧?+161 琛岋細闄勬敞妯″潡鍏ㄩ潰淇锛坢ulti_header 杞崲/columns+_row_types 琛ラ綈/
 #     鍚堣琛岃嚜鍔ㄦ眰鍜?backfill_total_rows锛夈€傛媶鍒嗘柟鍚戯細_ensure_columns/_ensure_row_types/
 #     backfill_total_rows 鍙娊涓?consol_note_template_utils.py銆?
-backend/app/services/consol_note_formula_service.py 1470
+backend/app/services/consol_note_formula_service.py 1549
 
 #   test_m_cycle_spec_guard.py 鈥斺€?M 寰幆涓変唤 spec 鐨勭粺涓€瀹堝崼锛圡C-1~29 鍒ゆ嵁 + 鍙樺紓锛夛紝
 #     鏀瑰姩鍓嶅嵆 1540 琛屽凡瓒?800 涓婇檺銆傛湰娆″噣澧?+42 琛岋細spec 鐘舵€佸榻愩€?
@@ -2109,3 +2109,6 @@ audit-platform/frontend/src/views/composables/noteDisclosureJump.ts  1501
 #   json 已入库但 --check 不覆盖 G/I ⇒ 改前端标签不报 drift）。生成器按科分节、样板重复，
 #   21 科净增 ~310 行属登记型内容；拆分收益低（CONFIGS 是声明表），先例：无（首个 gen 白名单登记）。
 backend/scripts/gen/gen_formula_meta.py  1580
+
+#   test_bulk_async_runner.py -- bulk async runner expanded with transaction boundary + note mode tests
+backend/tests/test_bulk_async_runner.py 850

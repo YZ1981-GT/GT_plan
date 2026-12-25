@@ -51,6 +51,7 @@ from app.services.note_section_catalog import (
     normalize_template_type,
 )
 from app.services.note_section_numbering import compute_section_numbers
+from app.services.note_export_mode import NoteTemplateMissingError, template_missing_message
 from app.services.note_html_sanitizer import note_text_to_html
 from app.schemas.export_unit_policy import ExportUnitPolicy, ExportUnitRegion
 from app.services.note_period_layout import apply_period_layout, export_header_defs
@@ -1201,9 +1202,9 @@ class NoteWordExporter:
         loader = get_template_manifest_loader()
         entry = loader.resolve_disclosure_notes(template_type, report_scope)
         if not entry.exists:
-            raise FileNotFoundError(
-                f"附注模板缺失: {entry.abs_path}（variant={variant_key}）"
-            )
+            # 绝对路径只写日志，返回给用户的消息只含模板类型与口径（spec note-word-export-entry-unification R2.5）
+            logger.error("附注模板缺失: %s（variant=%s）", entry.abs_path, variant_key)
+            raise NoteTemplateMissingError(template_missing_message(variant_key))
         # 6C：模板/clone 路径也使用同一项目单位。
         doc = Document(str(entry.abs_path))
         await self._prepare_unit_policy(project_id, unit_policy)

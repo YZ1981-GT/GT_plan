@@ -484,9 +484,12 @@ def _h5_client(monkeypatch, *, read=None, edit=None):
     monkeypatch.setattr(h5r, "authorize_wp_edit", fake_edit)
     monkeypatch.setattr(h5r, "_load_rows_from_db", fake_load)
     monkeypatch.setattr(h5r, "_save_rows_to_db", fake_save)
+    db = MagicMock()
+    db.commit = AsyncMock()
+    db.rollback = AsyncMock()
     app = FastAPI()
     app.include_router(h5r.router)
-    app.dependency_overrides[get_db] = lambda: object()
+    app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_current_user] = lambda: types.SimpleNamespace(id=uuid.uuid4())
     return TestClient(app), calls
 

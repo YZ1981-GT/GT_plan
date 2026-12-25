@@ -1,23 +1,21 @@
-"""全仓 `INSERT INTO checklist_responses` 列清单守卫（冻结基线，只许下降）。
+"""全仓 ``INSERT INTO checklist_responses`` 列清单零基线守卫。
 
-背景（spec chain-closure-phase2-formula-push-engine 需求 6.2 / F9）：真库
-`checklist_responses.project_id NOT NULL` 无默认值，且没有 `value` / `status` / `content` 列。
-写入站点漏 `project_id` 或写不存在的列，在真 PG 上**必然失败**（新行与冲突行都失败），
-而大量单测用可空建表的 SQLite 全绿 —— 本守卫把这一类缺陷的现存规模冻结下来。
+真库 ``checklist_responses`` 只有 ``REAL_COLUMNS`` 中的 11 列，且 ``project_id`` NOT NULL、无默认。
+任务 10 已清零漏 ``project_id`` 与写入幽灵列的生产站点；任一残留直接报错，不再保留 slack 或“修后下调”逻辑。
 
-扫描口径（纯 AST，不做文本匹配 —— 注释与 docstring 正反两向都会骗过文本扫描）：
-- 只看 `backend/app/**/*.py` 里**非 docstring** 的字符串常量与 f-string；
-- f-string 的插值段记为 `{…}`，列名为插值的站点单列为「动态列」，不计入两类缺陷；
-- 列清单 = `INSERT INTO checklist_responses (` 之后第一个括号内的内容。
-
-本 spec 只修了运行时适配器一处；其余站点跨 39 个文件、多数有他人未提交改动，另立 spec 逐个修。
-修掉若干处后请同步下调基线（守卫同时拒绝「基线虚高」）。
+扫描口径（纯 AST，不做文本匹配）：
+- 只看 ``backend/app/**/*.py`` 里非 docstring 的字符串常量与 f-string；
+- f-string 的插值段记为 ``{…}``，动态列不计入两类缺陷；
+- 列清单取 ``INSERT INTO checklist_responses (`` 后第一个括号。
 """
 from __future__ import annotations
 
 import ast
 import re
+import sys
 from pathlib import Path
+
+import pytest
 
 APP = Path(__file__).resolve().parents[1] / "app"
 
@@ -27,11 +25,9 @@ REAL_COLUMNS = frozenset({
     "updated_by", "created_at", "updated_at", "content_version",
 })
 
-#: 2026-09-29 现算基线（修复 formula_runtime 底稿适配器之后）
-BASELINE_MISSING_PROJECT_ID = 49
-BASELINE_UNKNOWN_COLUMN = 7
-#: 允许的「已修但未下调基线」松弛（超过即视为基线虚高）
-_SLACK = 5
+#: 2026-12-24 任务 10 收口：两类生产违规都必须保持为 0。
+BASELINE_MISSING_PROJECT_ID = 0
+BASELINE_UNKNOWN_COLUMN = 0
 
 _PAT = re.compile(r"INSERT\s+(?:OR\s+\w+\s+)?INTO\s+checklist_responses\s*\(([^)]*)\)", re.IGNORECASE)
 
@@ -120,28 +116,23 @@ def test_real_scan_is_not_empty():
     assert len(_all_sites()) >= 60
 
 
-def test_missing_project_id_does_not_grow():
+def test_missing_project_id_is_zero():
     offenders = [s for s in _all_sites() if s["missing_project_id"] and not s["dynamic"]]
-    n = len(offenders)
-    listing = "\n".join(f"  {s['path']}:{s['line']} cols={s['cols']}" for s in offenders)
-    assert n <= BASELINE_MISSING_PROJECT_ID, (
-        f"缺 project_id 的 INSERT 站点从基线 {BASELINE_MISSING_PROJECT_ID} 增至 {n}"
-        f"（真库 NOT NULL，必失败）：\n{listing}"
-    )
-    assert BASELINE_MISSING_PROJECT_ID - n <= _SLACK, (
-        f"已修到 {n}，请把 BASELINE_MISSING_PROJECT_ID 下调（当前 {BASELINE_MISSING_PROJECT_ID} 虚高）"
+    assert BASELINE_MISSING_PROJECT_ID == 0, "任务 10 已收口，missing 基线不得重新抬高"
+    assert len(offenders) == 0, (
+        "checklist_responses INSERT 漏写 project_id（真库 NOT NULL，必失败）：\n"
+        + "\n".join(f"  {s['path']}:{s['line']} cols={s['cols']}" for s in offenders)
     )
 
 
-def test_unknown_columns_do_not_grow():
+def test_unknown_columns_are_zero():
     offenders = [s for s in _all_sites() if s["unknown"]]
-    n = len(offenders)
-    listing = "\n".join(f"  {s['path']}:{s['line']} 不存在列={s['unknown']}" for s in offenders)
-    assert n <= BASELINE_UNKNOWN_COLUMN, (
-        f"写不存在列的 INSERT 站点从基线 {BASELINE_UNKNOWN_COLUMN} 增至 {n}：\n{listing}"
-    )
-    assert BASELINE_UNKNOWN_COLUMN - n <= _SLACK, (
-        f"已修到 {n}，请把 BASELINE_UNKNOWN_COLUMN 下调（当前 {BASELINE_UNKNOWN_COLUMN} 虚高）"
+    assert BASELINE_UNKNOWN_COLUMN == 0, "任务 10 已收口，unknown 基线不得重新抬高"
+    assert len(offenders) == 0, (
+        "checklist_responses INSERT 写入不存在列：\n"
+        + "\n".join(
+            f"  {s['path']}:{s['line']} 不存在列={s['unknown']}" for s in offenders
+        )
     )
 
 
@@ -150,3 +141,29 @@ def test_formula_runtime_adapter_is_clean():
     mine = [s for s in _all_sites() if s["path"].endswith("formula_runtime/adapters/workpaper.py")]
     assert mine, "适配器 INSERT 站点未被扫描到（口径失效）"
     assert all(not s["missing_project_id"] and not s["unknown"] for s in mine), mine
+
+
+def test_public_zero_guards_reject_injected_offenders(monkeypatch):
+    """断言级故障注入：missing / unknown 两个公开守卫都不能因零基线而恒绿。"""
+    module = sys.modules[__name__]
+    missing = {
+        "path": "app/fake.py",
+        "line": 1,
+        "cols": ["id", "wp_id", "item_id", "remark"],
+        "dynamic": False,
+        "missing_project_id": True,
+        "unknown": [],
+    }
+    monkeypatch.setattr(module, "_all_sites", lambda: [missing])
+    with pytest.raises(AssertionError, match="漏写 project_id"):
+        test_missing_project_id_is_zero()
+
+    unknown = {
+        **missing,
+        "cols": ["id", "project_id", "wp_id", "item_id", "value"],
+        "missing_project_id": False,
+        "unknown": ["value"],
+    }
+    monkeypatch.setattr(module, "_all_sites", lambda: [unknown])
+    with pytest.raises(AssertionError, match="不存在列"):
+        test_unknown_columns_are_zero()

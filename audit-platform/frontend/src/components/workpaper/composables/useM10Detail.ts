@@ -135,6 +135,85 @@ export const M10_INSTRUMENT_TYPES = [
   { key: 'convertible' as const, label: '转股特征工具' },
 ] as const
 
+function storedNumber(value: unknown): number {
+  const normalized = typeof value === 'string' ? value.replace('%', '').trim() : value
+  const parsed = Number(normalized)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function storedBoolean(value: unknown): boolean {
+  return value === true || value === 1 || ['1', 'true', 'yes', '是'].includes(String(value).toLowerCase())
+}
+
+function storedInstrumentType(value: unknown): M10InstrumentType {
+  const text = String(value ?? '')
+  if (text === 'preferredStock' || text.includes('优先股')) return 'preferredStock'
+  if (text === 'convertible' || text.includes('转股') || text.includes('可转换')) return 'convertible'
+  return 'perpetualBond'
+}
+
+/** 将页面原生 remark/camelCase 与旧导入 conclusion/snake_case 统一为页面行。 */
+export function normalizeM10StoredDetailRow(raw: unknown, fallbackKey: string): M10DetailRow | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const source = raw as Record<string, unknown>
+  const instrumentType = storedInstrumentType(source.instrumentType ?? source.instrument_type)
+  const beginning = storedNumber(source.beginning ?? source.period_begin)
+  const grossIssuance = storedNumber(source.grossIssuance ?? source.issued_this_period)
+  const issuanceCost = storedNumber(source.issuanceCost)
+  const redemption = storedNumber(source.redemption ?? source.redeemed_this_period)
+  const conversion = storedNumber(source.conversion)
+  const netIssuance = calcNetIssuance(grossIssuance, issuanceCost)
+  const totalReduction = redemption + conversion
+  const importedEnd = source.endBalance ?? source.period_end
+  const endBalance = importedEnd == null
+    ? calcDetailEndBalance(beginning, netIssuance, totalReduction)
+    : storedNumber(importedEnd)
+  const ajeAmount = storedNumber(source.ajeAmount)
+  const rjeAmount = storedNumber(source.rjeAmount)
+  const unadjustedEnd = storedNumber(source.unadjustedEnd ?? source.period_end ?? endBalance)
+  const classificationText = String(source.classification ?? '')
+  const classification = classificationText === 'equity' || classificationText.includes('权益')
+    ? 'equity'
+    : classificationText === 'liability' || classificationText.includes('负债')
+      ? 'liability'
+      : ''
+
+  return {
+    key: String(source.key ?? fallbackKey),
+    instrumentType,
+    instrumentName: String(source.instrumentName ?? source.instrument_name ?? ''),
+    issueDate: String(source.issueDate ?? source.issue_date ?? ''),
+    faceValue: storedNumber(source.faceValue ?? source.issue_amount),
+    couponRate: storedNumber(source.couponRate ?? source.coupon_rate),
+    maturityDate: String(source.maturityDate ?? source.maturity ?? ''),
+    isRedeemable: storedBoolean(source.isRedeemable),
+    isConvertible: storedBoolean(source.isConvertible) || instrumentType === 'convertible',
+    conversionPrice: storedNumber(source.conversionPrice),
+    distributionMethod: String(source.distributionMethod ?? ''),
+    remark: String(source.remark ?? ''),
+    beginning,
+    grossIssuance,
+    issuanceCost,
+    netIssuance,
+    redemption,
+    conversion,
+    totalReduction,
+    endBalance,
+    unadjustedEnd,
+    auditedEnd: storedNumber(source.auditedEnd ?? (unadjustedEnd + ajeAmount + rjeAmount)),
+    ajeAmount,
+    rjeAmount,
+    interestDue: storedNumber(source.interestDue ?? source.interest_dividend),
+    interestPaid: storedNumber(source.interestPaid),
+    accruedUnpaid: storedNumber(source.accruedUnpaid),
+    isDeferrable: storedBoolean(source.isDeferrable),
+    isDeferred: storedBoolean(source.isDeferred),
+    deferralPeriods: storedNumber(source.deferralPeriods),
+    classification,
+    distributionRemark: String(source.distributionRemark ?? ''),
+  }
+}
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 /**

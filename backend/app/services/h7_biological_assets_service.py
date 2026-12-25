@@ -20,6 +20,8 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import UploadFile
 
+from app.services.checklist_response_writer import ChecklistResponseWriter
+
 logger = logging.getLogger(__name__)
 
 # ─── Constants ────────────────────────────────────────────────────────────────
@@ -42,16 +44,16 @@ async def export_h7_template(
     TODO: 从 render_schema YAML 生成 xlsx 模板
     """
     buf = io.BytesIO()
-    # Placeholder - 生成简单空 xlsx
+    import openpyxl
+
+    wb = openpyxl.Workbook()
     try:
-        import openpyxl
-        wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = sheet or "H7-模板"
         ws.append(["编号", "项目", "金额"])
         wb.save(buf)
-    except ImportError:
-        buf.write(b"")
+    finally:
+        wb.close()
     buf.seek(0)
     filename = quote(f"H7生产性生物资产_模板_{sheet or 'all'}.xlsx")
     return buf, filename
@@ -69,9 +71,10 @@ async def export_h7_data(
     TODO: 从 checklist_responses 提取数据写入 xlsx
     """
     buf = io.BytesIO()
+    import openpyxl
+
+    wb = openpyxl.Workbook()
     try:
-        import openpyxl
-        wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = sheet or "H7-数据"
         ws.append(["编号", "项目", "金额", "备注"])
@@ -90,8 +93,8 @@ async def export_h7_data(
             ws.append([row.item_id, "", row.conclusion or "", row.remark or ""])
 
         wb.save(buf)
-    except ImportError:
-        buf.write(b"")
+    finally:
+        wb.close()
     buf.seek(0)
     filename = quote(f"H7生产性生物资产_数据_{sheet or 'all'}.xlsx")
     return buf, filename
@@ -112,39 +115,25 @@ async def import_h7_data(
     content = await file.read()
     imported_count = 0
 
+    import openpyxl
+
+    wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True)
     try:
-        import openpyxl
-        wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True)
         ws = wb.active
+        scope = await ChecklistResponseWriter.for_workpaper(db, wp_id)
         for row_idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
             if not row or not row[0]:
                 continue
             item_id = str(row[0])
             if not item_id.startswith("H7-"):
                 continue
-            conclusion = str(row[2]) if len(row) > 2 and row[2] else None
-            remark = str(row[3]) if len(row) > 3 and row[3] else None
+            conclusion = str(row[2]) if len(row) > 2 and row[2] is not None else None
+            remark = str(row[3]) if len(row) > 3 and row[3] is not None else None
 
-            await db.execute(
-                sa.text("""
-                    INSERT INTO checklist_responses (wp_id, item_id, conclusion, remark)
-                    VALUES (:wp_id, :item_id, :conclusion, :remark)
-                    ON CONFLICT (wp_id, item_id)
-                    DO UPDATE SET conclusion = :conclusion, remark = :remark
-                """),
-                {
-                    "wp_id": wp_id,
-                    "item_id": item_id,
-                    "conclusion": conclusion,
-                    "remark": remark,
-                },
-            )
+            await scope.upsert(item_id, conclusion=conclusion, remark=remark)
             imported_count += 1
-        await db.flush()
-    except ImportError:
-        logger.error("openpyxl not installed, cannot import")
-    except Exception as e:  # noqa: BLE001
-        logger.error("H7 import error: %s", e)
+    finally:
+        wb.close()
 
     return {"imported_count": imported_count, "sheet": sheet}
 

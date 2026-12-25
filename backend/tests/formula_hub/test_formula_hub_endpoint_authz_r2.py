@@ -414,7 +414,7 @@ async def _prep_export(session, world: World) -> Req:
 
 
 def _stub_exporters(monkeypatch: pytest.MonkeyPatch, world: World) -> None:
-    from app.services.note_word_exporter import NoteWordExporter
+    from app.services.note_word_exporter import NoteExportMeta, NoteWordExporter
     from app.services.report_excel_exporter import ReportExcelExporter
 
     calls: list[str] = []
@@ -425,10 +425,10 @@ def _stub_exporters(monkeypatch: pytest.MonkeyPatch, world: World) -> None:
 
     async def _word(self, **_kw):
         calls.append("word")
-        return BytesIO(b"docx")
+        return BytesIO(b"docx"), NoteExportMeta()
 
     monkeypatch.setattr(ReportExcelExporter, "export", _excel)
-    monkeypatch.setattr(NoteWordExporter, "export", _word)
+    monkeypatch.setattr(NoteWordExporter, "export_with_meta", _word)
     world.extra["downstream_calls"] = calls
 
 

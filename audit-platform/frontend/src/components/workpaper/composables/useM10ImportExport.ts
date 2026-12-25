@@ -11,10 +11,11 @@
  * - 使用 http (axios) NOT native fetch（需 Authorization header → 401 without it!）
  * - 多sheet导出支持（M10-2 明细表为主要导入导出目标，永续债/优先股动态行）:
  *   - M10-2 明细表（primary — 永续债/优先股明细动态行）
- * - 后端三端点:
- *   - GET  /api/m10/export-template?sheet=M10-2
- *   - GET  /api/m10/export-data?wp_id={wpId}&sheet=M10-2
- *   - POST /api/m10/import-data (multipart/form-data: file + wp_id + sheet)
+ * - 后端三端点（wpId 在路径中，sheet 为 query 参数）:
+ *   - GET  /api/m10-other-equity-instruments/{wpId}/export-template?sheet=M10-2
+ *   - GET  /api/m10-other-equity-instruments/{wpId}/export-data?sheet=M10-2
+ *   - POST /api/m10-other-equity-instruments/{wpId}/import-data?sheet=M10-2
+ *     multipart/form-data 仅包含 file
  * - RFC5987 中文文件名解析
  * - Blob下载: responseType:'blob' → URL.createObjectURL → a.click()
  */
@@ -130,7 +131,7 @@ export function useM10ImportExport(options: UseM10ImportExportOptions) {
 
   /**
    * 导出空白xlsx模板（含表头+格式+编制说明）
-   * GET /api/m10/export-template?sheet=xxx
+   * GET /api/m10-other-equity-instruments/{wpId}/export-template?sheet=xxx
    */
   async function exportTemplate(sheet: string): Promise<void> {
     if (!wpId.value) return
@@ -141,7 +142,7 @@ export function useM10ImportExport(options: UseM10ImportExportOptions) {
       const params: Record<string, string> = { sheet }
 
       const response = await http.get(
-        '/api/m10/export-template',
+        `/api/m10-other-equity-instruments/${wpId.value}/export-template`,
         { params, responseType: 'blob' },
       )
 
@@ -169,7 +170,7 @@ export function useM10ImportExport(options: UseM10ImportExportOptions) {
 
   /**
    * 导出当前数据为xlsx
-   * GET /api/m10/export-data?wp_id={wpId}&sheet=xxx
+   * GET /api/m10-other-equity-instruments/{wpId}/export-data?sheet=xxx
    */
   async function exportData(sheet: string): Promise<void> {
     if (!wpId.value) return
@@ -177,13 +178,10 @@ export function useM10ImportExport(options: UseM10ImportExportOptions) {
     lastError.value = null
 
     try {
-      const params: Record<string, string> = {
-        wp_id: wpId.value,
-        sheet,
-      }
+      const params: Record<string, string> = { sheet }
 
       const response = await http.get(
-        '/api/m10/export-data',
+        `/api/m10-other-equity-instruments/${wpId.value}/export-data`,
         { params, responseType: 'blob' },
       )
 
@@ -211,7 +209,8 @@ export function useM10ImportExport(options: UseM10ImportExportOptions) {
 
   /**
    * 导入xlsx数据（M10-2 明细表为主要目标，永续债/优先股动态行）
-   * POST /api/m10/import-data (multipart/form-data: file + wp_id + sheet)
+   * POST /api/m10-other-equity-instruments/{wpId}/import-data?sheet=xxx
+   * multipart/form-data 仅包含 file
    */
   async function importData(sheet: string, file: File): Promise<M10ImportResult | null> {
     if (!wpId.value) return null
@@ -221,13 +220,12 @@ export function useM10ImportExport(options: UseM10ImportExportOptions) {
     try {
       const formData = new FormData()
       formData.append('file', file)
-      formData.append('wp_id', wpId.value)
-      formData.append('sheet', sheet)
 
       const response = await http.post(
-        '/api/m10/import-data',
+        `/api/m10-other-equity-instruments/${wpId.value}/import-data`,
         formData,
         {
+          params: { sheet },
           headers: { 'Content-Type': 'multipart/form-data' },
         },
       )

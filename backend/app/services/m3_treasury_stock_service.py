@@ -19,7 +19,6 @@ import io
 import json
 import logging
 from typing import Any
-from uuid import uuid4
 
 import sqlalchemy as sa
 from openpyxl import Workbook, load_workbook
@@ -27,6 +26,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_platform_models import TbBalance
+from app.services.checklist_response_writer import ChecklistResponseWriter
 from app.services.dataset_query import get_active_filter
 from app.services.four_table.m_cycle_specs import fallback_code_of
 
@@ -247,6 +247,7 @@ async def import_data(
 
     imported_count = 0
     warnings: list[str] = []
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
 
     sheets_to_import = [sheet] if sheet and sheet in _SHEET_CONFIGS else list(_SHEET_CONFIGS.keys())
 
@@ -287,21 +288,7 @@ async def import_data(
 
             item_id = f"{prefix}row-{row_idx}"
             conclusion_json = json.dumps(row_data, ensure_ascii=False)
-
-            # UPSERT checklist_responses
-            await db.execute(
-                sa.text(
-                    "INSERT INTO checklist_responses (id, wp_id, item_id, conclusion) "
-                    "VALUES (:id, :wp_id, :item_id, :conclusion) "
-                    "ON CONFLICT (wp_id, item_id) DO UPDATE SET conclusion = :conclusion"
-                ),
-                {
-                    "id": str(uuid4()),
-                    "wp_id": wp_id,
-                    "item_id": item_id,
-                    "conclusion": conclusion_json,
-                },
-            )
+            await writer.upsert(item_id, conclusion=conclusion_json)
             imported_count += 1
 
     wb.close()

@@ -33,6 +33,7 @@ from app.services.export_package_service import (
     ExportPackageBuildError,
     ExportPackageService,
 )
+from app.services.note_word_exporter import NoteExportMeta
 
 _SERVICE_PATH = Path(__file__).resolve().parents[1] / "app/services/export_package_service.py"
 _SERVICE_SRC = _SERVICE_PATH.read_text(encoding="utf-8")
@@ -227,7 +228,7 @@ async def test_word_failure_raises():
         def __init__(self, _db):  # noqa: ANN001
             pass
 
-        async def export(self, **_kw):  # noqa: ANN003
+        async def export_with_meta(self, **_kw):  # noqa: ANN003
             raise RuntimeError("word 炸了")
 
     with (
@@ -268,8 +269,8 @@ async def test_optional_sources_refuse_when_source_missing(flag):
         def __init__(self, _db):  # noqa: ANN001
             pass
 
-        async def export(self, **_kw):  # noqa: ANN003
-            return BytesIO(b"docx-bytes")
+        async def export_with_meta(self, **_kw):  # noqa: ANN003
+            return BytesIO(b"docx-bytes"), NoteExportMeta()
 
     kwargs = {flag: True}
     with (
@@ -305,8 +306,8 @@ async def test_policy_failure_raises():
         def __init__(self, _db):  # noqa: ANN001
             pass
 
-        async def export(self, **_kw):  # noqa: ANN003
-            return BytesIO(b"docx-bytes")
+        async def export_with_meta(self, **_kw):  # noqa: ANN003
+            return BytesIO(b"docx-bytes"), NoteExportMeta()
 
     with (
         patch("app.services.consistency_gate.ConsistencyGate", _Gate),
@@ -350,8 +351,8 @@ async def test_manifest_carries_policy_digest_and_classification():
         def __init__(self, _db):  # noqa: ANN001
             pass
 
-        async def export(self, **_kw):  # noqa: ANN003
-            return BytesIO(b"docx-bytes-real")
+        async def export_with_meta(self, **_kw):  # noqa: ANN003
+            return BytesIO(b"docx-bytes-real"), NoteExportMeta()
 
     snapshot = json.dumps(
         {"unit": "wan", "divisor": 10000, "_digest": "a" * 64, "_project_id": str(project.id)}
@@ -456,8 +457,8 @@ async def test_audit_report_uses_real_paragraphs_not_placeholder():
         def __init__(self, _db):  # noqa: ANN001
             pass
 
-        async def export(self, **_kw):  # noqa: ANN003
-            return BytesIO(b"docx-bytes-real")
+        async def export_with_meta(self, **_kw):  # noqa: ANN003
+            return BytesIO(b"docx-bytes-real"), NoteExportMeta()
 
     snapshot = json.dumps({"unit": "yuan", "divisor": 1, "_digest": "b" * 64})
 
@@ -541,8 +542,8 @@ async def test_workpapers_export_real_adjudication_sheets():
         def __init__(self, _db):  # noqa: ANN001
             pass
 
-        async def export(self, **_kw):  # noqa: ANN003
-            return BytesIO(b"docx-bytes-real")
+        async def export_with_meta(self, **_kw):  # noqa: ANN003
+            return BytesIO(b"docx-bytes-real"), NoteExportMeta()
 
     class _OkEngine:
         async def export_single(self, db, wp_id, project_id, exported_by=None):  # noqa: ANN001, ARG002
@@ -654,8 +655,8 @@ def _ok_exporters():
         def __init__(self, _db):  # noqa: ANN001
             pass
 
-        async def export(self, **_kw):  # noqa: ANN003
-            return BytesIO(b"docx-bytes-real")
+        async def export_with_meta(self, **_kw):  # noqa: ANN003
+            return BytesIO(b"docx-bytes-real"), NoteExportMeta()
 
     return _OkExcel, _OkWord
 

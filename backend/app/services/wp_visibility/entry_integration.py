@@ -454,11 +454,16 @@ def make_bulk_preflight(
 
     显式请求的任一资源被拒 → 抛 ``ExternalNotFound``（404），由调用方在 **任何副作用前** 传播 →
     整请求失败（原子）。不 fail-soft 跳过，不泄露存在性（统一 404）。wp_id 缺失/非法 → 拒绝。
+
+    与导出可见集相同，bulk 的授权粒度是 manifest 中逐个 ``wp_id`` 对应的整稿文件，
+    ``sheet_code`` 只用于导入适配器和审计溯源，不传给 ``SheetBindingCatalog``。后者的候选集
+    只覆盖极少数程序行任务；把普通 D3-1 之类 sheet_code 当页面绑定键会把合法导入误拒为 404。
+    每个目标仍逐一经过整稿访问门和 ``assert_workpaper_content_writable``，未放宽写权限或冻结门禁。
     """
 
     locked_projects: set[UUID] = set()
 
-    async def _preflight(wp_id: str | UUID | None, sheet_code: str | None) -> None:
+    async def _preflight(wp_id: str | UUID | None, sheet_code: str | None) -> None:  # noqa: ARG001
         wid = _coerce_uuid(wp_id)
         resp = responder if responder is not None else DenialResponder()
         if wid is None:
@@ -477,7 +482,7 @@ def make_bulk_preflight(
             action=action,
             method=method,
             wp_id=wid,
-            requested_sheet_key=sheet_code,
+            # 有意不传 requested_sheet_key：bulk import 与 export 都按整稿授权。
             entry_kind=entry_kind,
             entry_family=entry_family,
             responder=resp,

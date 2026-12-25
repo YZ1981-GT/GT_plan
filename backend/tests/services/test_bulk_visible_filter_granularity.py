@@ -36,6 +36,7 @@ import inspect
 import re
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -74,6 +75,35 @@ async def test_bulk_filter_does_not_pass_sheet_key(monkeypatch) -> None:  # noqa
         f"实际传参: {sorted(captured)}"
     )
     assert captured.get("wp_id") is not None, "必须按 wp_id 判整稿可见性"
+
+
+@pytest.mark.asyncio
+async def test_bulk_import_preflight_does_not_pass_sheet_key(monkeypatch) -> None:  # noqa: ANN001
+    """导入与导出同为整稿粒度；普通 sheet_code 不得触发稀疏页面目录的误拒。"""
+    from app.services.wp_visibility import entry_integration as ei
+    from app.services import workpaper_content_freeze as freeze
+
+    captured: dict[str, object] = {}
+    project_id = uuid.uuid4()
+
+    async def _gate(db, current_user, **kwargs):  # noqa: ANN001, ANN003, ARG001
+        captured.update(kwargs)
+        return SimpleNamespace(project_id=project_id)
+
+    async def _noop(*args, **kwargs):  # noqa: ANN002, ANN003, ARG001
+        return None
+
+    monkeypatch.setattr(ei, "gate_wp", _gate)
+    monkeypatch.setattr(freeze, "acquire_project_bulk_content_lock", _noop)
+    monkeypatch.setattr(freeze, "assert_workpaper_content_writable", _noop)
+
+    preflight = ei.make_bulk_preflight(db=None, current_user=object())
+    await preflight(str(uuid.uuid4()), "D3-1")
+
+    assert captured.get("wp_id") is not None
+    assert "requested_sheet_key" not in captured or captured["requested_sheet_key"] is None, (
+        "bulk import 传 sheet_code 会触发稀疏 SheetBindingCatalog，合法底稿被统一误拒为 404"
+    )
 
 
 @pytest.mark.asyncio

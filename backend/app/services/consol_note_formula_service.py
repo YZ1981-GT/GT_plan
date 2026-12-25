@@ -97,6 +97,9 @@ SOURCE_LABELS = {"seed": "自动种子", "seed_sub": "子表种子", "manual": "
 
 TOTAL_LABELS = frozenset({"合计", "总计"})
 SEED_REPORT_TYPES = frozenset({"balance_sheet", "income_statement"})
+# 五-5-1只有账面余额/坏账准备列，但差额户仍须承接 BS-006 的净额差异；
+# 该差异按 R6.5 进合计并标待分配，不能把 value_column 的宁缺勿造规则全局放宽。
+_REPORT_TOTAL_COLUMN_OVERRIDES = {("soe", "五-5-1"): 1}
 MAX_ROW_INDEX = 999
 
 
@@ -406,6 +409,9 @@ def plan_seed(
         # (a) 主表（该章第一张表）合计行 ⇒ 报表行；取数列按报表行是净额还是毛额（R6.7）
         main = members[0]
         col, why_col = value_column(main, row.report_type, net=_is_net(terms))
+        override_col = _REPORT_TOTAL_COLUMN_OVERRIDES.get((template_type, str(main.get("section_id") or "")))
+        if col is None and override_col is not None:
+            col, why_col = override_col, None
         total, why_total = total_row(main.get("rows") or [])
         if col is None or total is None:
             skip(main, why_col or why_total or "")

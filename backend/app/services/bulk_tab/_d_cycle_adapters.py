@@ -133,13 +133,12 @@ async def _d2_export(
 async def _d2_import(
     db: AsyncSession, wp_id: str, sheet_code: str, xlsx_bytes: bytes, strategy: str
 ) -> TabImportResult:
-    from app.routers.wp_render_strategies._d2_import_export import import_data
+    # 调不提交的导入核心：事务由批量编排统一提交 / 回滚（HTTP 路由才自己提交）
+    from app.routers.wp_render_strategies._d2_import_export import _d2_import_data_impl
 
     file = _make_upload_file(xlsx_bytes, sheet_code)
     try:
-        result = await import_data(
-            wp_id=wp_id, sheet=sheet_code, file=file, db=db, current_user=_DUMMY_USER
-        )
+        result = await _d2_import_data_impl(wp_id=wp_id, sheet=sheet_code, file=file, db=db)
     except Exception as e:
         logger.warning("d2 import_data failed for sheet=%s: %s", sheet_code, e)
         return TabImportResult(status="failed", errors=[str(e)])
@@ -176,13 +175,11 @@ async def _d3_export(
 async def _d3_import(
     db: AsyncSession, wp_id: str, sheet_code: str, xlsx_bytes: bytes, strategy: str
 ) -> TabImportResult:
-    from app.routers.wp_render_strategies._d3_import_export import d3_import_data
+    from app.routers.wp_render_strategies._d3_import_export import _d3_import_data_impl
 
     file = _make_upload_file(xlsx_bytes, sheet_code)
     try:
-        result = await d3_import_data(
-            wp_id=wp_id, sheet=sheet_code, file=file, db=db, current_user=_DUMMY_USER
-        )
+        result = await _d3_import_data_impl(wp_id=wp_id, sheet=sheet_code, file=file, db=db)
     except Exception as e:
         logger.warning("d3 import_data failed for sheet=%s: %s", sheet_code, e)
         return TabImportResult(status="failed", errors=[str(e)])
@@ -265,13 +262,11 @@ async def _d5_export(
 async def _d5_import(
     db: AsyncSession, wp_id: str, sheet_code: str, xlsx_bytes: bytes, strategy: str
 ) -> TabImportResult:
-    from app.routers.wp_render_strategies._d5_import_export import d5_import_data
+    from app.routers.wp_render_strategies._d5_import_export import _d5_import_data_impl
 
     file = _make_upload_file(xlsx_bytes, sheet_code)
     try:
-        result = await d5_import_data(
-            wp_id=wp_id, sheet=sheet_code, file=file, db=db, current_user=_DUMMY_USER
-        )
+        result = await _d5_import_data_impl(wp_id=wp_id, sheet=sheet_code, file=file, db=db)
     except Exception as e:
         logger.warning("d5 import_data failed for sheet=%s: %s", sheet_code, e)
         return TabImportResult(status="failed", errors=[str(e)])
@@ -310,13 +305,11 @@ async def _d6_export(
 async def _d6_import(
     db: AsyncSession, wp_id: str, sheet_code: str, xlsx_bytes: bytes, strategy: str
 ) -> TabImportResult:
-    from app.routers.wp_render_strategies._d6_import_export import d6_import_data
+    from app.routers.wp_render_strategies._d6_import_export import _d6_import_data_impl
 
     file = _make_upload_file(xlsx_bytes, sheet_code)
     try:
-        result = await d6_import_data(
-            wp_id=wp_id, sheet=sheet_code, file=file, db=db, current_user=_DUMMY_USER
-        )
+        result = await _d6_import_data_impl(wp_id=wp_id, sheet=sheet_code, file=file, db=db)
     except Exception as e:
         logger.warning("d6 import_data failed for sheet=%s: %s", sheet_code, e)
         return TabImportResult(status="failed", errors=[str(e)])

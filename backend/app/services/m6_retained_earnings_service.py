@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import sqlalchemy as sa
 
+from app.services.checklist_response_writer import ChecklistResponseWriter
 from app.services.project_audit_year import resolve_project_audit_year_for_request
 
 logger = logging.getLogger(__name__)
@@ -97,7 +98,7 @@ async def _load_responses(wp_id: str, db: AsyncSession) -> dict[str, dict[str, A
     """加载M6底稿的checklist_responses数据"""
     result = await db.execute(
         sa.text("""
-            SELECT item_id, value
+            SELECT item_id, remark AS value
             FROM checklist_responses
             WHERE wp_id = :wp_id
               AND item_id LIKE 'M6-%'
@@ -244,6 +245,7 @@ async def import_data(
 
     imported_count = 0
     warnings: list[str] = []
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
 
     # 从第2行开始读取数据
     for row_idx, row in enumerate(target_ws.iter_rows(min_row=2, values_only=True), start=1):
@@ -258,17 +260,7 @@ async def import_data(
                 continue
 
             item_id = f"M6-{target_sheet.split('-')[1]}-row{row_idx}-{header}"
-
-            # UPSERT checklist_responses
-            await db.execute(
-                sa.text("""
-                    INSERT INTO checklist_responses (wp_id, item_id, value)
-                    VALUES (:wp_id, :item_id, :value)
-                    ON CONFLICT (wp_id, item_id)
-                    DO UPDATE SET value = EXCLUDED.value
-                """),
-                {"wp_id": wp_id, "item_id": item_id, "value": str(value)},
-            )
+            await writer.upsert(item_id, remark=str(value))
             imported_count += 1
 
     return {"imported_count": imported_count, "warnings": warnings}

@@ -18,6 +18,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_platform_models import TbBalance, TrialBalance
+from app.services.checklist_response_writer import ChecklistResponseWriter
 from app.services.dataset_query import get_active_filter
 from app.services.four_table.g_cycle_specs import G6_SPEC
 from app.services.four_table.leaf_aggregation import (
@@ -210,20 +211,12 @@ class G6OtherBondInvestmentMainService:
 
         conclusion_val = json.dumps(data, ensure_ascii=False) if data else ""
         try:
-            await self.db.execute(
-                sa.text("""
-                    INSERT INTO checklist_responses (wp_id, item_id, conclusion, remark)
-                    VALUES (:wp_id, :item_id, :conclusion, '')
-                    ON CONFLICT (wp_id, item_id)
-                    DO UPDATE SET conclusion = :conclusion
-                """),
-                {
-                    "wp_id": str(wp_id),
-                    "item_id": item_id,
-                    "conclusion": conclusion_val,
-                },
+            writer = await ChecklistResponseWriter.for_workpaper(
+                self.db,
+                wp_id,
+                expected_project_id=data.get("project_id") or None,
             )
-            await self.db.flush()
+            await writer.upsert(item_id, conclusion=conclusion_val)
             return {"success": True, "item_id": item_id}
         except Exception as e:  # noqa: BLE001
             logger.error("G6 service: 审定数据保存失败: %s", e)

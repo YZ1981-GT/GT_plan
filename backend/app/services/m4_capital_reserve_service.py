@@ -19,13 +19,13 @@ import io
 import json
 import logging
 from typing import Any
-from uuid import uuid4
 
 import sqlalchemy as sa
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.checklist_response_writer import ChecklistResponseWriter
 from app.services.four_table.m_cycle_specs import fallback_code_of
 from app.services.project_audit_year import resolve_project_audit_year_for_request
 
@@ -241,6 +241,8 @@ async def import_data(
     except Exception as e:
         raise ValueError(f"无法解析xlsx文件: {e}")
 
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+
     # 确定要导入的sheet配置
     configs_to_import: dict[str, dict[str, Any]] = {}
     if sheet and sheet in _SHEET_CONFIGS:
@@ -285,19 +287,9 @@ async def import_data(
                 continue
 
             item_id = f"M4-{sheet_suffix}-row-{row_idx - 1}"
-            await db.execute(
-                sa.text("""
-                    INSERT INTO checklist_responses (id, wp_id, item_id, conclusion, status)
-                    VALUES (:id, :wid, :iid, :conclusion, 'imported')
-                    ON CONFLICT (wp_id, item_id)
-                    DO UPDATE SET conclusion = :conclusion, status = 'imported'
-                """),
-                {
-                    "id": str(uuid4()),
-                    "wid": wp_id,
-                    "iid": item_id,
-                    "conclusion": json.dumps(row_data, ensure_ascii=False),
-                },
+            await writer.upsert(
+                item_id,
+                conclusion=json.dumps(row_data, ensure_ascii=False),
             )
             imported_count += 1
 
@@ -467,7 +459,7 @@ async def _load_responses(wp_id: str, db: AsyncSession) -> dict[str, dict[str, A
     """加载底稿的 checklist_responses."""
     result = await db.execute(
         sa.text(
-            "SELECT item_id, conclusion, evidence, status "
+            "SELECT item_id, conclusion "
             "FROM checklist_responses "
             "WHERE wp_id = :wid"
         ),
@@ -475,9 +467,5 @@ async def _load_responses(wp_id: str, db: AsyncSession) -> dict[str, dict[str, A
     )
     responses: dict[str, dict[str, Any]] = {}
     for r in result.fetchall():
-        responses[r.item_id] = {
-            "conclusion": r.conclusion,
-            "evidence": r.evidence,
-            "status": r.status,
-        }
+        responses[r.item_id] = {"conclusion": r.conclusion}
     return responses

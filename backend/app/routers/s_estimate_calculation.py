@@ -20,7 +20,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 from urllib.parse import quote
-from uuid import UUID
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -31,10 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
-from app.services.s_estimate_tb_writeback_service import (
-    S_ESTIMATE_COMPONENT_TYPES,
-    SEstimateTBWritebackService,
-)
+from app.services.s_estimate_tb_writeback_service import SEstimateTBWritebackService
 
 logger = logging.getLogger(__name__)
 
@@ -455,8 +451,12 @@ async def s_estimate_import_data(
     content = await file.read()
     try:
         result = await import_data(wp_id, content, db, sheet=sheet)
+        await db.commit()
     except ValueError as e:
+        await db.rollback()
         raise HTTPException(400, str(e))
+    except Exception:
+        await db.rollback()
+        raise
 
-    await db.commit()
     return result

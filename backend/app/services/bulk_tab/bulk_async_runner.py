@@ -188,78 +188,102 @@ async def _run_export(
     from sqlalchemy import select
 
     from app.services.bulk_tab import bulk_export_service
+    from app.services.bulk_tab.incremental_baseline import persist_incremental_baseline
     from app.services.bulk_tab.manifest_builder import build_manifest
     from app.services.wp_visibility.entry_integration import make_bulk_visible_filter
 
+    BULK_EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = BULK_EXPORT_DIR / f"{task_id}.zip"
+    temp_path = BULK_EXPORT_DIR / f".{task_id}.{uuid4().hex}.tmp"
+    published = False
     try:
         async with async_session_factory() as db:
-            # worker 自有 session：重载 User 以在执行时 re-gate（请求 session 已关闭）
-            _user = None
-            if user_id:
-                _user = (
-                    await db.execute(select(User).where(User.id == UUID(user_id)))
-                ).scalar_one_or_none()
-            visible_filter = (
-                make_bulk_visible_filter(db, _user, entry_kind="worker")
-                if _user is not None
-                else None
-            )
-            # 预建 manifest 以获知 total（ACNR 内存目录读取，代价低）
             try:
-                manifest = await build_manifest(
+                # worker 自有 session：重载 User 以在执行时 re-gate（请求 session 已关闭）
+                _user = None
+                if user_id:
+                    _user = (
+                        await db.execute(select(User).where(User.id == UUID(user_id)))
+                    ).scalar_one_or_none()
+                visible_filter = (
+                    make_bulk_visible_filter(db, _user, entry_kind="worker")
+                    if _user is not None
+                    else None
+                )
+                # 预建 manifest 以获知 total（ACNR 内存目录读取，代价低）
+                try:
+                    manifest = await build_manifest(
+                        db=db,
+                        project_id=project_id,
+                        cycles=cycles,
+                        mode=mode,  # type: ignore[arg-type]
+                        exported_by=exported_by,
+                        platform_version=platform_version,
+                        audit_year=audit_year,
+                    )
+                    bulk_progress_service.set_total(task_id, len(manifest.exportable()))
+                    # 下载端会按此可见 wp 集合重新鉴权。
+                    _exportable = manifest.exportable()
+                    if visible_filter is not None:
+                        _visible_ids = [
+                            f.wp_id for f in _exportable
+                            if f.wp_id and await visible_filter(f.wp_id, None)
+                        ]
+                    else:
+                        _visible_ids = [f.wp_id for f in _exportable if f.wp_id]
+                    bulk_progress_service.set_wp_ids(task_id, _visible_ids)
+                except Exception:
+                    # total 仅用于进度显示，失败不阻断导出
+                    logger.debug("bulk async export: manifest 预建计数失败", exc_info=True)
+
+                progress = bulk_progress_service.make_progress_callback(task_id)
+                result = await bulk_export_service.export_with_baseline(
                     db=db,
                     project_id=project_id,
                     cycles=cycles,
                     mode=mode,  # type: ignore[arg-type]
+                    only_with_data=only_with_data,
                     exported_by=exported_by,
                     platform_version=platform_version,
                     audit_year=audit_year,
+                    progress=progress,
+                    visible_filter=visible_filter,
+                    password=password,
+                    incremental=incremental,
                 )
-                bulk_progress_service.set_total(task_id, len(manifest.exportable()))
-                # Task 4（R3 · Req 8.16）：记录本次导出的可见底稿 wp_id 集合，供下载端 re-gate。
-                # manifest 只由可见集构建（bulk_export_service.export 应用 visible_filter）；此处
-                # 以同一 visible_filter 复核，得到实际进入 ZIP 的可见 wp 集合。
-                _exportable = manifest.exportable()
-                if visible_filter is not None:
-                    _visible_ids = [
-                        f.wp_id for f in _exportable
-                        if f.wp_id and await visible_filter(f.wp_id, None)
-                    ]
-                else:
-                    _visible_ids = [f.wp_id for f in _exportable if f.wp_id]
-                bulk_progress_service.set_wp_ids(task_id, _visible_ids)
-            except Exception:
-                # total 仅用于进度显示，失败不阻断导出
-                logger.debug("bulk async export: manifest 预建计数失败", exc_info=True)
+                if mode == "data" and result.baseline_update is None:
+                    raise RuntimeError("数据导出未生成增量基线")
+                if mode != "data" and result.baseline_update is not None:
+                    raise RuntimeError("模板导出不得生成数据增量基线")
 
-            progress = bulk_progress_service.make_progress_callback(task_id)
-            zip_buffer = await bulk_export_service.export(
-                db=db,
-                project_id=project_id,
-                cycles=cycles,
-                mode=mode,  # type: ignore[arg-type]
-                only_with_data=only_with_data,
-                exported_by=exported_by,
-                platform_version=platform_version,
-                audit_year=audit_year,
-                progress=progress,
-                visible_filter=visible_filter,
-                password=password,
-                incremental=incremental,
-            )
-
-        # 写盘（会话已关闭，纯 IO）
-        BULK_EXPORT_DIR.mkdir(parents=True, exist_ok=True)
-        out_path = BULK_EXPORT_DIR / f"{task_id}.zip"
-        zip_buffer.seek(0)
-        out_path.write_bytes(zip_buffer.read())
+                result.buffer.seek(0)
+                temp_path.write_bytes(result.buffer.read())
+                os.replace(temp_path, out_path)
+                published = True
+                if result.baseline_update is not None:
+                    await persist_incremental_baseline(
+                        db, project_id, result.baseline_update
+                    )
+                    await db.commit()
+            except BaseException:
+                await db.rollback()
+                raise
 
         bulk_progress_service.set_result_path(task_id, str(out_path), filename)
         bulk_progress_service.complete(task_id, "导出完成")
         logger.info("bulk async export 完成 task=%s file=%s", task_id, out_path)
-    except Exception as exc:  # noqa: BLE001
+    except BaseException as exc:  # noqa: BLE001
+        for path in (temp_path, out_path if published else None):
+            if path is None:
+                continue
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                logger.warning("bulk async export 清理失败 path=%s", path, exc_info=True)
         logger.exception("bulk async export 失败 task=%s", task_id)
         bulk_progress_service.fail(task_id, str(exc))
+        if isinstance(exc, asyncio.CancelledError):
+            raise
 
 
 # ---------------------------------------------------------------------------

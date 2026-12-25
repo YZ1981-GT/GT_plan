@@ -383,6 +383,13 @@ OVERRIDES += [
     (r"^239-d6-disclosure-groups-push\b", ["formula", "cycle"]),
     # 2026-12-24 归档 240：E1 值来源覆盖与勾稽（formula/cycle）
     (r"^240-e1-value-coverage-and-crosscheck\b", ["formula", "cycle"]),
+    # 2026-12-25 归档 241~246
+    (r"^241-consol-note-d1-refresh-integrity\b", ["consol", "note", "formula"]),
+    (r"^242-consol-note-agg-rules-three-tiers\b", ["consol", "note"]),
+    (r"^243-note-deliverable-content-and-template-quality\b", ["note", "platform"]),
+    (r"^(?:\d{2,3}-)?bulk-export-incremental-baseline-integrity\b", ["platform", "writeback"]),
+    (r"^245-checklist-response-write-contract-closure\b", ["cycle", "writeback", "platform"]),
+    (r"^246-note-word-export-entry-unification\b", ["note", "platform"]),
 ]
 
 

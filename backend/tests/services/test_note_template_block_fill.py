@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 from docx import Document
@@ -505,7 +506,8 @@ async def test_delivered_note_numbers_match_fs_note_column():
 
     if load_note_template_outline("soe", "standalone") is None:
         pytest.skip("真实附注模板缺失")
-    pid = SimpleNamespace()
+    # 项目 ID 必须是 UUID：导出第一步按项目解析金额单位策略（ExportUnitPolicy 校验类型）
+    pid = uuid4()
     db = _FakeDB(_real_notes(), _FS_ROWS)
     buf, meta = await NoteWordExporter(db).export_with_meta(
         pid, 2025, template_type="soe", report_scope="standalone", mode="template")
@@ -558,7 +560,7 @@ async def test_chapter_level_note_fills_empty_chapter_only_when_titles_match():
         _note("十", "其他重要事项", text="本公司无其他重要事项。"),  # 国企单体第九章是「资产负债表日后事项」：章名不符
     ]
     buf, meta = await NoteWordExporter(_FakeDB(notes, [])).export_with_meta(
-        SimpleNamespace(), 2025, template_type="soe", report_scope="standalone", mode="template")
+        uuid4(), 2025, template_type="soe", report_scope="standalone", mode="template")
     texts = [t for t in _texts(Document(buf)) if t]
     i = texts.index("或有事项")
     assert texts[i + 1] == "截至 2025 年 12 月 31 日，本公司无需要披露的重大或有事项。"
@@ -595,7 +597,7 @@ async def test_name_coded_section_listed_once_in_delivery_warnings():
         _note("九", "或有事项", text="截至 2025 年 12 月 31 日，本公司无需要披露的重大或有事项。"),
     ]
     _buf, meta = await NoteWordExporter(_FakeDB(notes, [])).export_with_meta(
-        SimpleNamespace(), 2025, template_type="soe", report_scope="standalone", mode="template",
+        uuid4(), 2025, template_type="soe", report_scope="standalone", mode="template",
         sections=["四、存货", "九"])
     hits = [w for w in meta.delivery_warnings if "四、存货" in w]
     assert hits, meta.delivery_warnings
@@ -628,9 +630,10 @@ async def test_old_import_text_only_repeating_template_captions_is_not_delivered
     junk = _note("八、27", "无形资产", text="无形资产情况\n本期无此项业务。\n确认为无形资产的数据资源\n本期无此项业务。")
     notes = [*_real_notes(), junk]
     rows = [*_FS_ROWS, ("无形资产", 1000.0, 1200.0)]
+    pid = uuid4()
     buf, meta = await NoteWordExporter(_FakeDB(notes, rows)).export_with_meta(
-        SimpleNamespace(), 2025, template_type="soe", report_scope="standalone", mode="template")
-    plan = await build_fs_note_ref_plan(_FakeDB(notes, rows), SimpleNamespace(), 2025,
+        pid, 2025, template_type="soe", report_scope="standalone", mode="template")
+    plan = await build_fs_note_ref_plan(_FakeDB(notes, rows), pid, 2025,
                                         template_type="soe", report_scope="standalone")
     assert "八、27" not in meta.kept_codes and plan.ref_for("无形资产") is None
     assert not [t for t in _texts(Document(buf)) if "无形资产情况" in t]
@@ -652,9 +655,10 @@ async def test_sub_item_section_keeps_its_parent_title_and_numbering_matches():
     notes = [*_real_notes(),
              _note("八、45", "（1）一年内到期的长期借款", tables=[_table("一年内到期的长期借款", "信用借款", 30.0)])]
     rows = [*_FS_ROWS, ("一年内到期的非流动负债", 30.0, 0.0)]
+    pid = uuid4()
     buf, meta = await NoteWordExporter(_FakeDB(notes, rows)).export_with_meta(
-        SimpleNamespace(), 2025, template_type="soe", report_scope="standalone", mode="template")
-    plan = await build_fs_note_ref_plan(_FakeDB(notes, rows), SimpleNamespace(), 2025,
+        pid, 2025, template_type="soe", report_scope="standalone", mode="template")
+    plan = await build_fs_note_ref_plan(_FakeDB(notes, rows), pid, 2025,
                                         template_type="soe", report_scope="standalone")
     texts = [t for t in _texts(Document(buf)) if t]
     i = texts.index("一年内到期的非流动负债")

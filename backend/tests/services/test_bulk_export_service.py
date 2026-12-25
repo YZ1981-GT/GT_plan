@@ -30,6 +30,7 @@ from app.services.bulk_tab.bulk_export_service import (
     _sha256,
     export,
 )
+from app.services.bulk_tab.xlsx_content_hash import xlsx_content_sha256
 from app.services.bulk_tab.exceptions import BulkExportNothingToExportError
 from app.services.bulk_tab.manifest_builder import (
     BulkManifest,
@@ -353,7 +354,7 @@ async def test_export_basic_success():
         # 验证 sha256 已填入
         for f in manifest_content["files"]:
             assert f["sha256"] != ""
-            assert f["sha256"] == hashlib.sha256(xlsx_data).hexdigest()
+            assert f["sha256"] == xlsx_content_sha256(xlsx_data)
 
 
 @pytest.mark.asyncio

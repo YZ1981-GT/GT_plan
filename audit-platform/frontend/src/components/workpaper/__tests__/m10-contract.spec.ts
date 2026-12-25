@@ -107,7 +107,23 @@ describe('M10 其他权益工具 — 注册契约测试', () => {
   })
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // 4. RENDERER_DISPATCH 契约（Phase 5 task 5.1 完成后生效）
+  // 4. M10-2 DOM 外壳契约
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  describe('M10-2 DOM 外壳契约', () => {
+    it('根节点内不得用无指令的裸 template 包住整页内容', () => {
+      const detailPath = path.resolve(__dirname, '../m10/core/M10TabDetail.vue')
+      const source = fs.readFileSync(detailPath, 'utf-8')
+      const template = source.slice(source.indexOf('<template>'), source.indexOf('<script setup'))
+
+      expect(template).toContain('<div class="m10-tab-detail">')
+      expect(template).toContain('M10-2 其他权益工具明细表')
+      expect(template).not.toMatch(/^\s{2,}<template>\s*$/m)
+    })
+  })
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 5. RENDERER_DISPATCH 契约（Phase 5 task 5.1 完成后生效）
   // ═══════════════════════════════════════════════════════════════════════════
 
   describe('RENDERER_DISPATCH 契约', () => {

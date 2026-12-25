@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_platform_models import TbBalance, TrialBalance
 from app.models.audit_platform_schemas import EventPayload, EventType
+from app.services.checklist_response_writer import ChecklistResponseWriter
 from app.services.dataset_query import get_active_filter
 from app.services.event_bus import event_bus
 from app.services.four_table.g_cycle_specs import G7_SPEC
@@ -292,20 +293,12 @@ class G7LongTermEquityMainService:
         # 2. 持久化到 checklist_responses（不管有无公式错误都保存，错误只做warning）
         conclusion_val = json.dumps(data, ensure_ascii=False) if data else ""
         try:
-            await self.db.execute(
-                sa.text("""
-                    INSERT INTO checklist_responses (wp_id, item_id, conclusion, remark)
-                    VALUES (:wp_id, :item_id, :conclusion, '')
-                    ON CONFLICT (wp_id, item_id)
-                    DO UPDATE SET conclusion = :conclusion
-                """),
-                {
-                    "wp_id": str(wp_id),
-                    "item_id": _ADJUDICATED_ITEM_ID,
-                    "conclusion": conclusion_val,
-                },
+            writer = await ChecklistResponseWriter.for_workpaper(
+                self.db,
+                wp_id,
+                expected_project_id=data.get("project_id") or None,
             )
-            await self.db.flush()
+            await writer.upsert(_ADJUDICATED_ITEM_ID, conclusion=conclusion_val)
         except Exception as e:  # noqa: BLE001
             logger.error("G7 service: 审定数据保存失败: %s", e)
             return {"success": False, "errors": [{"field": "save", "message": str(e)}]}
@@ -313,11 +306,11 @@ class G7LongTermEquityMainService:
         # 3. EventBus publish substantive:adjudicated
         total_adjudicated = self.parse_num(data.get("total_adjudicated"))
         by_control_type = data.get("by_control_type", {})
-        project_id_str = data.get("project_id", "")
         year = data.get("year")
 
+        event_warning: str | None = None
         try:
-            project_id = UUID(project_id_str) if project_id_str else wp_id
+            project_id = UUID(str(writer.project_id))
             # 事件载荷里的科目码也走语义解析（下游联动按科目匹配，写死会串味）
             _orig, _std = await self._resolve_codes(project_id, year)
             event_codes = _orig or [_G7_FALLBACK_PREFIX]
@@ -341,16 +334,20 @@ class G7LongTermEquityMainService:
             await event_bus.publish(payload)
         except Exception as e:  # noqa: BLE001
             logger.warning("G7 service: EventBus publish失败: %s", e)
+            event_warning = "审定数据已保存，但联动事件发布失败"
 
         error_dicts = [
             {"row_key": e.row_key, "field": e.field, "message": e.message, "variance": e.variance}
             for e in errors
         ]
-        return {
+        result: dict[str, Any] = {
             "success": True,
             "errors": error_dicts,
             "item_id": _ADJUDICATED_ITEM_ID,
         }
+        if event_warning is not None:
+            result["warning"] = event_warning
+        return result
 
     # ─── 公式验证 ─────────────────────────────────────────────────────────────
 

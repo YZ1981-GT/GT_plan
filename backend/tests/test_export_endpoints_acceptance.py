@@ -30,6 +30,16 @@ from app.core.database import get_db
 from app.deps import get_current_user
 from app.main import app
 from app.models.base import UserRole
+from app.services.note_export_mode import (
+    WARNINGS_HEADER,
+    NoteTemplateMissingError,
+    decode_export_warnings,
+    resolve_note_export_mode,
+    template_missing_message,
+)
+from app.services.note_word_exporter import NoteExportMeta
+
+_WARNING = "以下报表项目有余额，但附注没有表格数据：使用权资产。"
 
 
 # ─── 公共 fixtures ──────────────────────────────────────────────────────────
@@ -150,9 +160,11 @@ class TestNoteExportWord:
                 return_value=_mock_scalar_one_or_none(project)
             )
 
-            # mock exporter.export 返回 BytesIO
+            # mock exporter.export_with_meta 返回 (BytesIO, 导出提醒)
             mock_instance = AsyncMock()
-            mock_instance.export = AsyncMock(return_value=fake_buf)
+            mock_instance.export_with_meta = AsyncMock(
+                return_value=(fake_buf, NoteExportMeta(delivery_warnings=[_WARNING]))
+            )
             MockExporter.return_value = mock_instance
 
             async with AsyncClient(
@@ -167,7 +179,13 @@ class TestNoteExportWord:
             assert DOCX_MIME in resp.headers.get("content-type", "")
             assert resp.content == b"PK\x03\x04fake-docx-content"
             assert "attachment" in resp.headers.get("content-disposition", "")
-            assert mock_instance.export.await_args.kwargs["template_type"] == "listed"
+            kwargs = mock_instance.export_with_meta.await_args.kwargs
+            assert kwargs["template_type"] == "listed"
+            # spec note-word-export-entry-unification R1/R2：模式走统一判定、按交付口径导出
+            assert kwargs["mode"] == resolve_note_export_mode()
+            assert kwargs["flatten_formulas"] is True
+            mock_instance.export.assert_not_awaited()
+            assert decode_export_warnings(resp.headers.get(WARNINGS_HEADER)) == ([_WARNING], 0)
 
     @pytest.mark.asyncio
     async def test_invalid_template_type_returns_400(
@@ -200,6 +218,39 @@ class TestNoteExportWord:
             )
         assert resp.status_code == 404
 
+    @pytest.mark.asyncio
+    async def test_blank_mode_follows_default(self, client_transport, _override_auth):
+        with patch("app.services.note_word_exporter.NoteWordExporter") as MockExporter:
+            project = _fake_project(FAKE_PROJECT_ID)
+            _override_auth.execute = AsyncMock(return_value=_mock_scalar_one_or_none(project))
+            mock_instance = AsyncMock()
+            mock_instance.export_with_meta = AsyncMock(return_value=(io.BytesIO(b"PK"), NoteExportMeta()))
+            MockExporter.return_value = mock_instance
+            async with AsyncClient(transport=client_transport, base_url="http://test") as client:
+                resp = await client.post(
+                    f"/api/projects/{FAKE_PROJECT_ID}/notes/export-word",
+                    json={"year": FAKE_YEAR, "mode": ""},
+                )
+        assert resp.status_code == 200, resp.text
+        assert mock_instance.export_with_meta.await_args.kwargs["mode"] == resolve_note_export_mode()
+
+    @pytest.mark.asyncio
+    async def test_unknown_failure_is_sanitized(self, client_transport, _override_auth):
+        secret = "D:/server/private/note-template.docx"
+        with patch("app.services.note_word_exporter.NoteWordExporter") as MockExporter:
+            project = _fake_project(FAKE_PROJECT_ID)
+            _override_auth.execute = AsyncMock(return_value=_mock_scalar_one_or_none(project))
+            mock_instance = AsyncMock()
+            mock_instance.export_with_meta = AsyncMock(side_effect=RuntimeError(secret))
+            MockExporter.return_value = mock_instance
+            async with AsyncClient(transport=client_transport, base_url="http://test") as client:
+                resp = await client.post(
+                    f"/api/projects/{FAKE_PROJECT_ID}/notes/export-word", json={"year": FAKE_YEAR}
+                )
+        assert resp.status_code == 500
+        assert (resp.json().get("detail") or resp.json().get("message")) == "附注导出失败，请稍后重试或联系管理员"
+        assert secret not in resp.text
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # 2. POST /api/disclosure-notes/{pid}/{year}/export-word
@@ -223,7 +274,7 @@ class TestDisclosureNoteExportWord:
             )
 
             mock_instance = AsyncMock()
-            mock_instance.export = AsyncMock(return_value=fake_buf)
+            mock_instance.export_with_meta = AsyncMock(return_value=(fake_buf, NoteExportMeta()))
             MockExporter.return_value = mock_instance
 
             async with AsyncClient(
@@ -236,10 +287,86 @@ class TestDisclosureNoteExportWord:
             assert resp.status_code == 200, f"期望 200，实际 {resp.status_code}: {resp.text}"
             assert DOCX_MIME in resp.headers.get("content-type", "")
             assert "attachment" in resp.headers.get("content-disposition", "")
+            kwargs = mock_instance.export_with_meta.await_args.kwargs
+            assert kwargs["mode"] == resolve_note_export_mode()
+            assert kwargs["flatten_formulas"] is True
+            # 没有导出提醒时不发提醒头
+            assert WARNINGS_HEADER.lower() not in {k.lower() for k in resp.headers}
 
     @pytest.mark.asyncio
-    async def test_export_failure_returns_500(self, client_transport, _override_auth):
-        """导出异常时返回 500。"""
+    async def test_warnings_ride_back_on_the_download(self, client_transport, _override_auth):
+        """有导出提醒时，下载响应带回同一份提醒（编码后能还原）。"""
+        with patch("app.services.note_word_exporter.NoteWordExporter") as MockExporter:
+            _override_auth.execute = AsyncMock(return_value=_mock_scalar_one_or_none("standalone"))
+            mock_instance = AsyncMock()
+            mock_instance.export_with_meta = AsyncMock(return_value=(
+                io.BytesIO(b"PK\x03\x04"), NoteExportMeta(delivery_warnings=[_WARNING, "第二条提醒"]),
+            ))
+            MockExporter.return_value = mock_instance
+            async with AsyncClient(transport=client_transport, base_url="http://test") as client:
+                resp = await client.post(f"/api/disclosure-notes/{FAKE_PROJECT_ID}/{FAKE_YEAR}/export-word")
+        assert resp.status_code == 200, resp.text
+        assert decode_export_warnings(resp.headers.get(WARNINGS_HEADER)) == ([_WARNING, "第二条提醒"], 0)
+
+    @pytest.mark.asyncio
+    async def test_explicit_mode_passes_through(self, client_transport, _override_auth):
+        with patch("app.services.note_word_exporter.NoteWordExporter") as MockExporter:
+            _override_auth.execute = AsyncMock(return_value=_mock_scalar_one_or_none("standalone"))
+            mock_instance = AsyncMock()
+            mock_instance.export_with_meta = AsyncMock(return_value=(io.BytesIO(b"PK"), NoteExportMeta()))
+            MockExporter.return_value = mock_instance
+            async with AsyncClient(transport=client_transport, base_url="http://test") as client:
+                resp = await client.post(
+                    f"/api/disclosure-notes/{FAKE_PROJECT_ID}/{FAKE_YEAR}/export-word",
+                    json={"mode": "programmatic"},
+                )
+        assert resp.status_code == 200, resp.text
+        assert mock_instance.export_with_meta.await_args.kwargs["mode"] == "programmatic"
+
+    @pytest.mark.asyncio
+    async def test_blank_mode_follows_default(self, client_transport, _override_auth):
+        with patch("app.services.note_word_exporter.NoteWordExporter") as MockExporter:
+            _override_auth.execute = AsyncMock(return_value=_mock_scalar_one_or_none("standalone"))
+            mock_instance = AsyncMock()
+            mock_instance.export_with_meta = AsyncMock(return_value=(io.BytesIO(b"PK"), NoteExportMeta()))
+            MockExporter.return_value = mock_instance
+            async with AsyncClient(transport=client_transport, base_url="http://test") as client:
+                resp = await client.post(
+                    f"/api/disclosure-notes/{FAKE_PROJECT_ID}/{FAKE_YEAR}/export-word",
+                    json={"mode": ""},
+                )
+        assert resp.status_code == 200, resp.text
+        assert mock_instance.export_with_meta.await_args.kwargs["mode"] == resolve_note_export_mode()
+
+    @pytest.mark.asyncio
+    async def test_unknown_mode_is_422(self, client_transport, _override_auth):
+        async with AsyncClient(transport=client_transport, base_url="http://test") as client:
+            resp = await client.post(
+                f"/api/disclosure-notes/{FAKE_PROJECT_ID}/{FAKE_YEAR}/export-word",
+                json={"mode": "html"},
+            )
+        assert resp.status_code == 422
+
+    @pytest.mark.asyncio
+    async def test_missing_template_is_503_without_server_path(self, client_transport, _override_auth):
+        """模板缺失（D2=A）：不出文件、中文原因、不暴露服务器路径。"""
+        with patch("app.services.note_word_exporter.NoteWordExporter") as MockExporter:
+            _override_auth.execute = AsyncMock(return_value=_mock_scalar_one_or_none("standalone"))
+            mock_instance = AsyncMock()
+            mock_instance.export_with_meta = AsyncMock(
+                side_effect=NoteTemplateMissingError(template_missing_message("soe_standalone"))
+            )
+            MockExporter.return_value = mock_instance
+            async with AsyncClient(transport=client_transport, base_url="http://test") as client:
+                resp = await client.post(f"/api/disclosure-notes/{FAKE_PROJECT_ID}/{FAKE_YEAR}/export-word")
+        assert resp.status_code == 503
+        assert "国企单体附注模板" in resp.text and ".docx" not in resp.text
+        assert DOCX_MIME not in resp.headers.get("content-type", "")
+
+    @pytest.mark.asyncio
+    async def test_export_failure_returns_sanitized_500(self, client_transport, _override_auth):
+        """未知异常只给统一中文；服务器路径 / 异常原文不回传。"""
+        secret = "D:/server/private/note-template.docx"
         with patch(
             "app.services.note_word_exporter.NoteWordExporter"
         ) as MockExporter:
@@ -247,7 +374,7 @@ class TestDisclosureNoteExportWord:
                 return_value=_mock_scalar_one_or_none("standalone")
             )
             mock_instance = AsyncMock()
-            mock_instance.export = AsyncMock(side_effect=RuntimeError("模拟导出失败"))
+            mock_instance.export_with_meta = AsyncMock(side_effect=RuntimeError(secret))
             MockExporter.return_value = mock_instance
 
             async with AsyncClient(
@@ -257,6 +384,8 @@ class TestDisclosureNoteExportWord:
                     f"/api/disclosure-notes/{FAKE_PROJECT_ID}/{FAKE_YEAR}/export-word",
                 )
             assert resp.status_code == 500
+            assert (resp.json().get("detail") or resp.json().get("message")) == "附注导出失败，请稍后重试或联系管理员"
+            assert secret not in resp.text
 
 
 # ═══════════════════════════════════════════════════════════════════════════

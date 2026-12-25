@@ -7,7 +7,8 @@ import { ref, type Ref, type ComputedRef } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as P from '@/services/apiPaths'
 import { handleApiError } from '@/utils/errorHandler'
-import { requestNoteWord } from '@/services/noteWordExport'
+import { showDeliveryWarnings } from '@/utils/deliveryWarnings'
+import { exportWarningLines, readExportWarnings, requestNoteWord } from '@/services/noteWordExport'
 
 export interface UseNoteExportOptions {
   projectId: ComputedRef<string> | Ref<string>
@@ -44,6 +45,8 @@ export function useNoteExport(options: UseNoteExportOptions): UseNoteExportRetur
       a.click()
       URL.revokeObjectURL(url)
       ElMessage.success('附注 Word 导出成功')
+      // 与交付中心同一份导出提醒（未导出的章节、报表有余额附注无表等），不阻断已完成的下载
+      showDeliveryWarnings(exportWarningLines(readExportWarnings(resp)), '附注导出提醒（不影响本次导出）')
     } catch (e: any) {
       handleApiError(e, '导出附注 Word')
     } finally { exportLoading.value = false }

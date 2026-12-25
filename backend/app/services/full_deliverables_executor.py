@@ -613,17 +613,14 @@ class FullDeliverablesExecutor:
         exporter = NoteWordExporter(self.db)
         # export_with_meta：拿章节级元数据落 deliverable_section_state（与
         # render_disclosure_notes 路由同款接线；需求 1.5 要求覆盖两条生产入口）
-        from app.core.config import settings as _settings
+        from app.services.note_export_mode import resolve_note_export_mode
 
-        export_mode = (
-            "template" if _settings.USE_TEMPLATE_FILL_SERVICE else "programmatic"
-        )
         buf, note_meta = await exporter.export_with_meta(
             project_id,
             year,
             template_type=template_type,
             report_scope=normalize_report_scope(proj_scope),
-            mode=export_mode,
+            mode=resolve_note_export_mode(),
             # 与路由一致：交付导出把残留公式串解析为静态值（Req 18.1/18.3 兜底守卫）
             flatten_formulas=True,
         )

@@ -194,7 +194,7 @@ class TestMultiHeaderSeedEndToEnd:
         ],
     )
     def test_soe_multi_header_table_seeds(self, section_id: str, expected_formula_prefix: str):
-        """soe 五-5-1：多级表头 期末数(账面余额 | 坏账准备) → 应收账款 BS-006 = TB('1122') 是毛额 → 账面余额列 col=1。"""
+        """运行库 BS-006 是净额；五-5-1 没有账面价值列，显式 R6.5 覆盖把净差异落到合计待分配。"""
         table = find_table("soe", section_id)
         assert table is not None, f"模板中找不到 {section_id}"
 
@@ -202,17 +202,23 @@ class TestMultiHeaderSeedEndToEnd:
         cg = table.get("_column_groups")
         assert cg is not None, f"{section_id} 缺少 _column_groups"
 
-        # 2. value_column 按逐列语义定位（毛额行取账面余额）
-        col, why = value_column(table, "balance_sheet", net=False)
-        assert col is not None, f"value_column 失败: {why}"
-        assert col == 1, f"期末账面余额列应为 1，实际 {col}"
+        # 2. 通用规则仍宁缺勿造；显式覆盖只在 plan_seed 内生效，不放宽所有净额表。
+        gross_col, why = value_column(table, "balance_sheet", net=False)
+        assert gross_col == 1 and why is None
+        net_col, net_why = value_column(table, "balance_sheet", net=True)
+        assert net_col is None and "没有唯一的账面价值列" in net_why
 
         # 3. total_row 定位合计行
         tr, tr_why = total_row(table.get("rows", []))
         assert tr is not None, f"total_row 失败: {tr_why}"
 
-        # 4. plan_seed 产出该表的种子
-        plan = plan_seed("soe", consol_note_tables("soe"), single_note_sections("soe"), _snapshot_rows("soe"))
+        # 4. 用运行库真实净额口径替换旧快照的毛额公式，plan_seed 仍须产出该表种子。
+        rows = [
+            ReportRow(r.report_type, r.row_code, r.row_name, r.row_number,
+                      "TB('1122','期末余额') - TB('1231-02','期末余额')" if r.row_code == "BS-006" else r.formula)
+            for r in _snapshot_rows("soe")
+        ]
+        plan = plan_seed("soe", consol_note_tables("soe"), single_note_sections("soe"), rows)
         cells = [c for c in plan.cells if c.section_id == section_id]
         assert len(cells) >= 1, f"{section_id} 无种子（skipped: {[s for s in plan.skipped if s.get('section_id') == section_id]}）"
 
@@ -221,7 +227,7 @@ class TestMultiHeaderSeedEndToEnd:
         assert len(report_cells) == 1, f"期望 1 个 report_total 种子，实际 {len(report_cells)}"
         assert report_cells[0].formula == expected_formula_prefix
         assert report_cells[0].row_index == tr
-        assert report_cells[0].col_index == col
+        assert report_cells[0].col_index == gross_col
 
     def test_soe_multi_header_tables_not_skipped(self):
         """有多级表头的表都读得懂表头：不因空列名 / 报表行展开不到科目（「列不确定」）被跳过；
