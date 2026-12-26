@@ -579,7 +579,7 @@ async def _run_import(
             # preflight 抛 ExternalNotFound（副作用前）→ 本 worker 捕获 → 任务失败（排队任务被拒）。
             from app.services.wp_visibility.entry_integration import make_bulk_preflight
 
-            preflight = make_bulk_preflight(db, user, entry_kind="worker")
+            preflight = make_bulk_preflight(db, user, entry_kind="worker", expected_project_id=project_id)
             report = await bulk_import_service.run(
                 db=db,
                 project_id=str(project_id),

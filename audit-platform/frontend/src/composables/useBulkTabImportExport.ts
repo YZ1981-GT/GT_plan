@@ -41,6 +41,8 @@ export type SheetImportStatus =
   | 'blocked_by_status'
   | 'conflict_rejected'
   | 'skipped'
+  /** 与导出时一致：未写库（回填没动过的表不覆盖库中数据） */
+  | 'unchanged'
 
 /** 导入报告中单个 sheet 的结果 */
 export interface SheetReportItem {
@@ -68,6 +70,7 @@ export interface ImportReportSummary {
   unlisted?: number
   conflict_rejected?: number
   skipped?: number
+  unchanged?: number
 }
 
 /** 完整导入报告 */
@@ -352,8 +355,9 @@ export function useBulkTabImportExport(projectId: Ref<string>) {
         ElMessage.info('预检完成，请查看报告')
       } else {
         const s = data.summary
+        const unchanged = s.unchanged ? `，未修改跳过 ${s.unchanged}` : ''
         ElMessage.success(
-          `导入完成：成功 ${s.success ?? 0}，部分 ${s.partial ?? 0}，失败 ${s.failed ?? 0}`,
+          `导入完成：成功 ${s.success ?? 0}，部分 ${s.partial ?? 0}，失败 ${s.failed ?? 0}${unchanged}`,
         )
       }
       return data

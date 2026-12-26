@@ -18,6 +18,7 @@ import io
 import json
 import logging
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -335,8 +336,21 @@ class ZipReader:
         """返回 ZIP 内所有文件路径。"""
         return self._zf.namelist()
 
+    def verify_readable(self) -> None:
+        """导入用的损坏检查：逐个成员解压并核对 CRC，损坏即抛 ``ZipIntegrityError``。
+
+        导入不按导出时的 sha256 比对文件：回填本来就要改文件，也允许删掉不需要的文件
+        （原 spec Req 2.8），按原始字节比对会把正常回填整包拒绝。
+        """
+        try:
+            bad = self._zf.testzip()
+        except (zipfile.BadZipFile, zlib.error, OSError, EOFError) as exc:
+            raise ZipIntegrityError(f"ZIP 文件已损坏，无法读取：{exc}") from exc
+        if bad is not None:
+            raise ZipIntegrityError(f"ZIP 内文件已损坏（CRC 校验失败）：{bad}")
+
     def verify_integrity(self) -> list[str]:
-        """校验 manifest 中每个文件的 SHA256 完整性。
+        """校验 manifest 中每个文件的 SHA256 完整性（离线核对导出包用；导入走 ``verify_readable``）。
 
         遍历 manifest.files[]，对每个有 sha256 字段的条目：
         1. 检查对应 zip_path 文件存在

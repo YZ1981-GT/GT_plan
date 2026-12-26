@@ -50,7 +50,9 @@ class ManifestFileEntry:
     import_order: int
     depends_on_sheets: list[str]
     zip_path: str
-    sha256: str  # 导出时填入, build 阶段为空占位
+    sha256: str  # ZIP 内原始字节摘要（离线核对、导入判定「未修改」用），导出时填入
+    #: XLSX 语义哈希（忽略 ZIP 时间戳与 docProps/core.xml），只给增量基线比较用
+    content_sha256: str = ""
 
 
 @dataclass
@@ -118,6 +120,7 @@ class BulkManifest:
                     "depends_on_sheets": f.depends_on_sheets,
                     "zip_path": f.zip_path,
                     "sha256": f.sha256,
+                    "content_sha256": f.content_sha256,
                 }
                 for f in self.files
             ],

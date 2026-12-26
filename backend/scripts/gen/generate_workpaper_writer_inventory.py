@@ -634,6 +634,7 @@ from writer_inventory_foreign_revision import (  # noqa: E402
     module_foreign_version_owners as _module_foreign_version_owners,
 )
 from writer_inventory_sql_bindings import sql_text_bindings  # noqa: E402
+from writer_inventory_instance_bindings import add_instance_call_edges  # noqa: E402
 
 
 def _foreign_revision_models(app_root: Path) -> dict[str, frozenset[str]]:
@@ -1048,7 +1049,7 @@ def collect_source_facts() -> tuple[list[dict[str, Any]], dict[str, dict[str, An
     function_facts = {
         item["writer_id"]: item["facts_obj"].as_dict() for item in functions
     }
-    delegated = _propagate_content_writers(functions)
+    delegated = _propagate_content_writers(add_instance_call_edges(functions, _iter_functions, _iter_own_nodes))
     rows: list[dict[str, Any]] = []
     for item in functions:
         facts = item["facts_obj"]

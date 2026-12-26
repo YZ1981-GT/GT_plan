@@ -132,7 +132,7 @@ const generateAiText = inject<GenerateWorkpaperAiText>('generateAiText', async (
 const aiLoading = ref('')
 
 const detailRows = ref<M5DetailRow[]>(createM5EmptyRows())
-const { ensureTemplateRows, updateRow, saveAll } = useM5Detail(formData, detailRows)
+const { ensureTemplateRows, restoreRows, updateRow, saveAll } = useM5Detail(formData, detailRows)
 
 /** 单元格修改（来自模板驱动表格） */
 function handleCellUpdate(payload: { index: number; jsonKey: string; value: string | number }): void {
@@ -217,7 +217,10 @@ async function handleFileSelected(e: Event): Promise<void> {
 
 onMounted(async () => {
   await formData.loadData()
+  restoreRows()
   ensureTemplateRows()
+  const noteResp = formData.allResponses.value.get('M5-2-auditNote')
+  if (noteResp?.remark) auditNote.value = noteResp.remark
 })
 </script>
 

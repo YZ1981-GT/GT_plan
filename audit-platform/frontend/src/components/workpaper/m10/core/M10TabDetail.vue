@@ -696,7 +696,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { Plus, Check } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useM10FormData } from '../../composables/useM10FormData'
-import { useM10Detail, M10_DETAIL_TABS, normalizeM10StoredDetailRow, type M10DetailRow, type M10DetailTab, type M10InstrumentType } from '../../composables/useM10Detail'
+import { useM10Detail, M10_DETAIL_TABS, type M10DetailRow, type M10DetailTab, type M10InstrumentType } from '../../composables/useM10Detail'
 import { useM10ImportExport } from '../../composables/useM10ImportExport'
 
 const props = defineProps<{
@@ -795,7 +795,7 @@ function handleImportExport(command: string) {
           const result = await importExport.importData('M10-2', file)
           if (result?.success) {
             await formData.loadData()
-            _restoreRows()
+            detail.restoreRows()
             ElMessage.success(`导入完成，共 ${result.rowCount} 行`)
           }
         }
@@ -817,43 +817,11 @@ function fmtAmount(val: number): string {
   return val.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-// ─── Restore rows from checklist_responses ───────────────────────────────────
-
-function _restoreRows() {
-  const fullData = formData.allResponses.value.get('M10-2-full-data')
-  if (fullData?.remark) {
-    try {
-      const parsed = JSON.parse(fullData.remark)
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const normalized = parsed
-          .map((row, index) => normalizeM10StoredDetailRow(row, `m10-full-${index + 1}`))
-          .filter((row): row is M10DetailRow => row !== null)
-        if (normalized.length > 0) {
-          detailRows.value = normalized
-          return
-        }
-      }
-    } catch { /* fall through to per-row */ }
-  }
-  // 页面原生行写 remark/camelCase；旧导入端点写 conclusion/snake_case，二者都要可回显。
-  const restored: M10DetailRow[] = []
-  for (const [itemId, resp] of formData.allResponses.value) {
-    if (!itemId.startsWith('M10-2-row-')) continue
-    const raw = resp.remark ?? resp.conclusion
-    if (!raw) continue
-    try {
-      const row = normalizeM10StoredDetailRow(JSON.parse(raw), `m10-import-${itemId.slice('M10-2-row-'.length)}`)
-      if (row) restored.push(row)
-    } catch { /* skip malformed row */ }
-  }
-  detailRows.value = restored
-}
-
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
 onMounted(async () => {
   await formData.loadData()
-  _restoreRows()
+  detail.restoreRows()
 })
 </script>
 

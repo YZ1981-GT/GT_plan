@@ -14,9 +14,9 @@
  *   - M3-4 外币投资汇率测算表
  *   - M3-5 库存股检查表
  * - 后端三端点:
- *   - GET  /api/workpapers/{wpId}/m3/export-template?sheet=xxx
- *   - GET  /api/workpapers/{wpId}/m3/export-data?sheet=xxx
- *   - POST /api/workpapers/{wpId}/m3/import-data (multipart/form-data)
+ *   - GET  /api/m3-treasury-stock/{wpId}/export-template?sheet=xxx
+ *   - GET  /api/m3-treasury-stock/{wpId}/export-data?sheet=xxx
+ *   - POST /api/m3-treasury-stock/{wpId}/import-data?sheet=xxx（文件走 multipart，sheet 走 query）
  * - RFC5987 中文文件名解析
  * - Blob下载: responseType:'blob' → URL.createObjectURL → a.click()
  */
@@ -67,7 +67,7 @@ const EXPORTABLE_SHEETS: M3ImportableSheet[] = ['M3-2', 'M3-4', 'M3-5']
  * 构建 API URL（wpId 嵌入路径）
  */
 function buildApiUrl(wpId: string, action: string): string {
-  return `/api/workpapers/${wpId}/m3/${action}`
+  return `/api/m3-treasury-stock/${wpId}/${action}`
 }
 
 /**
@@ -145,7 +145,7 @@ export function useM3ImportExport(options: UseM3ImportExportOptions) {
 
   /**
    * 导出空白xlsx模板（含表头+格式+编制说明）
-   * GET /api/workpapers/{wpId}/m3/export-template?sheet=xxx
+   * GET /api/m3-treasury-stock/{wpId}/export-template?sheet=xxx
    */
   async function exportTemplate(sheet?: M3ImportableSheet): Promise<void> {
     if (!wpId.value) return
@@ -185,7 +185,7 @@ export function useM3ImportExport(options: UseM3ImportExportOptions) {
 
   /**
    * 导出当前数据为xlsx（多sheet导出）
-   * GET /api/workpapers/{wpId}/m3/export-data?sheet=xxx
+   * GET /api/m3-treasury-stock/{wpId}/export-data?sheet=xxx
    * 不指定sheet时导出所有3个动态行sheet
    */
   async function exportData(sheet?: M3ImportableSheet): Promise<void> {
@@ -226,7 +226,7 @@ export function useM3ImportExport(options: UseM3ImportExportOptions) {
 
   /**
    * 导入xlsx数据（M3-2 明细表为主要目标，动态行按回购批次）
-   * POST /api/workpapers/{wpId}/m3/import-data (multipart/form-data)
+   * POST /api/m3-treasury-stock/{wpId}/import-data?sheet=xxx
    */
   async function importData(file: File, sheet?: M3ImportableSheet): Promise<M3ImportResult | null> {
     if (!wpId.value) return null
@@ -236,13 +236,13 @@ export function useM3ImportExport(options: UseM3ImportExportOptions) {
     try {
       const formData = new FormData()
       formData.append('file', file)
-      if (sheet) formData.append('sheet', sheet)
       formData.append('wp_id', wpId.value)
 
       const response = await http.post(
         buildApiUrl(wpId.value, 'import-data'),
         formData,
         {
+          params: sheet ? { sheet } : {},
           headers: { 'Content-Type': 'multipart/form-data' },
         },
       )

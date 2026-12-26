@@ -2,8 +2,10 @@
 
 ``routers/m7_special_reserve.py`` 惰性 import 本模块的四个函数。
 
-* 明细表的列与存储键逐字对齐前端：行字段与顺序取自 ``useM7Detail.ts`` 的 ``_triggerSave``，
-  界面恢复读 ``M7-2-full-data`` 的 remark、其次 ``M7-2-rows``（``M7TabDetail.vue``）。
+* 明细表的列与存储键对齐现在的页面：``useM7Detail`` 写 ``M7-2-row-{n}-data``（n 从 1 起，remark）。
+  模板固定 7 个行位（``template_row_key``），不是浮动行，所以按行名放进这 7 位；
+  没有行名表的科目仍按文件顺序写、不截断。
+* 旧的整表键 ``M7-2-full-data`` / ``M7-2-rows`` 只在没有逐行数据时读回。
 * 计提测试与 ``useM7AccrualEngine.ts`` / ``useM7AccrualTest.ts`` 同式同阈值。
 
 科目：专项储备（贷方 / 权益类）—— 期末 = 期初 + 贷方（计提）− 借方（使用）。
@@ -37,39 +39,42 @@ ACCRUAL_THRESHOLD_RELATIVE = 0.05
 ACCRUAL_METHODS: dict[str, str] = {"output": "按产量分档", "revenue": "按营业收入"}
 
 
-def _change_rate(audited_end: float, prior_end: float) -> float:
-    """变动率：上期期末为 0 时审定期末非 0 记 100%（与界面同式）。"""
-    if prior_end == 0:
-        return 0.0 if audited_end == 0 else 1.0
-    return (audited_end - prior_end) / prior_end
+def _prepare_legacy_row(raw: Mapping[str, Any]) -> Mapping[str, Any]:
+    """旧的 16 列模型（itemName/beginning/…）读回成页面列。页面列已在时原样返回。"""
+    if "projectName" in raw or "priorOpening" in raw:
+        return raw
+    data = dict(raw)
+    if "itemName" in data:
+        data["projectName"] = data.get("itemName")
+    if "beginning" in data:
+        data["priorOpening"] = data.get("beginning")
+    if "creditAccrual" in data:
+        data["currentIncrease"] = data.get("creditAccrual")
+    if "debitExpense" in data or "debitCapital" in data:
+        data["currentDecrease"] = float(data.get("debitExpense") or 0) + float(data.get("debitCapital") or 0)
+    for old, new in (
+        ("beginAje", "priorAdjAje"),
+        ("beginRje", "priorAdjRje"),
+        ("accrualAje", "currentAjeIncrease"),
+        ("usageAje", "currentAjeDecrease"),
+        ("accrualRje", "currentRjeIncrease"),
+        ("usageRje", "currentRjeDecrease"),
+    ):
+        if old in data:
+            data[new] = data[old]
+    return data
 
 
-def _compute_detail(row: Mapping[str, Any]) -> dict[str, float]:
-    """单行公式列，逐式照抄 ``useM7Detail.computedRows``（含运算顺序，与界面逐位相等）。"""
-    debit_total = row["debitExpense"] + row["debitCapital"]
-    end_balance = row["beginning"] + row["creditAccrual"] - debit_total
-    audited_begin = row["beginning"] + row["beginAje"] + row["beginRje"]
-    audited_accrual = row["creditAccrual"] + row["accrualAje"] + row["accrualRje"]
-    audited_usage = debit_total + row["usageAje"] + row["usageRje"]
-    audited_end = audited_begin + audited_accrual - audited_usage
-    return {
-        "debitTotal": debit_total,
-        "endBalance": end_balance,
-        "auditedBegin": audited_begin,
-        "auditedAccrual": audited_accrual,
-        "auditedUsage": audited_usage,
-        "auditedEnd": audited_end,
-        "changeAmount": audited_end - row["priorEnd"],
-        "changeRate": _change_rate(audited_end, row["priorEnd"]),
-    }
+def _no_computed(_row: Mapping[str, Any]) -> dict[str, float]:
+    """公式列由模板现算，导入导出不写。"""
+    return {"auditedEnd": 0.0}
 
 
-def _audited_end_total(computed: Sequence[Mapping[str, float]]) -> float:
-    """审定期末合计，照抄 ``useM7Detail.totals.auditedEnd``（先分列求和再套期末公式）。"""
-    audited_begin = sum(c["auditedBegin"] for c in computed)
-    audited_accrual = sum(c["auditedAccrual"] for c in computed)
-    audited_usage = sum(c["auditedUsage"] for c in computed)
-    return audited_begin + audited_accrual - audited_usage
+def _zero_total(_computed: Sequence[Mapping[str, float]]) -> float:
+    return 0.0
+
+
+_TEMPLATE_LABELS = ("安全生产费", "维简费", "其他（请注明）", "", "", "", "")
 
 
 M7_DETAIL_SPEC = DetailSheetSpec(
@@ -82,42 +87,32 @@ M7_DETAIL_SPEC = DetailSheetSpec(
     total_item_id="M7-2-auditedEndTotal",
     row_key_prefix="m7-detail-import",
     input_columns=(
-        InputColumn("项目名称", "itemName", "text"),
-        InputColumn("期初余额", "beginning"),
-        InputColumn("本期计提", "creditAccrual"),
-        InputColumn("费用化支出", "debitExpense"),
-        InputColumn("资本化支出", "debitCapital"),
-        InputColumn("期初AJE", "beginAje"),
-        InputColumn("期初RJE", "beginRje"),
-        InputColumn("计提AJE", "accrualAje"),
-        InputColumn("计提RJE", "accrualRje"),
-        InputColumn("使用AJE", "usageAje"),
-        InputColumn("使用RJE", "usageRje"),
-        InputColumn("上期期初", "priorBeginning"),
-        InputColumn("上期计提", "priorAccrual"),
-        InputColumn("上期使用", "priorUsage"),
-        InputColumn("上期期末", "priorEnd"),
+        InputColumn("项目", "projectName", "text"),
+        InputColumn("期初数", "priorOpening"),
+        InputColumn("本期增加", "currentIncrease"),
+        InputColumn("本期减少", "currentDecrease"),
+        InputColumn("期初账项调整", "priorAdjAje"),
+        InputColumn("期初重分类调整", "priorAdjRje"),
+        InputColumn("账项调整本期增加", "currentAjeIncrease"),
+        InputColumn("账项调整本期减少", "currentAjeDecrease"),
+        InputColumn("重分类本期增加", "currentRjeIncrease"),
+        InputColumn("重分类本期减少", "currentRjeDecrease"),
+        InputColumn("文件依据", "docRef", "text"),
+        InputColumn("索引号", "indexRef", "text"),
         InputColumn("备注", "remark", "text"),
     ),
-    computed_columns=(
-        ComputedColumn("使用合计", "debitTotal"),
-        ComputedColumn("期末余额", "endBalance"),
-        ComputedColumn("审定期初", "auditedBegin"),
-        ComputedColumn("审定计提", "auditedAccrual"),
-        ComputedColumn("审定使用", "auditedUsage"),
-        ComputedColumn("审定期末", "auditedEnd"),
-        ComputedColumn("变动额", "changeAmount"),
-        ComputedColumn("变动率", "changeRate", "ratio"),
-    ),
-    compute=_compute_detail,
-    audited_end_total=_audited_end_total,
+    computed_columns=(),
+    compute=_no_computed,
+    audited_end_total=_zero_total,
     guidance=(
-        "使用合计 = 费用化支出 + 资本化支出",
-        "期末余额 = 期初余额 + 本期计提 − 使用合计（权益类贷方）",
-        "审定期初 = 期初余额 + 期初AJE + 期初RJE；审定计提 = 本期计提 + 计提AJE + 计提RJE",
-        "审定使用 = 使用合计 + 使用AJE + 使用RJE；审定期末 = 审定期初 + 审定计提 − 审定使用",
-        "变动额 = 审定期末 − 上期期末；变动率 = 变动额 ÷ 上期期末（上期期末为 0 时审定期末非 0 记 100%）",
+        "行位与权威模板一致：安全生产费、维简费、其他（请注明）和 4 个留白行，共 7 行。",
+        "这是模板固定行，不是浮动行；文件里对不上这些行位的行会跳过并提示。",
+        "期末数和审定各列是模板公式，导入导出不写。",
     ),
+    row_origin=1,
+    page_form=True,
+    template_labels=_TEMPLATE_LABELS,
+    legacy_prepare=_prepare_legacy_row,
 )
 
 #: 本前缀长路由三态支持的 sheet（白名单唯一真源）。界面只有 M7-2 有导入导出入口。

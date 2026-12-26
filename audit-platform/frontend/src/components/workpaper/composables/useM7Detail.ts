@@ -23,31 +23,28 @@
 import { computed, ref, type ComputedRef } from 'vue'
 import type { useM7FormData } from './useM7FormData'
 import { M_CYCLE_DETAIL_COLUMNS } from '../m-cycle/mCycleDetailColumns.generated'
+import {
+  createTemplateEmptyRows,
+  restoreTemplateDetailRows,
+  templateDetailSheet,
+  type TemplateDetailRow,
+} from './templateDetailRows'
 
 // ─── Types ──────────────────────────────────────────────────────────
 
 /** 明细表行：键 = provider 的 `jsonKey`，另有 `key` 作前端行身份。 */
-export type M7DetailRow = Record<string, string | number | null>
+export type M7DetailRow = TemplateDetailRow
+
+const M7_SHEET = templateDetailSheet('M7')
 
 /** 模板固定行标签（来自生成文件，不写死）。 */
 const M7_ROW_LABELS: string[] = M_CYCLE_DETAIL_COLUMNS.M7?.rowLabels ?? []
-
-/** 可录入的字段（`mode === 'editable'`）。 */
-const M7_EDITABLE_FIELDS = (M_CYCLE_DETAIL_COLUMNS.M7?.fields ?? []).filter(
-  (f) => f.mode === 'editable',
-)
 
 // ─── Composable ─────────────────────────────────────────────────────────
 
 /** 按模板固定行标签建空行。 */
 export function createM7EmptyRows(): M7DetailRow[] {
-  return M7_ROW_LABELS.map((label, index) => {
-    const row: M7DetailRow = { key: `m7-fixed-${index}` }
-    for (const f of M7_EDITABLE_FIELDS) row[f.jsonKey] = f.valueType === 'amount' ? 0 : ''
-    // 行标签就是模板 A 列，它是行身份：有标签就写死，留白行保持空
-    if (label) row[M7_EDITABLE_FIELDS[0]?.jsonKey ?? 'projectName'] = label
-    return row
-  })
+  return createTemplateEmptyRows(M7_SHEET)
 }
 
 /**
@@ -83,6 +80,11 @@ export function useM7Detail(
     detailRows.value = [...detailRows.value, ...empty.slice(detailRows.value.length)]
   }
 
+  /** 从已加载的 checklist_responses 还原固定行（按数字行序，缺行补空行，行标签以模板为准） */
+  function restoreRows(): void {
+    detailRows.value = restoreTemplateDetailRows(M7_SHEET, formData.allResponses.value)
+  }
+
   /** 更新某行某字段 */
   function updateRow(index: number, jsonKey: string, value: string | number): void {
     const row = detailRows.value[index]
@@ -115,6 +117,7 @@ export function useM7Detail(
     columnTotal,
     updateRow,
     ensureTemplateRows,
+    restoreRows,
     saveAll: _triggerSaveAll,
   }
 }

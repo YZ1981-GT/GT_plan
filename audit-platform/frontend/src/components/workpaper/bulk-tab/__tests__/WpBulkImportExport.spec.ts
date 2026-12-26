@@ -121,6 +121,22 @@ describe('WpBulkImportReport — 逐 sheet 报告渲染', () => {
     expect(text).toContain('冲突拒绝: 1')
   })
 
+  it('后端汇总省略 0 值（全部未修改 / 整包被拒）时成功数显示 0', () => {
+    const wrapper = mount(WpBulkImportReport, {
+      props: {
+        report: makeReport({
+          sheets: [{ sheet_code: '__project__', status: 'failed', errors: ['导入被拒绝：该 ZIP 导出自其他项目'] }] as any,
+          summary: { failed: 1 } as any,
+        }),
+        dryRun: true,
+      },
+      global: { stubs: ELEMENT_STUBS },
+    })
+    expect(wrapper.text()).toContain('成功: 0')
+    expect(wrapper.text()).toContain('失败: 1')
+    expect(wrapper.text()).toContain('导出自其他项目')
+  })
+
   it('渲染每种 sheet 状态的中文标签', () => {
     const wrapper = mount(WpBulkImportReport, {
       props: { report: makeReport(), dryRun: false },

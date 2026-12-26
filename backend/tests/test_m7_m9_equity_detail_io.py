@@ -40,10 +40,10 @@ _DDL = (
     "content_version INTEGER NOT NULL DEFAULT 1, UNIQUE (wp_id, item_id))",
 )
 
-#: 列序同 M7_DETAIL_SPEC：项目名称 / 期初 / 计提 / 费用化 / 资本化 / 期初AJE·RJE / 计提AJE·RJE /
-#: 使用AJE·RJE / 上期期初·计提·使用·期末 / 备注
-M7_ROW_A = ("安全生产费", 1000, 500, 200, 100, 10, 0, 5, 0, 3, 0, 800, 400, 200, 1000, "按收入计提")
-M7_ROW_B = ("维简费", "1,234.50", "(100)", "-", None, None, None, None, None, None, None, None, None, None, None, None)
+#: 列序同现在的 M7 页面：项目 / 期初数 / 本期增加 / 本期减少 / 期初账项调整 / 期初重分类调整 /
+#: 账项调整本期增加·减少 / 重分类本期增加·减少 / 文件依据 / 索引号 / 备注
+M7_ROW_A = ("安全生产费", 1000, 500, 200, 10, 0, 5, 3, 0, 0, "依据", "索", "按收入计提")
+M7_ROW_B = ("维简费", "1,234.50", "(100)", "-", None, None, None, None, None, None, None, None, None)
 #: 列序同 M9_DETAIL_SPEC：OCI项目 / 分类 / 期初 / 税前 / 税额 / 贷方 / 借方 / 期初AJE·RJE / 税前AJE·RJE /
 #: 税额AJE·RJE / 上期期初·税后净额·期末 / 来源底稿 / 备注
 M9_ROW_A = ("其他权益工具投资公允价值变动", "不可重分类", 1000, 400, 100, 400, 100, 0, 0, 0, 0, 0, 0, 900, 50, 1000, "G8", None)
@@ -144,77 +144,66 @@ async def test_m7_import_writes_the_keys_the_page_reads(db, wp):
     assert result == {"ok": True, "sheet": "M7-2", "imported_count": 2, "warnings": []}
 
     stored = await _stored(db, wp.id)
-    assert set(stored) == {
-        "M7-2-full-data", "M7-2-auditedEndTotal",
-        "M7-2-row-0-data", "M7-2-row-0-auditedEnd", "M7-2-row-1-data", "M7-2-row-1-auditedEnd",
-    }
-    full = stored["M7-2-full-data"]
-    assert full.conclusion is None, "界面从 remark 读 M7-2-full-data"
+    assert set(stored) == {"M7-2-row-1-data", "M7-2-row-2-data"}
     assert {row.project_id for row in stored.values()} == {wp.project_id}
     assert {row.updated_by for row in stored.values()} == {wp.user_id}
 
-    rows = json.loads(full.remark)
-    assert [list(r) for r in rows] == [["key", *_input_fields(m7.M7_DETAIL_SPEC)]] * 2, "字段与顺序同前端行 JSON"
-    assert '"itemName":"安全生产费"' in full.remark and '"beginning":1000,' in full.remark, "紧凑写法、整数不带 .0"
-    assert rows[1] | {"key": None} == {
-        "key": None, "itemName": "维简费", "beginning": 1234.5, "creditAccrual": -100,
-        **{f: 0 for f in _input_fields(m7.M7_DETAIL_SPEC)[3:-1]}, "remark": "",
+    first = json.loads(stored["M7-2-row-1-data"].remark)
+    second = json.loads(stored["M7-2-row-2-data"].remark)
+    assert list(first) == ["key", *_input_fields(m7.M7_DETAIL_SPEC)]
+    assert '"projectName":"安全生产费"' in stored["M7-2-row-1-data"].remark
+    assert '"priorOpening":1000,' in stored["M7-2-row-1-data"].remark
+    assert second | {"key": None} == {
+        "key": None, "projectName": "维简费", "priorOpening": 1234.5, "currentIncrease": -100,
+        **{field: 0 for field in _input_fields(m7.M7_DETAIL_SPEC)[3:-3]},
+        "docRef": "", "indexRef": "", "remark": "",
     }
-    assert json.loads(stored["M7-2-row-0-data"].remark) == rows[0]
-    # 审定期末：A = (1000+10+0) + (500+5+0) − (300+3+0) = 1212；B = 1234.5 − 100 = 1134.5
-    assert stored["M7-2-row-0-auditedEnd"].remark == "1212"
-    assert stored["M7-2-row-1-auditedEnd"].remark == "1134.5"
-    assert stored["M7-2-auditedEndTotal"].remark == "2346.5"
 
 
 async def test_m7_export_data_round_trips_through_import(db, wp):
     await m7.import_data(wp.id, _fill(m7.M7_DETAIL_SPEC, [M7_ROW_A, M7_ROW_B]), db)
     await db.commit()
-    first = json.loads((await _stored(db, wp.id))["M7-2-full-data"].remark)
+    first = json.loads((await _stored(db, wp.id))["M7-2-row-1-data"].remark)
 
     exported = (await m7.generate_export_data(wp.id, db, sheet="M7-2")).getvalue()
     sheet = _sheet(exported, "明细表M7-2")
     header = sheet[0]
-    assert header[: len(m7.M7_DETAIL_SPEC.input_columns)] == [c.header for c in m7.M7_DETAIL_SPEC.input_columns]
-    assert "审定期末" in header and "变动率" in header
+    assert header == [c.header for c in m7.M7_DETAIL_SPEC.input_columns]
     by_header = [dict(zip(header, row)) for row in sheet[1:]]
-    assert [r["项目名称"] for r in by_header] == ["安全生产费", "维简费", "合计"]
-    assert by_header[0]["审定期末"] == 1212 and by_header[1]["审定期末"] == 1134.5
-    assert by_header[2]["审定期末"] == 2346.5 and by_header[2]["期初余额"] == 2234.5
-    assert math.isclose(by_header[0]["变动率"], 0.212)
+    assert [r["项目"] for r in by_header] == ["安全生产费", "维简费", "合计"]
+    assert by_header[0]["期初数"] == 1000 and by_header[1]["期初数"] == 1234.5
+    assert by_header[2]["期初数"] == 2234.5
 
-    # 导出数据原样再导入：公式列忽略、合计行跳过，内容与第一次一致（只有生成的 key 不同）
     again = await m7.import_data(wp.id, exported, db)
     await db.commit()
     assert again["imported_count"] == 2
     assert again["warnings"] == ["已跳过合计 / 小计行 1 行（合计由系统按明细重算）"]
-    second = json.loads((await _stored(db, wp.id))["M7-2-full-data"].remark)
-    assert [r | {"key": None} for r in second] == [r | {"key": None} for r in first]
+    second = json.loads((await _stored(db, wp.id))["M7-2-row-1-data"].remark)
+    assert second | {"key": None} == first | {"key": None}
 
 
 async def test_reimport_with_fewer_rows_clears_stale_row_keys(db, wp):
-    rows = [M7_ROW_A, ("其他", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, None), M7_ROW_B]
+    rows = [M7_ROW_A, ("其他", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, None), M7_ROW_B]
     await m7.import_data(wp.id, _fill(m7.M7_DETAIL_SPEC, rows), db)
     await _put(db, wp, "M7-2-row-9-note", remark="同前缀但不是逐行派生键，不得动")
     await m7.import_data(wp.id, _fill(m7.M7_DETAIL_SPEC, [M7_ROW_B]), db)
     await db.commit()
 
     stored = await _stored(db, wp.id)
-    assert [r["itemName"] for r in json.loads(stored["M7-2-full-data"].remark)] == ["维简费"]
-    assert stored["M7-2-row-0-auditedEnd"].remark == "1134.5"
-    for stale in ("M7-2-row-1-data", "M7-2-row-1-auditedEnd", "M7-2-row-2-data", "M7-2-row-2-auditedEnd"):
+    assert json.loads(stored["M7-2-row-2-data"].remark)["projectName"] == "维简费"
+    for stale in ("M7-2-row-1-data", "M7-2-row-3-data"):
         assert stored[stale].remark is None, f"{stale} 应被清空"
     assert stored["M7-2-row-9-note"].remark == "同前缀但不是逐行派生键，不得动"
-    assert stored["M7-2-auditedEndTotal"].remark == "1134.5"
 
 
 async def test_import_only_touches_the_storage_column(db, wp):
     await _put(db, wp, "M7-2-full-data", conclusion="界面别处写的结论", remark="[]")
     await m7.import_data(wp.id, _fill(m7.M7_DETAIL_SPEC, [M7_ROW_A]), db)
     await db.commit()
-    stored = (await _stored(db, wp.id))["M7-2-full-data"]
-    assert stored.conclusion == "界面别处写的结论"
-    assert json.loads(stored.remark)[0]["itemName"] == "安全生产费"
+    kept = (await _stored(db, wp.id))["M7-2-full-data"]
+    assert kept.conclusion == "界面别处写的结论"
+    assert kept.remark == "[]"
+    assert json.loads((await _stored(db, wp.id))["M7-2-row-1-data"].remark)["projectName"] == "安全生产费"
 
 
 async def test_header_may_sit_below_a_title_row(db, wp):
@@ -237,7 +226,7 @@ def _with_duplicate_header(spec) -> bytes:
     content = _fill(spec, [M7_ROW_A])
     wb = load_workbook(io.BytesIO(content))
     ws = wb[spec.sheet_title]
-    ws.cell(row=1, column=ws.max_column + 1, value="期初 余额")  # 归一后与「期初余额」相同
+    ws.cell(row=1, column=ws.max_column + 1, value="期初 数")  # 归一后与「期初数」相同
     buffer = io.BytesIO()
     wb.save(buffer)
     return buffer.getvalue()
@@ -247,13 +236,23 @@ _BAD_FILES = {
     "empty": (lambda: b"", "上传的文件为空"),
     "not_xlsx": (lambda: b"not a workbook", "无法解析文件"),
     "missing_column": (lambda: _without_column(m7.M7_DETAIL_SPEC, "备注", [M7_ROW_A]), "缺少列：备注"),
-    "duplicate_header": (lambda: _with_duplicate_header(m7.M7_DETAIL_SPEC), "表头重复：期初余额"),
-    "bad_number": (lambda: _fill(m7.M7_DETAIL_SPEC, [("甲", "abc")]), "第2行「期初余额」不是有效数字：abc"),
-    "boolean_amount": (lambda: _fill(m7.M7_DETAIL_SPEC, [("甲", True)]), "第2行「期初余额」不是有效数字"),
-    "empty_name": (lambda: _fill(m7.M7_DETAIL_SPEC, [(None, 100)]), "第2行「项目名称」为空"),
+    "duplicate_header": (lambda: _with_duplicate_header(m7.M7_DETAIL_SPEC), "表头重复：期初数"),
+    "bad_number": (lambda: _fill(m7.M7_DETAIL_SPEC, [("甲", "abc")]), "第2行「期初数」不是有效数字：abc"),
+    "boolean_amount": (lambda: _fill(m7.M7_DETAIL_SPEC, [("甲", True)]), "第2行「期初数」不是有效数字"),
+    "empty_name": (lambda: _fill(m7.M7_DETAIL_SPEC, [(None, 100)]), "第2行「项目」为空"),
     "only_total": (lambda: _fill(m7.M7_DETAIL_SPEC, [("合计", 100)]), "没有可导入的数据行"),
-    "too_many_rows": (lambda: _fill(m7.M7_DETAIL_SPEC, [(f"项{i}", i) for i in range(501)]), "超过 500 行上限"),
 }
+
+
+async def test_extra_rows_past_template_slots_are_skipped(db, wp):
+    """模板固定 7 个行位。多出来的行跳过并提示，不按条数上限拒绝，也不截断浮动行科目。"""
+    content = _fill(m7.M7_DETAIL_SPEC, [(f"项{i}", i) for i in range(20)])
+    result = await m7.import_data(wp.id, content, db)
+    await db.commit()
+    assert result["imported_count"] == 7
+    assert sum("没有对应的模板行位" in item for item in result["warnings"]) == 13
+    stored = await _stored(db, wp.id)
+    assert len([key for key in stored if key.endswith("-data") and stored[key].remark]) == 7
 
 
 @pytest.mark.parametrize("case", sorted(_BAD_FILES))
@@ -309,7 +308,7 @@ async def test_empty_full_data_falls_back_like_the_page(db, wp):
     await _put(db, wp, "M7-2-full-data", remark="[]")
     await _put(db, wp, "M7-2-rows", remark=json.dumps([{"itemName": "旧版行"}]))
     rows, warnings = await core.load_rows(db, wp.id, m7.M7_DETAIL_SPEC)
-    assert [r["itemName"] for r in rows] == ["旧版行"] and warnings == []
+    assert [r["projectName"] for r in rows] == ["旧版行"] and warnings == []
 
 
 # ═══ M9-2 ═══════════════════════════════════════════════════════════════════
@@ -487,7 +486,7 @@ async def test_m7_endpoints_end_to_end(client, db, wp):
     )
     assert imported.status_code == 200, imported.text
     assert imported.json()["imported_count"] == 1
-    assert (await _stored(db, wp.id))["M7-2-full-data"].updated_by == wp.user_id
+    assert (await _stored(db, wp.id))["M7-2-row-1-data"].updated_by == wp.user_id
 
     data = await client.get(f"{base}/export-data", params={"sheet": "M7-2"})
     assert [row[0] for row in _sheet(data.content, "明细表M7-2")[1:]] == ["安全生产费", "合计"]
@@ -569,12 +568,10 @@ def _row_fields(source: str, anchor: str, var: str = "row") -> list[str]:
 @pytest.mark.parametrize(
     "spec, composable, row_anchor, full_anchor, full_column",
     [
-        (m7.M7_DETAIL_SPEC, "composables/useM7Detail.ts", "debouncedSave(`M7-2-row-${rowIndex}-data`",
-         "debouncedSave('M7-2-full-data'", "remark"),
         (m9.M9_DETAIL_SPEC, "composables/useM9Detail.ts", "debouncedSave(`M9-2-row-${rowIndex}-data`",
          "debouncedSave('M9-2-detail-rows'", "conclusion"),
     ],
-    ids=["M7-2", "M9-2"],
+    ids=["M9-2"],
 )
 def test_backend_writes_what_the_page_writes(spec, composable, row_anchor, full_anchor, full_column):
     src = _ts(composable)
@@ -588,14 +585,25 @@ def test_backend_writes_what_the_page_writes(spec, composable, row_anchor, full_
         assert _row_fields(src, full_anchor) == ["key", *_input_fields(spec)]
 
 
+def test_m7_page_writes_numbered_rows_from_one():
+    """M7 页面只写从 1 起的逐行 JSON，不再写整表键。列与 provider 的可编辑 jsonKey 一致。"""
+    src = _ts("composables/useM7Detail.ts")
+    assert "M7-2-row-${rowIndex + 1}-data" in src
+    assert "full-data" not in src
+    assert m7.M7_DETAIL_SPEC.page_form is True
+    assert m7.M7_DETAIL_SPEC.row_origin == 1
+    assert m7.M7_DETAIL_SPEC.template_labels == ("安全生产费", "维简费", "其他（请注明）", "", "", "", "")
+    assert _input_fields(m7.M7_DETAIL_SPEC) == [
+        "projectName", "priorOpening", "currentIncrease", "currentDecrease",
+        "priorAdjAje", "priorAdjRje", "currentAjeIncrease", "currentAjeDecrease",
+        "currentRjeIncrease", "currentRjeDecrease", "docRef", "indexRef", "remark",
+    ]
+
+
 def test_pages_read_back_in_the_order_the_backend_reads():
     m7_page = _ts("m7/core/M7TabDetail.vue")
-    restore = m7_page[m7_page.index("function _restoreRowsFromResponses") :]
-    assert restore.index("get('M7-2-full-data')") < restore.index("get('M7-2-rows')")
-    assert "fullDataResp?.remark" in restore and "rowsResp?.remark" in restore
-    assert [src for src, _col in m7.M7_DETAIL_SPEC.fallback_sources] == ["M7-2-rows"]
-    to_row = m7_page[m7_page.index("function _toDetailRow") :]
-    assert set(_input_fields(m7.M7_DETAIL_SPEC)) <= set(re.findall(r"\br\.(\w+)", to_row[: to_row.index("\n}")]))
+    assert "restoreRows()" in m7_page
+    assert "M7-2-full-data" not in m7_page
 
     m9_page = _ts("m9/core/M9TabDetail.vue")
     assert "formData.getField('2', 'detail-rows')" in m9_page

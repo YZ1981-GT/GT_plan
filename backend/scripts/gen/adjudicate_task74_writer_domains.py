@@ -617,6 +617,23 @@ _RULES: tuple[Rule, ...] = (
         match=lambda e: not _own_stores(e)
         and _resolved(e, _own_stores) == {"checklist_responses"},
     ),
+    Rule(
+        key="formula_runtime_mutation_entry",
+        lane="dedicated_router",
+        why="An entry point (formula-hub table linkage, detail estimate, note pull preparation, "
+        "D1-1 row import) whose workpaper writes all go through "
+        "`WorkpaperMutationAdapter.apply_many`, the formula-runtime adapter already adjudicated "
+        "into this lane: parsed_data targets land through `write_cell_to_parsed_data`, checklist "
+        "targets through `_apply_checklist_group`",
+        target="Same obligation as the adapter: one unified commit per application once the "
+        "protocol owns a `checklist_responses` scope. The extra debt on these chains is every "
+        "transaction boundary opened around the adapter call",
+        match=lambda e: not _own_stores(e)
+        and any(
+            writer_id.endswith("::WorkpaperMutationAdapter.apply_many")
+            for writer_id in _resolved(e, lambda current: {current["writer_id"]})
+        ),
+    ),
 )
 
 

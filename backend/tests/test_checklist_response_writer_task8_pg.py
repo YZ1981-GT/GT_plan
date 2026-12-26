@@ -381,7 +381,7 @@ async def _run_m4(
     )
     assert result["imported_count"] == 1
     return CaseResult(
-        (ExpectedRow("M4-2-row-1", "conclusion", "任务8-M4"),)
+        (ExpectedRow("M4-2-row-1-data", "remark", "任务8-M4"),)
     )
 
 
@@ -584,7 +584,7 @@ PG_CASES = (
     PgCallableCase("j2", "app.routers.wp_render_strategies._j2_import_export:_save_response", "J2", _run_j2),
     PgCallableCase("l4", "app.services.l4_bonds_payable_service:import_data", "L多sheet", _run_l4),
     PgCallableCase("m1", "app.services.m1_dividends_payable_service:import_data", "M remark", _run_m1),
-    PgCallableCase("m4", "app.services.m4_capital_reserve_service:import_data", "M conclusion", _run_m4),
+    PgCallableCase("m4", "app.services.m4_capital_reserve_service:import_data", "M remark", _run_m4),
     PgCallableCase("n3-router", "app.routers.n3_deferred_tax_liabilities:n3_import_data", "N现行", _run_n3_router),
     PgCallableCase("n3-service", "app.services.n3_deferred_tax_liabilities_service:import_data", "N第二实现", _run_n3_service),
     PgCallableCase("s-grid", "app.services.s_estimate_import_export_service:_import_grid_data", "S grid", _run_s_grid),

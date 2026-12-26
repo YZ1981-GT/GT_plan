@@ -135,8 +135,35 @@ export const M10_INSTRUMENT_TYPES = [
   { key: 'convertible' as const, label: '转股特征工具' },
 ] as const
 
+/**
+ * 明细行落库的键（`M10-2-row-{n}-data` 条目 remark 里的 JSON），顺序固定。
+ * 后端 `app/services/m10_detail_rows.STORED_FIELDS` 必须逐项相同（两侧对同一份样例断言）。
+ */
+export const M10_DETAIL_STORED_FIELDS = [
+  'key', 'instrumentType', 'instrumentName', 'issueDate', 'faceValue', 'couponRate',
+  'maturityDate', 'isRedeemable', 'isConvertible', 'conversionPrice', 'distributionMethod',
+  'beginning', 'grossIssuance', 'issuanceCost', 'redemption', 'conversion',
+  'unadjustedEnd', 'ajeAmount', 'rjeAmount', 'interestDue', 'interestPaid',
+  'accruedUnpaid', 'isDeferrable', 'isDeferred', 'deferralPeriods', 'classification',
+  'remark', 'distributionRemark',
+] as const satisfies readonly (keyof M10DetailRow)[]
+
+const ROW_ITEM_PREFIX = 'M10-2-row-'
+const PAGE_ROW_ITEM = /^M10-2-row-([0-9]+)-data$/
+const LEGACY_ROW_ITEM = /^M10-2-row-([0-9]+)$/
+
+/** 第 position 行（从 1 起）的条目键。 */
+export function m10DetailItemId(position: number): string {
+  return `M10-2-row-${position}-data`
+}
+
+/** 页面行 → 落库 JSON 对象（只含 M10_DETAIL_STORED_FIELDS，公式列不存）。 */
+export function toStoredM10DetailRow(row: M10DetailRow): Record<string, unknown> {
+  return Object.fromEntries(M10_DETAIL_STORED_FIELDS.map(field => [field, row[field]]))
+}
+
 function storedNumber(value: unknown): number {
-  const normalized = typeof value === 'string' ? value.replace('%', '').trim() : value
+  const normalized = typeof value === 'string' ? value.replace(/[%,]/g, '').trim() : value
   const parsed = Number(normalized)
   return Number.isFinite(parsed) ? parsed : 0
 }
@@ -211,6 +238,53 @@ export function normalizeM10StoredDetailRow(raw: unknown, fallbackKey: string): 
     deferralPeriods: storedNumber(source.deferralPeriods),
     classification,
     distributionRemark: String(source.distributionRemark ?? ''),
+  }
+}
+
+/** 已存条目（`{ remark, conclusion }`）还原所需的最小形状。 */
+export interface M10StoredDetailItem {
+  remark: string | null
+  conclusion: string | null
+}
+
+/**
+ * 从 checklist_responses 还原页面行。
+ *
+ * 旧导入形态 `M10-2-row-{NNNN}` 按编号依次占第 1..L 行，页面形态 `M10-2-row-{n}-data` 按自身行序
+ * 覆盖或追加；行序按数字排（`row-10` 在 `row-2` 之后）。后端 `m10_detail_rows.restore_rows` 规则相同。
+ *
+ * `needsRewrite`：有行不在自己的条目上（回显了旧形态 `legacyItemIds`，或页面行序不连续），
+ * 下一次保存要整体改写成第 1..N 行并清空其余条目，否则逐行保存会让旧条目刷新后重复出现。
+ */
+export function restoreM10DetailRows(
+  responses: Iterable<[string, M10StoredDetailItem]>,
+): { rows: M10DetailRow[]; legacyItemIds: string[]; needsRewrite: boolean } {
+  const legacy: Array<{ position: number; itemId: string; row: M10DetailRow }> = []
+  const page = new Map<number, M10DetailRow>()
+  for (const [itemId, item] of responses) {
+    const pageMatch = PAGE_ROW_ITEM.exec(itemId)
+    const legacyMatch = pageMatch ? null : LEGACY_ROW_ITEM.exec(itemId)
+    if (!pageMatch && !legacyMatch) continue
+    const raw = item.remark || item.conclusion
+    if (!raw) continue
+    let row: M10DetailRow | null = null
+    try {
+      row = normalizeM10StoredDetailRow(JSON.parse(raw), `m10-import-${itemId.slice(ROW_ITEM_PREFIX.length)}`)
+    } catch { /* 坏 JSON 不回显 */ }
+    if (!row) continue
+    if (pageMatch) page.set(Number(pageMatch[1]), row)
+    else if (legacyMatch) legacy.push({ position: Number(legacyMatch[1]), itemId, row })
+  }
+  legacy.sort((a, b) => a.position - b.position)
+  const positioned = new Map<number, M10DetailRow>()
+  legacy.forEach((entry, index) => positioned.set(index + 1, entry.row))
+  for (const [position, row] of page) positioned.set(position, row)
+  const ordered = [...positioned.entries()].sort((a, b) => a[0] - b[0])
+  const legacyItemIds = legacy.map(entry => entry.itemId)
+  return {
+    rows: ordered.map(([, row]) => row),
+    legacyItemIds,
+    needsRewrite: legacyItemIds.length > 0 || ordered.some(([position], index) => position !== index + 1),
   }
 }
 
@@ -387,11 +461,11 @@ export function useM10Detail(
     }
   }
 
-  /** 删除指定行 */
+  /** 删除指定行（后续行前移一位，原末行条目清空，否则刷新后末行重复出现） */
   function removeRow(index: number): void {
     if (index < 0 || index >= detailRows.value.length) return
     detailRows.value.splice(index, 1)
-    _triggerSaveAll()
+    _persistAll()
   }
 
   /** 更新某行某字段 */
@@ -432,50 +506,54 @@ export function useM10Detail(
     return { diff, isMatch }
   }
 
-  // ─── 7. 保存触发 ──────────────────────────────────────────────────────
+  // ─── 7. 还原与保存 ────────────────────────────────────────────────────
 
-  function _triggerSave(rowIndex: number): void {
-    const row = detailRows.value[rowIndex]
-    if (!row) return
-    const n = rowIndex + 1
-    debouncedSave(`M10-2-row-${n}-data`, {
-      remark: JSON.stringify({
-        key: row.key,
-        instrumentType: row.instrumentType,
-        instrumentName: row.instrumentName,
-        issueDate: row.issueDate,
-        faceValue: row.faceValue,
-        couponRate: row.couponRate,
-        maturityDate: row.maturityDate,
-        isRedeemable: row.isRedeemable,
-        isConvertible: row.isConvertible,
-        conversionPrice: row.conversionPrice,
-        distributionMethod: row.distributionMethod,
-        beginning: row.beginning,
-        grossIssuance: row.grossIssuance,
-        issuanceCost: row.issuanceCost,
-        redemption: row.redemption,
-        conversion: row.conversion,
-        unadjustedEnd: row.unadjustedEnd,
-        ajeAmount: row.ajeAmount,
-        rjeAmount: row.rjeAmount,
-        interestDue: row.interestDue,
-        interestPaid: row.interestPaid,
-        accruedUnpaid: row.accruedUnpaid,
-        isDeferrable: row.isDeferrable,
-        isDeferred: row.isDeferred,
-        deferralPeriods: row.deferralPeriods,
-        classification: row.classification,
-        remark: row.remark,
-        distributionRemark: row.distributionRemark,
-      }),
-    })
+  /** 回显出来、尚未改写成页面形态的旧导入条目 */
+  let pendingLegacyItemIds: string[] = []
+  /** 有行不在自己的条目上，下一次保存要整体改写 */
+  let needsRewrite = false
+
+  /** 从已加载的 checklist_responses 还原明细行 */
+  function restoreRows(): void {
+    const restored = restoreM10DetailRows(formData.allResponses.value)
+    detailRows.value = restored.rows
+    pendingLegacyItemIds = restored.legacyItemIds
+    needsRewrite = restored.needsRewrite
   }
 
-  function _triggerSaveAll(): void {
-    for (let i = 0; i < detailRows.value.length; i++) {
-      _triggerSave(i)
+  function _saveRow(rowIndex: number): void {
+    const row = detailRows.value[rowIndex]
+    if (!row) return
+    debouncedSave(m10DetailItemId(rowIndex + 1), { remark: JSON.stringify(toStoredM10DetailRow(row)) })
+  }
+
+  /** 清空条目内容（remark/conclusion 置空；writer 契约下不删行） */
+  function _blank(itemId: string): void {
+    debouncedSave(itemId, { remark: '', conclusion: '' })
+  }
+
+  function _triggerSave(rowIndex: number): void {
+    // 行还不在自己的条目上（旧导入形态、行序不连续）时整体改写，避免新旧条目并存
+    if (needsRewrite) {
+      _persistAll()
+      return
     }
+    _saveRow(rowIndex)
+  }
+
+  /** 按当前行序整体写回：逐行写页面形态，多出的页面行与旧导入形态条目清空 */
+  function _persistAll(): void {
+    const count = detailRows.value.length
+    for (let i = 0; i < count; i++) _saveRow(i)
+    const stale = [...formData.allResponses.value]
+      .filter(([itemId, item]) => {
+        const match = PAGE_ROW_ITEM.exec(itemId)
+        return match !== null && Number(match[1]) > count && Boolean(item.remark || item.conclusion)
+      })
+      .map(([itemId]) => itemId)
+    for (const itemId of [...stale, ...pendingLegacyItemIds]) _blank(itemId)
+    pendingLegacyItemIds = []
+    needsRewrite = false
   }
 
   // ─── Return ────────────────────────────────────────────────────────────
@@ -498,6 +576,7 @@ export function useM10Detail(
     grandTotal,
 
     // 行操作
+    restoreRows,
     addRow,
     removeRow,
     updateRow,

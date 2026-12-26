@@ -23,7 +23,16 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy.ext.asyncio import AsyncSession
 
+import sqlalchemy as sa
+
 from app.services.checklist_response_writer import ChecklistResponseWriter
+from app.services.m8_detail_rows import (
+    PAGE_HEADERS as M8_2_PAGE_HEADERS,
+    export_cells as m8_export_cells,
+    merge_import as m8_merge_import,
+    page_item_id as m8_page_item_id,
+    restore_rows as m8_restore_rows,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -153,21 +162,12 @@ def get_risk_provision_summary(
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {
     "M8-2": {
         "title": "M8-2 明细表（一般风险准备计提明细）",
-        "headers": [
-            "项目", "未审数-期初数", "未审数-本期增加", "未审数-本期减少",
-            "未审数-期末数", "期初调整-账项", "期初调整-重分类",
-            "账项调整-本期增加", "账项调整-本期减少",
-            "重分类调整-本期增加", "重分类调整-本期减少",
-            "审定数-期初数", "审定数-本期增加", "审定数-本期减少",
-            "审定数-期末数", "文件依据-索引号", "备注",
-        ],
+        # 列与页面一致（useM8Detail 的录入字段，camelCase）。公式列（期末、审定各列）页面现算，不导入导出。
+        "headers": list(M8_2_PAGE_HEADERS),
         "fields": [
-            "name", "unadj_begin", "unadj_increase", "unadj_decrease",
-            "unadj_end", "adj_begin_aje", "adj_begin_rje",
-            "aje_increase", "aje_decrease",
-            "rje_increase", "rje_decrease",
-            "audited_begin", "audited_increase", "audited_decrease",
-            "audited_end", "ref_index", "remark",
+            "itemName", "beginning", "increase", "decrease",
+            "beginAje", "beginRje", "increaseAje", "decreaseAje",
+            "increaseRje", "decreaseRje", "docReference", "refIndex", "remark",
         ],
     },
     "M8-4": {
@@ -288,6 +288,14 @@ async def export_data(
         result = await db.execute(stmt, {"wp_id": wp_id, "prefix": f"{item_prefix}%-data"})
         responses = result.mappings().all()
 
+        if sheet_key == "M8-2":
+            # 页面形态（0 起、camelCase）与旧导入形态（1 起、snake_case）统一还原后按页面列导出
+            rows, _present = m8_restore_rows((resp["item_id"], resp["remark"]) for resp in responses)
+            for offset, row in enumerate(rows):
+                for col_idx, value in enumerate(m8_export_cells(row), 1):
+                    ws.cell(row=offset + 2, column=col_idx, value=value)
+            continue
+
         row_num = 2
         for resp in responses:
             remark = resp["remark"]
@@ -372,24 +380,17 @@ async def import_data(
             warnings.append(f"超过最大行限制({_ROW_LIMIT})，后续行已忽略")
             break
 
-        # 跳过全空行
+        # 跳过全空行与项目名为空的行（空行不该变成一条空白明细）
         if all(cell is None or cell == "" for cell in row):
+            continue
+        if not str(row[0] or "").strip():
+            warnings.append(f"第{row_idx + 1}行: 项目为空，已跳过")
             continue
 
         row_data: dict[str, Any] = {}
         for col_idx, field in enumerate(fields):
             val = row[col_idx] if col_idx < len(row) else None
             row_data[field] = val if val is not None else ""
-
-        # M8-2: 计算期末（权益类贷方：期末=期初+增加-减少）
-        if target_sheet == "M8-2":
-            try:
-                begin = float(row_data.get("unadj_begin") or 0)
-                increase = float(row_data.get("unadj_increase") or 0)
-                decrease = float(row_data.get("unadj_decrease") or 0)
-                row_data["unadj_end"] = begin + increase - decrease
-            except (ValueError, TypeError):
-                pass
 
         # M8-4: 计算应计金额和差异
         if target_sheet == "M8-4":
@@ -407,6 +408,29 @@ async def import_data(
 
     # 写入 checklist_responses
     sheet_num = target_sheet.split("-")[1]  # "2" or "4"
+    if target_sheet == "M8-2":
+        # 页面形态：下标从 0 起、camelCase JSON，与 useM8Detail 同一契约。
+        # 旧导入形态（1 起、snake_case）按字段映射读回，导入后整体改写成页面形态。
+        existing_stmt = sa.text(
+            "SELECT item_id, remark FROM checklist_responses "
+            "WHERE wp_id = :wp_id AND item_id LIKE 'M8-2-row-%-data'"
+        )
+        existing_rows = (await db.execute(existing_stmt, {"wp_id": wp_id})).mappings().all()
+        existing, present = m8_restore_rows((row["item_id"], row["remark"]) for row in existing_rows)
+        merged = m8_merge_import(
+            [(idx, [row.get(field, "") for field in fields]) for idx, row in enumerate(items_to_save)],
+            existing,
+        )
+        written: set[str] = set()
+        for index, row_data in enumerate(merged):
+            item_id = m8_page_item_id(index)
+            await writer.upsert(item_id, remark=json.dumps(row_data, ensure_ascii=False))
+            written.add(item_id)
+        for item_id in present:
+            if item_id not in written:
+                await writer.upsert(item_id, remark=None)
+        return {"imported_count": imported_count, "warnings": warnings}
+
     for idx, row_data in enumerate(items_to_save, start=1):
         item_id = f"M8-{sheet_num}-row-{idx}-data"
         await writer.upsert(

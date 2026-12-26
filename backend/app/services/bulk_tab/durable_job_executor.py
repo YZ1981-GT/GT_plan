@@ -8,6 +8,7 @@ from typing import Any
 import sqlalchemy as sa
 
 from app.core.database import async_session
+from app.core.request_actor import actor_scope
 from app.models.core import User
 from app.services import platform_job_service as jobs
 from app.services.bulk_tab.bulk_progress import bulk_progress_service
@@ -135,19 +136,23 @@ async def execute_bulk_import(
             ).scalar_one_or_none()
             if user is None:
                 raise ValueError("用户不存在")
-            preflight = make_bulk_preflight(db, user, entry_kind="worker")
-            report_result = await bulk_import_service.run(
-                db=db,
-                project_id=str(claim.project_id),
-                zip_bytes=path,
-                strategy=str(payload.get("strategy") or "overwrite"),
-                user=user,
-                atomicity=AtomicityMode(
-                    str(payload.get("atomicity") or AtomicityMode.PER_SHEET.value)
-                ),
-                progress=progress,
-                preflight=preflight,
+            preflight = make_bulk_preflight(
+                db, user, entry_kind="worker", expected_project_id=claim.project_id
             )
+            # 任务没有请求上下文：写入记到发起任务的用户（checklist writer 缺省取它）
+            with actor_scope(claim.actor_id):
+                report_result = await bulk_import_service.run(
+                    db=db,
+                    project_id=str(claim.project_id),
+                    zip_bytes=path,
+                    strategy=str(payload.get("strategy") or "overwrite"),
+                    user=user,
+                    atomicity=AtomicityMode(
+                        str(payload.get("atomicity") or AtomicityMode.PER_SHEET.value)
+                    ),
+                    progress=progress,
+                    preflight=preflight,
+                )
             await progress.drain()
             result_ref = {"report": report_result.to_dict()}
             won = await jobs.finish_success(

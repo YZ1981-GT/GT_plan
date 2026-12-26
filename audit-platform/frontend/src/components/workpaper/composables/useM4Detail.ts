@@ -258,11 +258,15 @@ export function useM4Detail(
     }
   }
 
-  /** 删除指定行 */
+  /** 删除指定行，并清掉顺延后多出来的末行，避免刷新又把已删行读回来 */
   function removeRow(index: number): void {
     if (index < 0 || index >= detailRows.value.length) return
+    const previous = detailRows.value.length
     detailRows.value.splice(index, 1)
     _triggerSaveAll()
+    for (let i = detailRows.value.length; i < previous; i++) {
+      debouncedSave(`M4-2-row-${i + 1}-data`, { remark: null })
+    }
   }
 
   /** 更新某行某字段 */

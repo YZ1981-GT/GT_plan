@@ -227,13 +227,13 @@ export function useM7ImportExport(options: UseM7ImportExportOptions) {
     try {
       const formData = new FormData()
       formData.append('file', file)
-      formData.append('sheet', sheetName)
       formData.append('wp_id', wpId.value)
 
       const response = await http.post(
         buildApiUrl(wpId.value, 'import-data'),
         formData,
         {
+          params: { sheet: sheetName },
           headers: { 'Content-Type': 'multipart/form-data' },
         },
       )

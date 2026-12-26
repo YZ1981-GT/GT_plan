@@ -25,6 +25,15 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.checklist_response_writer import ChecklistResponseWriter
+from app.services.m5_detail_rows import (
+    PAGE_HEADERS as M5_2_PAGE_HEADERS,
+    export_cells as m5_export_cells,
+    header_kind as m5_header_kind,
+    legacy_line_to_page_cells as m5_legacy_cells,
+    merge_import as m5_merge_import,
+    page_item_id as m5_page_item_id,
+    restore_rows as m5_restore_rows,
+)
 from app.services.four_table.m_cycle_specs import fallback_code_of
 from app.services.project_audit_year import resolve_project_audit_year_for_request
 
@@ -42,15 +51,14 @@ _TOLERANCE = 0.01
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {
     "M5-2": {
         "title": "M5-2 明细表（法定+任意盈余公积）",
-        "headers": [
-            "类别", "项目名称", "期初余额", "本期计提(贷方)",
-            "本期转增资本(借方)", "本期弥补亏损(借方)", "期末余额",
-            "变动原因", "关联底稿", "备注",
-        ],
+        # 列与页面一致（useM5Detail 的录入字段）。公式列（期末、审定各列）页面现算，不导入导出。
+        "headers": list(M5_2_PAGE_HEADERS),
         "fields": [
-            "category", "item_name", "begin", "accrual",
-            "capital_transfer", "loss_offset", "end_balance",
-            "reason", "linked_wp", "remark",
+            "itemName", "priorOpening", "increaseAmount", "increaseMethod",
+            "decreaseAmount", "decreaseMethod",
+            "priorAdjAje", "priorAdjRje",
+            "currentAjeIncrease", "currentAjeDecrease",
+            "currentRjeIncrease", "currentRjeDecrease",
         ],
     },
     "M5-4": {
@@ -190,8 +198,15 @@ async def export_data(
             cell.fill = _HEADER_FILL
             cell.alignment = _HEADER_ALIGN
 
-        # 写入数据行
+        # 写入数据行。M5-2 用页面形态（含旧 conclusion 形态的只读映射），M5-4 仍是逐行 conclusion。
         row_idx = 2
+        if sheet_key == "M5-2":
+            rows, _present = m5_restore_rows(_detail_payloads(responses))
+            for _position, row_data in rows:
+                for col_idx, val in enumerate(m5_export_cells(row_data), 1):
+                    ws.cell(row=row_idx, column=col_idx, value=val)
+                row_idx += 1
+            continue
         sheet_suffix = sheet_key.split("-")[1] if "-" in sheet_key else sheet_key
         prefix = f"M5-{sheet_suffix}-row-"
         for item_id, data in sorted(responses.items()):
@@ -264,7 +279,11 @@ async def import_data(
             warnings.append(f"未找到sheet: {cfg['title']}")
             continue
 
-        # 验证列头
+        if sheet_key == "M5-2":
+            imported_count += await _import_m5_detail(ws, writer, wp_id, db, warnings)
+            continue
+
+        # 验证列头（M5-4）
         actual_headers = [
             str(ws.cell(row=1, column=c).value or "").strip()
             for c in range(1, len(cfg["headers"]) + 1)
@@ -424,10 +443,10 @@ async def _fetch_m6_net_profit(wp_id: str, db: AsyncSession) -> float | None:
 
 
 async def _load_responses(wp_id: str, db: AsyncSession) -> dict[str, dict[str, Any]]:
-    """加载底稿的 checklist_responses."""
+    """加载底稿的 checklist_responses。明细行的页面形态在 remark，旧形态在 conclusion。"""
     result = await db.execute(
         sa.text(
-            "SELECT item_id, conclusion "
+            "SELECT item_id, remark, conclusion "
             "FROM checklist_responses "
             "WHERE wp_id = :wid"
         ),
@@ -435,5 +454,57 @@ async def _load_responses(wp_id: str, db: AsyncSession) -> dict[str, dict[str, A
     )
     responses: dict[str, dict[str, Any]] = {}
     for r in result.fetchall():
-        responses[r.item_id] = {"conclusion": r.conclusion}
+        responses[r.item_id] = {"remark": r.remark, "conclusion": r.conclusion}
     return responses
+
+
+def _detail_payloads(responses: dict[str, dict[str, Any]]) -> list[tuple[str, Any]]:
+    """页面条目取 remark，旧条目取 conclusion。"""
+    payloads: list[tuple[str, Any]] = []
+    for item_id, data in responses.items():
+        remark = data.get("remark")
+        conclusion = data.get("conclusion")
+        text = remark or conclusion if str(item_id).endswith("-data") else conclusion or remark
+        payloads.append((str(item_id), text))
+    return payloads
+
+
+async def _import_m5_detail(ws: Any, writer: Any, wp_id: str, db: AsyncSession, warnings: list[str]) -> int:
+    """M5-2 按页面形态整表替换。模板只有 4 行，多出来的跳过。"""
+    width = max(len(M5_2_PAGE_HEADERS), 10)
+    actual_headers = [str(ws.cell(row=1, column=c).value or "").strip() for c in range(1, width + 1)]
+    kind = m5_header_kind(actual_headers)
+    if kind is None:
+        warnings.append(
+            f"Sheet M5-2 列头不匹配: 期望 {list(M5_2_PAGE_HEADERS[:3])}..., 实际 {actual_headers[:3]}..."
+        )
+        return 0
+    lines: list[tuple[int, list[Any]]] = []
+    for row_idx in range(2, min(ws.max_row or 2, _ROW_LIMIT) + 1):
+        cells = [ws.cell(row=row_idx, column=c).value for c in range(1, width + 1)]
+        if not any(value is not None and str(value).strip() for value in cells):
+            continue
+        if kind == "legacy":
+            cells = m5_legacy_cells(cells, warnings, row_idx)
+        if not str(cells[0] or "").strip():
+            warnings.append(f"第{row_idx}行明细项目为空，已跳过")
+            continue
+        lines.append((row_idx, cells))
+    if not lines:
+        warnings.append("M5-2 文件里没有可导入的明细行，已有明细未改动")
+        return 0
+    existing, present = m5_restore_rows(_detail_payloads(await _load_responses(wp_id, db)), warnings)
+    placed = m5_merge_import(lines, existing, warnings)
+    written: set[str] = set()
+    for position, row_data in placed:
+        item_id = m5_page_item_id(position)
+        await writer.upsert(
+            item_id,
+            remark=json.dumps(row_data, ensure_ascii=False),
+            conclusion=None,
+        )
+        written.add(item_id)
+    for item_id in present:
+        if item_id not in written:
+            await writer.upsert(item_id, remark=None, conclusion=None)
+    return len(placed)

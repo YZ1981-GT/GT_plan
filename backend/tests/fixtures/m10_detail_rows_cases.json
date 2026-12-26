@@ -1,0 +1,509 @@
+{
+  "description": "M10-2 明细还原规则前后端对拍样例：前端 restoreM10DetailRows 与后端 m10_detail_rows.restore_rows 对同一输入得到相同行（只比较 stored_fields）。",
+  "stored_fields": [
+    "key",
+    "instrumentType",
+    "instrumentName",
+    "issueDate",
+    "faceValue",
+    "couponRate",
+    "maturityDate",
+    "isRedeemable",
+    "isConvertible",
+    "conversionPrice",
+    "distributionMethod",
+    "beginning",
+    "grossIssuance",
+    "issuanceCost",
+    "redemption",
+    "conversion",
+    "unadjustedEnd",
+    "ajeAmount",
+    "rjeAmount",
+    "interestDue",
+    "interestPaid",
+    "accruedUnpaid",
+    "isDeferrable",
+    "isDeferred",
+    "deferralPeriods",
+    "classification",
+    "remark",
+    "distributionRemark"
+  ],
+  "cases": [
+    {
+      "name": "页面形态按数字行序还原（row-10 在 row-2 之后）",
+      "items": [
+        [
+          "M10-2-row-1-data",
+          "{\"key\": \"k1\", \"instrumentName\": \"永续债一\", \"beginning\": 100, \"grossIssuance\": 20, \"issuanceCost\": 1, \"redemption\": 5, \"conversion\": 2, \"unadjustedEnd\": 0}",
+          null
+        ],
+        [
+          "M10-2-row-10-data",
+          "{\"key\": \"k10\", \"instrumentType\": \"convertible\", \"instrumentName\": \"可转换十\", \"beginning\": 3, \"isConvertible\": false}",
+          null
+        ],
+        [
+          "M10-2-row-2-data",
+          "{\"key\": \"k2\", \"instrumentType\": \"preferredStock\", \"instrumentName\": \"优先股二\", \"couponRate\": 4.5, \"classification\": \"liability\", \"isRedeemable\": true}",
+          null
+        ]
+      ],
+      "expected_rows": [
+        {
+          "key": "k1",
+          "instrumentType": "perpetualBond",
+          "instrumentName": "永续债一",
+          "issueDate": "",
+          "faceValue": 0.0,
+          "couponRate": 0.0,
+          "maturityDate": "",
+          "isRedeemable": false,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 100.0,
+          "grossIssuance": 20.0,
+          "issuanceCost": 1.0,
+          "redemption": 5.0,
+          "conversion": 2.0,
+          "unadjustedEnd": 0.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "",
+          "remark": "",
+          "distributionRemark": ""
+        },
+        {
+          "key": "k2",
+          "instrumentType": "preferredStock",
+          "instrumentName": "优先股二",
+          "issueDate": "",
+          "faceValue": 0.0,
+          "couponRate": 4.5,
+          "maturityDate": "",
+          "isRedeemable": true,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 0.0,
+          "grossIssuance": 0.0,
+          "issuanceCost": 0.0,
+          "redemption": 0.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 0.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "liability",
+          "remark": "",
+          "distributionRemark": ""
+        },
+        {
+          "key": "k10",
+          "instrumentType": "convertible",
+          "instrumentName": "可转换十",
+          "issueDate": "",
+          "faceValue": 0.0,
+          "couponRate": 0.0,
+          "maturityDate": "",
+          "isRedeemable": false,
+          "isConvertible": true,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 3.0,
+          "grossIssuance": 0.0,
+          "issuanceCost": 0.0,
+          "redemption": 0.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 3.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "",
+          "remark": "",
+          "distributionRemark": ""
+        }
+      ],
+      "expected_present": [
+        "M10-2-row-1-data",
+        "M10-2-row-10-data",
+        "M10-2-row-2-data"
+      ]
+    },
+    {
+      "name": "旧导入形态按编号依次占第 1..L 行（编号有空缺）",
+      "items": [
+        [
+          "M10-2-row-0001",
+          null,
+          "{\"instrument_name\": \"旧永续债\", \"instrument_type\": \"永续债\", \"issue_date\": \"2025-01-01\", \"maturity\": \"永续\", \"issue_amount\": 100, \"coupon_rate\": \"1%\", \"period_begin\": 90, \"issued_this_period\": 10, \"redeemed_this_period\": 0, \"interest_dividend\": 1, \"period_end\": 100, \"classification\": \"权益工具\", \"remark\": \"旧备注\"}"
+        ],
+        [
+          "M10-2-row-0003",
+          null,
+          "{\"instrument_name\": \"旧优先股\", \"instrument_type\": \"优先股\", \"period_begin\": 50, \"redeemed_this_period\": 5, \"period_end\": 40, \"classification\": \"金融负债\"}"
+        ]
+      ],
+      "expected_rows": [
+        {
+          "key": "m10-import-0001",
+          "instrumentType": "perpetualBond",
+          "instrumentName": "旧永续债",
+          "issueDate": "2025-01-01",
+          "faceValue": 100.0,
+          "couponRate": 1.0,
+          "maturityDate": "永续",
+          "isRedeemable": false,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 90.0,
+          "grossIssuance": 10.0,
+          "issuanceCost": 0.0,
+          "redemption": 0.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 100.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 1.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "equity",
+          "remark": "旧备注",
+          "distributionRemark": ""
+        },
+        {
+          "key": "m10-import-0003",
+          "instrumentType": "preferredStock",
+          "instrumentName": "旧优先股",
+          "issueDate": "",
+          "faceValue": 0.0,
+          "couponRate": 0.0,
+          "maturityDate": "",
+          "isRedeemable": false,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 50.0,
+          "grossIssuance": 0.0,
+          "issuanceCost": 0.0,
+          "redemption": 5.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 40.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "liability",
+          "remark": "",
+          "distributionRemark": ""
+        }
+      ],
+      "expected_present": [
+        "M10-2-row-0001",
+        "M10-2-row-0003"
+      ]
+    },
+    {
+      "name": "同一行序上页面形态覆盖旧导入形态，超出部分追加",
+      "items": [
+        [
+          "M10-2-row-0001",
+          null,
+          "{\"instrument_name\": \"旧甲\", \"period_begin\": 1}"
+        ],
+        [
+          "M10-2-row-0002",
+          null,
+          "{\"instrument_name\": \"旧乙\", \"period_begin\": 2}"
+        ],
+        [
+          "M10-2-row-2-data",
+          "{\"key\": \"p2\", \"instrumentName\": \"新乙\", \"beginning\": 22}",
+          null
+        ],
+        [
+          "M10-2-row-4-data",
+          "{\"key\": \"p4\", \"instrumentName\": \"新丁\", \"beginning\": 44}",
+          null
+        ]
+      ],
+      "expected_rows": [
+        {
+          "key": "m10-import-0001",
+          "instrumentType": "perpetualBond",
+          "instrumentName": "旧甲",
+          "issueDate": "",
+          "faceValue": 0.0,
+          "couponRate": 0.0,
+          "maturityDate": "",
+          "isRedeemable": false,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 1.0,
+          "grossIssuance": 0.0,
+          "issuanceCost": 0.0,
+          "redemption": 0.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 1.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "",
+          "remark": "",
+          "distributionRemark": ""
+        },
+        {
+          "key": "p2",
+          "instrumentType": "perpetualBond",
+          "instrumentName": "新乙",
+          "issueDate": "",
+          "faceValue": 0.0,
+          "couponRate": 0.0,
+          "maturityDate": "",
+          "isRedeemable": false,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 22.0,
+          "grossIssuance": 0.0,
+          "issuanceCost": 0.0,
+          "redemption": 0.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 22.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "",
+          "remark": "",
+          "distributionRemark": ""
+        },
+        {
+          "key": "p4",
+          "instrumentType": "perpetualBond",
+          "instrumentName": "新丁",
+          "issueDate": "",
+          "faceValue": 0.0,
+          "couponRate": 0.0,
+          "maturityDate": "",
+          "isRedeemable": false,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 44.0,
+          "grossIssuance": 0.0,
+          "issuanceCost": 0.0,
+          "redemption": 0.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 44.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "",
+          "remark": "",
+          "distributionRemark": ""
+        }
+      ],
+      "expected_present": [
+        "M10-2-row-0001",
+        "M10-2-row-0002",
+        "M10-2-row-2-data",
+        "M10-2-row-4-data"
+      ]
+    },
+    {
+      "name": "空条目、坏 JSON、非对象与非明细键都不回显",
+      "items": [
+        [
+          "M10-2-row-1-data",
+          null,
+          null
+        ],
+        [
+          "M10-2-row-2-data",
+          "{not json",
+          null
+        ],
+        [
+          "M10-2-row-3-data",
+          "[1, 2]",
+          null
+        ],
+        [
+          "M10-2-row-x",
+          "{\"instrumentName\": \"不是明细键\"}",
+          null
+        ],
+        [
+          "M10-2-total-end-balance",
+          "500",
+          null
+        ],
+        [
+          "M10-2-row-4-data",
+          "",
+          "{\"key\": \"c4\", \"instrumentName\": \"结论列里的行\"}"
+        ],
+        [
+          "M10-2-row-5-data",
+          "{\"key\": \"k5\", \"instrumentName\": \"唯一有效行\"}",
+          null
+        ]
+      ],
+      "expected_rows": [
+        {
+          "key": "c4",
+          "instrumentType": "perpetualBond",
+          "instrumentName": "结论列里的行",
+          "issueDate": "",
+          "faceValue": 0.0,
+          "couponRate": 0.0,
+          "maturityDate": "",
+          "isRedeemable": false,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 0.0,
+          "grossIssuance": 0.0,
+          "issuanceCost": 0.0,
+          "redemption": 0.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 0.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "",
+          "remark": "",
+          "distributionRemark": ""
+        },
+        {
+          "key": "k5",
+          "instrumentType": "perpetualBond",
+          "instrumentName": "唯一有效行",
+          "issueDate": "",
+          "faceValue": 0.0,
+          "couponRate": 0.0,
+          "maturityDate": "",
+          "isRedeemable": false,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 0.0,
+          "grossIssuance": 0.0,
+          "issuanceCost": 0.0,
+          "redemption": 0.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 0.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": false,
+          "deferralPeriods": 0.0,
+          "classification": "",
+          "remark": "",
+          "distributionRemark": ""
+        }
+      ],
+      "expected_present": [
+        "M10-2-row-2-data",
+        "M10-2-row-3-data",
+        "M10-2-row-4-data",
+        "M10-2-row-5-data"
+      ]
+    },
+    {
+      "name": "文本数字、中文枚举与缺省键回落",
+      "items": [
+        [
+          "M10-2-row-1-data",
+          "{\"instrumentType\": \"优先股\", \"instrumentName\": \"文本数字行\", \"faceValue\": \"1,000\", \"couponRate\": \"4.5%\", \"beginning\": \"200\", \"grossIssuance\": 50, \"issuanceCost\": \"5\", \"redemption\": 10, \"isRedeemable\": \"是\", \"isDeferred\": \"true\", \"classification\": \"金融负债\", \"deferralPeriods\": \"2\"}",
+          null
+        ]
+      ],
+      "expected_rows": [
+        {
+          "key": "m10-import-1-data",
+          "instrumentType": "preferredStock",
+          "instrumentName": "文本数字行",
+          "issueDate": "",
+          "faceValue": 1000.0,
+          "couponRate": 4.5,
+          "maturityDate": "",
+          "isRedeemable": true,
+          "isConvertible": false,
+          "conversionPrice": 0.0,
+          "distributionMethod": "",
+          "beginning": 200.0,
+          "grossIssuance": 50.0,
+          "issuanceCost": 5.0,
+          "redemption": 10.0,
+          "conversion": 0.0,
+          "unadjustedEnd": 235.0,
+          "ajeAmount": 0.0,
+          "rjeAmount": 0.0,
+          "interestDue": 0.0,
+          "interestPaid": 0.0,
+          "accruedUnpaid": 0.0,
+          "isDeferrable": false,
+          "isDeferred": true,
+          "deferralPeriods": 2.0,
+          "classification": "liability",
+          "remark": "",
+          "distributionRemark": ""
+        }
+      ],
+      "expected_present": [
+        "M10-2-row-1-data"
+      ]
+    }
+  ]
+}

@@ -106,29 +106,34 @@ class TestImportServiceActuallyConsumesGate:
     只验声明不验消费，就是 memory 记的「additive 注入即死代码」。
     """
 
+    # 2026-12-25 两条入口共用的步骤收进了 `_prepare` / `_classify`，run 的写入段在 `_execute`
+    # （spec writer-bulk-m10-review-followups）。判据跟着调用链走：入口必须调到干活的函数。
+
     def test_both_entrypoints_call_classify(self) -> None:
         from app.services.bulk_tab import bulk_import_service as svc
 
-        for fn_name in ("dry_run", "run"):
-            src = inspect.getsource(getattr(svc, fn_name))
-            assert re.search(r"\bclassify\s*\(", src), (
-                f"{fn_name}() 未调用 gate.classify ⇒ 门禁声明是死代码"
+        assert re.search(r"\.classify\s*\(", inspect.getsource(svc._classify)), (
+            "_classify() 未调用 gate.classify ⇒ 门禁声明是死代码"
+        )
+        assert re.search(r"\b_execute\s*\(", inspect.getsource(svc.run)), "run() 不再走 _execute"
+        for name, fn in (("dry_run", svc.dry_run), ("_execute", svc._execute)):
+            assert re.search(r"\b_classify\s*\(", inspect.getsource(fn)), (
+                f"{name}() 未调用 _classify ⇒ 门禁声明是死代码"
             )
 
     def test_both_entrypoints_mark_blocked_by_status(self) -> None:
         from app.services.bulk_tab import bulk_import_service as svc
 
-        for fn_name in ("dry_run", "run"):
-            src = inspect.getsource(getattr(svc, fn_name))
-            assert "blocked_by_status" in src, (
-                f"{fn_name}() 未标记 blocked_by_status ⇒ 用户看不到被拒原因"
+        for name, fn in (("dry_run", svc.dry_run), ("run→_execute", svc._execute)):
+            assert "blocked_by_status" in inspect.getsource(fn), (
+                f"{name}() 未标记 blocked_by_status ⇒ 用户看不到被拒原因"
             )
 
     def test_run_skips_blocked_items(self) -> None:
-        """`run()` 必须对 blocked 条目 `continue`，不能标了记号还继续写。"""
+        """`run()` 的写入段必须对 blocked 条目 `continue`，不能标了记号还继续写。"""
         from app.services.bulk_tab import bulk_import_service as svc
 
-        src = inspect.getsource(svc.run)
+        src = inspect.getsource(svc._execute)
         # 判据：出现 `if item.blocked` 后紧跟的块里有 continue
         m = re.search(r"if\s+item\.blocked\s*:(.{0,400}?)\bcontinue\b", src, re.S)
         assert m, "run() 对 blocked 条目未跳过 ⇒ 标了记号仍写入"

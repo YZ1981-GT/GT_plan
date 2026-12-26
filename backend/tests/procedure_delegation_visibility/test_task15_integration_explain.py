@@ -680,7 +680,7 @@ class TestBulkPreflightAtomic:
         assert await vf(wp.id, None) is True
         assert await vf(other_wp.id, None) is False
 
-        pf = make_bulk_preflight(s, lead, responder=CapturingResponder())
+        pf = make_bulk_preflight(s, lead, responder=CapturingResponder(), expected_project_id=proj.id)
         await pf(wp.id, None)  # 可见 → 不抛
         with pytest.raises(ExternalNotFound):
             await pf(other_wp.id, None)  # 显式含不可见资源 → 副作用前整请求失败

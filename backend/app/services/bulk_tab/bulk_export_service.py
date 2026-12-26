@@ -416,12 +416,13 @@ async def export_with_baseline(
             continue
 
         # 哈希先登记，再判断是否写入本轮 ZIP。累计基线不能从裁剪后的 manifest 反推。
-        file_hash = xlsx_content_sha256(xlsx_bytes)
+        # 语义哈希只给增量基线；manifest 的 sha256 取写入 ZIP 的原始字节摘要（导入与离线核对用）。
+        content_hash = xlsx_content_sha256(xlsx_bytes)
         if mode == "data":
-            computed_hashes[entry.addr_id] = file_hash
+            computed_hashes[entry.addr_id] = content_hash
 
         # ─── Incremental: skip if addr_id hash unchanged ─────────────
-        if mode == "data" and incremental and prev_hashes.get(entry.addr_id) == file_hash:
+        if mode == "data" and incremental and prev_hashes.get(entry.addr_id) == content_hash:
             entry.sha256 = ""  # mark as skipped
             manifest.skipped.append(
                 ManifestSkippedEntry(
@@ -437,9 +438,8 @@ async def export_with_baseline(
                 progress.tick(f"跳过 {entry.sheet_code}（未变更）")
             continue
 
-        entry.sha256 = file_hash
-
-        zip_assembler.write(entry.zip_path, xlsx_bytes)
+        entry.content_sha256 = content_hash
+        entry.sha256 = zip_assembler.write(entry.zip_path, xlsx_bytes)
         del xlsx_bytes  # Release memory immediately after writing to ZIP buffer
         exported_count += 1
 

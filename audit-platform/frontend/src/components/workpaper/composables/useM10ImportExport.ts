@@ -232,11 +232,13 @@ export function useM10ImportExport(options: UseM10ImportExportOptions) {
 
       // 兼容 ResponseWrapperMiddleware 信封
       const data: any = response.data?.data ?? response.data
+      // 后端返回 warnings 数组（跳过的行、赎回/转换拆分调整、空文件未改动等）
+      const warnings: string[] = Array.isArray(data.warnings) ? data.warnings : []
       const result: M10ImportResult = {
         success: true,
         message: '',
         rowCount: data.imported_count ?? data.rowCount ?? 0,
-        warning: data.warning,
+        warning: data.warning ?? (warnings.length ? warnings.join('；') : undefined),
       }
 
       let msg = `成功导入 ${result.rowCount} 行数据`

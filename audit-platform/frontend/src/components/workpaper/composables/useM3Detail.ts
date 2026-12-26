@@ -23,31 +23,28 @@
 import { computed, ref, type ComputedRef } from 'vue'
 import type { useM3FormData } from './useM3FormData'
 import { M_CYCLE_DETAIL_COLUMNS } from '../m-cycle/mCycleDetailColumns.generated'
+import {
+  createTemplateEmptyRows,
+  restoreTemplateDetailRows,
+  templateDetailSheet,
+  type TemplateDetailRow,
+} from './templateDetailRows'
 
 // ─── Types ──────────────────────────────────────────────────────────
 
 /** 明细表行：键 = provider 的 `jsonKey`，另有 `key` 作前端行身份。 */
-export type M3DetailRow = Record<string, string | number | null>
+export type M3DetailRow = TemplateDetailRow
+
+const M3_SHEET = templateDetailSheet('M3')
 
 /** 模板固定行标签（来自生成文件，不写死）。 */
 const M3_ROW_LABELS: string[] = M_CYCLE_DETAIL_COLUMNS.M3?.rowLabels ?? []
-
-/** 可录入的字段（`mode === 'editable'`）。 */
-const M3_EDITABLE_FIELDS = (M_CYCLE_DETAIL_COLUMNS.M3?.fields ?? []).filter(
-  (f) => f.mode === 'editable',
-)
 
 // ─── Composable ─────────────────────────────────────────────────────────
 
 /** 按模板固定行标签建空行。 */
 export function createM3EmptyRows(): M3DetailRow[] {
-  return M3_ROW_LABELS.map((label, index) => {
-    const row: M3DetailRow = { key: `m3-fixed-${index}` }
-    for (const f of M3_EDITABLE_FIELDS) row[f.jsonKey] = f.valueType === 'amount' ? 0 : ''
-    // 行标签就是模板 A 列，它是行身份：有标签就写死，留白行保持空
-    if (label) row[M3_EDITABLE_FIELDS[0]?.jsonKey ?? 'category'] = label
-    return row
-  })
+  return createTemplateEmptyRows(M3_SHEET)
 }
 
 /**
@@ -83,6 +80,11 @@ export function useM3Detail(
     detailRows.value = [...detailRows.value, ...empty.slice(detailRows.value.length)]
   }
 
+  /** 从已加载的 checklist_responses 还原固定行（按数字行序，缺行补空行，行标签以模板为准） */
+  function restoreRows(): void {
+    detailRows.value = restoreTemplateDetailRows(M3_SHEET, formData.allResponses.value)
+  }
+
   /** 更新某行某字段 */
   function updateRow(index: number, jsonKey: string, value: string | number): void {
     const row = detailRows.value[index]
@@ -115,6 +117,7 @@ export function useM3Detail(
     columnTotal,
     updateRow,
     ensureTemplateRows,
+    restoreRows,
     saveAll: _triggerSaveAll,
   }
 }

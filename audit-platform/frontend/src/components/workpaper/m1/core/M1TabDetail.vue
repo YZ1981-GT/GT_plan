@@ -588,26 +588,19 @@ onMounted(async () => {
 })
 
 function _restoreRows() {
-  const fullData = formData.allResponses.value.get('M1-M1-2-full-data')
-  if (fullData?.remark) {
-    try {
-      const parsed = JSON.parse(fullData.remark)
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        detailRows.value = parsed
-        return
-      }
-    } catch { /* fall through to per-row */ }
-  }
-  // 降级：从逐行 per-row keys 恢复（逐行 JSON 是唯一来源后，这条是主路径）
-  const restored: any[] = []
+  // 逐行 JSON（M1-M1-2-row-{i}-data，i 从 0 起）是唯一写入形态。
+  // 按数字行序还原：GET 按 item_id 字符串排序，row-10 会排在 row-2 前面。
+  const restored: Array<[number, any]> = []
   for (const [key, resp] of formData.allResponses.value) {
-    if (key.startsWith('M1-M1-2-row-') && key.endsWith('-data') && resp.remark) {
+    const match = /^M1-M1-2-row-([0-9]+)-data$/.exec(key)
+    if (match && resp.remark) {
       try {
-        restored.push(JSON.parse(resp.remark))
-      } catch { /* skip */ }
+        restored.push([Number(match[1]), JSON.parse(resp.remark)])
+      } catch { /* 坏 JSON 跳过 */ }
     }
   }
-  if (restored.length > 0) detailRows.value = restored
+  restored.sort((a, b) => a[0] - b[0])
+  if (restored.length > 0) detailRows.value = restored.map(([, row]) => row)
 }
 </script>
 

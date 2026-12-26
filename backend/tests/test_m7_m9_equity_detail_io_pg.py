@@ -85,7 +85,7 @@ async def test_m7_import_and_export_through_real_routes(pg_session):
     project, paper = await _workpaper(pg_session, "M7")
     admin = await mk_user(pg_session, role="admin")
     base = f"/api/m7-special-reserve/{paper.id}"
-    rows = [("安全生产费", 1000, 500, 200, 100, 10, 0, 5, 0, 3, 0, 800, 400, 200, 1000, "备注"), ("维简费", 300)]
+    rows = [("安全生产费", 1000, 500), ("维简费", 300)]
     async with override_auth(app, db_session=pg_session, user=FakeAuthUser(user_id=admin.id)) as client:
         first = await client.post(
             f"{base}/import-data",
@@ -109,10 +109,10 @@ async def test_m7_import_and_export_through_real_routes(pg_session):
     stored = await _rows(pg_session, paper.id)
     assert {row.project_id for row in stored.values()} == {project.id}
     assert {row.updated_by for row in stored.values()} == {admin.id}
-    assert stored["M7-2-full-data"].conclusion is None
-    assert [r["itemName"] for r in json.loads(stored["M7-2-full-data"].remark)] == ["维简费"]
-    assert stored["M7-2-row-1-data"].remark is None and stored["M7-2-row-1-auditedEnd"].remark is None
-    assert stored["M7-2-row-0-auditedEnd"].remark == "300" and stored["M7-2-auditedEndTotal"].remark == "300"
+    assert json.loads(stored["M7-2-row-2-data"].remark)["projectName"] == "维简费"
+    assert json.loads(stored["M7-2-row-2-data"].remark)["priorOpening"] == 300
+    assert stored["M7-2-row-1-data"].remark is None
+    assert "M7-2-full-data" not in stored
     sheet = load_workbook(io.BytesIO(exported.content), data_only=True)["明细表M7-2"]
     assert [row[0] for row in sheet.iter_rows(min_row=2, values_only=True)] == ["维简费", "合计"]
 

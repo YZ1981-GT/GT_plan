@@ -27,6 +27,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_platform_models import TbBalance
 from app.services.checklist_response_writer import ChecklistResponseWriter
+from app.services.m3_detail_rows import (
+    PAGE_HEADERS as M3_2_PAGE_HEADERS,
+    export_cells as m3_export_cells,
+    header_kind as m3_header_kind,
+    merge_import as m3_merge_import,
+    page_item_id as m3_page_item_id,
+    restore_rows as m3_restore_rows,
+)
 from app.services.dataset_query import get_active_filter
 from app.services.four_table.m_cycle_specs import fallback_code_of
 
@@ -45,18 +53,14 @@ _ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {
     "M3-2": {
         "title": "M3-2 明细表（回购批次）",
-        "headers": [
-            "回购批次", "回购日期", "回购股数", "回购单价", "回购金额",
-            "注销股数", "注销金额", "期初库存股数", "期初金额",
-            "本期回购股数", "本期回购金额", "本期注销股数", "本期注销金额",
-            "期末库存股数", "期末金额", "币种", "汇率", "折算本位币", "备注",
-        ],
+        # 列与页面一致（useM3Detail 的录入字段）。公式列页面现算，不导入导出。
+        "headers": list(M3_2_PAGE_HEADERS),
         "fields": [
-            "batchName", "repurchaseDate", "repurchaseShares", "repurchasePrice",
-            "repurchaseAmount", "cancelShares", "cancelAmount",
-            "beginShares", "beginAmount", "periodRepurchaseShares", "periodRepurchaseAmount",
-            "periodCancelShares", "periodCancelAmount", "endShares", "endAmount",
-            "currency", "exchangeRate", "convertedAmount", "remark",
+            "category", "priorOpening", "currentIncrease", "decreaseTransfer", "decreaseCancel",
+            "priorAdjAje", "priorAdjRje",
+            "currentAjeIncrease", "currentAjeDecrease",
+            "currentRjeIncrease", "currentRjeDecrease",
+            "resolutionRef", "accountingCorrect", "remark",
         ],
     },
     "M3-4": {
@@ -174,6 +178,27 @@ async def export_data(
             cell.fill = _HEADER_FILL
             cell.alignment = _HEADER_ALIGN
 
+        if sheet_key == "M3-2":
+            try:
+                result = await db.execute(
+                    sa.text(
+                        "SELECT item_id, remark "
+                        "FROM checklist_responses WHERE wp_id = :wp_id "
+                        "AND item_id LIKE 'M3-M3-2-row-%' "
+                        "LIMIT :lim"
+                    ),
+                    {"wp_id": wp_id, "lim": _ROW_LIMIT},
+                )
+                rows, _present = m3_restore_rows((row.item_id, row.remark) for row in result.fetchall())
+                for offset, (_position, row_data) in enumerate(rows):
+                    for col_idx, val in enumerate(m3_export_cells(row_data), start=1):
+                        ws.cell(row=2 + offset, column=col_idx, value=val)
+            except Exception as e:  # noqa: BLE001
+                logger.warning("M3 export_data: 查询失败 wp_id=%s sheet=%s: %s", wp_id, sheet_key, e)
+            for col_idx in range(1, len(cfg["headers"]) + 1):
+                ws.column_dimensions[ws.cell(row=1, column=col_idx).column_letter].width = 15
+            continue
+
         # 从 checklist_responses 取数据
         prefix = f"M3-{sheet_key.split('-')[1]}-" if "-" in sheet_key else f"{sheet_key}-"
         try:
@@ -265,6 +290,10 @@ async def import_data(
                 warnings.append(f"未找到sheet: {sheet_key}")
             continue
 
+        if sheet_key == "M3-2":
+            imported_count += await _import_m3_detail(ws, writer, wp_id, db, warnings)
+            continue
+
         # 解析数据行（跳过表头）
         fields = cfg["fields"]
         prefix = f"M3-{sheet_key.split('-')[1]}-" if "-" in sheet_key else f"{sheet_key}-"
@@ -293,6 +322,54 @@ async def import_data(
 
     wb.close()
     return {"imported_count": imported_count, "warnings": warnings}
+
+
+async def _import_m3_detail(ws: Any, writer: Any, wp_id: str, db: AsyncSession, warnings: list[str]) -> int:
+    """M3-2 按页面形态整表替换。旧的回购批次列对不上，不写入。"""
+    all_rows = list(ws.iter_rows(values_only=True))
+    header_row = all_rows[0] if all_rows else ()
+    actual = [str(value or "").strip() for value in header_row]
+    if m3_header_kind(actual) is None:
+        warnings.append(
+            f"Sheet M3-2 列头不匹配: 期望 {list(M3_2_PAGE_HEADERS[:3])}..., 实际 {actual[:3]}..."
+            "。旧的回购批次模板不能导入这张表。"
+        )
+        return 0
+    lines: list[tuple[int, tuple[Any, ...]]] = []
+    for row_idx, row in enumerate(all_rows[1:], start=2):
+        if row_idx > _ROW_LIMIT:
+            warnings.append(f"M3-2: 超过{_ROW_LIMIT}行限制，截断")
+            break
+        if not any(value is not None and str(value).strip() for value in row):
+            continue
+        if not str(row[0] or "").strip():
+            warnings.append(f"第{row_idx}行库存股类别为空，已跳过")
+            continue
+        lines.append((row_idx, row))
+    if not lines:
+        warnings.append("M3-2 文件里没有可导入的明细行，已有明细未改动")
+        return 0
+    existing_rows = (await db.execute(
+        sa.text(
+            "SELECT item_id, remark FROM checklist_responses "
+            "WHERE wp_id = :wp_id AND item_id LIKE 'M3-M3-2-row-%'"
+        ),
+        {"wp_id": wp_id},
+    )).fetchall()
+    existing, present = m3_restore_rows(
+        ((row.item_id, row.remark) for row in existing_rows),
+        warnings,
+    )
+    placed = m3_merge_import(lines, existing, warnings)
+    written: set[str] = set()
+    for position, row_data in placed:
+        item_id = m3_page_item_id(position)
+        await writer.upsert(item_id, remark=json.dumps(row_data, ensure_ascii=False), conclusion=None)
+        written.add(item_id)
+    for item_id in present:
+        if item_id not in written:
+            await writer.upsert(item_id, remark=None, conclusion=None)
+    return len(placed)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

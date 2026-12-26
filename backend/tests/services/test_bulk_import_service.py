@@ -43,6 +43,18 @@ def _make_xlsx_bytes(content: str = "test") -> bytes:
     return content.encode("utf-8")
 
 
+#: 夹具 ZIP 都是本项目导出的包；导入要绑定路由项目（spec writer-bulk-m10-review-followups R3）
+_PROJECT_ID = str(uuid.uuid4())
+
+
+def _exported_sha(content: bytes) -> str:
+    """manifest 记的是导出时的摘要，ZIP 里是回填后的文件 ⇒ 两者不同，导入才会真的写库。
+
+    与导出时一致的文件按 R2.3 跳过（未修改不覆盖库中数据），见 test_bulk_import_package_checks。
+    """
+    return hashlib.sha256(b"exported:" + content).hexdigest()
+
+
 def _make_zip(
     files: dict[str, bytes] | None = None,
     manifest: dict | None = None,
@@ -57,13 +69,13 @@ def _make_zip(
     if manifest is None and include_manifest:
         manifest = {
             "schema_version": "1.0",
-            "project_id": str(uuid.uuid4()),
+            "project_id": _PROJECT_ID,
             "cycles": ["D"],
             "files": [],
             "skipped": [],
         }
         for zip_path, content in files.items():
-            sha = hashlib.sha256(content).hexdigest() if compute_sha256 else ""
+            sha = _exported_sha(content) if compute_sha256 else ""
             filename = zip_path.rsplit("/", 1)[-1] if "/" in zip_path else zip_path
             sheet_code = filename.split("_")[0]
             manifest["files"].append({
@@ -112,7 +124,7 @@ def _make_standard_zip(
     for code in sheet_codes:
         zip_path = f"D/D2/{code}_明细表_数据.xlsx"
         content = _make_xlsx_bytes(f"data-for-{code}")
-        sha = hashlib.sha256(content).hexdigest()
+        sha = _exported_sha(content)
 
         manifest_files.append({
             "sheet_code": code,
@@ -130,7 +142,7 @@ def _make_standard_zip(
 
     manifest = {
         "schema_version": "1.0",
-        "project_id": str(uuid.uuid4()),
+        "project_id": _PROJECT_ID,
         "cycles": ["D"],
         "files": manifest_files,
         "skipped": [],
@@ -183,7 +195,7 @@ class TestDryRun:
 
         with patch(_PATCH_LIST_IMPORT, side_effect=mock_lis), \
              patch(_PATCH_GET_STATUSES, return_value={}):
-            report = await dry_run(mock_db, str(uuid.uuid4()), zip_bytes, "overwrite")
+            report = await dry_run(mock_db, _PROJECT_ID, zip_bytes, "overwrite")
 
         assert isinstance(report, ImportReport)
         assert report.dry_run is True
@@ -201,7 +213,7 @@ class TestDryRun:
 
         with patch(_PATCH_LIST_IMPORT, side_effect=mock_lis), \
              patch(_PATCH_GET_STATUSES, return_value={}):
-            await dry_run(mock_db, str(uuid.uuid4()), zip_bytes, "overwrite")
+            await dry_run(mock_db, _PROJECT_ID, zip_bytes, "overwrite")
 
         mock_db.commit.assert_not_called()
         mock_db.flush.assert_not_called()
@@ -210,7 +222,7 @@ class TestDryRun:
     async def test_dry_run_invalid_zip_returns_failed(self):
         """传入非法 ZIP 应在报告中标 failed。"""
         mock_db = AsyncMock()
-        report = await dry_run(mock_db, str(uuid.uuid4()), b"not a zip", "overwrite")
+        report = await dry_run(mock_db, _PROJECT_ID, b"not a zip", "overwrite")
 
         # dry_run 内部 catch 异常并标注报告
         assert isinstance(report, ImportReport)
@@ -223,28 +235,27 @@ class TestDryRun:
         with zipfile.ZipFile(buf, "w") as zf:
             zf.writestr("some_file.xlsx", b"data")
         mock_db = AsyncMock()
-        report = await dry_run(mock_db, str(uuid.uuid4()), buf.getvalue(), "overwrite")
+        report = await dry_run(mock_db, _PROJECT_ID, buf.getvalue(), "overwrite")
 
         assert isinstance(report, ImportReport)
         assert any(s.status == "failed" for s in report.sheets)
 
     @pytest.mark.asyncio
     async def test_dry_run_marks_missing_files(self):
-        """manifest 中声明但 ZIP 中缺失的文件应标 missing（或 integrity 校验失败）。
+        """manifest 中声明但 ZIP 中缺失的文件标 missing，其余照常（Req 2.8）。
 
-        当 manifest 中 sha256 非空且对应文件不在 ZIP 中时，verify_integrity 会
-        先捕获并报 failed（__integrity__）。若 sha256 为空，则跳过完整性检查，
-        align 步骤标注 missing。两种路径都正确反映"文件缺失"。
+        回填时允许删掉不需要的文件：manifest 带 sha256 也不再按「完整性失败」整包拒绝
+        （spec writer-bulk-m10-review-followups R2.2）。
         """
         wp_ids = {"D2-1": str(uuid.uuid4()), "D2-2": str(uuid.uuid4()), "D2-7": str(uuid.uuid4())}
 
-        # 构建 ZIP: D2-7 不放入 ZIP，但 manifest sha256 留空（跳过完整性）
+        # 构建 ZIP: D2-7 不放入 ZIP，manifest 里照样带导出时的 sha256
         files: dict[str, bytes] = {}
         manifest_files: list[dict] = []
         for code in ["D2-1", "D2-2", "D2-7"]:
             zip_path = f"D/D2/{code}_明细表_数据.xlsx"
             content = _make_xlsx_bytes(f"data-for-{code}")
-            sha = hashlib.sha256(content).hexdigest() if code != "D2-7" else ""
+            sha = _exported_sha(content)
             manifest_files.append({
                 "sheet_code": code, "zip_path": zip_path, "sha256": sha,
                 "wp_id": wp_ids[code], "api_prefix": "d2",
@@ -254,7 +265,7 @@ class TestDryRun:
             if code != "D2-7":
                 files[zip_path] = content
 
-        manifest = {"schema_version": "1.0", "project_id": str(uuid.uuid4()),
+        manifest = {"schema_version": "1.0", "project_id": _PROJECT_ID,
                     "cycles": ["D"], "files": manifest_files, "skipped": []}
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -280,7 +291,7 @@ class TestDryRun:
                  wp_ids["D2-2"]: "draft",
                  wp_ids["D2-7"]: "draft",
              }):
-            report = await dry_run(mock_db, str(uuid.uuid4()), zip_bytes, "overwrite")
+            report = await dry_run(mock_db, _PROJECT_ID, zip_bytes, "overwrite")
 
         missing_sheets = [s for s in report.sheets if s.status == "missing"]
         assert len(missing_sheets) == 1
@@ -304,7 +315,7 @@ class TestDryRun:
 
         with patch(_PATCH_LIST_IMPORT, side_effect=mock_lis), \
              patch(_PATCH_GET_STATUSES, return_value={wp_ids["D2-1"]: "draft"}):
-            report = await dry_run(mock_db, str(uuid.uuid4()), zip_bytes, "overwrite")
+            report = await dry_run(mock_db, _PROJECT_ID, zip_bytes, "overwrite")
 
         unlisted_sheets = [s for s in report.sheets if s.status == "unlisted"]
         assert len(unlisted_sheets) >= 1
@@ -333,7 +344,7 @@ class TestDryRun:
                  wp_id_blocked: "review_passed",
                  wp_id_ok: "draft",
              }):
-            report = await dry_run(mock_db, str(uuid.uuid4()), zip_bytes, "overwrite")
+            report = await dry_run(mock_db, _PROJECT_ID, zip_bytes, "overwrite")
 
         blocked = [s for s in report.sheets if s.status == "blocked_by_status"]
         assert len(blocked) == 1
@@ -360,7 +371,7 @@ class TestDryRun:
 
         with patch(_PATCH_LIST_IMPORT, side_effect=mock_lis), \
              patch(_PATCH_GET_STATUSES, return_value={wp_id: "archived"}):
-            report = await dry_run(mock_db, str(uuid.uuid4()), zip_bytes, "overwrite")
+            report = await dry_run(mock_db, _PROJECT_ID, zip_bytes, "overwrite")
 
         blocked = [s for s in report.sheets if s.status == "blocked_by_status"]
         assert len(blocked) == 1
@@ -382,7 +393,7 @@ class TestDryRun:
 
         with patch(_PATCH_LIST_IMPORT, side_effect=mock_lis), \
              patch(_PATCH_GET_STATUSES, return_value={wp_id: "draft"}):
-            report = await dry_run(mock_db, str(uuid.uuid4()), zip_bytes, "overwrite")
+            report = await dry_run(mock_db, _PROJECT_ID, zip_bytes, "overwrite")
 
         success = [s for s in report.sheets if s.status == "success"]
         assert len(success) == 1
@@ -400,7 +411,7 @@ class TestDryRun:
         for strat in ("overwrite", "fill-empty", "reject"):
             with patch(_PATCH_LIST_IMPORT, side_effect=mock_lis), \
                  patch(_PATCH_GET_STATUSES, return_value={}):
-                report = await dry_run(mock_db, str(uuid.uuid4()), zip_bytes, strat)
+                report = await dry_run(mock_db, _PROJECT_ID, zip_bytes, strat)
             assert report.strategy == strat
 
     @pytest.mark.asyncio
@@ -414,7 +425,7 @@ class TestDryRun:
 
         with patch(_PATCH_LIST_IMPORT, side_effect=mock_lis), \
              patch(_PATCH_GET_STATUSES, return_value={}):
-            report = await dry_run(mock_db, str(uuid.uuid4()), zip_bytes, "overwrite")
+            report = await dry_run(mock_db, _PROJECT_ID, zip_bytes, "overwrite")
 
         d = report.to_dict()
         serialized = json.dumps(d, ensure_ascii=False)
@@ -608,10 +619,10 @@ async def test_dry_run_bytes_and_spooled_path_have_identical_business_result(tmp
         _PATCH_GET_STATUSES, return_value={}
     ):
         from_bytes = await dry_run(
-            AsyncMock(), str(uuid.uuid4()), zip_bytes, "overwrite"
+            AsyncMock(), _PROJECT_ID, zip_bytes, "overwrite"
         )
         from_path = await dry_run(
-            AsyncMock(), str(uuid.uuid4()), zip_path, "overwrite"
+            AsyncMock(), _PROJECT_ID, zip_path, "overwrite"
         )
 
     bytes_result = from_bytes.to_dict()

@@ -717,7 +717,7 @@ class TestSecurityRegressions:
         invisible_wp = await mk_working_paper(session, proj.id, invisible_wi.id)
         await session.flush()
         resp = CapturingResponder()
-        pf = make_bulk_preflight(session, user, responder=resp)
+        pf = make_bulk_preflight(session, user, responder=resp, expected_project_id=proj.id)
         # 可见资源放行
         await pf(wp.id, None)
         # 不可见资源 → 副作用前拒绝

@@ -116,7 +116,7 @@ const formData = useM7FormData({
 })
 
 const detailRows = ref<M7DetailRow[]>(createM7EmptyRows())
-const { ensureTemplateRows, updateRow, saveAll } = useM7Detail(formData, detailRows)
+const { ensureTemplateRows, restoreRows, updateRow, saveAll } = useM7Detail(formData, detailRows)
 
 const importExport = useM7ImportExport({
   wpId: computed(() => props.wpId),
@@ -182,6 +182,7 @@ async function handleFileSelected(e: Event): Promise<void> {
 
 onMounted(async () => {
   await formData.loadData()
+  restoreRows()
   ensureTemplateRows()
 })
 </script>

@@ -193,7 +193,9 @@ async def test_bulk_all_or_nothing_restores_pg_fingerprint_and_no_commit(
                 "wp_id": str(world.wp_a),
                 "api_prefix": prefix,
                 "import_order": index,
-                "sha256": hashlib.sha256(content).hexdigest(),
+                # 导出时的摘要 ≠ 回填后的文件：两张表都要真的导入（与导出时一致的表会被跳过，
+                # spec writer-bulk-m10-review-followups R2.3）
+                "sha256": hashlib.sha256(b"exported:" + content).hexdigest(),
             }
             for index, (sheet, prefix, path, content) in enumerate(entries, start=1)
         ]

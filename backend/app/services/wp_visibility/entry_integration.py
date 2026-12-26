@@ -443,6 +443,7 @@ def make_bulk_preflight(
     db: AsyncSession,
     current_user,
     *,
+    expected_project_id: str | UUID,
     entrypoint: str = "workpaper.import",
     action: str = "import_data",
     method: str = "POST",
@@ -455,26 +456,33 @@ def make_bulk_preflight(
     显式请求的任一资源被拒 → 抛 ``ExternalNotFound``（404），由调用方在 **任何副作用前** 传播 →
     整请求失败（原子）。不 fail-soft 跳过，不泄露存在性（统一 404）。wp_id 缺失/非法 → 拒绝。
 
+    ``expected_project_id`` 是路由 / 任务所属项目，必填：它作为声明项目交给统一门，底稿实际所属
+    项目不同即 ``cross_project`` 拒绝；拿到上下文后再核一次，统一门以后改判定顺序也不会静默放行。
+    缺了这一项时，对两个项目都有编辑权的用户能把 A 项目的包经 B 项目的端点写进 A 项目。
+
     与导出可见集相同，bulk 的授权粒度是 manifest 中逐个 ``wp_id`` 对应的整稿文件，
     ``sheet_code`` 只用于导入适配器和审计溯源，不传给 ``SheetBindingCatalog``。后者的候选集
     只覆盖极少数程序行任务；把普通 D3-1 之类 sheet_code 当页面绑定键会把合法导入误拒为 404。
     每个目标仍逐一经过整稿访问门和 ``assert_workpaper_content_writable``，未放宽写权限或冻结门禁。
     """
 
+    expected = _coerce_uuid(expected_project_id)
+    if expected is None:
+        raise ValueError("make_bulk_preflight 需要合法的路由项目 ID")
     locked_projects: set[UUID] = set()
 
     async def _preflight(wp_id: str | UUID | None, sheet_code: str | None) -> None:  # noqa: ARG001
         wid = _coerce_uuid(wp_id)
         resp = responder if responder is not None else DenialResponder()
+        denial = {
+            "entrypoint": entrypoint,
+            "entry_family": entry_family,
+            "http_method": method,
+            "action": action,
+            "actor_user_id": getattr(current_user, "id", None),
+        }
         if wid is None:
-            await resp.deny(
-                reason=DenialReason.not_found,
-                entrypoint=entrypoint,
-                entry_family=entry_family,
-                http_method=method,
-                action=action,
-                actor_user_id=getattr(current_user, "id", None),
-            )
+            await resp.deny(reason=DenialReason.not_found, **denial)
         ctx = await gate_wp(
             db,
             current_user,
@@ -482,6 +490,7 @@ def make_bulk_preflight(
             action=action,
             method=method,
             wp_id=wid,
+            project_id=expected,
             # 有意不传 requested_sheet_key：bulk import 与 export 都按整稿授权。
             entry_kind=entry_kind,
             entry_family=entry_family,
@@ -494,6 +503,8 @@ def make_bulk_preflight(
         )
 
         project_id = UUID(str(ctx.project_id))
+        if project_id != expected:
+            await resp.deny(reason=DenialReason.cross_project, project_id=expected, wp_id=wid, **denial)
         if project_id not in locked_projects:
             await acquire_project_bulk_content_lock(db, project_id)
             locked_projects.add(project_id)

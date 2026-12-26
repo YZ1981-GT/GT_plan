@@ -88,9 +88,13 @@ _PARAM_SEG = re.compile(r"^\{.*\}$")
 #    前缀 / 48 条端点（16 × 3）**，其余口径一字未改 ⇒ 每个新值都能由
 #    「X-3 前的值 + 增量」复算，增量本身由 `X3_SHEET_SPECS` 的 16 张 sheet 派生。
 #    反向自检见 `TestBaselineRejectsStaleFigures`（改回任一旧值必打红）。
-_BASE_IE_MODULES = 101           # X-3 前: 99（+1 X-3 +1 D2-vc）/ 立项: 102
-_BASE_NO_DECORATOR_MODULES = 63  # X-3 不变（X-3 模块自带 `@router.`）/ 立项: 未记
-_BASE_FACTORY_PREFIXES = 62      # X-3 不变（X-3 不走 create_cycle_import_export_router）
+_BASE_IE_MODULES = 91            # 2026-12-25：删 10 个 M 循环死工厂模块（_m1~_m10_import_export，从未 include_router）
+                                 # 2026-11-24 实测同步（并发 spec +2：export-template/export-data）
+                                 # X-3 前: 99（+1 X-3 +1 D2-vc）/ 立项: 102
+_BASE_NO_DECORATOR_MODULES = 53  # 2026-12-25：删 10 个 M 循环死工厂模块（它们零 @router. 装饰器，路由由工厂函数生成）
+                                 # X-3 不变（X-3 模块自带 `@router.`）/ 立项: 未记
+_BASE_FACTORY_PREFIXES = 52      # 2026-12-25：删 10 个 M 循环死工厂模块（每个恰好一次 create_cycle_import_export_router）
+                                 # X-3 不变（X-3 不走 create_cycle_import_export_router）
 _BASE_THREE_STATE_ROUTES = 358   # 2026-11-24 实测同步（并发 spec +2：export-template/export-data）
                                  # X-3 前: 308（+48）/ 立项: 314
 _BASE_GROUPS = 123               # X-3 前: 107（+16）/ 我的第 1 轮: 87 / 第 2 轮: 85
@@ -124,10 +128,16 @@ _PRE_X3_BASELINES = {
 #: 2026-08-10 实测：19 个工厂模块的 router 从未被 include_router，且其 api_prefix
 #: 在运行期零端点。X-3 施加后其中 16 个前缀有了形态 A 端点（宿主是 X-3 模块，
 #: **不是**这些工厂模块），故本判据的命中面收缩到 3 —— 详见文件头「判据命中面收缩」。
+#: 2026-12-25：其中 10 个 M 循环模块（`_m1`~`_m10_import_export.py`）已删除，
+#: 死集收缩到剩余 9 个；X-3 点亮的 16 个前缀里 M 系 10 个不再有工厂声明。
 _PRE_X3_DEAD_FACTORY_PREFIXES = frozenset({
     "h9", "l2", "l6", "l7", "l8",
-    "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10",
     "n1", "n2", "n3", "n5",
+})
+#: 已删除的 10 个 M 循环死工厂前缀（2026-12-25）。它们的前缀仍被 X-3 点亮，
+#: 但工厂模块已不在仓里，故不再计入「声明了但运行期零命中」的死集。
+_DELETED_M_FACTORY_PREFIXES = frozenset({
+    "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10",
 })
 
 #: 🔴 判据「声明的 `api_prefix` 在运行期三态端点里零命中」当前命中的 3 个前缀。
@@ -153,10 +163,11 @@ _TRULY_DEAD_FACTORY_PREFIXES = frozenset({"h9", "l7", "l8"})
 # ═══════════════════════════════════════════════════════════════════════════════
 _TASK25_PENDING_BASELINES: dict[str, object] = {
     # 常量名 → Task 25 施加后应下调到的值
-    "_BASE_IE_MODULES": 82,               # 101 − 19（D2-vc 新增 +1）
-    "_BASE_FACTORY_PREFIXES": 43,         # 62 − 19（与父 spec 一致）
+    # 2026-12-25：M 系 10 个模块已删，剩余待删 = 9（h9/l2/l6/l7/l8/n1/n2/n3/n5）
+    "_BASE_IE_MODULES": 82,               # 91 − 9
+    "_BASE_FACTORY_PREFIXES": 43,         # 52 − 9
     "IE_ADAPTER_REGISTRY": 94,            # 97 − 3（父 spec 口径 97 → 78，已被 X-3 改变）
-    "_TRULY_DEAD_FACTORY_PREFIXES": frozenset(),  # 19 个模块删完 ⇒ 声明面清空
+    "_TRULY_DEAD_FACTORY_PREFIXES": frozenset(),  # 剩余模块删完 ⇒ 声明面清空
 }
 
 #: 形态 B 的真实前缀样本（守卫钉死它们不得被当成 `{wp_id}` 丢弃）
@@ -494,10 +505,13 @@ class TestDeadFactoryModules:
         actually_dead = {p for p in declared if p not in groups}
 
         revived = _PRE_X3_DEAD_FACTORY_PREFIXES - actually_dead
-        assert revived == set(_X3_SHAPE_A_PREFIXES), (
-            f"死集收缩量 != X-3 的 16 个前缀:\n"
-            f"  多复活: {sorted(revived - _X3_SHAPE_A_PREFIXES)}（须查是否有工厂 router 被接上）\n"
-            f"  未复活: {sorted(_X3_SHAPE_A_PREFIXES - revived)}（X-3 端点缺失）"
+        # 2026-12-25：M 系 10 个工厂模块已删，它们的前缀由 X-3 点亮但不在声明集里，
+        # 故复活集 = X-3 的 16 个前缀 − 已删除的 10 个 M 前缀。
+        expected_revived = set(_X3_SHAPE_A_PREFIXES) - _DELETED_M_FACTORY_PREFIXES
+        assert revived == expected_revived, (
+            f"死集收缩量 != X-3 点亮且工厂模块仍在仓里的前缀:\n"
+            f"  多复活: {sorted(revived - expected_revived)}（须查是否有工厂 router 被接上）\n"
+            f"  未复活: {sorted(expected_revived - revived)}（X-3 端点缺失）"
         )
         assert _TRULY_DEAD_FACTORY_PREFIXES == _PRE_X3_DEAD_FACTORY_PREFIXES - revived, (
             "`_TRULY_DEAD_FACTORY_PREFIXES` 与「X-3 前死集 − 复活集」不自洽"
@@ -575,6 +589,10 @@ class TestBaselineRejectsStaleFigures:
         assert not (_TRULY_DEAD_FACTORY_PREFIXES & _X3_SHAPE_A_PREFIXES), (
             "死集混入了已被 X-3 点亮的前缀 —— 它们在运行期有形态 A 端点，判据不会命中"
         )
+        # 2026-12-25：M 系 10 个工厂模块已删，死集不得再含它们
+        assert not (_PRE_X3_DEAD_FACTORY_PREFIXES & _DELETED_M_FACTORY_PREFIXES), (
+            "死集含已删除的 M 循环工厂前缀 —— 模块删了还记在死集里会让收缩量对不上"
+        )
 
     def test_x3_delta_is_internally_consistent(self) -> None:
         """🔴 X-3 增量的算术自洽（对 X-3 **变化轴**逐项核对）。
@@ -623,9 +641,11 @@ class TestBaselineRejectsStaleFigures:
             "死集被清空 —— 那是 Task 25 的目标态，现在清空 = 判据恒绿"
         )
 
-        # 差额锁死（19 个待删模块，各贡献 1 模块 + 1 工厂 api_prefix）
+        # 差额锁死：剩余 9 个待删模块（2026-12-25 已删 10 个 M 循环模块），
+        # 各贡献 1 模块 + 1 工厂 api_prefix
         n_dead_modules = len(_PRE_X3_DEAD_FACTORY_PREFIXES)
-        assert n_dead_modules == 19, f"待删模块数变化: {n_dead_modules}"
+        assert n_dead_modules == 9, f"待删模块数变化: {n_dead_modules}"
+        assert len(_DELETED_M_FACTORY_PREFIXES) == 10, "已删 M 循环模块数变化"
         assert (
             _BASE_IE_MODULES - _TASK25_PENDING_BASELINES["_BASE_IE_MODULES"]
             == n_dead_modules

@@ -635,6 +635,19 @@ async function handleSave(): Promise<void> {
       },
     }))
     await formData.saveBatch(items)
+    const kept = new Set(items.map((item) => item.itemId))
+    const clears: typeof items = []
+    for (const key of formData.allResponses.value.keys()) {
+      if (/^M4-2-row-\d+-data$/.test(key) && !kept.has(key)) {
+        clears.push({ itemId: key, data: { remark: null } })
+      }
+      if (/^M4-2-row-\d+$/.test(key)) {
+        clears.push({ itemId: key, data: { conclusion: null, remark: null } })
+      }
+    }
+    if (clears.length > 0) {
+      await formData.saveBatch(clears)
+    }
     ElMessage.success('明细表已保存')
     emit('save')
   } finally {
@@ -705,46 +718,53 @@ function handleM2FxDiff(payload: {
 
 // ─── 行数据恢复（从 checklist_responses） ───────────────────────────────────
 
+function _rowFromStored(data: Record<string, unknown>): M4DetailRow {
+  return {
+    key: String(data.key || `m4-det-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    segment: data.segment === 'other' || String(data.category || '').includes('其他') ? 'other' : (data.segment === 'premium' || data.segment ? 'premium' : 'premium'),
+    sourceName: String(data.sourceName || data.source || ''),
+    beginning: Number(data.beginning ?? data.begin) || 0,
+    increase: Number(data.increase) || 0,
+    decrease: Number(data.decrease) || 0,
+    endBalance: 0,
+    reason: String(data.reason || ''),
+    unadjBeginning: Number(data.unadjBeginning) || 0,
+    unadjIncrease: Number(data.unadjIncrease) || 0,
+    unadjDecrease: Number(data.unadjDecrease) || 0,
+    unadjEnd: 0,
+    ajeBeginning: Number(data.ajeBeginning) || 0,
+    ajeIncrease: Number(data.ajeIncrease) || 0,
+    ajeDecrease: Number(data.ajeDecrease) || 0,
+    rjeBeginning: Number(data.rjeBeginning) || 0,
+    rjeIncrease: Number(data.rjeIncrease) || 0,
+    rjeDecrease: Number(data.rjeDecrease) || 0,
+    auditedBeginning: 0,
+    auditedIncrease: 0,
+    auditedDecrease: 0,
+    auditedEnd: 0,
+    refIndex: String(data.refIndex || data.linked_wp || ''),
+    remark: String(data.remark || ''),
+  }
+}
+
 function _restoreRows(): void {
-  const restored: M4DetailRow[] = []
-  const prefix = 'M4-2-row-'
+  const page = new Map<number, M4DetailRow>()
+  const legacy = new Map<number, M4DetailRow>()
   for (const [key, resp] of formData.allResponses.value.entries()) {
-    if (key.startsWith(prefix) && key.endsWith('-data') && resp.remark) {
-      try {
-        const data = JSON.parse(resp.remark)
-        restored.push({
-          key: data.key || `m4-det-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          segment: data.segment || 'premium',
-          sourceName: data.sourceName || '',
-          beginning: Number(data.beginning) || 0,
-          increase: Number(data.increase) || 0,
-          decrease: Number(data.decrease) || 0,
-          endBalance: 0,
-          reason: data.reason || '',
-          unadjBeginning: Number(data.unadjBeginning) || 0,
-          unadjIncrease: Number(data.unadjIncrease) || 0,
-          unadjDecrease: Number(data.unadjDecrease) || 0,
-          unadjEnd: 0,
-          ajeBeginning: Number(data.ajeBeginning) || 0,
-          ajeIncrease: Number(data.ajeIncrease) || 0,
-          ajeDecrease: Number(data.ajeDecrease) || 0,
-          rjeBeginning: Number(data.rjeBeginning) || 0,
-          rjeIncrease: Number(data.rjeIncrease) || 0,
-          rjeDecrease: Number(data.rjeDecrease) || 0,
-          auditedBeginning: 0,
-          auditedIncrease: 0,
-          auditedDecrease: 0,
-          auditedEnd: 0,
-          refIndex: data.refIndex || '',
-          remark: data.remark || '',
-        })
-      } catch {
-        // 解析失败跳过
-      }
+    const pageMatch = /^M4-2-row-(\d+)-data$/.exec(key)
+    const legacyMatch = pageMatch ? null : /^M4-2-row-(\d+)$/.exec(key)
+    const rawText = pageMatch ? resp.remark : legacyMatch ? resp.conclusion : ''
+    if (!rawText || (!pageMatch && !legacyMatch)) continue
+    try {
+      const row = _rowFromStored(JSON.parse(rawText))
+      ;(pageMatch ? page : legacy).set(Number((pageMatch || legacyMatch)![1]), row)
+    } catch {
+      // 解析失败跳过
     }
   }
-  if (restored.length > 0) {
-    detailRows.value = restored
+  const numbers = [...new Set([...page.keys(), ...legacy.keys()])].sort((a, b) => a - b)
+  if (numbers.length > 0) {
+    detailRows.value = numbers.map((n) => page.get(n) || legacy.get(n)!)
   }
 }
 

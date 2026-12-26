@@ -26,6 +26,16 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.checklist_response_writer import ChecklistResponseWriter
+from app.services.m4_detail_rows import (
+    PAGE_HEADERS as M4_2_PAGE_HEADERS,
+    export_cells as m4_export_cells,
+    header_kind as m4_header_kind,
+    legacy_line_to_page_cells as m4_legacy_cells,
+    merge_import as m4_merge_import,
+    page_item_id as m4_page_item_id,
+    restore_rows as m4_restore_rows,
+    split_segments as m4_split_segments,
+)
 from app.services.four_table.m_cycle_specs import fallback_code_of
 from app.services.project_audit_year import resolve_project_audit_year_for_request
 
@@ -43,15 +53,14 @@ _TOLERANCE = 0.01
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {
     "M4-2": {
         "title": "M4-2 明细表（资本溢价+其他资本公积）",
-        "headers": [
-            "类别", "来源项目", "期初余额", "本期增加(贷方)",
-            "本期减少(借方)", "期末余额", "变动原因", "关联底稿",
-            "核对状态", "备注",
-        ],
+        # 列与页面一致（useM4Detail 写入的字段）。期末和审定列页面现算，不导入导出。
+        "headers": list(M4_2_PAGE_HEADERS),
         "fields": [
-            "category", "source", "begin", "increase",
-            "decrease", "end_balance", "reason", "linked_wp",
-            "check_status", "remark",
+            "sourceName", "segment", "beginning", "increase", "decrease", "reason",
+            "unadjBeginning", "unadjIncrease", "unadjDecrease",
+            "ajeBeginning", "ajeIncrease", "ajeDecrease",
+            "rjeBeginning", "rjeIncrease", "rjeDecrease",
+            "refIndex", "remark",
         ],
     },
     "M4-4": {
@@ -189,8 +198,15 @@ async def export_data(
             cell.fill = _HEADER_FILL
             cell.alignment = _HEADER_ALIGN
 
-        # 写入数据行
+        # 写入数据行。M4-2 用页面形态（含旧 conclusion 形态的只读映射），M4-4 仍是逐行 conclusion。
         row_idx = 2
+        if sheet_key == "M4-2":
+            rows, _present = m4_restore_rows(_detail_payloads(responses))
+            for row_data in rows:
+                for col_idx, val in enumerate(m4_export_cells(row_data), 1):
+                    ws.cell(row=row_idx, column=col_idx, value=val)
+                row_idx += 1
+            continue
         prefix = f"M4-{sheet_key.split('-')[1]}-row-" if "-" in sheet_key else f"{sheet_key}-row-"
         for item_id, data in sorted(responses.items()):
             if not item_id.startswith(prefix):
@@ -262,7 +278,11 @@ async def import_data(
             warnings.append(f"未找到sheet: {cfg['title']}")
             continue
 
-        # 验证列头
+        if sheet_key == "M4-2":
+            imported_count += await _import_m4_detail(ws, writer, wp_id, db, warnings)
+            continue
+
+        # 验证列头（M4-4）
         actual_headers = [str(ws.cell(row=1, column=c).value or "").strip() for c in range(1, len(cfg["headers"]) + 1)]
         expected_headers = cfg["headers"]
         if actual_headers != expected_headers:
@@ -308,37 +328,8 @@ async def get_reserve_changes(wp_id: str, db: AsyncSession) -> dict[str, Any]:
     分资本溢价/其他资本公积两类汇总。
     """
     responses = await _load_responses(wp_id, db)
-
-    premium_changes: list[dict[str, Any]] = []
-    other_changes: list[dict[str, Any]] = []
-
-    for item_id, data in sorted(responses.items()):
-        if not item_id.startswith("M4-2-row-"):
-            continue
-        raw = data.get("conclusion", "")
-        if not raw:
-            continue
-        try:
-            row_data = json.loads(raw) if isinstance(raw, str) else raw
-        except (json.JSONDecodeError, TypeError):
-            continue
-        if not isinstance(row_data, dict):
-            continue
-
-        entry = {
-            "source": row_data.get("source", ""),
-            "begin": _parse_num(row_data.get("begin")),
-            "increase": _parse_num(row_data.get("increase")),
-            "decrease": _parse_num(row_data.get("decrease")),
-            "end": _parse_num(row_data.get("end_balance")),
-            "reason": row_data.get("reason", ""),
-        }
-
-        category = str(row_data.get("category", "")).strip()
-        if "其他" in category:
-            other_changes.append(entry)
-        else:
-            premium_changes.append(entry)
+    rows, _present = m4_restore_rows(_detail_payloads(responses))
+    premium_changes, other_changes = m4_split_segments(rows)
 
     # 汇总
     premium_total = sum(e["end"] for e in premium_changes)
@@ -413,22 +404,9 @@ async def get_j3_linkage(wp_id: str, db: AsyncSession) -> dict[str, Any]:
 
     # ─── 从M4自身取其他资本公积增加额 ────────────────────────────────────
     responses = await _load_responses(wp_id, db)
-    m4_other_increase: float = 0.0
-    for item_id, data in responses.items():
-        if not item_id.startswith("M4-2-row-"):
-            continue
-        raw = data.get("conclusion", "")
-        if not raw:
-            continue
-        try:
-            row_data = json.loads(raw) if isinstance(raw, str) else raw
-        except (json.JSONDecodeError, TypeError):
-            continue
-        if not isinstance(row_data, dict):
-            continue
-        category = str(row_data.get("category", "")).strip()
-        if "其他" in category:
-            m4_other_increase += _parse_num(row_data.get("increase"))
+    rows, _present = m4_restore_rows(_detail_payloads(responses))
+    _premium, other_changes = m4_split_segments(rows)
+    m4_other_increase = sum(entry["increase"] for entry in other_changes)
 
     diff = j3_equity_settled - m4_other_increase
     is_consistent = abs(diff) <= _TOLERANCE
@@ -456,10 +434,10 @@ async def get_j3_linkage(wp_id: str, db: AsyncSession) -> dict[str, Any]:
 
 
 async def _load_responses(wp_id: str, db: AsyncSession) -> dict[str, dict[str, Any]]:
-    """加载底稿的 checklist_responses."""
+    """加载底稿的 checklist_responses。明细行的页面形态在 remark，旧形态在 conclusion。"""
     result = await db.execute(
         sa.text(
-            "SELECT item_id, conclusion "
+            "SELECT item_id, remark, conclusion "
             "FROM checklist_responses "
             "WHERE wp_id = :wid"
         ),
@@ -467,5 +445,57 @@ async def _load_responses(wp_id: str, db: AsyncSession) -> dict[str, dict[str, A
     )
     responses: dict[str, dict[str, Any]] = {}
     for r in result.fetchall():
-        responses[r.item_id] = {"conclusion": r.conclusion}
+        responses[r.item_id] = {"remark": r.remark, "conclusion": r.conclusion}
     return responses
+
+
+def _detail_payloads(responses: dict[str, dict[str, Any]]) -> list[tuple[str, Any]]:
+    """页面条目取 remark，旧条目取 conclusion。"""
+    payloads: list[tuple[str, Any]] = []
+    for item_id, data in responses.items():
+        remark = data.get("remark")
+        conclusion = data.get("conclusion")
+        text = remark or conclusion if str(item_id).endswith("-data") else conclusion or remark
+        payloads.append((str(item_id), text))
+    return payloads
+
+
+async def _import_m4_detail(ws: Any, writer: Any, wp_id: str, db: AsyncSession, warnings: list[str]) -> int:
+    """M4-2 按页面形态整表替换。旧模板列能对上的映射过来，对不上的记入 warnings。"""
+    width = max(len(M4_2_PAGE_HEADERS), 10)
+    actual_headers = [str(ws.cell(row=1, column=c).value or "").strip() for c in range(1, width + 1)]
+    kind = m4_header_kind(actual_headers)
+    if kind is None:
+        warnings.append(
+            f"Sheet M4-2 列头不匹配: 期望 {list(M4_2_PAGE_HEADERS[:3])}..., 实际 {actual_headers[:3]}..."
+        )
+        return 0
+    lines: list[tuple[int, list[Any]]] = []
+    for row_idx in range(2, min(ws.max_row or 2, _ROW_LIMIT) + 1):
+        cells = [ws.cell(row=row_idx, column=c).value for c in range(1, width + 1)]
+        if not any(value is not None and str(value).strip() for value in cells):
+            continue
+        if kind == "legacy":
+            cells = m4_legacy_cells(cells, warnings, row_idx)
+        if not str(cells[0] or "").strip():
+            warnings.append(f"第{row_idx}行来源项目为空，已跳过")
+            continue
+        lines.append((row_idx, cells))
+    if not lines:
+        warnings.append("M4-2 文件里没有可导入的明细行，已有明细未改动")
+        return 0
+    existing, present = m4_restore_rows(_detail_payloads(await _load_responses(wp_id, db)), warnings)
+    rows = m4_merge_import(lines, existing)
+    written: set[str] = set()
+    for position, row_data in enumerate(rows, start=1):
+        item_id = m4_page_item_id(position)
+        await writer.upsert(
+            item_id,
+            remark=json.dumps(row_data, ensure_ascii=False),
+            conclusion=None,
+        )
+        written.add(item_id)
+    for item_id in present:
+        if item_id not in written:
+            await writer.upsert(item_id, remark=None, conclusion=None)
+    return len(rows)

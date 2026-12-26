@@ -34,6 +34,14 @@ from app.services.bulk_tab.snapshot_guard import (
     SnapshotGuard,
     SnapshotRecord,
 )
+from app.services.bulk_tab.import_plan import (  # noqa: F401 —— AlignedItem / align 旧导入路径兼容
+    UNCHANGED_REASON,
+    AlignedItem,
+    ImportPlan,
+    align,
+    is_unchanged,
+    package_binding_failure,
+)
 from app.services.bulk_tab.workflow_gate import WorkflowGate
 from app.services.bulk_tab.zip_handler import (
     ZipIntegrityError,
@@ -70,6 +78,7 @@ SheetStatus = Literal[
     "unlisted",
     "conflict_rejected",
     "skipped",
+    "unchanged",
 ]
 
 
@@ -119,6 +128,7 @@ class ImportReport:
             "unlisted": 0,
             "conflict_rejected": 0,
             "skipped": 0,
+            "unchanged": 0,
         }
         for s in self.sheets:
             if s.status == "blocked_by_status":
@@ -157,49 +167,8 @@ class ImportReport:
 
 
 # ---------------------------------------------------------------------------
-# Internal: align manifest entries with available sheets
+# Internal: manifest mode check（对齐计划与整包检查见 ``import_plan``）
 # ---------------------------------------------------------------------------
-
-
-@dataclass
-class AlignedItem:
-    """align() 对齐后的单个条目。"""
-
-    sheet_code: str
-    wp_id: str
-    api_prefix: str
-    zip_path: str
-    status: str  # wp 当前工作流 status
-    blocked: bool = False
-    block_reason: str | None = None
-    missing: bool = False  # manifest 中有但 ZIP 无文件
-    unlisted: bool = False  # ZIP 中有但 manifest 中无
-    import_order: int = 999
-
-
-@dataclass
-class ImportPlan:
-    """对齐后的导入计划。"""
-
-    items: list[AlignedItem] = field(default_factory=list)
-    unlisted_paths: list[str] = field(default_factory=list)
-
-    @property
-    def writable_wp_ids(self) -> list[uuid.UUID]:
-        """需要写入的底稿 ID 列表（去重）。"""
-        seen: set[str] = set()
-        result: list[uuid.UUID] = []
-        for item in self.items:
-            if item.blocked or item.missing:
-                continue
-            if item.wp_id not in seen:
-                seen.add(item.wp_id)
-                result.append(uuid.UUID(item.wp_id))
-        return result
-
-    def topo_order(self) -> list[AlignedItem]:
-        """按导入顺序返回条目（已由 list_import_sheets 排好拓扑序）。"""
-        return self.items
 
 
 def _check_manifest_mode(
@@ -231,82 +200,6 @@ def _check_manifest_mode(
                 f"  请重新从底稿页的导入入口发起，不要手工拼接请求。"
             ),
         )
-
-
-def align(
-    manifest_files: list[dict[str, Any]],
-    topo_sheets: list[dict[str, Any]],
-    zip_file_list: list[str],
-) -> ImportPlan:
-    """对齐 manifest 条目与 ZIP 实际文件列表。
-
-    - manifest 中有但 ZIP 中无对应文件 → missing（Req 2.8）
-    - ZIP 中有 xlsx 但 manifest 未登记 → unlisted（Req 2.9）
-    - 返回的 items 按 topo_sheets 顺序排列（Req 2.2）
-
-    Args:
-        manifest_files: manifest.json 中的 files[] 列表
-        topo_sheets: list_import_sheets 返回的拓扑排序后条目
-        zip_file_list: ZIP 中实际文件路径列表
-
-    Returns:
-        ImportPlan
-    """
-    # 构建 sheet_code → manifest entry 映射
-    manifest_by_code: dict[str, dict[str, Any]] = {}
-    for mf in manifest_files:
-        code = mf.get("sheet_code", "")
-        if code:
-            manifest_by_code[code] = mf
-
-    # 构建 sheet_code → topo entry 映射
-    topo_by_code: dict[str, dict[str, Any]] = {}
-    for ts in topo_sheets:
-        code = ts.get("sheet_code", "")
-        if code:
-            topo_by_code[code] = ts
-
-    # ZIP 中实际有的 xlsx 文件路径集
-    zip_xlsx_set = {p for p in zip_file_list if p.endswith(".xlsx")}
-    # manifest 中登记的 zip_path 集合
-    manifest_zip_paths: set[str] = set()
-
-    items: list[AlignedItem] = []
-
-    # 按拓扑顺序遍历（保证导入顺序）
-    for ts in topo_sheets:
-        code = ts.get("sheet_code", "")
-        mf = manifest_by_code.get(code)
-
-        if not mf:
-            # topo_sheets 中有但 manifest 中无 — 跳过（manifest 不含此 sheet）
-            continue
-
-        zip_path = mf.get("zip_path", "")
-        manifest_zip_paths.add(zip_path)
-        wp_id = mf.get("wp_id", "") or ts.get("wp_id", "")
-
-        is_missing = bool(zip_path and zip_path not in zip_xlsx_set)
-
-        items.append(
-            AlignedItem(
-                sheet_code=code,
-                wp_id=str(wp_id),
-                api_prefix=mf.get("api_prefix", "") or ts.get("api_prefix", ""),
-                zip_path=zip_path,
-                status="",  # 将由 WorkflowGate 填充
-                missing=is_missing,
-                import_order=mf.get("import_order", 999),
-            )
-        )
-
-    # 检测 unlisted 文件（ZIP 中有但 manifest 中未登记的 xlsx）
-    unlisted_paths: list[str] = []
-    for zp in zip_xlsx_set:
-        if zp not in manifest_zip_paths:
-            unlisted_paths.append(zp)
-
-    return ImportPlan(items=items, unlisted_paths=unlisted_paths)
 
 
 # ---------------------------------------------------------------------------
@@ -428,109 +321,140 @@ async def dry_run(
         ImportReport（dry_run=True），逐 sheet 报告状态
     """
     report = ImportReport(strategy=strategy, dry_run=True)
-
-    # ① ZipReader 解析（manifest + 大小上限校验）
-    try:
-        reader = _open_zip_source(zip_bytes)
-    except (ZipSizeLimitExceeded, ZipManifestMissing) as e:
-        report.mark("__zip__", "failed", reason=str(e))
+    prepared = await _prepare(db, project_id, zip_bytes, report, scenario)
+    if prepared is None:
         return report
-    except Exception as e:
-        report.mark("__zip__", "failed", reason=f"ZIP 解析失败: {e}")
-        return report
-
-    # ② SHA256 完整性校验
+    reader, plan = prepared
     try:
-        reader.verify_integrity()
-    except ZipIntegrityError as e:
-        report.mark("__integrity__", "failed", reason=str(e))
+        await _preflight_writes(plan, preflight)
+        _gate, classifications = await _classify(db, plan)
+        for item in plan.items:
+            if item.missing:
+                report.mark(item.sheet_code, "missing", reason="ZIP 中缺少对应文件")
+                continue
+            if item.unchanged:
+                report.mark(item.sheet_code, "unchanged", reason=UNCHANGED_REASON)
+                continue
+            cls = classifications.get(uuid.UUID(item.wp_id)) if item.wp_id else None
+            if cls is not None and cls.classification == "blocked":
+                report.mark(item.sheet_code, "blocked_by_status", reason=cls.reason)
+                continue
+            report.mark(item.sheet_code, "success")  # 预检通过
+        _mark_unlisted(report, plan)
+    finally:
         reader.close()
-        return report
+    return report
 
-    manifest = reader.manifest
-    manifest_files = manifest.get("files", [])
 
-    # ②.5 模板↔数据错用校验（R3.5）—— dry_run 侧也要报，否则用户预检看不到
-    if scenario is not None:
-        mismatch = _check_manifest_mode(manifest, scenario)
-        if mismatch is not None:
-            report.mark("__mode__", "failed", reason=mismatch.message)
-            reader.close()
-            return report
-
-    # ③ 获取拓扑顺序 sheet 列表
+async def _load_topology(
+    db: AsyncSession, project_id: str, manifest: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """当前项目里 manifest 所列循环的导入拓扑（Req 2.2）；没有 cycles 字段时按文件路径首段推断。"""
     from app.services.wp_bulk_tab_export import list_import_sheets
 
-    # manifest 中的 cycles 信息（可能含多个循环）
     cycles = manifest.get("cycles", [])
     topo_sheets: list[dict[str, Any]] = []
     for cycle in cycles:
-        sheets = await list_import_sheets(db, project_id, cycle)
-        topo_sheets.extend(sheets)
-
-    # 若无 cycles 字段，尝试从文件路径推断
+        topo_sheets.extend(await list_import_sheets(db, project_id, cycle))
     if not topo_sheets and not cycles:
-        # fallback: 从 manifest files 收集 cycles
-        inferred_cycles: set[str] = set()
-        for mf in manifest_files:
-            zp = mf.get("zip_path", "")
-            if "/" in zp:
-                inferred_cycles.add(zp.split("/")[0])
-        for cycle in sorted(inferred_cycles):
+        paths = [mf.get("zip_path", "") for mf in manifest.get("files", [])]
+        for cycle in sorted({zp.split("/")[0] for zp in paths if "/" in zp}):
             try:
-                sheets = await list_import_sheets(db, project_id, cycle)
-                topo_sheets.extend(sheets)
+                topo_sheets.extend(await list_import_sheets(db, project_id, cycle))
             except Exception:
                 pass
+    return topo_sheets
 
-    # ④ align
-    zip_file_list = reader.list_files()
-    plan = align(manifest_files, topo_sheets, zip_file_list)
 
-    # ④.5 Task 10 逐资源 gate preflight（Req 8.13/8.14/9）：显式任一资源被拒 → 抛
-    # ExternalNotFound（404），整请求失败且不泄露存在性；dry_run 亦不得据存在性推断。
-    if preflight is not None:
-        for item in plan.items:
-            if item.missing or not item.wp_id:
-                continue
-            await preflight(item.wp_id, item.sheet_code)
+async def _prepare(
+    db: AsyncSession,
+    project_id: str,
+    zip_source: bytes | Path,
+    report: ImportReport,
+    scenario: str | None,
+) -> tuple[ZipReader, ImportPlan] | None:
+    """dry_run / run 共用的 ①~④：解析、损坏检查、模式与项目归属、对齐、标出未修改的文件。
 
-    # ⑤ 查询底稿状态 + WorkflowGate 分类
+    任一整包检查不过 ⇒ 记进 ``report``、关闭 ZIP、返回 None（此时没有任何快照或写入）。
+    """
+    try:
+        reader = _open_zip_source(zip_source)
+    except (ZipSizeLimitExceeded, ZipManifestMissing) as e:
+        report.mark("__zip__", "failed", reason=str(e))
+        return None
+    except Exception as e:
+        report.mark("__zip__", "failed", reason=f"ZIP 解析失败: {e}")
+        return None
+    failure: tuple[str, str] | None = None
+    plan = ImportPlan()
+    try:
+        # ② 只查损坏：回填本来就会改文件、也允许删文件（Req 2.8），不按导出时 sha256 比对
+        reader.verify_readable()
+        manifest = reader.manifest
+        files = manifest.get("files", [])
+        # ②.5 模板↔数据错用校验（R3.5）：拿空白模板包覆盖已录入底稿等于清空数据
+        mismatch = _check_manifest_mode(manifest, scenario) if scenario is not None else None
+        if mismatch is not None:
+            failure = ("__mode__", mismatch.message)
+        else:
+            # ③④ 写入目标只认当前项目的导入拓扑；包属于其他项目或底稿已重建 ⇒ 整包拒绝（R3）
+            plan = align(files, await _load_topology(db, project_id, manifest), reader.list_files())
+            reason = package_binding_failure(manifest, project_id, plan)
+            if reason:
+                failure = ("__project__", reason)
+            else:
+                by_code = {mf.get("sheet_code"): mf for mf in files}
+                for item in plan.items:
+                    if not item.missing:
+                        payload = reader.get_file(item.zip_path)
+                        item.unchanged = is_unchanged(by_code.get(item.sheet_code) or {}, payload)
+    except ZipIntegrityError as e:
+        failure = ("__integrity__", str(e))
+    except BaseException:
+        reader.close()
+        raise
+    if failure is not None:
+        report.mark(failure[0], "failed", reason=failure[1])
+        reader.close()
+        return None
+    return reader, plan
+
+
+async def _preflight_writes(
+    plan: ImportPlan, preflight: Callable[[str, str | None], Any] | None
+) -> None:
+    """Task 10 逐资源 gate preflight（Req 8.13/8.14/8.16/9），在任何快照与写入之前。
+
+    显式任一资源被拒 ⇒ ExternalNotFound（404）整请求失败，不 fail-soft、不泄露存在性；worker
+    re-gate 复用此路径。缺失与未修改的条目不会写入，不过门。
+    """
+    if preflight is None:
+        return
+    for item in plan.items:
+        if item.missing or item.unchanged or not item.wp_id:
+            continue
+        await preflight(item.wp_id, item.sheet_code)
+
+
+async def _classify(db: AsyncSession, plan: ImportPlan) -> tuple[WorkflowGate, dict[Any, Any]]:
+    """⑤ 查询底稿工作流状态并按 WorkflowGate 分类（Req 9.1）。"""
     wp_ids = [item.wp_id for item in plan.items if item.wp_id]
     statuses = await _get_wp_statuses(db, wp_ids)
-
     gate = WorkflowGate()
     gate_items = [
         {"wp_id": uuid.UUID(item.wp_id), "status": statuses.get(item.wp_id, "")}
         for item in plan.items
         if item.wp_id
     ]
-    classifications = gate.classify(gate_items)
+    return gate, gate.classify(gate_items)
 
-    # ⑥ 汇总报告
-    for item in plan.items:
-        if item.missing:
-            report.mark(item.sheet_code, "missing", reason="ZIP 中缺少对应文件")
-            continue
 
-        wp_uuid = uuid.UUID(item.wp_id) if item.wp_id else None
-        if wp_uuid and wp_uuid in classifications:
-            cls = classifications[wp_uuid]
-            if cls.classification == "blocked":
-                report.mark(item.sheet_code, "blocked_by_status", reason=cls.reason)
-                continue
-
-        # 正常可写 → dry_run 中标记为 success（预检通过）
-        report.mark(item.sheet_code, "success")
-
-    # unlisted 文件
+def _mark_unlisted(report: ImportReport, plan: ImportPlan) -> None:
+    """ZIP 中有、manifest 未登记的 xlsx 记 unlisted（Req 2.9）。"""
     for path in plan.unlisted_paths:
         report.sheets.append(
             SheetReport(sheet_code=path, status="unlisted", reason="ZIP 中存在但 manifest 未登记")
         )
-
-    reader.close()
-    return report
 
 
 # ---------------------------------------------------------------------------
@@ -570,85 +494,36 @@ async def run(
     Requirements: 2.1, 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.5, 4.1, 4.2
     """
     report = ImportReport(strategy=strategy, dry_run=False)
-
-    # ① ZipReader 解析
-    try:
-        reader = _open_zip_source(zip_bytes)
-    except (ZipSizeLimitExceeded, ZipManifestMissing) as e:
-        report.mark("__zip__", "failed", reason=str(e))
+    prepared = await _prepare(db, project_id, zip_bytes, report, scenario)
+    if prepared is None:
         return report
-    except Exception as e:
-        report.mark("__zip__", "failed", reason=f"ZIP 解析失败: {e}")
-        return report
-
-    # ② SHA256 完整性校验
+    reader, plan = prepared
     try:
-        reader.verify_integrity()
-    except ZipIntegrityError as e:
-        report.mark("__integrity__", "failed", reason=str(e))
+        await _execute(
+            db, project_id, reader, plan, report,
+            strategy=strategy, user=user, atomicity=atomicity, progress=progress, preflight=preflight,
+        )
+    finally:
         reader.close()
-        return report
+    return report
 
-    manifest = reader.manifest
-    manifest_files = manifest.get("files", [])
 
-    # ②.5 模板↔数据错用校验（R3.5）
-    # 🔴 必须在 align / 快照 / 任何写入**之前**：拿空白模板包覆盖已录入底稿
-    #    等于清空数据且不可撤销。`manifest_builder` 早已写入 `mode` 字段，
-    #    此前无人读取 —— 本校验是零新增存储的止损。
-    if scenario is not None:
-        mismatch = _check_manifest_mode(manifest, scenario)
-        if mismatch is not None:
-            report.mark("__mode__", "failed", reason=mismatch.message)
-            reader.close()
-            return report
-
-    # ③ 获取拓扑顺序 sheet 列表（Req 2.2）
-    from app.services.wp_bulk_tab_export import list_import_sheets
-
-    cycles = manifest.get("cycles", [])
-    topo_sheets: list[dict[str, Any]] = []
-    for cycle in cycles:
-        sheets = await list_import_sheets(db, project_id, cycle)
-        topo_sheets.extend(sheets)
-
-    if not topo_sheets and not cycles:
-        inferred_cycles: set[str] = set()
-        for mf in manifest_files:
-            zp = mf.get("zip_path", "")
-            if "/" in zp:
-                inferred_cycles.add(zp.split("/")[0])
-        for cycle in sorted(inferred_cycles):
-            try:
-                sheets = await list_import_sheets(db, project_id, cycle)
-                topo_sheets.extend(sheets)
-            except Exception:
-                pass
-
-    # ④ align — 对齐 manifest 与 ZIP（Req 2.8 / 2.9）
-    zip_file_list = reader.list_files()
-    plan = align(manifest_files, topo_sheets, zip_file_list)
-
-    # ④.5 Task 10 逐资源 gate preflight（Req 8.13/8.14/8.16/9）：在任何副作用（快照/写入）之前
-    # 逐资源过 gate；显式任一资源被拒 → 抛 ExternalNotFound（404）→ 整请求失败（原子），
-    # 不 fail-soft 跳过、不泄露存在性。worker re-gate 复用此路径（撤权后排队任务被拒）。
-    if preflight is not None:
-        for item in plan.items:
-            if item.missing or not item.wp_id:
-                continue
-            await preflight(item.wp_id, item.sheet_code)
-
-    # ⑤ 查询底稿状态 + WorkflowGate 分类（Req 9.1）
-    wp_ids = [item.wp_id for item in plan.items if item.wp_id]
-    statuses = await _get_wp_statuses(db, wp_ids)
-
-    gate = WorkflowGate()
-    gate_items = [
-        {"wp_id": uuid.UUID(item.wp_id), "status": statuses.get(item.wp_id, "")}
-        for item in plan.items
-        if item.wp_id
-    ]
-    classifications = gate.classify(gate_items)
+async def _execute(
+    db: AsyncSession,
+    project_id: str,
+    reader: ZipReader,
+    plan: ImportPlan,
+    report: ImportReport,
+    *,
+    strategy: ConflictStrategy,
+    user: User | None,
+    atomicity: AtomicityMode,
+    progress: Any | None,
+    preflight: Callable[[str, str | None], Any] | None,
+) -> None:
+    """run() 的 ④.5~⑧：preflight → 门禁 → 快照 → 逐 sheet 导入 → 审计日志（只 flush）。"""
+    await _preflight_writes(plan, preflight)
+    gate, classifications = await _classify(db, plan)
 
     # 标记 blocked 状态
     for item in plan.items:
@@ -684,6 +559,13 @@ async def run(
             # missing 文件跳过（Req 2.8）
             if item.missing:
                 report.mark(item.sheet_code, "missing", reason="ZIP 中缺少对应文件")
+                if progress:
+                    _tick_progress(progress)
+                continue
+
+            # 与导出时一致的文件不写库、不改状态（R2.3）：回填没动过的表不能覆盖库里此后的修改
+            if item.unchanged:
+                report.mark(item.sheet_code, "unchanged", reason=UNCHANGED_REASON)
                 if progress:
                     _tick_progress(progress)
                 continue
@@ -807,19 +689,13 @@ async def run(
             )
         report.mark_all_rolled_back()
 
-    # unlisted 文件记入报告（Req 2.9）
-    for path in plan.unlisted_paths:
-        report.sheets.append(
-            SheetReport(sheet_code=path, status="unlisted", reason="ZIP 中存在但 manifest 未登记")
-        )
+    _mark_unlisted(report, plan)
 
     # ⑧ 审计日志（Req 4.2）
     if user:
         await _write_import_audit_log(db, user, project_id, report)
 
     await db.flush()
-    reader.close()
-    return report
 
 
 # ---------------------------------------------------------------------------

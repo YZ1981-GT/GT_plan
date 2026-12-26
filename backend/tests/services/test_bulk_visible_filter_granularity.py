@@ -97,13 +97,59 @@ async def test_bulk_import_preflight_does_not_pass_sheet_key(monkeypatch) -> Non
     monkeypatch.setattr(freeze, "acquire_project_bulk_content_lock", _noop)
     monkeypatch.setattr(freeze, "assert_workpaper_content_writable", _noop)
 
-    preflight = ei.make_bulk_preflight(db=None, current_user=object())
+    preflight = ei.make_bulk_preflight(db=None, current_user=object(), expected_project_id=project_id)
     await preflight(str(uuid.uuid4()), "D3-1")
 
     assert captured.get("wp_id") is not None
     assert "requested_sheet_key" not in captured or captured["requested_sheet_key"] is None, (
         "bulk import 传 sheet_code 会触发稀疏 SheetBindingCatalog，合法底稿被统一误拒为 404"
     )
+    assert captured.get("project_id") == project_id, "路由项目必须交给统一门作 cross_project 判定"
+
+
+@pytest.mark.asyncio
+async def test_bulk_import_preflight_denies_context_from_another_project(monkeypatch) -> None:  # noqa: ANN001
+    """统一门以后改了判定顺序、返回了别的项目的上下文 ⇒ 闭包自己再拒（cross_project 404）。"""
+    from app.services.wp_visibility import entry_integration as ei
+    from app.services.wp_visibility.denial import DenialReason, ExternalNotFound
+    from app.services import workpaper_content_freeze as freeze
+
+    route_project, other_project = uuid.uuid4(), uuid.uuid4()
+    writes: list[object] = []
+
+    async def _gate(db, current_user, **kwargs):  # noqa: ANN001, ANN003, ARG001
+        return SimpleNamespace(project_id=other_project)
+
+    async def _record(*args, **kwargs):  # noqa: ANN002, ANN003, ARG001
+        writes.append(args)
+
+    class _Responder(ei.DenialResponder):
+        reasons: list[str] = []
+
+        async def _write_outbox(self, **fields):  # noqa: ANN003
+            self.reasons.append(fields["reason"])
+
+    monkeypatch.setattr(ei, "gate_wp", _gate)
+    monkeypatch.setattr(freeze, "acquire_project_bulk_content_lock", _record)
+    monkeypatch.setattr(freeze, "assert_workpaper_content_writable", _record)
+    responder = _Responder()
+    preflight = ei.make_bulk_preflight(
+        db=None, current_user=object(), expected_project_id=route_project, responder=responder
+    )
+    with pytest.raises(ExternalNotFound):
+        await preflight(str(uuid.uuid4()), "D3-1")
+    assert responder.reasons == [DenialReason.cross_project.value]
+    assert writes == [], "拒绝必须早于项目锁与冻结门（副作用前）"
+
+
+def test_bulk_import_preflight_requires_route_project() -> None:
+    """没有路由项目就不能构造 preflight（必填关键字，非法值直接报错）。"""
+    from app.services.wp_visibility import entry_integration as ei
+
+    with pytest.raises(TypeError):
+        ei.make_bulk_preflight(db=None, current_user=object())  # type: ignore[call-arg]
+    with pytest.raises(ValueError):
+        ei.make_bulk_preflight(db=None, current_user=object(), expected_project_id="not-a-uuid")
 
 
 @pytest.mark.asyncio

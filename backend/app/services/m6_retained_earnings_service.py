@@ -9,6 +9,7 @@ Requirements: 6.6, 3.2, 4.5
 from __future__ import annotations
 
 import io
+import json
 import logging
 from typing import Any
 
@@ -18,6 +19,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import sqlalchemy as sa
 
 from app.services.checklist_response_writer import ChecklistResponseWriter
+from app.services.m6_detail_rows import (
+    PAGE_HEADERS,
+    export_cells,
+    merge_import,
+    page_item_id,
+    restore_rows,
+)
 from app.services.project_audit_year import resolve_project_audit_year_for_request
 
 logger = logging.getLogger(__name__)
@@ -30,14 +38,9 @@ logger = logging.getLogger(__name__)
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {
     "M6-2": {
         "title": "M6-2 明细表",
-        "headers": [
-            "项目", "期初未分配利润", "本年净利润", "前期差错更正",
-            "会计政策变更调整", "调整后期初", "可供分配利润",
-            "提取法定盈余公积", "提取任意盈余公积", "提取盈余公积合计",
-            "应付普通股股利", "应付优先股股利", "应付股利合计",
-            "转作股本的普通股股利", "期末未分配利润",
-            "未审数", "AJE调整", "RJE调整", "审定数",
-        ],
+        # 列与页面一致（useM6Detail 的行字段）：项目是一行，未审/AJE/RJE 是这一行的三列。
+        # 旧的 19 列宽表（期初未分配利润、本年净利润…各占一列）与页面行模型对不上，已废弃。
+        "headers": list(PAGE_HEADERS),
     },
     "M6-1": {
         "title": "M6-1 审定表",
@@ -171,7 +174,16 @@ async def export_data(
         ws = wb.create_sheet(title=config["title"])
         ws.append(config["headers"])
 
-        # 填充数据行（从checklist_responses中提取）
+        if key == "M6-2":
+            # 页面形态（M6-2-row-{n}-data）与旧导入形态（M6-2-row{n}-{表头}）统一还原后按页面列导出
+            rows, _present = restore_rows(
+                (item_id, resp.get("value")) for item_id, resp in responses.items()
+            )
+            for row in rows:
+                ws.append(export_cells(row))
+            continue
+
+        # M6-1 审定表仍按旧的逐格条目形态（M6-1-row{n}-{表头}）
         prefix = f"M6-{key.split('-')[1]}-" if "-" in key else "M6-"
         row_data: dict[int, list[Any]] = {}
         for item_id, resp in responses.items():
@@ -247,7 +259,37 @@ async def import_data(
     warnings: list[str] = []
     writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
 
-    # 从第2行开始读取数据
+    if target_sheet == "M6-2":
+        # 页面形态：一行一个 JSON 条目（M6-2-row-{n}-data），与 useM6Detail 同一契约。
+        # 旧的逐格形态（M6-2-row{n}-{表头}）只读兼容，导入时整体改写成页面形态并清空。
+        lines: list[tuple[int, tuple[Any, ...]]] = []
+        for line, row in enumerate(target_ws.iter_rows(min_row=2, values_only=True), start=2):
+            if not any(value is not None and str(value).strip() for value in row):
+                continue
+            if not (row and str(row[0] or "").strip()):
+                warnings.append(f"第{line}行: 项目为空，已跳过")
+                continue
+            lines.append((line, row))
+        if not lines:
+            warnings.append("文件里没有可导入的明细行，已有明细未改动")
+            return {"imported_count": 0, "warnings": warnings}
+        existing, present = restore_rows(
+            ((item_id, value.get("value")) for item_id, value in (await _load_responses(wp_id, db)).items()),
+            warnings,
+        )
+        rows = merge_import(lines, existing)
+        written: set[str] = set()
+        for position, row_data in enumerate(rows, start=1):
+            item_id = page_item_id(position)
+            await writer.upsert(item_id, remark=json.dumps(row_data, ensure_ascii=False))
+            written.add(item_id)
+            imported_count += 1
+        for item_id in present:
+            if item_id not in written:
+                await writer.upsert(item_id, remark=None)
+        return {"imported_count": imported_count, "warnings": warnings}
+
+    # M6-1 审定表保持逐格形态
     for row_idx, row in enumerate(target_ws.iter_rows(min_row=2, values_only=True), start=1):
         if not any(v is not None and str(v).strip() for v in row):
             continue  # 跳过空行

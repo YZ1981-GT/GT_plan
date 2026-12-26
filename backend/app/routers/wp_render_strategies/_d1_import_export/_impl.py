@@ -1952,31 +1952,15 @@ async def _import_d1_5_data(
 async def _confirm_d1_zero(db: AsyncSession, wp_id: str, confirmed_by: str) -> bool:
     """导入文件里「本期确认无业务」填了「是」⇒ 写确认标记（已确认则不动，保留原确认人与时间）。返回是否写入。
 
-    project_id 取自底稿（checklist_responses.project_id 非空）；版本列 +1 让页面 CAS 认出外部改动。
+    经 writer 写（只认 active 底稿、项目取自底稿、版本列 +1 让页面 CAS 认出外部改动）。
     """
-    import sqlalchemy as sa
-
     current = await _load_scalar_remark(wp_id, D1_ZERO_CONFIRMED_ITEM, db)
     if d1_zero_confirmation({D1_ZERO_CONFIRMED_ITEM: {"remark": current}})["confirmed"]:
         return False
     now = datetime.now(timezone.utc)
     remark = json.dumps({"confirmed": True, "confirmedBy": confirmed_by,
                          "confirmedAt": now.isoformat().replace("+00:00", "Z")}, ensure_ascii=False)
-    project_id = (await db.execute(sa.text("SELECT project_id FROM working_paper WHERE id = :wp_id"),
-                                   {"wp_id": wp_id})).scalar()
-    if project_id is None:
-        return False
-    await db.execute(
-        sa.text("""
-            INSERT INTO checklist_responses (id, project_id, wp_id, item_id, remark, updated_at)
-            VALUES (:id, :project_id, :wp_id, :item_id, :remark, CURRENT_TIMESTAMP)
-            ON CONFLICT (wp_id, item_id)
-            DO UPDATE SET remark = :remark, updated_at = CURRENT_TIMESTAMP,
-                          content_version = checklist_responses.content_version + 1
-        """),
-        {"id": str(uuid4()), "project_id": project_id, "wp_id": wp_id, "item_id": D1_ZERO_CONFIRMED_ITEM,
-         "remark": remark},
-    )
+    await upsert_d1_response(db, wp_id, D1_ZERO_CONFIRMED_ITEM, remark=remark)
     return True
 
 

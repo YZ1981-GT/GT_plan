@@ -20,6 +20,13 @@ from openpyxl import Workbook, load_workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.checklist_response_writer import ChecklistResponseWriter
+from app.services.m10_detail_rows import (
+    cell_text,
+    export_cells,
+    merge_import,
+    page_item_id,
+    restore_rows,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -89,10 +96,26 @@ async def export_template(
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
+async def _load_detail_items(db: AsyncSession, wp_id: str) -> list[tuple[str, Any, Any]]:
+    """该底稿全部 M10-2 明细条目 ``(item_id, remark, conclusion)``（页面形态与旧导入形态都在内）。"""
+    rows = (
+        await db.execute(
+            sa.text(
+                "SELECT item_id, remark, conclusion "
+                "FROM checklist_responses "
+                "WHERE wp_id = :wid AND item_id LIKE 'M10-2-row-%' "
+                "ORDER BY item_id"
+            ),
+            {"wid": wp_id},
+        )
+    ).fetchall()
+    return [(r.item_id, r.remark, r.conclusion) for r in rows]
+
+
 async def export_data(
     wp_id: str, db: AsyncSession, *, sheet: str | None = None
 ) -> io.BytesIO:
-    """导出当前M10-2明细数据到xlsx."""
+    """导出当前M10-2明细数据到xlsx（与页面同一套还原规则，行序即页面行序）。"""
     wb = Workbook()
     ws = wb.active
     ws.title = sheet or "M10-2"
@@ -101,44 +124,10 @@ async def export_data(
     for col_idx, header in enumerate(_M10_2_HEADERS, 1):
         ws.cell(row=1, column=col_idx, value=header)
 
-    # 从 checklist_responses 读取 M10-2 明细行
-    rows = (
-        await db.execute(
-            sa.text(
-                "SELECT item_id, conclusion "
-                "FROM checklist_responses "
-                "WHERE wp_id = :wid AND item_id LIKE 'M10-2-row-%' "
-                "ORDER BY item_id"
-            ),
-            {"wid": wp_id},
-        )
-    ).fetchall()
-
-    row_idx = 2
-    for r in rows:
-        data: dict[str, Any] = {}
-        raw = r.conclusion
-        if raw and isinstance(raw, str):
-            try:
-                data = json.loads(raw)
-            except (json.JSONDecodeError, TypeError):
-                pass
-
-        ws.cell(row=row_idx, column=1, value=row_idx - 1)
-        ws.cell(row=row_idx, column=2, value=data.get("instrument_name", ""))
-        ws.cell(row=row_idx, column=3, value=data.get("instrument_type", ""))
-        ws.cell(row=row_idx, column=4, value=data.get("issue_date", ""))
-        ws.cell(row=row_idx, column=5, value=data.get("maturity", ""))
-        ws.cell(row=row_idx, column=6, value=_parse_num(data.get("issue_amount")))
-        ws.cell(row=row_idx, column=7, value=data.get("coupon_rate", ""))
-        ws.cell(row=row_idx, column=8, value=_parse_num(data.get("period_begin")))
-        ws.cell(row=row_idx, column=9, value=_parse_num(data.get("issued_this_period")))
-        ws.cell(row=row_idx, column=10, value=_parse_num(data.get("redeemed_this_period")))
-        ws.cell(row=row_idx, column=11, value=_parse_num(data.get("interest_dividend")))
-        ws.cell(row=row_idx, column=12, value=_parse_num(data.get("period_end")))
-        ws.cell(row=row_idx, column=13, value=data.get("classification", ""))
-        ws.cell(row=row_idx, column=14, value=data.get("remark", ""))
-        row_idx += 1
+    rows, _present = restore_rows(await _load_detail_items(db, wp_id))
+    for position, row in enumerate(rows, start=1):
+        for col_idx, value in enumerate(export_cells(position, row), start=1):
+            ws.cell(row=position + 1, column=col_idx, value=value)
 
     ws.freeze_panes = "A2"
     buffer = io.BytesIO()
@@ -155,7 +144,10 @@ async def export_data(
 async def import_data(
     wp_id: str, content: bytes, db: AsyncSession, *, sheet: str | None = None
 ) -> dict[str, Any]:
-    """解析xlsx写入checklist_responses（M10-2明细表动态行）."""
+    """解析xlsx，整体替换 M10-2 明细（页面形态 ``M10-2-row-{n}-data``）。
+
+    同名工具沿用页面专有字段；文件里没有明细行时不改动已有数据。
+    """
     wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     target_sheet = sheet or "M10-2"
 
@@ -176,55 +168,35 @@ async def import_data(
     if not header_row:
         raise ValueError("模板无列头行")
 
-    imported_count = 0
     warnings: list[str] = []
-    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
-
-    for row_idx, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=1):
+    lines: list[tuple[int, tuple[Any, ...]]] = []
+    for line, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
         # 跳过全空行
         if not any(cell is not None and str(cell).strip() for cell in row):
             continue
-
-        # 解析行数据
-        row_data: dict[str, Any] = {}
-        if len(row) > 1:
-            row_data["instrument_name"] = str(row[1] or "").strip()
-        if len(row) > 2:
-            row_data["instrument_type"] = str(row[2] or "").strip()
-        if len(row) > 3:
-            row_data["issue_date"] = str(row[3] or "").strip()
-        if len(row) > 4:
-            row_data["maturity"] = str(row[4] or "").strip()
-        if len(row) > 5:
-            row_data["issue_amount"] = _parse_num(row[5])
-        if len(row) > 6:
-            row_data["coupon_rate"] = str(row[6] or "").strip()
-        if len(row) > 7:
-            row_data["period_begin"] = _parse_num(row[7])
-        if len(row) > 8:
-            row_data["issued_this_period"] = _parse_num(row[8])
-        if len(row) > 9:
-            row_data["redeemed_this_period"] = _parse_num(row[9])
-        if len(row) > 10:
-            row_data["interest_dividend"] = _parse_num(row[10])
-        if len(row) > 11:
-            row_data["period_end"] = _parse_num(row[11])
-        if len(row) > 12:
-            row_data["classification"] = str(row[12] or "").strip()
-        if len(row) > 13:
-            row_data["remark"] = str(row[13] or "").strip()
-
-        # 工具名称为空则跳过
-        if not row_data.get("instrument_name"):
-            warnings.append(f"第{row_idx + 1}行: 工具名称为空，已跳过")
+        if not cell_text(row[1] if len(row) > 1 else None):
+            warnings.append(f"第{line}行: 工具名称为空，已跳过")
             continue
+        lines.append((line, row))
 
-        item_id = f"M10-2-row-{row_idx:04d}"
-        conclusion_json = json.dumps(row_data, ensure_ascii=False)
-        await writer.upsert(item_id, conclusion=conclusion_json)
-        imported_count += 1
+    writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
+    if not lines:
+        warnings.append("文件里没有可导入的明细行，已有明细未改动")
+        return {"imported_count": 0, "warnings": warnings}
 
-    return {"imported_count": imported_count, "warnings": warnings}
+    existing, present = restore_rows(await _load_detail_items(db, wp_id))
+    rows = merge_import(lines, existing, warnings)
+    written: set[str] = set()
+    for position, row_data in enumerate(rows, start=1):
+        item_id = page_item_id(position)
+        await writer.upsert(item_id, remark=json.dumps(row_data, ensure_ascii=False), conclusion=None)
+        written.add(item_id)
+    # 被替换掉的条目（多出的页面行、旧导入形态）清空而不删行：writer 只有 upsert 一种写法。
+    for item_id in present:
+        if item_id not in written:
+            await writer.upsert(item_id, remark=None, conclusion=None)
+
+    return {"imported_count": len(rows), "warnings": warnings}
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

@@ -232,7 +232,7 @@ class TestBulkGate:
 
     async def test_preflight_allows_visible(self, session):
         proj, user, wi, wp = await _lead_scenario(session)
-        pf = make_bulk_preflight(session, user, responder=CapturingResponder())
+        pf = make_bulk_preflight(session, user, responder=CapturingResponder(), expected_project_id=proj.id)
         # 可见资源 → 不抛
         await pf(wp.id, None)
 
@@ -242,10 +242,34 @@ class TestBulkGate:
         other_wi = await mk_wp_index(session, proj.id, wp_code="K1-1", audit_cycle="K")
         other_wp = await mk_working_paper(session, proj.id, other_wi.id)
         resp = CapturingResponder()
-        pf = make_bulk_preflight(session, user, responder=resp)
+        pf = make_bulk_preflight(session, user, responder=resp, expected_project_id=proj.id)
         with pytest.raises(ExternalNotFound):
             await pf(other_wp.id, None)
         assert resp.last_reason() == DenialReason.not_delegated.value
+
+    async def test_preflight_rejects_a_visible_workpaper_of_another_project(self, session):
+        """同一用户在 A、B 两个项目都是 Lead：绑定 B 的 preflight 拿到 A 的底稿 → cross_project 404。
+
+        spec writer-bulk-m10-review-followups R3.3：缺了路由项目时这一步会放行，A 项目的包经
+        B 项目的导入端点写进 A 项目。
+        """
+        proj_a, user, _wi_a, wp_a = await _lead_scenario(session)
+        proj_b = await mk_project(session)
+        wi_b = await mk_wp_index(session, proj_b.id, wp_code="D2-1", audit_cycle="D")
+        wp_b = await mk_working_paper(session, proj_b.id, wi_b.id)
+        wp_b.assigned_to = user.id
+        await mk_project_user(session, proj_b.id, user.id, scope_cycles="D")
+        await session.flush()
+
+        await make_bulk_preflight(
+            session, user, responder=CapturingResponder(), expected_project_id=proj_a.id
+        )(wp_a.id, None)  # 对照：同项目放行
+        resp = CapturingResponder()
+        pf = make_bulk_preflight(session, user, responder=resp, expected_project_id=proj_b.id)
+        await pf(wp_b.id, None)
+        with pytest.raises(ExternalNotFound):
+            await pf(wp_a.id, None)
+        assert resp.last_reason() == DenialReason.cross_project.value
 
 
 # ===========================================================================
@@ -259,7 +283,7 @@ class TestWorkerRegateAfterRevocation:
         proj, user, wi, wp = await _lead_scenario(session)
         # 执行前：Lead 可见 → worker preflight 放行
         pf = make_bulk_preflight(session, user, entry_kind="worker",
-                                 responder=CapturingResponder())
+                                 responder=CapturingResponder(), expected_project_id=proj.id)
         await pf(wp.id, None)
 
         # 模拟排队期间撤权：清空 Workpaper_Lead
@@ -268,7 +292,7 @@ class TestWorkerRegateAfterRevocation:
 
         # 执行时 re-gate：不再可见 → 拒绝（排队任务被拒）
         resp = CapturingResponder()
-        pf2 = make_bulk_preflight(session, user, entry_kind="worker", responder=resp)
+        pf2 = make_bulk_preflight(session, user, entry_kind="worker", responder=resp, expected_project_id=proj.id)
         with pytest.raises(ExternalNotFound):
             await pf2(wp.id, None)
         assert resp.last_reason() == DenialReason.not_delegated.value

@@ -959,7 +959,7 @@
 | 📦已归档 | [`wp-locate-foundation`](_archive/05-business-features/wp-locate-foundation/requirements.md) ⧉cycle | 22/27 | 需求文档：底稿定位基础设施 |
 | 📦已归档 | [`wp-performance-virtualization`](_archive/05-business-features/wp-performance-virtualization/requirements.md) ⧉cycle | 8/9 | 需求文档：底稿性能与虚拟滚动 |
 | 📦已归档 | [`wp-traceability-panel`](_archive/05-business-features/wp-traceability-panel/requirements.md) | 24/24 | 需求文档：统一溯源面板 + 附件入网 |
-| 🟢活跃 | [`writer-bulk-m10-review-followups`](writer-bulk-m10-review-followups/requirements.md) | 0/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
+| 🟢活跃 | [`writer-bulk-m10-review-followups`](writer-bulk-m10-review-followups/requirements.md) | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
 | 📦已归档 | [`x3-adjustment-entry-import-export`](_archive/05-business-features/x3-adjustment-entry-import-export/requirements.md) | 63/63 | Requirements Document |
 
 [↑ 返回概览](#top)

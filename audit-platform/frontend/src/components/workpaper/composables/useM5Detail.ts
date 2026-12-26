@@ -24,31 +24,29 @@
 import { computed, ref, type ComputedRef } from 'vue'
 import type { useM5FormData } from './useM5FormData'
 import { M_CYCLE_DETAIL_COLUMNS } from '../m-cycle/mCycleDetailColumns.generated'
+import {
+  createTemplateEmptyRows,
+  legacyM5Remark,
+  restoreTemplateDetailRows,
+  templateDetailSheet,
+  type TemplateDetailRow,
+} from './templateDetailRows'
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
 /** 明细表行：键 = provider 的 `jsonKey`，另有 `key` 作前端行身份。 */
-export type M5DetailRow = Record<string, string | number | null>
+export type M5DetailRow = TemplateDetailRow
+
+const M5_SHEET = templateDetailSheet('M5')
 
 /** 模板固定行标签（来自生成文件，不写死）。 */
 const M5_ROW_LABELS: string[] = M_CYCLE_DETAIL_COLUMNS.M5?.rowLabels ?? []
-
-/** 可录入的字段（`mode === 'editable'`），用于建空行。 */
-const M5_EDITABLE_FIELDS = (M_CYCLE_DETAIL_COLUMNS.M5?.fields ?? []).filter(
-  (f) => f.mode === 'editable',
-)
 
 // ─── Composable ──────────────────────────────────────────────────────────
 
 /** 按模板固定行标签建空行（行数与顺序即模板顺序）。 */
 export function createM5EmptyRows(): M5DetailRow[] {
-  return M5_ROW_LABELS.map((label, index) => {
-    const row: M5DetailRow = { key: `m5-fixed-${index}` }
-    for (const f of M5_EDITABLE_FIELDS) row[f.jsonKey] = f.valueType === 'amount' ? 0 : ''
-    // 行标签就是模板 A 列，它是行身份：有标签就写死，留白行保持空以便用户填
-    if (label) row[M5_EDITABLE_FIELDS[0]?.jsonKey ?? 'itemName'] = label
-    return row
-  })
+  return createTemplateEmptyRows(M5_SHEET)
 }
 
 /**
@@ -87,6 +85,21 @@ export function useM5Detail(
     detailRows.value = [...detailRows.value, ...empty.slice(detailRows.value.length)]
   }
 
+  /** 从已加载的 checklist_responses 还原固定行（按数字行序，缺行补空行，行标签以模板为准） */
+  function restoreRows(): void {
+    const responses = new Map(formData.allResponses.value)
+    for (const [key, item] of formData.allResponses.value) {
+      const match = /^M5-2-row-(\d+)$/.exec(key)
+      if (!match || !item.conclusion) continue
+      const pageKey = `M5-2-row-${match[1]}-data`
+      if (responses.has(pageKey)) continue
+      const remark = legacyM5Remark(item.conclusion)
+      if (!remark) continue
+      responses.set(pageKey, { remark, conclusion: null })
+    }
+    detailRows.value = restoreTemplateDetailRows(M5_SHEET, responses)
+  }
+
   /** 更新某行某字段 */
   function updateRow(index: number, jsonKey: string, value: string | number): void {
     const row = detailRows.value[index]
@@ -119,6 +132,7 @@ export function useM5Detail(
     columnTotal,
     updateRow,
     ensureTemplateRows,
+    restoreRows,
     saveAll: _triggerSaveAll,
   }
 }

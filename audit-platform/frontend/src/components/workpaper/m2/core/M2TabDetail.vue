@@ -297,51 +297,26 @@ onMounted(async () => {
 })
 
 function _restoreRows() {
-  // Restore listed rows
-  const listedData = formData.allResponses.value.get('M2-M2-2-listed-full-data')
-  if (listedData?.remark) {
-    try {
-      const parsed = JSON.parse(listedData.remark)
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        listedRows.value = parsed
-      }
-    } catch { /* keep empty */ }
-  }
-  // 降级：从逐行 per-row keys 恢复 listed（逐行 JSON 是唯一来源后，这条是主路径）
-  if (listedRows.value.length === 0) {
-    const restored: any[] = []
+  // 逐行 JSON 是唯一写入形态（listed / unlisted 各一套，行号从 0 起）。
+  // 按数字行序还原：GET 按 item_id 字符串排序，row-10 会排在 row-2 前面。
+  const collect = (prefix: string): any[] => {
+    const found: Array<[number, any]> = []
+    const pattern = new RegExp(`^${prefix}([0-9]+)-data$`)
     for (const [key, resp] of formData.allResponses.value) {
-      if (key.startsWith('M2-M2-2-listed-row-') && key.endsWith('-data') && resp.remark) {
+      const match = pattern.exec(key)
+      if (match && resp.remark) {
         try {
-          restored.push(JSON.parse(resp.remark))
-        } catch { /* skip */ }
+          found.push([Number(match[1]), JSON.parse(resp.remark)])
+        } catch { /* 坏 JSON 跳过 */ }
       }
     }
-    if (restored.length > 0) listedRows.value = restored
+    found.sort((a, b) => a[0] - b[0])
+    return found.map(([, row]) => row)
   }
-
-  // Restore unlisted rows
-  const unlistedData = formData.allResponses.value.get('M2-M2-2-unlisted-full-data')
-  if (unlistedData?.remark) {
-    try {
-      const parsed = JSON.parse(unlistedData.remark)
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        unlistedRows.value = parsed
-      }
-    } catch { /* keep empty */ }
-  }
-  // 降级：从逐行 per-row keys 恢复 unlisted
-  if (unlistedRows.value.length === 0) {
-    const restored: any[] = []
-    for (const [key, resp] of formData.allResponses.value) {
-      if (key.startsWith('M2-M2-2-unlisted-row-') && key.endsWith('-data') && resp.remark) {
-        try {
-          restored.push(JSON.parse(resp.remark))
-        } catch { /* skip */ }
-      }
-    }
-    if (restored.length > 0) unlistedRows.value = restored
-  }
+  const listed = collect('M2-M2-2-listed-row-')
+  if (listed.length > 0) listedRows.value = listed
+  const unlisted = collect('M2-M2-2-unlisted-row-')
+  if (unlisted.length > 0) unlistedRows.value = unlisted
 }
 </script>
 

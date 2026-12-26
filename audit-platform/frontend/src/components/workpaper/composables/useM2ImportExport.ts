@@ -210,13 +210,13 @@ export function useM2ImportExport(options: UseM2ImportExportOptions) {
     try {
       const formData = new FormData()
       formData.append('file', file)
-      if (sheet) formData.append('sheet', sheet)
       formData.append('wp_id', wpId.value)
 
       const response = await http.post(
         `${API_BASE}/import-data`,
         formData,
         {
+          params: sheet ? { sheet } : {},
           headers: { 'Content-Type': 'multipart/form-data' },
         },
       )

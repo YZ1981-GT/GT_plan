@@ -95,10 +95,14 @@ def test_frontend_row_keys_equal_provider_json_keys(label, module_name, composab
     mod = _provider(module_name)
     provider_keys = [f.json_key for f in mod.DETAIL_FIELDS]
     src = (_COMPOSABLES / composable).read_text(encoding="utf-8")
+    builder = (_COMPOSABLES / "templateDetailRows.ts").read_text(encoding="utf-8")
 
-    # 该 composable 用 f.jsonKey 建行 ⇒ 断言它真的是按 provider 键建行，而不是写死键名
-    assert "f.jsonKey" in src, (
-        f"{label}: 建空行时没有用 `f.jsonKey` —— 说明键名仍是写死的，无法与 provider 保持同步"
+    # 空行在共享的 templateDetailRows 里按 field.jsonKey 建；composable 只负责调用它。
+    assert "createTemplateEmptyRows" in src, (
+        f"{label}: 没有走共享的空行构造 —— 行键会和 provider 脱节"
+    )
+    assert "field.jsonKey" in builder, (
+        f"{label}: 建空行时没有用 `field.jsonKey` —— 说明键名仍是写死的，无法与 provider 保持同步"
     )
 
     # 反向：不再出现旧的、与契约不相交的键名（抽一笔最容易残留的）。

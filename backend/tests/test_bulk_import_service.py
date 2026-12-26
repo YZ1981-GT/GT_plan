@@ -47,8 +47,12 @@ def _make_zip(files: dict[str, bytes], manifest: dict) -> bytes:
     return buf.getvalue()
 
 
-def _sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+def _exported_sha256(data: bytes) -> str:
+    """导出时的摘要。夹具里 ZIP 装的是回填后的文件，与之不同 ⇒ 导入会真的写库；
+
+    与导出时一致的文件按 spec writer-bulk-m10-review-followups R2.3 跳过不写。
+    """
+    return hashlib.sha256(b"exported:" + data).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -257,7 +261,7 @@ class TestDryRun:
                     "wp_id": "11111111-1111-1111-1111-111111111111",
                     "api_prefix": "d2",
                     "import_order": 1,
-                    "sha256": _sha256(xlsx_data),
+                    "sha256": _exported_sha256(xlsx_data),
                 },
             ],
         }
@@ -323,7 +327,7 @@ class TestRun:
                     "wp_id": wp_id,
                     "api_prefix": "d2",
                     "import_order": 1,
-                    "sha256": _sha256(xlsx_data),
+                    "sha256": _exported_sha256(xlsx_data),
                 },
             ],
         }
@@ -390,7 +394,7 @@ class TestRun:
                     "wp_id": wp_id,
                     "api_prefix": "d2",
                     "import_order": 1,
-                    "sha256": _sha256(xlsx_data),
+                    "sha256": _exported_sha256(xlsx_data),
                 },
             ],
         }
@@ -507,7 +511,7 @@ class TestRun:
                     "wp_id": wp_id,
                     "api_prefix": "d2",
                     "import_order": 1,
-                    "sha256": _sha256(xlsx_data),
+                    "sha256": _exported_sha256(xlsx_data),
                 },
             ],
         }

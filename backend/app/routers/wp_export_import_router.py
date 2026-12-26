@@ -356,7 +356,7 @@ async def import_enhanced(
     # 目标底稿不可见/跨项目/未委派 → 抛 ExternalNotFound(404)，请求原子失败于任何副作用前。
     preflight = make_bulk_preflight(
         db, current_user, entrypoint="workpaper.import", action="import_data",
-        method="POST", entry_family="import",
+        method="POST", entry_family="import", expected_project_id=project_id,
     )
 
     engine = WpImportEngine()
@@ -432,7 +432,7 @@ async def import_resolve(
     # 请求原子失败于任何副作用前。body.wp_id 亦先行 preflight（显式声明的目标）。
     preflight = make_bulk_preflight(
         db, current_user, entrypoint="workpaper.import", action="import_data",
-        method="POST", entry_family="import",
+        method="POST", entry_family="import", expected_project_id=project_id,
     )
     await preflight(body.wp_id, None)
 

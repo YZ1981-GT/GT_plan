@@ -62,6 +62,13 @@
         <li>明细合计应与 M3-1 审定表库存股期末余额一致</li>
       </ul>
     </details>
+    <input
+      ref="fileInputRef"
+      type="file"
+      accept=".xlsx,.xls"
+      style="display:none"
+      @change="handleFileSelected"
+    />
   </div>
 </template>
 
@@ -100,7 +107,7 @@ const formData = useM3FormData({
 })
 
 const detailRows = ref<M3DetailRow[]>(createM3EmptyRows())
-const { ensureTemplateRows, updateRow, saveAll } = useM3Detail(formData, detailRows)
+const { ensureTemplateRows, restoreRows, updateRow, saveAll } = useM3Detail(formData, detailRows)
 
 const { exportTemplate, exportData, importData } = useM3ImportExport({
   wpId: computed(() => props.wpId),
@@ -165,17 +172,18 @@ async function handleFileSelected(e: Event): Promise<void> {
   const file = input.files?.[0]
   if (!file) return
   try {
-    const rows = await importData(file, M3_SHEET as never)
-    if (Array.isArray(rows) && rows.length) {
-      detailRows.value = rows as M3DetailRow[]
-      saveAll()
-      ElMessage.success('导入成功')
+    const result = await importData(file, M3_SHEET as never)
+    if (result?.success) {
+      await formData.loadData()
+      restoreRows()
+      ensureTemplateRows()
     }
   } catch { ElMessage.error('导入失败') } finally { input.value = '' }
 }
 
 onMounted(async () => {
   await formData.loadData()
+  restoreRows()
   ensureTemplateRows()
 })
 </script>

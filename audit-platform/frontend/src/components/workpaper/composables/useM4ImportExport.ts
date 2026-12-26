@@ -233,13 +233,13 @@ export function useM4ImportExport(options: UseM4ImportExportOptions) {
     try {
       const formData = new FormData()
       formData.append('file', file)
-      if (sheet) formData.append('sheet', sheet)
       formData.append('wp_id', wpId.value)
 
       const response = await http.post(
         buildApiUrl(wpId.value, 'import-data'),
         formData,
         {
+          params: sheet ? { sheet } : {},
           headers: { 'Content-Type': 'multipart/form-data' },
         },
       )

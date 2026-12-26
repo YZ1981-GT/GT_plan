@@ -352,9 +352,11 @@ async def test_export_basic_success():
         assert manifest_content["mode"] == "template"
         assert len(manifest_content["files"]) == 2
         # 验证 sha256 已填入
+        # sha256 = ZIP 内原始字节摘要（离线核对 / 导入判定未修改）；content_sha256 只给增量基线
         for f in manifest_content["files"]:
-            assert f["sha256"] != ""
-            assert f["sha256"] == xlsx_content_sha256(xlsx_data)
+            assert f["sha256"] == hashlib.sha256(zf.read(f["zip_path"])).hexdigest()
+            assert f["sha256"] == hashlib.sha256(xlsx_data).hexdigest()
+            assert f["content_sha256"] == xlsx_content_sha256(xlsx_data)
 
 
 @pytest.mark.asyncio

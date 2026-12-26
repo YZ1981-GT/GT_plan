@@ -130,6 +130,14 @@ class DetailSheetSpec:
     #: 全部行的公式列 → 审定期末合计（照抄前端 totals 的算法）
     audited_end_total: Callable[[Sequence[Mapping[str, float]]], float]
     guidance: tuple[str, ...] = ()
+    #: 逐行键的起始行号。M9 从 0 起；页面从 1 起的科目设 1。默认 0，不改变既有科目。
+    row_origin: int = 0
+    #: 为真时只写逐行 ``-data``（页面唯一来源），不写整表键、审定期末键和合计键。
+    page_form: bool = False
+    #: 非空表示模板固定行。按行名对位；空字符串是留白行位，不算行名。浮动行不要填。
+    template_labels: tuple[str, ...] = ()
+    #: 读回旧字段模型时先改写成当前输入列。没有旧数据的科目留空。
+    legacy_prepare: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None
 
     def __post_init__(self) -> None:
         problems: list[str] = []
@@ -296,8 +304,17 @@ def _parse_choice(col: InputColumn, value: Any) -> str:
     return found
 
 
+def _with_computed(spec: DetailSheetSpec, row: Mapping[str, Any]) -> dict[str, Any]:
+    """没有公式列的科目不调用 compute，避免按旧字段取数。"""
+    if not spec.computed_columns:
+        return dict(row)
+    return {**row, **spec.compute(row)}
+
+
 def normalize_stored_row(spec: DetailSheetSpec, raw: Mapping[str, Any]) -> dict[str, Any]:
     """库里的一行 → 只含 key 与输入字段的行（与界面恢复时 ``_toDetailRow`` 同口径）。"""
+    if spec.legacy_prepare is not None:
+        raw = spec.legacy_prepare(raw)
     row: dict[str, Any] = {"key": _cell_text(raw.get("key"))}
     for col in spec.input_columns:
         value = raw.get(col.field)
@@ -353,14 +370,21 @@ async def _fetch_columns(
 async def load_rows(
     db: AsyncSession, wp_id: Any, spec: DetailSheetSpec
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    """按界面恢复的顺序读回明细行：整表键 → 旧键；空数组 / 坏 JSON 落到下一个来源。
+    """按界面恢复的顺序读回明细行。
 
-    返回 ``(rows, warnings)``：坏数据不静默吞掉，写进导出文件的「编制说明」。
+    页面形态先读逐行 ``-data``；没有逐行时再走整表键 → 旧键。
+    空数组 / 坏 JSON 落到下一个来源。返回 ``(rows, warnings)``。
     """
     wp_uuid = require_wp_uuid(wp_id)
+    warnings: list[str] = []
+    if spec.page_form:
+        from app.services.m_detail_sheet_page_rows import load_page_rows
+
+        page_rows = await load_page_rows(db, wp_uuid, spec, warnings)
+        if page_rows:
+            return page_rows, warnings
     sources = ((spec.full_item_id, spec.full_storage), *spec.fallback_sources)
     stored = await _fetch_columns(db, wp_uuid, [item_id for item_id, _column in sources])
-    warnings: list[str] = []
     for item_id, column in sources:
         raw = (stored.get(item_id) or {}).get(column)
         if raw is None or not str(raw).strip():
@@ -442,11 +466,11 @@ def _write_sheet(wb: Workbook, spec: DetailSheetSpec, rows: Sequence[Mapping[str
     amount_fields = [col.field for col in spec.input_columns if col.kind == "amount"]
     totals = dict.fromkeys(amount_fields, 0.0)
     for offset, row in enumerate(rows):
-        _write_values(ws, offset + 2, columns, {**row, **spec.compute(row)})
+        _write_values(ws, offset + 2, columns, _with_computed(spec, row))
         for field in amount_fields:
             totals[field] += float(row[field])
     total_row = {**spec.blank_row(), **totals}
-    total_values = {**total_row, **spec.compute(total_row), spec.key_column.field: "合计"}
+    total_values = {**_with_computed(spec, total_row), spec.key_column.field: "合计"}
     for col in spec.input_columns:
         if col.kind != "amount" and col is not spec.key_column:
             total_values[col.field] = ""
@@ -639,9 +663,9 @@ def _parse_row(
 
 
 async def _stale_row_item_ids(
-    db: AsyncSession, wp_uuid: uuid.UUID, spec: DetailSheetSpec, *, keep: int
+    db: AsyncSession, wp_uuid: uuid.UUID, spec: DetailSheetSpec, *, written: set[int]
 ) -> list[str]:
-    """本次行数以外、仍有值的逐行派生键（行号 ≥ keep）。只认两种后缀，不碰同前缀的其他键。"""
+    """不在本次写入行号里、仍有值的逐行派生键。只认两种后缀，不碰同前缀的其他键。"""
     result = await db.execute(
         sa.text(
             "SELECT item_id, remark FROM checklist_responses "
@@ -653,9 +677,11 @@ async def _stale_row_item_ids(
     stale: list[str] = []
     for item_id, remark in result.fetchall():
         match = shape.fullmatch(item_id)
-        if match and int(match.group(1)) >= keep and remark is not None:
+        if match and int(match.group(1)) not in written and remark is not None:
             stale.append(item_id)
-    return sorted(stale)
+        elif spec.page_form and match and item_id.endswith("-auditedEnd") and remark is not None:
+            stale.append(item_id)
+    return sorted(set(stale))
 
 
 async def _upsert(
@@ -704,28 +730,36 @@ async def replace_rows(
     rows: Sequence[Mapping[str, Any]],
     *,
     updated_by: Any = None,
+    indexes: Sequence[int] | None = None,
 ) -> list[dict[str, Any]]:
-    """整表替换：整表键 + 逐行派生键 + 合计键一次写入，超出行数的逐行键置空。
+    """整表替换。默认从 ``row_origin`` 起连续写；传入 ``indexes`` 时按模板行位写。
 
-    返回实际落库的行（含生成的 key）。只执行语句不提交。
+    ``page_form`` 只写逐行 ``-data``。返回实际落库的行（含生成的 key）。只执行语句不提交。
     """
     wp_uuid = require_wp_uuid(wp_id)
     project_id = await require_project_id(db, wp_uuid)
     batch = uuid.uuid4().hex[:8]
+    positions = list(indexes) if indexes is not None else [spec.row_origin + i for i in range(len(rows))]
     stored = [
         {"key": f"{spec.row_key_prefix}-{i}-{batch}", **{col.field: row[col.field] for col in spec.input_columns}}
         for i, row in enumerate(rows)
     ]
-    computed = [spec.compute(row) for row in stored]
-    writes: dict[str, tuple[StorageColumn, str | None]] = {
-        spec.full_item_id: (spec.full_storage, _dumps(stored)),
-    }
-    for i, (row, calc) in enumerate(zip(stored, computed)):
-        writes[f"{spec.row_item_prefix}{i}-data"] = ("remark", _dumps(row))
-        writes[f"{spec.row_item_prefix}{i}-auditedEnd"] = ("remark", js_number(calc["auditedEnd"]))
-    writes[spec.total_item_id] = ("remark", js_number(spec.audited_end_total(computed)))
-    for item_id in await _stale_row_item_ids(db, wp_uuid, spec, keep=len(stored)):
-        writes[item_id] = ("remark", None)
+    writes: dict[str, tuple[StorageColumn, str | None]] = {}
+    if not spec.page_form:
+        computed = [spec.compute(row) for row in stored]
+        writes[spec.full_item_id] = (spec.full_storage, _dumps(stored))
+        writes[spec.total_item_id] = ("remark", js_number(spec.audited_end_total(computed)))
+    else:
+        computed = []
+    for i, row in enumerate(stored):
+        writes[f"{spec.row_item_prefix}{positions[i]}-data"] = ("remark", _dumps(row))
+        if not spec.page_form:
+            writes[f"{spec.row_item_prefix}{positions[i]}-auditedEnd"] = (
+                "remark",
+                js_number(computed[i]["auditedEnd"]),
+            )
+    for item_id in await _stale_row_item_ids(db, wp_uuid, spec, written=set(positions)):
+        writes.setdefault(item_id, ("remark", None))
     await _upsert(db, wp_uuid, project_id, writes, updated_by=updated_by)
     return stored
 
@@ -741,14 +775,18 @@ async def import_sheet(
     """解析 + 整表替换。返回 ``imported_count`` / ``warnings``（另给 ``warning`` 拼接串供界面提示）。"""
     wp_uuid = require_wp_uuid(wp_id)
     parsed = parse_workbook(content, spec)
-    stored = await replace_rows(db, wp_uuid, spec, parsed.rows, updated_by=updated_by)
-    logger.info("%s 明细导入：wp=%s 行数=%d 提示=%d", spec.sheet_code, wp_uuid, len(stored), len(parsed.warnings))
+    from app.services.m_detail_sheet_page_rows import place_template_rows
+
+    warnings = list(parsed.warnings)
+    rows, indexes = place_template_rows(spec, parsed.rows, warnings)
+    stored = await replace_rows(db, wp_uuid, spec, rows, updated_by=updated_by, indexes=indexes)
+    logger.info("%s 明细导入：wp=%s 行数=%d 提示=%d", spec.sheet_code, wp_uuid, len(stored), len(warnings))
     result: dict[str, Any] = {
         "ok": True,
         "sheet": spec.sheet_code,
         "imported_count": len(stored),
-        "warnings": list(parsed.warnings),
+        "warnings": warnings,
     }
-    if parsed.warnings:
-        result["warning"] = "；".join(parsed.warnings)
+    if warnings:
+        result["warning"] = "；".join(warnings)
     return result

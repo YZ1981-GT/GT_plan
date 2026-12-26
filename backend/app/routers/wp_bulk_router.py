@@ -804,7 +804,7 @@ async def bulk_import(
 
     # Task 10 · 逐资源 gate preflight（Req 8.13/8.14/9）：写入前对每个目标底稿过 gate，
     # 显式任一被拒 → 整请求 404（原子，副作用前）。
-    preflight = make_bulk_preflight(db, current_user)
+    preflight = make_bulk_preflight(db, current_user, expected_project_id=project_id)
 
     if dry_run:
         report = await bulk_import_service.dry_run(
@@ -1082,7 +1082,7 @@ async def bulk_import_rollback(
     # （仅回滚可见+可写底稿；排队期间被撤权即拒绝，不 fail-soft 跳过）。
     preflight = make_bulk_preflight(
         db, current_user, entrypoint="workpaper.import", action="import_data",
-        method="POST", entry_family="bulk",
+        method="POST", entry_family="bulk", expected_project_id=project_id,
     )
     for _snap in snapshots:
         await preflight(_snap.wp_id, None)

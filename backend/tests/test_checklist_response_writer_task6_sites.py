@@ -39,6 +39,10 @@ class _DbSpy:
     async def rollback(self) -> None:
         self.rollbacks += 1
 
+    async def execute(self, _statement: Any, _params: Any = None) -> "_Result":
+        # M10 导入先读已有明细再整体替换；这里没有已有明细。
+        return _Result([])
+
 
 class _ScopeSpy:
     def __init__(self, *, fail_on_upsert: int | None = None) -> None:
@@ -66,6 +70,12 @@ class _Result:
         self._rows = rows
 
     def fetchall(self) -> list[Any]:
+        return self._rows
+
+    def mappings(self) -> "_Result":
+        return self
+
+    def all(self) -> list[Any]:
         return self._rows
 
 
@@ -116,19 +126,40 @@ def _service_case(module: Any, sheet: str) -> tuple[bytes, str, str, str | None,
         content = _xlsx(sheet, fields, [marker, *([None] * (len(fields) - 1))])
         return content, f"{sheet}-001-{fields[0]}", "remark", None, set()
     if name.endswith("m6_retained_earnings_service"):
-        config = module._SHEET_CONFIGS[sheet]
-        headers = config["headers"]
-        content = _xlsx(config["title"], headers, [marker, *([None] * (len(headers) - 1))])
-        return content, f"M6-2-row1-{headers[0]}", "remark", None, set()
+        # 导入写页面形态（与 useM6Detail 同一契约）：一行一个 JSON 条目
+        from app.services.m6_detail_rows import STORED_FIELDS
+
+        content = _xlsx(
+            module._SHEET_CONFIGS[sheet]["title"],
+            module._SHEET_CONFIGS[sheet]["headers"],
+            [marker, 1, 2, 3, "索", "备", "来源"],
+        )
+        return content, "M6-2-row-1-data", "remark", "itemName", set(STORED_FIELDS)
+    if name.endswith("m3_treasury_stock_service"):
+        from app.services.m3_detail_rows import STORED_FIELDS
+
+        headers = module._SHEET_CONFIGS[sheet]["headers"]
+        content = _xlsx(module._SHEET_CONFIGS[sheet]["title"], headers, [marker, *([None] * (len(headers) - 1))])
+        return content, "M3-M3-2-row-1-data", "remark", "category", set(STORED_FIELDS)
+    if name.endswith("m4_capital_reserve_service"):
+        from app.services.m4_detail_rows import STORED_FIELDS
+
+        headers = module._SHEET_CONFIGS[sheet]["headers"]
+        content = _xlsx(module._SHEET_CONFIGS[sheet]["title"], headers, [marker, *([None] * (len(headers) - 1))])
+        return content, "M4-2-row-1-data", "remark", "sourceName", set(STORED_FIELDS)
+    if name.endswith("m5_surplus_reserve_service"):
+        from app.services.m5_detail_rows import STORED_FIELDS
+
+        headers = module._SHEET_CONFIGS[sheet]["headers"]
+        content = _xlsx(module._SHEET_CONFIGS[sheet]["title"], headers, [marker, *([None] * (len(headers) - 1))])
+        return content, "M5-2-row-1-data", "remark", "itemName", set(STORED_FIELDS)
     if name.endswith("m10_other_equity_instruments_service"):
+        # spec writer-bulk-m10-review-followups R4：导入只写页面形态（与 useM10Detail 同一契约）
+        from app.services.m10_detail_rows import STORED_FIELDS
+
         row = [1, marker, "永续债", "2026-01-01", "无到期", 1000, "5%", 100, 200, 0, 10, 300, "权益工具", "保留备注"]
-        keys = {
-            "instrument_name", "instrument_type", "issue_date", "maturity",
-            "issue_amount", "coupon_rate", "period_begin", "issued_this_period",
-            "redeemed_this_period", "interest_dividend", "period_end",
-            "classification", "remark",
-        }
-        return _xlsx(sheet, module._M10_2_HEADERS, row), "M10-2-row-0001", "conclusion", "instrument_name", keys
+        content = _xlsx(sheet, module._M10_2_HEADERS, row)
+        return content, "M10-2-row-1-data", "remark", "instrumentName", set(STORED_FIELDS)
 
     config = module._SHEET_CONFIGS[sheet]
     headers = config["headers"]
@@ -136,8 +167,12 @@ def _service_case(module: Any, sheet: str) -> tuple[bytes, str, str, str | None,
     content = _xlsx(config["title"], headers, [marker, *([None] * (len(headers) - 1))])
     prefix = module.__name__.rsplit(".", 1)[-1].split("_", 1)[0].upper()
     if prefix == "M8":
-        item_id = "M8-2-row-1-data"
+        # M8-2 导入写页面形态（与 useM8Detail 同一契约）：下标从 0 起、camelCase JSON
+        from app.services.m8_detail_rows import STORED_FIELDS
+
+        item_id = "M8-2-row-0-data"
         payload_column = "remark"
+        return content, item_id, payload_column, "itemName", set(STORED_FIELDS)
     else:
         item_id = f"{prefix}-{sheet.split('-')[1]}-row-1"
         payload_column = "conclusion"
@@ -170,11 +205,20 @@ async def test_eight_services_execute_real_import_branch_with_one_scope(
     kwargs = {} if sheet == "M1-2" else {"sheet": sheet}
     result = await module.import_data(str(uuid4()), content, db, **kwargs)
 
+    is_m10 = module_name.endswith("m10_other_equity_instruments_service")
+    clears_conclusion = is_m10 or module_name.endswith((
+        "m3_treasury_stock_service",
+        "m4_capital_reserve_service",
+        "m5_surplus_reserve_service",
+    ))
     assert result["imported_count"] == 2
     assert len(factory.calls) == 1
     assert len(scope.upserts) == 2
     assert scope.upserts[0][0] == expected_item
-    assert set(scope.upserts[0][1]) == {payload_column}
+    # 页面形态显式清空 conclusion，保证条目只有一种存储列
+    assert set(scope.upserts[0][1]) == ({payload_column, "conclusion"} if clears_conclusion else {payload_column})
+    if clears_conclusion:
+        assert scope.upserts[0][1]["conclusion"] is None
     payload = scope.upserts[0][1][payload_column]
     if marker_field is None:
         assert payload == "任务6标记"
@@ -182,8 +226,6 @@ async def test_eight_services_execute_real_import_branch_with_one_scope(
         row_data = json.loads(payload)
         assert row_data[marker_field] == "任务6标记"
         assert set(row_data) == expected_keys
-        if module_name.endswith("m4_capital_reserve_service"):
-            assert "check_status" in row_data
         if module_name.endswith("m10_other_equity_instruments_service"):
             assert row_data["remark"] == "保留备注"
     assert db.commits == 0
@@ -330,15 +372,16 @@ async def test_m6_loader_and_export_read_remark_alias() -> None:
     from app.services import m6_retained_earnings_service as service
 
     header = service._SHEET_CONFIGS["M6-2"]["headers"][0]
-    rows = [SimpleNamespace(item_id=f"M6-2-row1-{header}", value="结转项目甲")]
+    rows = [SimpleNamespace(item_id="M6-2-row-1-data", value='{"itemName": "结转项目甲", "unadjustedAmount": 5}')]
     db = _ReadDb(rows)
     loaded = await service._load_responses("wp", db)
     exported = await service.export_data("wp", db, sheet="M6-2")
     workbook = load_workbook(exported, data_only=True)
 
-    assert loaded[f"M6-2-row1-{header}"] == {"value": "结转项目甲"}
+    assert loaded["M6-2-row-1-data"] == {"value": '{"itemName": "结转项目甲", "unadjustedAmount": 5}'}
     sheet = workbook[service._SHEET_CONFIGS["M6-2"]["title"]]
     assert sheet.cell(2, 1).value == "结转项目甲"
+    assert sheet.cell(2, 2).value == 5
     assert len(db.sql) == 2
     assert all("remark AS value" in sql for sql in db.sql)
 
@@ -352,13 +395,13 @@ async def test_m6_loader_and_export_read_remark_alias() -> None:
 )
 async def test_m4_m5_loaders_only_require_real_columns(module_name: str) -> None:
     module = importlib.import_module(module_name)
-    db = _ReadDb([SimpleNamespace(item_id="row-1", conclusion='{"name":"甲"}')])
+    db = _ReadDb([SimpleNamespace(item_id="row-1", remark=None, conclusion='{"name":"甲"}')])
 
     loaded = await module._load_responses("wp", db)
 
-    assert loaded == {"row-1": {"conclusion": '{"name":"甲"}'}}
+    assert loaded == {"row-1": {"remark": None, "conclusion": '{"name":"甲"}'}}
     normalized = db.sql[0].lower()
-    assert "select item_id, conclusion" in normalized
+    assert "select item_id, remark, conclusion" in normalized
     assert "status" not in normalized
     assert "evidence" not in normalized
 
@@ -377,18 +420,20 @@ async def test_m10_export_and_classification_only_require_real_columns() -> None
         },
         ensure_ascii=False,
     )
-    db = _ReadDb([SimpleNamespace(item_id="M10-4-classification-0001", conclusion=payload)])
+    detail_db = _ReadDb([SimpleNamespace(item_id="M10-2-row-0001", remark=None, conclusion=payload)])
+    classification_db = _ReadDb([SimpleNamespace(item_id="M10-4-classification-0001", conclusion=payload)])
 
-    exported = await service.export_data("wp", db, sheet="M10-2")
-    details = await service.get_classification_detail("wp", db)
+    exported = await service.export_data("wp", detail_db, sheet="M10-2")
+    details = await service.get_classification_detail("wp", classification_db)
     workbook = load_workbook(exported, data_only=True)
 
     assert workbook["M10-2"].cell(2, 2).value == "永续债甲"
     assert details[0]["instrument_name"] == "永续债甲"
     assert details[0]["liability_part"] == 20
-    assert len(db.sql) == 2
-    assert all("select item_id, conclusion" in sql.lower() for sql in db.sql)
-    assert all("status" not in sql.lower() and "evidence" not in sql.lower() for sql in db.sql)
+    assert [sql.lower().split(" from ")[0] for sql in detail_db.sql] == ["select item_id, remark, conclusion"]
+    assert [sql.lower().split(" from ")[0] for sql in classification_db.sql] == ["select item_id, conclusion"]
+    for sql in detail_db.sql + classification_db.sql:
+        assert "status" not in sql.lower() and "evidence" not in sql.lower()
 
 
 def _text_sql_literals(path: Path) -> list[str]:

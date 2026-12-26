@@ -66,7 +66,7 @@ async def batch_prefill(
     # 抛 ExternalNotFound(404)，整请求原子失败于任何副作用前（不 fail-soft 跳过）。
     preflight = make_bulk_preflight(
         db, current_user, entrypoint="workpaper.parsed_data_write",
-        action="save_parsed_data", method="PUT", entry_family="prefill",
+        action="save_parsed_data", method="PUT", entry_family="prefill", expected_project_id=project_id,
     )
     for wp_id in body.wp_ids:
         await preflight(wp_id, None)

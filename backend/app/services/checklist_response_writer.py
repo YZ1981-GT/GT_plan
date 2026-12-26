@@ -12,9 +12,15 @@ from uuid import UUID, uuid4
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.request_actor import current_actor_id
+
 UNSET: Final = object()
 _WRITE_FIELDS: Final = ("remark", "conclusion", "wp_ref", "updated_by")
 _SUPPORTED_DIALECTS: Final = frozenset({"postgresql", "sqlite"})
+_ACTIVE_WP_SQL: Final = "SELECT project_id FROM working_paper WHERE id = :wp_id AND is_deleted = false"
+#: PostgreSQL 下对底稿行加共享锁到事务结束：并发软删（UPDATE is_deleted）要等本事务提交，
+#: 不会在解析之后、写入之前把底稿删掉而留下孤儿条目；先删的一方提交后本查询按新版本判为不存在。
+_ACTIVE_WP_SQL_PG: Final = _ACTIVE_WP_SQL + " FOR SHARE"
 
 
 class ChecklistResponseWriterError(Exception):
@@ -83,23 +89,24 @@ class ChecklistResponseWriter:
         expected_project_id: Any | None = None,
         updated_by: Any = UNSET,
     ) -> "ChecklistResponseWriter":
-        """从 active 底稿解析权威项目；同一返回实例可连续写多个条目。"""
+        """从 active 底稿解析权威项目；同一返回实例可连续写多个条目。
+
+        ``updated_by`` 缺省取当前请求 / 任务上下文的操作人（``app.core.request_actor``，
+        鉴权依赖登记）；后台系统写入没有操作人时不写该列。显式传 ``None`` 表示清空。
+        """
         wp_id_text = str(wp_id)
-        row = (
-            await db.execute(
-                sa.text(
-                    "SELECT project_id FROM working_paper "
-                    "WHERE id = :wp_id AND is_deleted = false"
-                ),
-                {"wp_id": wp_id_text},
-            )
-        ).first()
+        sql = _ACTIVE_WP_SQL_PG if db.get_bind().dialect.name == "postgresql" else _ACTIVE_WP_SQL
+        row = (await db.execute(sa.text(sql), {"wp_id": wp_id_text})).first()
         if row is None:
             raise ChecklistResponseWorkpaperNotFound(wp_id)
         project_id = row[0]
         if expected_project_id is not None and _canonical_id(expected_project_id) != _canonical_id(project_id):
             raise ChecklistResponseProjectMismatch(wp_id, expected_project_id, project_id)
-        default_actor = updated_by if updated_by is UNSET else _bound_id(updated_by)
+        if updated_by is UNSET:
+            actor = current_actor_id()
+            default_actor: Any = UNSET if actor is None else _bound_id(actor)
+        else:
+            default_actor = _bound_id(updated_by)
         return cls(db, wp_id=wp_id_text, project_id=project_id, default_updated_by=default_actor)
 
     async def upsert(

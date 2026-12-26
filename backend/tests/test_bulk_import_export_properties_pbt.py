@@ -434,7 +434,8 @@ def test_p5_dry_run_performs_no_db_writes(n_files: int) -> None:
                 "wp_id": wp_id,
                 "api_prefix": "d2",
                 "import_order": i,
-                "sha256": hashlib.sha256(data).hexdigest(),
+                # 导出时的摘要 ≠ 回填后的文件 ⇒ 预检把它当作要写的表（未修改的表会被跳过）
+                "sha256": hashlib.sha256(b"exported:" + data).hexdigest(),
             }
         )
         topo_sheets.append(

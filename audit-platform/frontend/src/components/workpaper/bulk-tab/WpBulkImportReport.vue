@@ -10,7 +10,8 @@
 
     <!-- 汇总 -->
     <div v-if="report?.summary" class="report-summary">
-      <el-tag type="success">成功: {{ report.summary.success }}</el-tag>
+      <!-- 后端汇总省略 0 值：全部未修改 / 整包被拒时没有 success 键 -->
+      <el-tag type="success">成功: {{ report.summary.success ?? 0 }}</el-tag>
       <el-tag v-if="report.summary.partial" type="warning">部分: {{ report.summary.partial }}</el-tag>
       <el-tag v-if="report.summary.failed" type="danger">失败: {{ report.summary.failed }}</el-tag>
       <el-tag v-if="report.summary.blocked" type="info">受阻: {{ report.summary.blocked }}</el-tag>
@@ -18,6 +19,7 @@
       <el-tag v-if="report.summary.unlisted" type="info">未登记: {{ report.summary.unlisted }}</el-tag>
       <el-tag v-if="report.summary.conflict_rejected" type="danger">冲突拒绝: {{ report.summary.conflict_rejected }}</el-tag>
       <el-tag v-if="report.summary.skipped" type="info">跳过: {{ report.summary.skipped }}</el-tag>
+      <el-tag v-if="report.summary.unchanged" type="info">未修改: {{ report.summary.unchanged }}</el-tag>
       <el-tag v-if="report.rolled_back" type="danger">已回滚</el-tag>
     </div>
 
@@ -98,6 +100,7 @@ function statusTagType(status: string): string {
     case 'missing': return 'info'
     case 'unlisted': return 'info'
     case 'skipped': return 'info'
+    case 'unchanged': return 'info'
     default: return ''
   }
 }
@@ -112,6 +115,7 @@ function statusLabel(status: string): string {
     case 'missing': return '文件缺失'
     case 'unlisted': return '未登记'
     case 'skipped': return '跳过'
+    case 'unchanged': return '未修改'
     default: return status
   }
 }
