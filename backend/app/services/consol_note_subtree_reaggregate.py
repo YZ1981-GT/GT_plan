@@ -162,6 +162,8 @@ class _Run:
         self.formulas: dict[str, list[Any]] = {}
         self.source_tables: dict[str, dict[UUID, Any]] = {}
         self.records: dict[tuple[str, str | None], ConsolNoteData] = {}
+        self.agg_options: dict[str, Any] = {}
+        self.option_conflicts: dict[str, Any] = {}
         self.view: Any = None
         self.view_error: str | None = None
         self.measures: dict[str, Any] = {}

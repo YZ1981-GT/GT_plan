@@ -298,8 +298,8 @@ async def refresh_all(
         _emit(progress_cb, STEP_REPORT, 5, TOTAL_STEPS, root_node_label, "error")
 
     # ---- 步骤 6：notes（下游步：与合并推送同一附注刷新、同一把锁；失败记录后继续）--------
-    # 全部附注行标待更新 → 逐节点按公式刷新；从单体附注拉来的节点数据（明细映射 / 子树汇总）不覆盖、
-    # 保持待更新（差额变了汇总就过期，由用户「🔄 重新汇总」）。刷新服务逐节点自行提交。
+    # 尚未待更新的行标 consol_push，再逐节点刷新。拉数行不覆盖：公式值变了改标待重新汇总，
+    # 没变且原因只是本次推送则清掉；已有真实原因不覆盖。刷新服务逐节点自行提交。
     _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "running")
     try:
         stats = await refresh_notes_exclusive(

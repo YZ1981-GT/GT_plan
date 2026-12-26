@@ -97,6 +97,25 @@ def clear_stale(record: Any) -> Any:
     return record
 
 
+def settle_pulled_stale(record: Any, formula_values: Any, changed: bool, now: datetime | None = None) -> bool:
+    """拉数行后台刷新不改内容。返回是否因公式值变化标了待更新。
+
+    公式值变了：改标 ``formula_value_changed`` 并记下新快照。没变且原因只是本次推送打上的
+    ``consol_push``：清掉。``formula_value_changed`` / ``no_formula`` / ``standalone_note_saved``
+    以及其他已有原因不动。
+    """
+    if changed:
+        mark_stale(record, ConsolNoteStaleSource.FORMULA_VALUE_CHANGED, now=now)
+        record.last_formula_value = formula_values
+        return True
+    if (
+        bool(getattr(record, "is_stale", False))
+        and getattr(record, "stale_reason", None) == ConsolNoteStaleSource.CONSOL_PUSH.value
+    ):
+        clear_stale(record)
+    return False
+
+
 def inherit_values(source_record: Any) -> dict[str, Any]:
     """复制节点/兼容行时完整继承 stale 状态，不把原因或时间静默丢掉。"""
     is_stale = bool(getattr(source_record, "is_stale", False))
@@ -115,5 +134,6 @@ __all__ = [
     "inherit_values",
     "label_of",
     "mark_stale",
+    "settle_pulled_stale",
     "stale_values",
 ]

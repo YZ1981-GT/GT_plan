@@ -1382,12 +1382,11 @@ async def fill_by_formula(
     now = datetime.now(timezone.utc)
     formula_values = formula_snapshot(breakdown.get("cells", []), now)
     if preserve_pulled and record is not None and record_write_source(record) in PULLED_SOURCES:
-        stale_marked = snapshot_changed(record.last_formula_value, formula_values)
-        if stale_marked:
-            from app.services.consol_note_stale_state import ConsolNoteStaleSource, mark_stale
+        from app.services.consol_note_stale_state import settle_pulled_stale
 
-            mark_stale(record, ConsolNoteStaleSource.FORMULA_VALUE_CHANGED, now=now)
-            record.last_formula_value = formula_values
+        stale_marked = settle_pulled_stale(
+            record, formula_values, snapshot_changed(record.last_formula_value, formula_values), now)
+        if stale_marked or not record.is_stale:
             await db.flush()
         return {
             "project_id": str(project_id),

@@ -562,7 +562,7 @@ class TestBackgroundRefreshKeepsPulledData:
         assert _rows(root)["银行存款"][0] == D("1002150")
 
     @pytest.mark.asyncio
-    async def test_push_refresh_keeps_pulled_rows_and_leaves_them_stale(self, db, user, group, monkeypatch):
+    async def test_push_refresh_keeps_pulled_rows_and_clears_an_unchanged_push_mark(self, db, user, group, monkeypatch):
         from app.services.consol_push_service import _refresh_notes
 
         await _setup(db, user, group)
@@ -577,7 +577,8 @@ class TestBackgroundRefreshKeepsPulledData:
         assert stats["kept_pulled_count"] == 5          # A本部 / A1 / B / A 合并 / G 合并
         for key, rows in before.items():
             record = await _rec(db, group, key)
-            assert record.data["rows"] == rows and record.is_stale is True   # 推送后待重新汇总
+            assert record.data["rows"] == rows and record.is_stale is False   # 快照未变，本次推送标记清掉
+            assert record.stale_reason is None
         assert (await _rec(db, group, "A:consol_elim")).is_stale is False
 
 

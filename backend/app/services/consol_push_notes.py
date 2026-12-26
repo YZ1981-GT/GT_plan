@@ -2,7 +2,7 @@
 
 本模块承接推送四步里第④步「标记合并附注待更新 + 刷新附注公式」：
 
-- ``_mark_notes_stale``：推送开始时批量置全部行待更新；
+- ``_mark_notes_stale``：推送开始时把尚未待更新的行标成 consol_push（已有原因不覆盖）；
 - ``_refresh_notes``：标记 stale → 按节点逐章节 ``fill_note_sections`` 刷新 → 返回分口径统计。
 
 迁出原因：``consol_push_service.py`` 895 行已超行数门（800），且后续任务（skip_reason、
@@ -37,10 +37,33 @@ async def _mark_notes_stale(db: AsyncSession, project_id: UUID, year: int) -> in
 
     result = await db.execute(
         sa.update(ConsolNoteData)
-        .where(ConsolNoteData.project_id == project_id, ConsolNoteData.year == year)
+        .where(
+            ConsolNoteData.project_id == project_id,
+            ConsolNoteData.year == year,
+            ConsolNoteData.is_stale == False,  # noqa: E712  已有原因不盖成 consol_push
+        )
         .values(**stale_values(ConsolNoteStaleSource.CONSOL_PUSH))
     )
     return int(result.rowcount or 0)
+
+
+async def _legacy_null_sections(
+    db: AsyncSession, project_id: UUID, year: int, section_ids: list[str],
+) -> list[str]:
+    """已有 ``node_key`` 为空的旧行的章节。没有这种行的章节不返回，避免刷新时造新行。"""
+    from app.models.consol_note_data_models import ConsolNoteData
+
+    if not section_ids:
+        return []
+    found = set((await db.execute(
+        sa.select(ConsolNoteData.section_id).where(
+            ConsolNoteData.project_id == project_id,
+            ConsolNoteData.year == year,
+            ConsolNoteData.node_key.is_(None),
+            ConsolNoteData.section_id.in_(section_ids),
+        ).distinct()
+    )).scalars().all())
+    return [section_id for section_id in section_ids if section_id in found]
 
 
 async def _refresh_notes(
@@ -55,8 +78,9 @@ async def _refresh_notes(
 ) -> dict:
     """标记 stale → 真正刷新附注 → 返回分口径统计。
 
-    先标记所有 ``consol_note_data`` 行 stale，再按节点逐章节调用
-    ``fill_note_sections`` 执行公式刷新并清除 ``is_stale``。
+    先把尚未待更新的行标成 consol_push（已有原因不覆盖），再按节点逐章节调用
+    ``fill_note_sections``。拉数行快照未变且原因是本次推送时清标记。
+    ``node_key`` 为空的旧行不在企业树里，只对已经有这种行的章节再刷一次。
     返回值区分 section / node_instance / refreshed / failed / skipped 五种计数；没有合并附注公式的章节数另记
     ``no_formula_section_count``，回执单列一句（PHASE3A C2 (a)）。
     """
@@ -150,18 +174,19 @@ async def _refresh_notes(
 
     total_persisted = 0
     total_kept = 0
+    total_kept_pending = 0
     total_failed = 0
     total_skipped = 0
     no_formula_sections: set[str] = set()
 
-    for node in nodes:
-        node_key = str(node.node_key)
+    async def _apply_pass(node_key: str | None, sections: list[str]) -> None:
+        nonlocal total_persisted, total_kept, total_kept_pending, total_failed, total_skipped
         try:
             if before_write is not None:
                 await before_write()
-            # 从单体附注拉来的节点数据（明细映射 / 子树汇总）不按公式覆盖，只在公式值变化时标待更新
+            # 拉数行不按公式覆盖。快照变了改标待重新汇总；没变且只是本次 consol_push 则清掉。
             result = await fill_note_sections(
-                db, project_id, year, section_ids,
+                db, project_id, year, sections,
                 node_key=node_key,
                 template_type=template_type,
                 context=resolved_context,
@@ -172,24 +197,33 @@ async def _refresh_notes(
             if result.get("results"):
                 await db.commit()
             result_rows = result.get("results") or []
-            persisted = sum(1 for item in result_rows if item.get("status") == "persisted")
-            kept = sum(1 for item in result_rows if item.get("status") == "kept_pulled")
-            skipped = sum(1 for item in result_rows if item.get("status") not in {"persisted", "kept_pulled"})
-            failed = len(result.get("failures") or [])
-            total_persisted += persisted
-            total_kept += kept
-            total_failed += failed
-            total_skipped += skipped
+            total_persisted += sum(1 for item in result_rows if item.get("status") == "persisted")
+            total_kept += sum(1 for item in result_rows if item.get("status") == "kept_pulled")
+            total_kept_pending += sum(
+                1 for item in result_rows if item.get("status") == "kept_pulled" and item.get("is_stale")
+            )
+            total_failed += len(result.get("failures") or [])
+            total_skipped += sum(
+                1 for item in result_rows if item.get("status") not in {"persisted", "kept_pulled"}
+            )
             no_formula_sections.update(
                 str(item.get("section_id")) for item in result_rows if item.get("status") == NO_FORMULA_STATUS
             )
         except Exception as exc:
             await db.rollback()
-            logger.warning("合并推送附注刷新节点 %s 失败：%s", node_key, exc)
-            total_failed += len(section_ids)
+            logger.warning("合并推送附注刷新节点 %s 失败：%s", node_key or "（无节点）", exc)
+            total_failed += len(sections)
+
+    for node in nodes:
+        await _apply_pass(str(node.node_key), section_ids)
+    # 企业树没有 node_key 为空的节点。只重刷已经有这种旧行的章节，避免给没有旧行的章节造行。
+    legacy_sections = await _legacy_null_sections(db, project_id, year, section_ids)
+    if legacy_sections:
+        await _apply_pass(None, legacy_sections)
 
     stats["refreshed_count"] = total_persisted
     stats["kept_pulled_count"] = total_kept
+    stats["kept_pending_count"] = total_kept_pending
     stats["failed_count"] = total_failed
     stats["skipped_count"] = total_skipped
     stats["no_formula_section_count"] = len(no_formula_sections)
@@ -229,7 +263,14 @@ def _note_stats_detail(stats: dict) -> str:
     parts.append(f"{sections} 个章节 × {nodes} 个节点")
     parts.append(f"刷新 {refreshed}")
     if kept:
-        parts.append(f"保留单体附注拉数 {kept}（待重新汇总）")
+        if "kept_pending_count" in stats:
+            pending = int(stats.get("kept_pending_count") or 0)
+            kept_text = f"保留单体附注拉数 {kept}"
+            if pending:
+                kept_text += f"（其中 {pending} 待重新汇总）"
+            parts.append(kept_text)
+        else:
+            parts.append(f"保留单体附注拉数 {kept}（待重新汇总）")
     if no_formula:
         parts.append(f"{no_formula} 个章节没有合并附注公式，未刷新")
     if failed:
@@ -261,4 +302,4 @@ def note_step_verdict(stats: dict) -> tuple[str, str]:
     return "failed", f"{detail}，附注状态未知，已按失败处理"
 
 
-__all__ = ["_mark_notes_stale", "_refresh_notes", "note_step_verdict"]
+__all__ = ["_legacy_null_sections", "_mark_notes_stale", "_refresh_notes", "note_step_verdict"]

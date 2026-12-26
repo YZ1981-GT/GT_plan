@@ -212,7 +212,7 @@ async def test_push_receipt_counts_sections_without_formula(monkeypatch):
     monkeypatch.setattr("app.services.consol_report_view_service.load_view_context",
                         AsyncMock(return_value=SimpleNamespace()))
     tree = SimpleNamespace(node_key="G:consol", children=[SimpleNamespace(node_key="A:subsidiary", children=[])])
-    db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock())
+    db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock(), execute=AsyncMock(return_value=_EmptyScalars()))
 
     stats = await push._refresh_notes(db, uuid.uuid4(), 2025, tree=tree, context=object())
     assert nodes == ["G:consol", "A:subsidiary"]
@@ -221,3 +221,76 @@ async def test_push_receipt_counts_sections_without_formula(monkeypatch):
     status, detail = push.note_step_verdict(stats)
     assert status == "succeeded" and "2 个章节没有合并附注公式，未刷新" in detail
     assert "没有合并附注公式" not in push.note_step_verdict({**stats, "no_formula_section_count": 0})[1]
+
+
+class _EmptyScalars:
+    def scalars(self):
+        return self
+
+    def all(self):
+        return []
+
+
+@pytest.mark.asyncio
+async def test_background_refresh_clears_only_the_push_mark_on_an_unchanged_pulled_row():
+    """拉数行先被标 consol_push、快照没变 ⇒ 清标记。公式值已变过的原因留下。"""
+    async def _refresh(record):
+        return await svc.fill_by_formula(
+            _FakeDb(), record.project_id, 2025, SECTION, node_key=NODE, template_type=TT,
+            preserve_pulled=True, _precomputed_cells=[], _precomputed_is_root_consol=True,
+            _preloaded_records={(SECTION, NODE): record},
+        )
+
+    pushed = _record(_residue_rows(), stale=True, source="detail_mapping")
+    cleared = await _refresh(pushed)
+    assert cleared["status"] == "kept_pulled" and cleared["stale_marked"] is False and cleared["is_stale"] is False
+    assert (pushed.is_stale, pushed.stale_reason, pushed.stale_at) == (False, None, None)
+    assert pushed.data["_last_write_source"] == "detail_mapping"
+
+    for reason in (
+        ConsolNoteStaleSource.FORMULA_VALUE_CHANGED.value,
+        ConsolNoteStaleSource.NO_FORMULA.value,
+        ConsolNoteStaleSource.STANDALONE_NOTE_SAVED.value,
+    ):
+        kept = _record(_residue_rows(), stale=True, source="subtree_aggregate")
+        kept.stale_reason = reason
+        result = await _refresh(kept)
+        assert result["stale_marked"] is False
+        assert (kept.is_stale, kept.stale_reason) == (True, reason)
+        assert kept.last_formula_value == SNAPSHOT
+
+
+@pytest.mark.asyncio
+async def test_refresh_revisits_only_sections_that_already_have_legacy_rows(monkeypatch):
+    """node_key 为空的旧行只重刷已有章节，不给没有旧行的章节再调一次。"""
+    from app.services import consol_push_notes as push
+
+    sections = ["五-5-1", "五-5-9", "五-64-1"]
+    calls: list[tuple] = []
+
+    async def fill_sections(_db, _project_id, _year, section_ids, **kwargs):
+        calls.append((kwargs["node_key"], list(section_ids)))
+        return {"results": [{"section_id": s, "status": "kept_pulled", "is_stale": False} for s in section_ids], "failures": []}
+
+    class _Legacy:
+        def scalars(self):
+            return self
+
+        def all(self):
+            return ["五-5-9", "不在本次章节里"]
+
+    monkeypatch.setattr(push, "_mark_notes_stale", AsyncMock(return_value=1))
+    monkeypatch.setattr(svc, "resolve_note_template_type", AsyncMock(return_value=TT))
+    monkeypatch.setattr(svc, "consol_note_tables", lambda _tt: [{"section_id": s} for s in sections])
+    monkeypatch.setattr(svc, "fill_note_sections", fill_sections)
+    monkeypatch.setattr(
+        "app.services.consol_report_view_service.load_view_context", AsyncMock(return_value=SimpleNamespace()),
+    )
+    tree = SimpleNamespace(node_key="G:consol", children=[])
+    db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock(), execute=AsyncMock(return_value=_Legacy()))
+
+    stats = await push._refresh_notes(db, uuid.uuid4(), 2025, tree=tree, context=object())
+    assert calls == [("G:consol", sections), (None, ["五-5-9"])]
+    assert stats["kept_pulled_count"] == 4 and stats["kept_pending_count"] == 0
+    assert "保留单体附注拉数 4" in push.note_step_verdict(stats)[1]
+    assert "待重新汇总" not in push.note_step_verdict(stats)[1]

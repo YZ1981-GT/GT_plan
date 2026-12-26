@@ -137,6 +137,8 @@ async def test_refresh_notes_classifies_leaves_and_keeps_previous_node_after_lat
 
     async def fill_sections(session, project_id, year, section_ids, **kwargs):
         node_key = kwargs["node_key"]
+        if node_key is None:
+            return {"results": [], "failures": []}
         for section_id in section_ids:
             session.add(ConsolNoteData(
                 project_id=project_id,
@@ -215,7 +217,7 @@ async def test_refresh_notes_classifies_leaves_and_keeps_previous_node_after_lat
         context=object(),
         before_write=before_write,
     )
-    assert before_write.await_count == 3, "stale 标记与每个节点写入前都须重新取锁并检查项目锁"
+    assert before_write.await_count == 4, "stale 标记、每个节点、以及已有空节点旧行各写一次前都须重新取锁"
 
     # 生产代码 _refresh_notes 已简化为聚合计数（无 leaf_results），
     # 只验证整体聚合一致
