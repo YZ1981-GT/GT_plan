@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **869** = 活跃 **1** + 已归档 **868**；
+> **统计**：全部 spec **869** = 活跃 **0** + 已归档 **869**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -19,14 +19,14 @@
 | **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 89 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 36 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
-| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 112 | `backend/app/services/workpaper_sync` | — |
+| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 113 | `backend/app/services/workpaper_sync` | — |
 | **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 521 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 28 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 31 | `backend/app/services/procedure_trim_engine.py` | — |
-| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 166 | `backend/app/core/startup_registry.py` | — |
+| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 167 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
 | （未归类） | 0 | — | — |
 
@@ -316,7 +316,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-writeback"></a>
-## 底稿双向回写 / OO 在线编辑（112 个）
+## 底稿双向回写 / OO 在线编辑（113 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -342,6 +342,7 @@
 | 📦已归档 | [`22-disclosure-multitable-refresh-and-edit-writeback`](_archive/22-disclosure-multitable-refresh-and-edit-writeback/requirements.md) ⧉note | 8/8 | 附注多表刷新与编辑反写闭环 |
 | 📦已归档 | [`244-bulk-export-incremental-baseline-integrity`](_archive/244-bulk-export-incremental-baseline-integrity/requirements.md) ⧉writeback | 15/15 | 需求：底稿批量增量导出基线完整性 |
 | 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
+| 📦已归档 | [`248-writer-bulk-m10-review-followups`](_archive/248-writer-bulk-m10-review-followups/requirements.md) ⧉writeback+platform | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
 | 📦已归档 | [`32-workpaper-sync-pure-static-lane-and-combined-workbook-resolution`](_archive/32-workpaper-sync-pure-static-lane-and-combined-workbook-resolution/requirements.md) | 72/72 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`37-m2-m3-m4-m7-m10-bidirectional-pipeline`](_archive/37-m2-m3-m4-m7-m10-bidirectional-pipeline/requirements.md) | 18/18 | M2/M3/M4/M7/M10 双向回写管线 · 需求 |
@@ -491,6 +492,7 @@
 | 📦已归档 | [`239-d6-disclosure-groups-push`](_archive/239-d6-disclosure-groups-push/requirements.md) ⧉cycle | 7/7 | d6-disclosure-groups-push 需求 |
 | 📦已归档 | [`240-e1-value-coverage-and-crosscheck`](_archive/240-e1-value-coverage-and-crosscheck/requirements.md) ⧉cycle | 24/24 | E1 货币资金：值来源覆盖与勾稽收口 |
 | 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
+| 📦已归档 | [`248-writer-bulk-m10-review-followups`](_archive/248-writer-bulk-m10-review-followups/requirements.md) ⧉writeback+platform | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
 | 📦已归档 | [`28-four-table-extraction-entry-completion`](_archive/28-four-table-extraction-entry-completion/requirements.md) | 24/24 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`45-d2-inspection-sync-coverage`](_archive/45-d2-inspection-sync-coverage/requirements.md) ⧉cycle | 38/40 | D2 检查底稿双向回写覆盖 — Requirements |
@@ -959,7 +961,6 @@
 | 📦已归档 | [`wp-locate-foundation`](_archive/05-business-features/wp-locate-foundation/requirements.md) ⧉cycle | 22/27 | 需求文档：底稿定位基础设施 |
 | 📦已归档 | [`wp-performance-virtualization`](_archive/05-business-features/wp-performance-virtualization/requirements.md) ⧉cycle | 8/9 | 需求文档：底稿性能与虚拟滚动 |
 | 📦已归档 | [`wp-traceability-panel`](_archive/05-business-features/wp-traceability-panel/requirements.md) | 24/24 | 需求文档：统一溯源面板 + 附件入网 |
-| 🟢活跃 | [`writer-bulk-m10-review-followups`](writer-bulk-m10-review-followups/requirements.md) | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
 | 📦已归档 | [`x3-adjustment-entry-import-export`](_archive/05-business-features/x3-adjustment-entry-import-export/requirements.md) | 63/63 | Requirements Document |
 
 [↑ 返回概览](#top)
@@ -1125,7 +1126,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-platform"></a>
-## 平台基建 / 性能 / 治理 / 发布（166 个）
+## 平台基建 / 性能 / 治理 / 发布（167 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1160,6 +1161,7 @@
 | 📦已归档 | [`244-bulk-export-incremental-baseline-integrity`](_archive/244-bulk-export-incremental-baseline-integrity/requirements.md) ⧉writeback | 15/15 | 需求：底稿批量增量导出基线完整性 |
 | 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
 | 📦已归档 | [`246-note-word-export-entry-unification`](_archive/246-note-word-export-entry-unification/requirements.md) ⧉platform | 13/13 | 附注 Word 导出入口统一走模板排版 |
+| 📦已归档 | [`248-writer-bulk-m10-review-followups`](_archive/248-writer-bulk-m10-review-followups/requirements.md) ⧉writeback+platform | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
 | 📦已归档 | [`38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse`](_archive/38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse/requirements.md) | 29/29 | M2 / M3 / M4 / M7 / M10 —— SHEET_MAP 错位与粒度折叠收口 · 需求 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`52-m7-m9-service-modules-and-lazy-import-guard`](_archive/52-m7-m9-service-modules-and-lazy-import-guard/requirements.md) | 10/10 | 需求：M7 / M9 缺失 service 补齐 + lazy import 守卫不再跳过缺失模块 |

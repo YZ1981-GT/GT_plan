@@ -390,6 +390,7 @@ OVERRIDES += [
     (r"^(?:\d{2,3}-)?bulk-export-incremental-baseline-integrity\b", ["platform", "writeback"]),
     (r"^245-checklist-response-write-contract-closure\b", ["cycle", "writeback", "platform"]),
     (r"^246-note-word-export-entry-unification\b", ["note", "platform"]),
+    (r"^(?:\d{2,3}-)?writer-bulk-m10-review-followups\b", ["cycle", "writeback", "platform"]),
 ]
 
 
