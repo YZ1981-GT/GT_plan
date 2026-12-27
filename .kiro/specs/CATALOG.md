@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **871** = 活跃 **2** + 已归档 **869**；
+> **统计**：全部 spec **871** = 活跃 **0** + 已归档 **871**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -493,6 +493,7 @@
 | 📦已归档 | [`240-e1-value-coverage-and-crosscheck`](_archive/240-e1-value-coverage-and-crosscheck/requirements.md) ⧉cycle | 24/24 | E1 货币资金：值来源覆盖与勾稽收口 |
 | 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
 | 📦已归档 | [`248-writer-bulk-m10-review-followups`](_archive/248-writer-bulk-m10-review-followups/requirements.md) ⧉writeback+platform | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
+| 📦已归档 | [`250-voucher-sampling-ledger-evidence`](_archive/250-voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
 | 📦已归档 | [`28-four-table-extraction-entry-completion`](_archive/28-four-table-extraction-entry-completion/requirements.md) | 24/24 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`45-d2-inspection-sync-coverage`](_archive/45-d2-inspection-sync-coverage/requirements.md) ⧉cycle | 38/40 | D2 检查底稿双向回写覆盖 — Requirements |
@@ -897,7 +898,6 @@
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
-| 🟢活跃 | [`voucher-sampling-ledger-evidence`](voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
 | 📦已归档 | [`workpaper-account-multifile-aggregation`](_archive/05-business-features/workpaper-account-multifile-aggregation/requirements.md) | 55/56 | 需求文档：科目底稿多文件聚合、联动与行业可扩展 |
 | 📦已归档 | [`workpaper-account-package-d1-d2-pilot`](_archive/05-business-features/workpaper-account-package-d1-d2-pilot/requirements.md) | 81/81 | 需求文档：D1/D2 科目工作包试点 |
 | 📦已归档 | [`workpaper-adjustment-centralization`](_archive/05-business-features/workpaper-adjustment-centralization/requirements.md) | 13/13 | Requirements Document |
@@ -977,6 +977,7 @@
 | 📦已归档 | [`149-voucher-workflow-linkage-lineage-closure`](_archive/149-voucher-workflow-linkage-lineage-closure/requirements.md) ⧉cycle | 22/22 | 凭证模块联动、流程与溯源收口 — 需求 |
 | 📦已归档 | [`170-d2-voucher-check-import-export-endpoints`](_archive/170-d2-voucher-check-import-export-endpoints/requirements.md) ⧉writeback | 6/6 | D2-7 凭证检查表导入导出端点 — 需求 |
 | 📦已归档 | [`173-voucher-runtime-integrity-and-visibility-closure`](_archive/173-voucher-runtime-integrity-and-visibility-closure/requirements.md) | 17/17 | 凭证运行完整性与可见性收口 (voucher-runtime-integrity-and-visibility-closure) |
+| 📦已归档 | [`250-voucher-sampling-ledger-evidence`](_archive/250-voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
 | 📦已归档 | [`46-voucher-attach-account-mapping-closure`](_archive/46-voucher-attach-account-mapping-closure/requirements.md) ⧉cycle | 23/23 | voucher-attach-account-mapping-closure — 需求文档 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`56-voucher-sampling-reconcile-balance-source`](_archive/56-voucher-sampling-reconcile-balance-source/requirements.md) ⧉cycle | 11/12 | 抽凭总体完整性核对接入科目余额表 + 预览内就地放行 — 需求 |
@@ -997,7 +998,6 @@
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
-| 🟢活跃 | [`voucher-sampling-ledger-evidence`](voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
 
 [↑ 返回概览](#top)
 
@@ -1015,6 +1015,7 @@
 | 📦已归档 | [`167-attachment-platform-cross-module-closure`](_archive/167-attachment-platform-cross-module-closure/requirements.md) | 31/31 | 需求：附件平台跨模块闭环 |
 | 📦已归档 | [`214-ocr-unified-source-closure`](_archive/214-ocr-unified-source-closure/requirements.md) | 10/10 | 需求：附件内容提取管线与 OCR 单一真源收口 |
 | 📦已归档 | [`238-attachment-evidence-policy-closure`](_archive/238-attachment-evidence-policy-closure/requirements.md) ⧉cycle+platform | 10/10 | 需求：附件证据口径与治理收口 |
+| 📦已归档 | [`250-voucher-sampling-ledger-evidence`](_archive/250-voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
 | 📦已归档 | [`29-chain-closure-phase4-deliverable-center-trio`](_archive/29-chain-closure-phase4-deliverable-center-trio/requirements.md) | 18/18 | 需求：全链条闭环 · 阶段四（交付中心三件套一键出具） |
 | 📦已归档 | [`51-deliverable-trio-generation-accuracy`](_archive/51-deliverable-trio-generation-accuracy/requirements.md) | 32/32 | 交付中心三件套生成准确性（审计报告正文 / 财务报表 / 附注） |
 | 📦已归档 | [`87-attachment-security-baseline`](_archive/87-attachment-security-baseline/requirements.md) | 12/12 | 需求文档：附件安全底线（attachment-security-baseline） |
@@ -1033,7 +1034,6 @@
 | 📦已归档 | [`phase13-word-export`](_archive/01-phase-foundation/phase13-word-export/requirements.md) | 119/119 | Phase 13: 审计报告·报表·附注生成与导出 - 需求文档 |
 | 📦已归档 | [`phase16-evidence-package-and-versionline`](_archive/01-phase-foundation/phase16-evidence-package-and-versionline/requirements.md) | 126/126 | Phase 16: 取证包与版本链闭环 - 需求文档 |
 | 📦已归档 | [`platform-evidence-knowledge-ai-governance`](_archive/04-infra-architecture/platform-evidence-knowledge-ai-governance/requirements.md) ⧉attachment+platform | 101/101 | 需求文档：附件证据、知识库与 AI 治理闭环 |
-| 🟢活跃 | [`voucher-sampling-ledger-evidence`](voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
 | 📦已归档 | [`wp-evidence-collection`](_archive/05-business-features/wp-evidence-collection/requirements.md) ⧉cycle | 19/19 | 需求文档：审计证据收集体系（wp-evidence-collection） |
 
 [↑ 返回概览](#top)
@@ -1165,6 +1165,7 @@
 | 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
 | 📦已归档 | [`246-note-word-export-entry-unification`](_archive/246-note-word-export-entry-unification/requirements.md) ⧉platform | 13/13 | 附注 Word 导出入口统一走模板排版 |
 | 📦已归档 | [`248-writer-bulk-m10-review-followups`](_archive/248-writer-bulk-m10-review-followups/requirements.md) ⧉writeback+platform | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
+| 📦已归档 | [`249-frontend-type-debt-zero`](_archive/249-frontend-type-debt-zero/requirements.md) | 34/34 | 前端类型债清零 — 需求 |
 | 📦已归档 | [`38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse`](_archive/38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse/requirements.md) | 29/29 | M2 / M3 / M4 / M7 / M10 —— SHEET_MAP 错位与粒度折叠收口 · 需求 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`52-m7-m9-service-modules-and-lazy-import-guard`](_archive/52-m7-m9-service-modules-and-lazy-import-guard/requirements.md) | 10/10 | 需求：M7 / M9 缺失 service 补齐 + lazy import 守卫不再跳过缺失模块 |
@@ -1200,7 +1201,6 @@
 | 📦已归档 | [`frontend-excel-io-single-entry-convergence`](_archive/06-engineering-governance/frontend-excel-io-single-entry-convergence/requirements.md) ⧉writeback | 15/15 | Requirements Document |
 | 📦已归档 | [`frontend-sse-connection-consolidation`](_archive/04-infra-architecture/frontend-sse-connection-consolidation/requirements.md) ⧉platform | 24/24 | Requirements Document |
 | 📦已归档 | [`frontend-test-network-isolation-and-load-dedup`](_archive/55-batch-2026-10-21/frontend-test-network-isolation-and-load-dedup/requirements.md) | 10/10 | 需求文档：前端单测网络隔离与并发加载合并 |
-| 🟢活跃 | [`frontend-type-debt-zero`](frontend-type-debt-zero/requirements.md) | 34/34 | 前端类型债清零 — 需求 |
 | 📦已归档 | [`g1-trading-financial-assets`](_archive/05-business-features/g1-trading-financial-assets/requirements.md) ⧉platform | 49/50 | Requirements Document |
 | 📦已归档 | [`global-linkage-bus`](_archive/04-infra-architecture/global-linkage-bus/requirements.md) ⧉platform | 52/52 | 全局联动总线（Unified Linkage Bus）— 需求文档 |
 | 📦已归档 | [`global-modules-cleanup`](_archive/04-infra-architecture/global-modules-cleanup/design.md) ⧉platform | 10/10 | 设计文档：global-modules-cleanup（全局模块多源澄清 + 死文件清理 + 联动补全） |
