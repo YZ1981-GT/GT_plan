@@ -113,12 +113,11 @@ async def list_templates(
     result = await db.execute(q)
     templates = list(result.scalars().all())
 
-    # 批量取最新版本
-    # TODO: N+1 查询——模板数增多后应改为 window function 一次取全部 latest
+    # 批量取最新版本（window function 一次取全部，替代逐模板 N+1 查询）
+    latest_by_template = await _get_latest_versions_batch(db, [t.id for t in templates])
     out: list[dict[str, Any]] = []
     for tmpl in templates:
-        latest = await _get_latest_version(db, tmpl.id)
-        out.append(_template_to_dict(tmpl, latest_version=latest))
+        out.append(_template_to_dict(tmpl, latest_version=latest_by_template.get(tmpl.id)))
     return out
 
 
@@ -469,6 +468,28 @@ async def _get_latest_version(
         .order_by(ConsolNoteDetailTemplateVersion.version_number.desc())
         .limit(1)
     )).scalar_one_or_none()
+
+
+async def _get_latest_versions_batch(
+    db: AsyncSession, template_ids: list[UUID],
+) -> dict[UUID, ConsolNoteDetailTemplateVersion]:
+    """多模板的最新版本一次取回（row_number 窗口函数），列表页替代 N+1。"""
+    if not template_ids:
+        return {}
+    ranked = (
+        sa.select(
+            ConsolNoteDetailTemplateVersion,
+            sa.func.row_number().over(
+                partition_by=ConsolNoteDetailTemplateVersion.template_id,
+                order_by=ConsolNoteDetailTemplateVersion.version_number.desc(),
+            ).label("rn"),
+        ).where(ConsolNoteDetailTemplateVersion.template_id.in_(template_ids))
+    ).subquery()
+    entity = sa.orm.aliased(ConsolNoteDetailTemplateVersion, ranked)
+    rows = (await db.execute(
+        sa.select(entity).where(ranked.c.rn == 1)
+    )).scalars().all()
+    return {v.template_id: v for v in rows}
 
 
 async def _count_affected_rules(
