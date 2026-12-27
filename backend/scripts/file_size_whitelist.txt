@@ -1497,7 +1497,7 @@ backend/app/routers/wp_surfaced_g.py  994
 backend/tests/integration/test_render_pipeline_e2e.py 927
 
 # consol_calc_basis.py 鈥?鍚堝苟璁＄畻鍙ｅ緞锛堝樊棰濊〃涓庤瘯绠椾袱鏉¤矾寰勫敮涓€鍏辩敤锛夛紝鏈疆鍔犵‘璁ら棬璋冪敤锛?7琛岋級
-backend/app/services/consol_calc_basis.py 1069
+backend/app/services/consol_calc_basis.py 830
 # note_word_exporter.py 鈥?Word 闄勬敞瀵煎嚭锛涘熀绾垮師涓?1706锛屼絾 HEAD 宸叉湁鍘嗗彶澧為噺鑷?1827锛?
 # 鏈疆 platform-global-display-settings-closure 6C 鍐嶅鍒楄涔夋帴绾胯嚦 2005锛堟棤棰濆浣欓噺锛夈€?
 # 浠呮妸 baseline 鏍″噯鍒板綋鍓嶇湡瀹炶鏁颁互閫氳繃銆屼笉寰楃户缁啫鑳€銆嶉棬绂侊紱鍚庣画搴旀寜鑱岃矗鎷嗗垎
