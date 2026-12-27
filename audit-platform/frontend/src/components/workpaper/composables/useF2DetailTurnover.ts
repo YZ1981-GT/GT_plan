@@ -257,7 +257,8 @@ function loadRows(map: Map<string, ChecklistResponse>, segments: AgingSegment[])
     return F2_TURNOVER_GROUPS.map((g) => enrichRow(emptyRow(generateF2RowId(), g.key, segments), segments))
   }
   try {
-    const parsed = JSON.parse(raw) as Partial<F2TurnoverRow>[]
+    // spec：旧存储把品名写在「规格」字段，itemName 为空时回退读取
+    const parsed = JSON.parse(raw) as Array<Partial<F2TurnoverRow> & { spec?: string }>
     if (!Array.isArray(parsed) || !parsed.length) {
       return F2_TURNOVER_GROUPS.map((g) => enrichRow(emptyRow(generateF2RowId(), g.key, segments), segments))
     }

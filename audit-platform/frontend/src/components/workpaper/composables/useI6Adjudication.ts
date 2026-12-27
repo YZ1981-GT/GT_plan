@@ -38,6 +38,7 @@ import {
 } from './useI6FormulaEngine'
 import { applyAjeFromI63 } from './i6AdjustmentModel'
 import { I6_GROSS_FALLBACK_STANDARD } from './i6AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -552,14 +553,14 @@ export function useI6Adjudication(options: {
       if (totalPrior > 0) {
         for (const row of rows.value) {
           const ratio = row.上期审定 / totalPrior
-          row.本期未审 = Math.round(ratio * tbUnadjustedTotal * 100) / 100
+          row.本期未审 = roundCents(ratio * tbUnadjustedTotal)
           _recalcRow(row)
         }
       } else {
         // 上期全为0时平均分配
         const avg = tbUnadjustedTotal / rows.value.length
         for (const row of rows.value) {
-          row.本期未审 = Math.round(avg * 100) / 100
+          row.本期未审 = roundCents(avg)
           _recalcRow(row)
         }
       }

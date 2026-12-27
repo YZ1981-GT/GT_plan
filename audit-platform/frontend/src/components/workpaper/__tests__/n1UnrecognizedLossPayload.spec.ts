@@ -13,11 +13,12 @@
 import { describe, it, expect } from 'vitest'
 import * as fc from 'fast-check'
 import { deriveUnrecognizedLossPayload } from '../composables/useN1DisclosureSource'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 /** Build a minimal N1LossRow-like object for the payload derivation */

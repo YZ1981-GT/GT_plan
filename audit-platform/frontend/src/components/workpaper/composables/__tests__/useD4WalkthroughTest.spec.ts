@@ -381,7 +381,7 @@ describe('useD4WalkthroughTest - PBT', () => {
         }),
         (fields) => {
           for (const group of DIMENSION_GROUPS) {
-            const validKeys = new Set(group.fields.map(f => f.key))
+            const validKeys = new Set<string>(group.fields.map(f => f.key))
             const mapped = mapOcrToDimension(fields, group.key)
             for (const key of Object.keys(mapped)) {
               expect(validKeys.has(key)).toBe(true)
@@ -402,7 +402,7 @@ describe('useD4WalkthroughTest - PBT', () => {
             description: '其他文件', indexNo: 'IX-01', anomalyNote: '无异常',
           }
           const group = DIMENSION_GROUPS.find(g => g.key === dimKey)!
-          const validKeys = new Set(group.fields.map(f => f.key))
+          const validKeys = new Set<string>(group.fields.map(f => f.key))
           const mapped = mapOcrToDimension(allFields, dimKey)
           for (const key of Object.keys(mapped)) expect(validKeys.has(key)).toBe(true)
           for (const key of Object.keys(allFields)) {

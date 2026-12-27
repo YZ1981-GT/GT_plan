@@ -304,7 +304,7 @@ async function putFormula(binding: {
   anchor: string
   expression: string
   description?: string
-  category?: string
+  category?: string | null
 }): Promise<WpFormulaSaveReceipt | null> {
   try {
     const existing = rawItems.value.find(

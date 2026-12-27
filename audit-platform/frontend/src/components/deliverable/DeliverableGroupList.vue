@@ -31,7 +31,7 @@
         </el-table-column>
         <el-table-column prop="status" label="状态" width="150" align="center">
           <template #default="{ row }">
-            <el-tag :type="statusTag(row.status)" size="small" effect="light" round>
+            <el-tag :type="statusTag(row.status) || undefined" size="small" effect="light" round>
               {{ statusLabel(row.status) }}
             </el-tag>
             <!--

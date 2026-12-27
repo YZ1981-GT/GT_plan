@@ -90,7 +90,7 @@ function mergeRow(current: AnyRecord | undefined, incoming: AnyRecord): AnyRecor
   metaKeys.forEach((key) => {
     mergedMeta[key] = mergeDisclosureCell(current._cell_meta?.[key] ?? {}, incoming._cell_meta?.[key] ?? {})
   })
-  const merged = { ...current, ...incoming, _cell_modes: mergedModes, _cell_meta: mergedMeta }
+  const merged: AnyRecord = { ...current, ...incoming, _cell_modes: mergedModes, _cell_meta: mergedMeta }
   if (Array.isArray(incoming.cells)) merged.cells = values
   else merged.values = values
   return merged
@@ -109,7 +109,7 @@ function tableIdentity(table: AnyRecord, index: number): string {
 export function mergeQueryIntoDisclosure<T extends AnyRecord>(current: T, incoming: T): T {
   const merged: AnyRecord = { ...current, ...incoming }
   if (Array.isArray(incoming._tables)) {
-    const currentTables = new Map(
+    const currentTables = new Map<string, AnyRecord>(
       (current._tables ?? []).map((table: AnyRecord, index: number) => [tableIdentity(table, index), table]),
     )
     merged._tables = incoming._tables.map((table: AnyRecord, index: number) => ({

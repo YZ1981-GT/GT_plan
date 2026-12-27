@@ -563,7 +563,7 @@
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import WpAmountInput from '../../shared/WpAmountInput.vue'
 import { ref, computed, inject, toRef, onMounted, watch, type Ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type CheckboxValueType } from 'element-plus'
 import { MagicStick } from '@element-plus/icons-vue'
 import {
   useH1DisposalCheck,
@@ -675,8 +675,9 @@ const populationDrift = computed(() => {
   return Math.abs(linked.amount - pop) > 0.5
 })
 
-function onTestReasonsChange(vals: DisposalTestReason[]) {
-  state.updateTestReasons(vals, otherReasonText.value)
+/** el-checkbox-group 的 change 按宽类型声明；勾选项的值都是 DisposalTestReason 字符串 */
+function onTestReasonsChange(vals: CheckboxValueType[]) {
+  state.updateTestReasons(vals.filter((v): v is DisposalTestReason => typeof v === 'string'), otherReasonText.value)
 }
 
 function persistOtherReason() {

@@ -10,7 +10,7 @@
         <el-tag size="small" type="success" effect="plain">23、在建工程</el-tag>
       </div>
       <div class="toolbar-right">
-        <el-button size="small" :disabled="isReadonly" @click="pullFromSources">从审定/明细取数</el-button>
+        <el-button size="small" :disabled="isReadonly" @click="pullFromSources()">从审定/明细取数</el-button>
         <el-button
           size="small"
           type="primary"

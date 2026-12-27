@@ -516,11 +516,9 @@ function handleCellChange(rowKey: string, field: keyof N4AdjRow, value: number):
 // spec: tb-writeback-explicit-publish-gate Task 6 / Req 2。
 // TB 回写经显式确认门：adjudication.publishToTb 弹中文二次确认 → formData.writebackTB 走
 // POST /audit-determination/publish-to-tb（6403 本期发生额 amount_kind=occurrence）。
-// 发布成功后再触发 A 类利润表勾稽联动（publishTaxesSurchargesUpdated）；取消则不触发。
 async function handleWritebackTB(): Promise<void> {
   if (props.isReadonly) return
-  const published = await adjudication.publishToTb()
-  if (published) crossSheet.publishTaxesSurchargesUpdated()
+  await adjudication.publishToTb()
 }
 
 // ─── Notes / Conclusion ──────────────────────────────────────────────────────

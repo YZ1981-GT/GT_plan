@@ -16,6 +16,7 @@ import { eventBus } from '@/utils/eventBus'
 import { calcSubtotal } from '@/composables/useL3FormulaEngine'
 import { buildReclassEntry } from '@/composables/useL3ReclassEngine'
 import type { useL3FormData } from '@/components/workpaper/composables/useL3FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -129,9 +130,9 @@ export function useL3Adjustment(formData: ReturnType<typeof useL3FormData>) {
   })
 
   function _calcBalance(items: L3AdjustmentEntry[]): L3BalanceStatus {
-    const totalDebit = parseFloat(calcSubtotal(items.map(e => e.debitAmount)).toFixed(2))
-    const totalCredit = parseFloat(calcSubtotal(items.map(e => e.creditAmount)).toFixed(2))
-    const diff = parseFloat((totalDebit - totalCredit).toFixed(2))
+    const totalDebit = roundCents(calcSubtotal(items.map(e => e.debitAmount)))
+    const totalCredit = roundCents(calcSubtotal(items.map(e => e.creditAmount)))
+    const diff = roundCents(totalDebit - totalCredit)
     return {
       totalDebit,
       totalCredit,

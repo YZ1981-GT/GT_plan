@@ -9,6 +9,7 @@
  * 合计：B23=SUM(检查入账)；B24=明细本期增加；B25=B23/B24（检查比例）
  * 改进：B25 对分母为 0 返回 null，避免 #DIV/0!
  */
+import { roundCents } from '@/utils/decimal'
 export type YnNa = 'Y' | 'N' | 'NA' | ''
 
 export const I1_ADDITION_METHODS = [
@@ -140,7 +141,7 @@ export function methodToColGroup(method: string): I1MethodColGroup {
 
 export function calcI1AdditionCoverage(checkedTotal: number, periodTotal: number): number | null {
   if (!(periodTotal > 0)) return null
-  return Math.round((checkedTotal / periodTotal) * 10000) / 100
+  return roundCents((checkedTotal / periodTotal) * 100)
 }
 
 /** 发票价税合计 = 不含税 + 进项税 */
@@ -167,7 +168,7 @@ export function isI1VatMismatch(row: Pick<I1AdditionCheckRow, 'acquisitionMethod
  * @owner useI1AdditionCheck
  */
 export function calcI1TraceAmountDiff(sourceAmount: number, bookAmount: number): number {
-  return Math.round(((Number(sourceAmount) || 0) - (Number(bookAmount) || 0)) * 100) / 100
+  return roundCents((Number(sourceAmount) || 0) - (Number(bookAmount) || 0))
 }
 
 export function summarizeI1Addition(

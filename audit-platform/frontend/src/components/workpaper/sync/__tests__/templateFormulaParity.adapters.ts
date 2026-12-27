@@ -65,6 +65,7 @@ import * as l5Detail from '../../composables/useL5Detail'
 import * as l6Detail from '../../composables/useL6Detail'
 import * as l7Detail from '../../composables/useL7Detail'
 import * as l8Detail from '../../composables/useL8Detail'
+import { roundCents } from '@/utils/decimal'
 
 export type ParityRow = Record<string, unknown>
 
@@ -120,7 +121,7 @@ const L7_KEYS = [
 const PERIOD_END = '2025-12-31'
 
 /** 金额两位小数 */
-const cents = (x: number): number => Math.round(x * 100) / 100
+const cents = (x: number): number => roundCents(x)
 
 /** 核对列边界样本：让两侧相等（差 0）或差一分；其余样本保持随机 */
 function nudgeEqual(ctx: ParityContext, target: number): number | null {

@@ -23,6 +23,7 @@ import {
   splitAmount,
   calcClassificationConsistency,
 } from '../composables/useM10ClassificationEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── P1: 审定数公式链 ───────────────────────────────────────────────────────
 
@@ -147,7 +148,7 @@ describe('P5: 权益负债金额守恒', () => {
         (totalCents, pct) => {
           const total = totalCents / 100
           const eq = Math.round(total * pct) / 100
-          const liab = Math.round((total - eq) * 100) / 100
+          const liab = roundCents(total - eq)
           // 重建 total 为 eq+liab 确保精确守恒
           const result = calcClassificationConsistency(eq, liab, eq + liab)
           expect(result).toBe(true)

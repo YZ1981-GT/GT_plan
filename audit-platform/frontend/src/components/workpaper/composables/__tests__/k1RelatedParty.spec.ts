@@ -13,6 +13,9 @@ import {
   rowBalanceGap,
 } from '../useK1RelatedParty'
 
+/** 三个评估列的默认值（与 normalizeK1RelatedPartyRow 一致），本文件各用例不涉及这三列 */
+const PENDING_ASSESSMENT = { isFair: '待评估', isDisclosed: '待评估', capitalOccupation: '待评估' }
+
 describe('useK1RelatedParty', () => {
   it('isK1RelatedPartyMarked 识别关联方标记', () => {
     expect(isK1RelatedPartyMarked('否')).toBe(false)
@@ -65,6 +68,7 @@ describe('useK1RelatedParty', () => {
       postCollection: 0,
       indexNo: '',
       remark: '',
+      ...PENDING_ASSESSMENT,
     })
     expect(row.endBalance).toBe(130)
     expect(rowBalanceGap(row)).toBe(0)
@@ -100,6 +104,7 @@ describe('useK1RelatedParty', () => {
         postCollection: 5,
         indexNo: 'K1-12',
         remark: '保留',
+        ...PENDING_ASSESSMENT,
       }],
       [{
         counterparty: '甲公司',
@@ -125,12 +130,12 @@ describe('useK1RelatedParty', () => {
       {
         id: '1', name: 'A', relation: '', beginBalance: 100, debit: 0, credit: 0,
         endBalance: 100, provision: 10, aging: '', nature: '', postCollection: 5,
-        indexNo: '', remark: '',
+        indexNo: '', remark: '', ...PENDING_ASSESSMENT,
       },
       {
         id: '2', name: 'B', relation: '', beginBalance: 200, debit: 50, credit: 0,
         endBalance: 250, provision: 20, aging: '', nature: '', postCollection: 0,
-        indexNo: '', remark: '',
+        indexNo: '', remark: '', ...PENDING_ASSESSMENT,
       },
     ])
     expect(sub.endBalance).toBe(350)

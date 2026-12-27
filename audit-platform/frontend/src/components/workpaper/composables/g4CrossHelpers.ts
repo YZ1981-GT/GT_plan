@@ -13,6 +13,7 @@ import {
   buildCanonicalPayload,
 } from './g4StorageContract'
 import type { ChecklistResponse } from './useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 /** 名称归一：去空白 */
 export function normalizeInvestName(name: string): string {
@@ -193,41 +194,29 @@ export function applyG44InterestToDetailRows<T extends Record<string, any>>(
     // 保留「只在行上已有该列时才写」的运行时语义（新增行型不凭空长列）
     const rec = row as Record<string, any>
     if ('periodInterestAdjChange' in rec) {
-      rec.periodInterestAdjChange = Math.round(adjustment * 100) / 100
+      rec.periodInterestAdjChange = roundCents(adjustment)
       if ('periodChangeSubtotal' in rec) {
-        rec.periodChangeSubtotal = Math.round((
-          (Number(rec.periodCostChange) || 0)
+        rec.periodChangeSubtotal = roundCents((Number(rec.periodCostChange) || 0)
           + rec.periodInterestAdjChange
-          + (Number(rec.periodAccruedInterestChange) || 0)
-        ) * 100) / 100
+          + (Number(rec.periodAccruedInterestChange) || 0))
       }
       if ('closingInterestAdj' in rec) {
-        rec.closingInterestAdj = Math.round((
-          (Number(rec.openingInterestAdj) || 0) + rec.periodInterestAdjChange
-        ) * 100) / 100
+        rec.closingInterestAdj = roundCents((Number(rec.openingInterestAdj) || 0) + rec.periodInterestAdjChange)
       }
       if ('closingSubtotal' in rec) {
-        rec.closingSubtotal = Math.round((
-          (Number(rec.closingCost) || 0)
+        rec.closingSubtotal = roundCents((Number(rec.closingCost) || 0)
           + (Number(rec.closingInterestAdj) || 0)
-          + (Number(rec.closingAccruedInterest) || 0)
-        ) * 100) / 100
+          + (Number(rec.closingAccruedInterest) || 0))
       }
       if ('closingAudited' in rec) {
-        rec.closingAudited = Math.round((
-          (Number(rec.closingSubtotal) || 0) + (Number(rec.closingAdjustment) || 0)
-        ) * 100) / 100
+        rec.closingAudited = roundCents((Number(rec.closingSubtotal) || 0) + (Number(rec.closingAdjustment) || 0))
       }
       if ('amortizedCost' in rec) {
-        rec.amortizedCost = Math.round((
-          (Number(rec.closingAudited) || 0)
-          - (Number(rec.closingImpairment ?? rec.impairmentAdjusted) || 0)
-        ) * 100) / 100
+        rec.amortizedCost = roundCents((Number(rec.closingAudited) || 0)
+          - (Number(rec.closingImpairment ?? rec.impairmentAdjusted) || 0))
       }
       if ('bookValue' in rec) {
-        rec.bookValue = Math.round((
-          (Number(rec.amortizedCost) || 0) - (Number(rec.oneYearSubtotal) || 0)
-        ) * 100) / 100
+        rec.bookValue = roundCents((Number(rec.amortizedCost) || 0) - (Number(rec.oneYearSubtotal) || 0))
       }
     }
     rec.interestWritebackSource = 'G4-4'
@@ -375,7 +364,7 @@ export function extractG41ImpairmentClosingAudited(store: Record<string, any> | 
     const adjustment = cell.closingAdjustment != null ? adj : closingAJE + closingRJE
     total += unadj + adjustment
   }
-  return Math.round(total * 100) / 100
+  return roundCents(total)
 }
 
 /** 拉取 G4-1 减值准备小计（期末审定） */

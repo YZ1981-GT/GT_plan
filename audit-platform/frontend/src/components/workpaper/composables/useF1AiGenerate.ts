@@ -24,6 +24,8 @@ export type F1AiSection =
   | 'detail-fluctuation'
   | 'detail-over1year'
   | 'detail-conclusion'
+  // F1-7 单笔凭证弹窗（与 F3 / F4 同名）
+  | 'voucher-check-issue'
   // 附注披露说明（键与 `_note_texts` 的 section 同名，便于同步链路对照）
   | 'listed-note-aging'
   | 'listed-note-over1'

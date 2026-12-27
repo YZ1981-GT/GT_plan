@@ -492,7 +492,6 @@ export function useH6Adjustment(params: {
     // 不再直接 onPublishEvent 避免双投双触发
     try {
       eventBus.emit('adjustment:created', {
-        wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(clearingAjeNet.value),
         accountCode: '1606',

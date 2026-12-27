@@ -103,6 +103,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import type { TreeNodeData } from 'element-plus'
 import { getWorksheetTree, type ConsolTreeNode, type ConsolTreeResponse } from '@/services/consolidationApi'
 import { isAborted } from '@/components/consolidation/composables/consolRequestGuard'
 import { eventBus, type ConsolCurrentNodePayload } from '@/utils/eventBus'
@@ -157,7 +158,8 @@ const treeRef = ref<any>(null)
 const search = ref('')
 const currentKey = ref<string | null>(null)
 
-function filterNode(value: string, data: NavNode): boolean {
+function filterNode(value: string, raw: TreeNodeData): boolean {
+  const data = raw as NavNode // el-tree 回传的就是 treeData 里的 NavNode
   const q = (value || '').trim().toLowerCase()
   if (!q) return true
   return data.label.toLowerCase().includes(q) || (data.companyCode || '').toLowerCase().includes(q)

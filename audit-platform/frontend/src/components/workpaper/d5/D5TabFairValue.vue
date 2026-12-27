@@ -581,7 +581,7 @@ const aiTip = computed(() => aiAvailable.value ? 'AI 辅助生成' : 'AI 服务�
 
 async function genFairValueNote() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('fair-value-note', auditNotes.value.explanation, {
+  const text = await generateAndConfirm('fv-rate-analysis', auditNotes.value.explanation, {
     task: '公允价值测算审计说明（贴现利率合理性+层次判定）',
     rowCount: rows.value.length,
     ociDiffMessage: ociDiffMessage.value || '',

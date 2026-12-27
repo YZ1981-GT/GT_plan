@@ -39,6 +39,7 @@ import { fetchTrialBalanceRows, tbRowsUnder } from '@/services/trialBalanceRows'
 import { pickTbAmount } from './workpaperAuditYear'
 import type { ChecklistResponse } from './useF1FormData'
 import { dispatchG6SaveItems } from './g6CrossHelpers'
+import { roundCents } from '@/utils/decimal'
 
 export {
   G6_ACCOUNT_CODE,
@@ -158,7 +159,7 @@ function withDerived(
    * @order 20
    * @source 变动额与变动率（calcChangeRate）
    */
-  const changeAmount = Math.round((closingAudited - openingAudited) * 100) / 100
+  const changeAmount = roundCents(closingAudited - openingAudited)
   const changeRate = calcChangeRate(openingAudited, closingAudited)
   return {
     ...base,
@@ -497,9 +498,9 @@ export function useG6MainAdjudication(options: UseG6MainAdjudicationOptions) {
         const sub = out.find((r) => r.rowKey === `${def.section}__subtotal`)
         const oneYear = out.find((r) => r.rowKey === `${def.section}__one-year`)
         const openingAudited =
-          Math.round(((sub?.openingAudited ?? 0) - (oneYear?.openingAudited ?? 0)) * 100) / 100
+          roundCents((sub?.openingAudited ?? 0) - (oneYear?.openingAudited ?? 0))
         const closingAudited =
-          Math.round(((sub?.closingAudited ?? 0) - (oneYear?.closingAudited ?? 0)) * 100) / 100
+          roundCents((sub?.closingAudited ?? 0) - (oneYear?.closingAudited ?? 0))
         out.push(
           withDerived({
             rowKey: def.rowKey,
@@ -546,9 +547,9 @@ export function useG6MainAdjudication(options: UseG6MainAdjudicationOptions) {
         const carrying = out.find((r) => r.rowKey === 'carrying__net')
         const tb = trialBalanceAmount.value
         const openVar =
-          Math.round(((carrying?.openingAudited ?? 0) - 0) * 100) / 100
+          roundCents((carrying?.openingAudited ?? 0) - 0)
         const closeVar =
-          Math.round(((carrying?.closingAudited ?? 0) - tb) * 100) / 100
+          roundCents((carrying?.closingAudited ?? 0) - tb)
         out.push(
           withDerived({
             rowKey: def.rowKey,

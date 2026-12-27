@@ -425,7 +425,7 @@ async function handleAiGenerate() {
       prompt: '根据减值测试结果，生成持有待售资产减值测试审计结论',
       existingContent: auditConclusion.value,
     })
-    const text = resp?.data?.content || resp?.data?.text || resp?.content || ''
+    const text = resp?.data?.content || resp?.data?.text || ''
     if (text) {
       auditConclusion.value = text
       saveConclusion()
@@ -590,6 +590,7 @@ function pushToK6_3(): void {
     ajeTotal: totalAdditional,
     rjeTotal: 0,
     projectId: props.projectId,
+    timestamp: Date.now(),
   })
 
   ElMessage.success(`已生成建议AJE（${isProvision ? '补提' : '转回'} ${fmtAmt(Math.abs(totalAdditional))} 元）并通知K6-3`)

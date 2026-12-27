@@ -11,6 +11,7 @@ import {
   useH8Depreciation,
   type H8DepreciationRowInput,
 } from '../useH8Depreciation'
+import { roundCents } from '@/utils/decimal'
 
 function baseInput(over: Partial<H8DepreciationRowInput> = {}): H8DepreciationRowInput {
   return {
@@ -228,5 +229,5 @@ describe('useH8Depreciation', () => {
 })
 
 function roundish(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundCents(n + Number.EPSILON)
 }

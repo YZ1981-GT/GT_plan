@@ -9,6 +9,7 @@
  */
 import { computed, type Ref, type ComputedRef } from 'vue'
 import type { DiffReconcileRow, DiffAnalysisGroup } from '../diffReconcileTypes'
+import { roundCents } from '@/utils/decimal'
 
 // 固定排序的差异类型
 const DIFF_TYPE_ORDER = ['time', 'accounting', 'unrecorded', 'other'] as const
@@ -66,9 +67,9 @@ export function useDiffAnalysis(props: UseDiffAnalysisProps): UseDiffAnalysisRet
       return {
         diff_type: t,
         count: b.count,
-        net_amount: Math.round(b.net * 100) / 100,
-        abs_amount: Math.round(b.abs * 100) / 100,
-        percentage: Math.round((b.abs / totalAbs) * 10000) / 100,
+        net_amount: roundCents(b.net),
+        abs_amount: roundCents(b.abs),
+        percentage: roundCents((b.abs / totalAbs) * 100),
         note: analysisNotes.value[t]?.note,
         action: analysisNotes.value[t]?.action,
       }
@@ -79,8 +80,8 @@ export function useDiffAnalysis(props: UseDiffAnalysisProps): UseDiffAnalysisRet
     const groups = analysisGroups.value
     return {
       count: groups.reduce((s, g) => s + g.count, 0),
-      net_amount: Math.round(groups.reduce((s, g) => s + g.net_amount, 0) * 100) / 100,
-      abs_amount: Math.round(groups.reduce((s, g) => s + g.abs_amount, 0) * 100) / 100,
+      net_amount: roundCents(groups.reduce((s, g) => s + g.net_amount, 0)),
+      abs_amount: roundCents(groups.reduce((s, g) => s + g.abs_amount, 0)),
     }
   })
 

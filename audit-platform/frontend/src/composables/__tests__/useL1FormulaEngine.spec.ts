@@ -9,7 +9,6 @@ import {
   calcSubtotal,
   calcCreditDiff,
   calcPledgeRatio,
-  calcCreditRollForward,
 } from '../useL1FormulaEngine'
 
 describe('useL1FormulaEngine', () => {
@@ -102,18 +101,5 @@ describe('useL1FormulaEngine', () => {
     })
   })
 
-  // ─── calcCreditRollForward ─────────────────────────────
-  describe('calcCreditRollForward', () => {
-    it('倒轧余额 = 查询日余额 + 增加 - 减少', () => {
-      expect(calcCreditRollForward(1000, 200, 100)).toBe(1100)
-    })
-
-    it('无增减时余额不变', () => {
-      expect(calcCreditRollForward(5000, 0, 0)).toBe(5000)
-    })
-
-    it('减少大于增加时余额下降', () => {
-      expect(calcCreditRollForward(1000, 100, 500)).toBe(600)
-    })
-  })
+  // calcCreditRollForward 已于 l-cycle spec 波次 5.2 退役（L1-4 页面从未实现倒轧），不再测试。
 })

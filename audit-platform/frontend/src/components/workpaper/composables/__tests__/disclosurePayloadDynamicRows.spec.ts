@@ -15,7 +15,7 @@ import { k11DefaultDisclosureRows, k11DisclosureSyncRows } from '../k11Disclosur
 import { k12DefaultDisclosureRows, k12DisclosureSyncRows } from '../k12DisclosureTabState'
 import { k13DefaultDisclosureRows, k13DisclosureSyncRows } from '../k13DisclosureTabState'
 import { buildK10SyncPayload } from '../k10NoteSectionMap'
-import { k10DefaultDisclosureRows } from '../k10DisclosureSnapshot'
+import { buildK10DisclosureSnapshot, k10DefaultDisclosureRows } from '../k10DisclosureSnapshot'
 
 const EMPTY = new Map()
 
@@ -52,7 +52,9 @@ describe('空回复 ⇒ 附注载荷只剩合计 / 结构行', () => {
   })
 
   it('K10 国企：只剩合计与「其中：政府补助」结构行', () => {
-    const payload = buildK10SyncPayload('soe', 'w', k10DefaultDisclosureRows('soe'), '')
+    // 表单行（category）先经快照转成载荷行（project），与 Tab / 离屏同一条路径
+    const snap = buildK10DisclosureSnapshot('soe', k10DefaultDisclosureRows('soe'))
+    const payload = buildK10SyncPayload('soe', 'w', snap.rows, '', snap.govGrantRow)
     const ls = labels(payload)
     expect(ls.length).toBeLessThanOrEqual(2)
     expect(ls.some((l) => l.includes('政府补助'))).toBe(true)

@@ -12,6 +12,7 @@ import { registerPendingFlusher } from '@/components/workpaper/sync/pendingWrite
 import { parseNum, calcInterest, calcTermDays, calcSubtotal } from './useF3FormulaEngine'
 import type { UseF3BaseOptions } from './useF3Adjudication'
 import { injectF3Adjustments, type F3InjectAdjustmentRow } from './f3AdjustmentInject'
+import { roundCents } from '@/utils/decimal'
 
 export const F3_INTEREST_NOTE_TYPES = ['银行承兑汇票', '商业承兑汇票', '供应链票据', '其他'] as const
 
@@ -63,7 +64,7 @@ function generateRowId(): string {
 }
 
 function round2(v: number): number {
-  return Math.round(v * 100) / 100
+  return roundCents(v)
 }
 
 export function emptyInterestRow(seq: number): F3InterestCalcRow {

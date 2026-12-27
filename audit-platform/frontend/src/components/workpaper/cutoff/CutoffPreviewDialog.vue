@@ -119,8 +119,12 @@ function handleConfirm() {
   emit('confirm')
 }
 
-function handleFillModeChange(val: FillMode) {
-  emit('update:fill-mode', val)
+const FILL_MODES: readonly FillMode[] = ['append', 'replace', 'merge']
+
+/** el-radio-group 的 change 按宽类型声明；三个单选项只会给出 FILL_MODES 里的值 */
+function handleFillModeChange(val: string | number | boolean | undefined) {
+  const mode = FILL_MODES.find((m) => m === val)
+  if (mode) emit('update:fill-mode', mode)
 }
 </script>
 

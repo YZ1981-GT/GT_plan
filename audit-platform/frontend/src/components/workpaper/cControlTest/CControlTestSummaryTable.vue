@@ -380,7 +380,7 @@ import {
   evaluateControlDeviation,
   statisticalSampleSize,
 } from '@/composables/useAttributeSamplingMode'
-import type { SummaryRow } from '@/composables/useCControlTestData'
+import type { SummaryEnumField, SummaryRow, SummaryTextField } from '@/composables/useCControlTestData'
 
 // ─── Props & Emits ───────────────────────────────────────────────────────────
 
@@ -389,9 +389,9 @@ const props = defineProps<{
   rows: SummaryRow[]
   readonly: boolean
   /** 更新汇总表文本字段 */
-  updateSummaryText: (index: number, field: string, value: string) => void
+  updateSummaryText: (index: number, field: SummaryTextField, value: string) => void
   /** 更新汇总表枚举字段 */
-  updateSummaryEnum: (index: number, field: string, value: string) => void
+  updateSummaryEnum: (index: number, field: SummaryEnumField, value: string) => void
   /** 更新样本规模 */
   updateSummarySampleSize: (index: number, value: number | null) => void
   /** 添加控制点 */
@@ -540,11 +540,11 @@ function getDeviationEvaluationTooltip(row: SummaryRow): string {
 
 // ─── 字段变更处理 ─────────────────────────────────────────────────────────────
 
-function onTextChange(index: number, field: string, value: string) {
+function onTextChange(index: number, field: SummaryTextField, value: string) {
   props.updateSummaryText(index, field, value)
 }
 
-function onEnumChange(index: number, field: string, value: string) {
+function onEnumChange(index: number, field: SummaryEnumField, value: string) {
   props.updateSummaryEnum(index, field, value)
 }
 

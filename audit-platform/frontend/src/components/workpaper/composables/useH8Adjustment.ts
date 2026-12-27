@@ -595,7 +595,6 @@ export function useH8Adjustment(params: {
     onPublishAdjustment?.(rouCostAjeNet.value, rouCostRjeNet.value)
     try {
       eventBus.emit('adjustment:created', {
-        wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(rouCostAjeNet.value),
         accountCode: H8_ROU_COST_CODE,
@@ -605,12 +604,7 @@ export function useH8Adjustment(params: {
       } as any)
       window.dispatchEvent(
         new CustomEvent('adjustment:created', {
-          detail: {
-            wpCode: WP_CODE,
-            ajeNet: rouCostAjeNet.value,
-            rjeNet: rouCostRjeNet.value,
-            ...payload,
-          },
+          detail: { ...payload },
         }),
       )
     } catch {

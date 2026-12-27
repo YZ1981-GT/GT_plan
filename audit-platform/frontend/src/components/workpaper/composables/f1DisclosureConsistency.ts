@@ -24,6 +24,7 @@
  * spec: .kiro/specs/f1-four-table-extraction-and-disclosure-alignment/ R8
  */
 import { WP_CHECK_TOLERANCE } from './shared/disclosureConsistency'
+import { roundCents } from '@/utils/decimal'
 
 export type F1CheckLevel = 'pass' | 'warning' | 'error' | 'skipped'
 
@@ -106,7 +107,7 @@ function n(v: number | null | undefined): number {
 }
 
 function round2(v: number): number {
-  return Number(v.toFixed(2))
+  return roundCents(v)
 }
 
 function eqCheck(

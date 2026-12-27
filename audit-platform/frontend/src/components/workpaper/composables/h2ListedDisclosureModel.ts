@@ -10,6 +10,7 @@
  *  （2）工程物资（专用材料/设备/工器具/减值）
  */
 
+import { roundCents } from '@/utils/decimal'
 export const H2_LISTED_ITEM = {
   summary: 'H2-listed-summary',
   detail: 'H2-listed-detail-rows',
@@ -124,7 +125,7 @@ export function listedProjectCumPct(r: ListedProjectRow): number {
   const budget = num(r.budget)
   if (budget <= 0) return 0
   const input = num(r.accumulatedInput) || listedProjectEnd(r)
-  return Math.round((input / budget) * 10000) / 100
+  return roundCents((input / budget) * 100)
 }
 
 export function listedProjectSubtotal(rows: ListedProjectRow[]) {
@@ -147,7 +148,7 @@ export function listedProjectSubtotal(rows: ListedProjectRow[]) {
     budget,
     accumulatedInput,
     endBalance,
-    cumInputPct: budget > 0 ? Math.round((accumulatedInput / budget) * 10000) / 100 : 0,
+    cumInputPct: budget > 0 ? roundCents((accumulatedInput / budget) * 100) : 0,
   }
 }
 
@@ -233,7 +234,8 @@ export interface H2DetailSourceRow {
   rowId?: string
   name?: string
   budget?: number
-  completionRate?: number
+  /** H2-2 明细未填完工进度时为 null */
+  completionRate?: number | null
   accumulatedInput?: number
   cipBegin?: number
   increaseTotal?: number
@@ -316,7 +318,7 @@ export function mapDetailToListedProjects(rows: H2DetailSourceRow[]): ListedProj
         interestCapCurrent: interest,
         interestCapRate: 0,
         budget,
-        cumInputPct: budget > 0 && accum > 0 ? Math.round((accum / budget) * 10000) / 100 : 0,
+        cumInputPct: budget > 0 && accum > 0 ? roundCents((accum / budget) * 100) : 0,
         accumulatedInput: accum,
         progress: r.progress != null ? String(r.progress) : (r.completionRate != null ? `${num(r.completionRate)}%` : ''),
         fundSource: String(r.fundSource || ''),

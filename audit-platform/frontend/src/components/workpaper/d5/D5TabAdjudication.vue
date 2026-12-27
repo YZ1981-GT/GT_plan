@@ -367,7 +367,7 @@ const { onExportTemplate, onExportData, onImportFile } = useD5TabImportExport(wp
 
 async function genExplanation() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('adj-change-analysis', auditNotes.value.explanation, {
+  const text = await generateAndConfirm('adj-explanation', auditNotes.value.explanation, {
     task: '应收款项融资本期变动分析',
     trialBalanceDiff: trialBalanceDiff.value,
     outputFormat: '按两点式输出：（1）应收款项融资本期较上期增加（负数为减少）多少金额及百分比；主要原因（变动率超过30%需说明具体成因）',

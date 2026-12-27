@@ -4,6 +4,7 @@
 import { parseK18Payload, type K1BadDebtCalcPayloadV2, type K1CalcLineRow } from './useK1BadDebtCalcSheet'
 import { K18_STORAGE_KEY } from './k1CrossHelpers'
 import { parseNum } from './useD2FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 export const K1_K2_AGING_LOSS_RATE_KEY = 'K1-k2-aging-loss-rates'
 
@@ -184,8 +185,8 @@ export function mergeCombosFromK18(
 }
 
 function recalcLine(row: K1CalcLineRow): K1CalcLineRow {
-  const expected = Math.round(parseNum(row.auditedBalance) * parseNum(row.lossRate) * 100) / 100
-  const diff = Math.round((expected - parseNum(row.bookProvision)) * 100) / 100
+  const expected = roundCents(parseNum(row.auditedBalance) * parseNum(row.lossRate))
+  const diff = roundCents(expected - parseNum(row.bookProvision))
   return { ...row, expectedProvision: expected, difference: diff }
 }
 

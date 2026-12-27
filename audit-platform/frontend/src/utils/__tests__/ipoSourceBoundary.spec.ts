@@ -47,11 +47,19 @@ interface SourceUnit {
   lineOffset: number
 }
 
-interface DefinitionRecord {
+interface FunctionDefinitionRecord {
   unit: SourceUnit
-  node: ts.FunctionDeclaration | ts.VariableDeclaration
-  kind: 'function' | 'variable'
+  node: ts.FunctionDeclaration
+  kind: 'function'
 }
+
+interface VariableDefinitionRecord {
+  unit: SourceUnit
+  node: ts.VariableDeclaration
+  kind: 'variable'
+}
+
+type DefinitionRecord = FunctionDefinitionRecord | VariableDefinitionRecord
 
 interface CallRecord {
   unit: SourceUnit
@@ -119,8 +127,8 @@ function declarationName(node: ts.DeclarationName | undefined): string | null {
   return null
 }
 
-function functionDefinitions(units: SourceUnit[], name: string): DefinitionRecord[] {
-  const found: DefinitionRecord[] = []
+function functionDefinitions(units: SourceUnit[], name: string): FunctionDefinitionRecord[] {
+  const found: FunctionDefinitionRecord[] = []
   for (const unit of units) {
     visit(unit, (node) => {
       if (ts.isFunctionDeclaration(node) && node.name?.text === name) {
@@ -131,8 +139,8 @@ function functionDefinitions(units: SourceUnit[], name: string): DefinitionRecor
   return found
 }
 
-function variableDefinitions(units: SourceUnit[], name: string): DefinitionRecord[] {
-  const found: DefinitionRecord[] = []
+function variableDefinitions(units: SourceUnit[], name: string): VariableDefinitionRecord[] {
+  const found: VariableDefinitionRecord[] = []
   for (const unit of units) {
     visit(unit, (node) => {
       if (ts.isVariableDeclaration(node) && declarationName(node.name) === name) {
@@ -151,7 +159,8 @@ function hasExportModifier(node: ts.Node): boolean {
   // `export const X = ...` 的修饰符挂在 VariableStatement，声明节点要沿父链上查。
   let current: ts.Node | undefined = node
   while (current) {
-    if (current.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) return true
+    const modifiers = ts.canHaveModifiers(current) ? ts.getModifiers(current) : undefined
+    if (modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) return true
     current = current.parent
   }
   return false

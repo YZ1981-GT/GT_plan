@@ -24,6 +24,9 @@ export type D2AiSection =
   // 附注披露（后端 _d2_ai_generate._SUPPORTED_SECTIONS 已支持）
   | 'disclosure-note'
   | 'disclosure-conclusion'
+  // D2-5 审计过程 / D2-7 审计结论（后端 _d2_ai_generate 同步登记）
+  | 'analysis-process'
+  | 'vc-conclusion'
 
 export interface D2AiGenerateParams {
   section: D2AiSection

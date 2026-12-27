@@ -353,6 +353,7 @@ import { MagicStick } from '@element-plus/icons-vue'
 import { useK3Detail, type K3DetailRow } from '../../composables/useK3Detail'
 import { useK3ImportExport } from '../../composables/useK3ImportExport'
 import http from '@/utils/http'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Props / Emits ───────────────────────────────────────────────────────────
 
@@ -426,7 +427,7 @@ const agingOver3YPercent = computed(() => {
     }
     return sum + rowSum
   }, 0)
-  return Math.round((over3y / endTotal) * 10000) / 100
+  return roundCents((over3y / endTotal) * 100)
 })
 
 // ─── K3-1审定勾稽 ────────────────────────────────────────────────────────────
@@ -443,7 +444,7 @@ const adjudicationDiff = computed(() => {
   // 只有两者都非0时才比较（避免审定表未编制时误报）
   if (audited === 0 && detailEnd === 0) return 0
   if (audited === 0) return 0 // 审定表未编制，不报差异
-  return Math.round((detailEnd - audited) * 100) / 100
+  return roundCents(detailEnd - audited)
 })
 
 // ─── 行样式：3年以上>0橙色背景（Req 3.5） ────────────────────────────────────

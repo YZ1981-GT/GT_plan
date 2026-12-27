@@ -20,6 +20,7 @@ import { commitG10AdjustmentWritebackFromRows } from './g10CrossHelpers'
 import type { ChecklistResponse } from './useF1FormData'
 import { G10_ITEM_IDS } from './g10StorageContract'
 import { writeProgramStepOverrides } from './programStepOverrides'
+import { roundCents } from '@/utils/decimal'
 
 
 
@@ -59,7 +60,7 @@ export interface G10PushAdjItem {
 
 export function calcG10FairValueDiff(audited: number, unadjusted: number): number {
 
-  return Math.round((parseNum(audited) - parseNum(unadjusted)) * 100) / 100
+  return roundCents(parseNum(audited) - parseNum(unadjusted))
 
 }
 
@@ -387,7 +388,10 @@ export interface G10AProcedureMark {
   programNos: readonly number[]
 }
 
-export function isG10AProcedureMarkDone(m: Map<string, { conclusion?: string; remark?: string }>, key: string): boolean {
+export function isG10AProcedureMarkDone(
+  m: Map<string, { conclusion?: string | null; remark?: string | null }>,
+  key: string,
+): boolean {
   const item = m.get(key)
   return item?.conclusion === 'completed' || !!item?.remark
 }

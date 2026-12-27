@@ -56,7 +56,7 @@
           <span class="question-seq">{{ item.seq }}.</span>
           <span class="question-text">{{ item.question }}</span>
           <el-radio-group
-            :model-value="item.answer"
+            :model-value="item.answer ?? undefined"
             :disabled="isReadonly"
             size="small"
             class="question-radio"

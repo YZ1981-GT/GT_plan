@@ -394,7 +394,7 @@ const aiTip = computed(() => aiAvailable.value ? 'AI 辅助生成' : 'AI 服务�
 
 async function genAnalysisNote() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('analysis-note', auditNotes.value.explanation, {
+  const text = await generateAndConfirm('analysis-explanation', auditNotes.value.explanation, {
     task: '合同负债分析性复核说明',
     debitTotal: debitTotal.value,
     creditTotal: creditTotal.value,
@@ -408,7 +408,7 @@ async function genAnalysisNote() {
 
 async function genAnalysisConclusion() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('analysis-note', auditNotes.value.conclusion, {
+  const text = await generateAndConfirm('analysis-conclusion', auditNotes.value.conclusion, {
     task: '合同负债分析程序结论',
     debitDiff: debitDiff.value,
     creditDiff: creditDiff.value,

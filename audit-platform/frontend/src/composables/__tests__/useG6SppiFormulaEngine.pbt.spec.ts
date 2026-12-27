@@ -28,6 +28,7 @@ import {
   resolveRollForwardDirection,
   migrateLegacyChangeToNetIncrease,
 } from '../useG6SppiFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ═══ Generators ═══
 const amounts = () => fc.float({ min: 0, max: Math.fround(1e9), noNaN: true, noDefaultInfinity: true })
@@ -37,7 +38,7 @@ const quantities = () => fc.integer({ min: 0, max: 1000000 })
 
 // ═══ Helper: round to 2 decimal places ═══
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ═══════════════════════════════════════════════════════════════════

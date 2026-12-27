@@ -2,7 +2,7 @@
 import { newUuid } from '@/utils/uuid'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
-import type { UseE1BaseOptions, ChecklistItem } from './useE1Adjudication'
+import type { UseE1BaseOptions, ChecklistResponse } from './useE1Adjudication'
 import { calcAccruedInterest, calcFxConvert, parseNum } from './useE1FormulaEngine'
 
 export type InterestCalcVariant = 'monthly' | 'accrued'
@@ -253,7 +253,7 @@ export function useE1InterestCalc(options: UseE1BaseOptions & { variant: Interes
   function summaryJson(): string { return JSON.stringify({ ...monthlySummary.value, ...monthlyAnalysis.value, version: 2 }) }
   let timer: ReturnType<typeof setTimeout> | null = null
   function persist(): void {
-    const remark = serializeRows(); const items: ChecklistItem[] = [{ item_id: storageKey, conclusion: null, remark }]
+    const remark = serializeRows(); const items: ChecklistResponse[] = [{ item_id: storageKey, conclusion: null, remark }]
     allResponses.value.set(storageKey, items[0])
     if (variant === 'monthly') {
       const summaryRemark = summaryJson(); const summaryItem = { item_id: SUMMARY_KEY, conclusion: null, remark: summaryRemark }

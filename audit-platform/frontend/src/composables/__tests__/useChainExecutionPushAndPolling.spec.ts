@@ -13,7 +13,7 @@ vi.mock('@/services/apiProxy', () => ({ api: { post: (...a: any[]) => post(...a)
 vi.mock('element-plus', () => ({ ElMessage: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 import { ElMessage } from 'element-plus'
-import { summarizePushStep, summarizeSkipCategories, useChainExecution } from '../useChainExecution'
+import { resolveChainSteps, summarizeLinkageStep, summarizeNotesStep, summarizePushStep, summarizeSkipCategories, useChainExecution } from '../useChainExecution'
 
 const PUSH_SUMMARY = {
   written: 0, unchanged: 131, kept: 0, skipped: 126, note_sections: 0,
@@ -33,9 +33,41 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers() })
 
 describe('公式推送步', () => {
-  it('步骤列表含「公式推送」且排在生成附注之后', () => {
+  it('缺省步骤与后端一键刷新一致，不含没跑的生成底稿和生成附注', () => {
     const keys = useChainExecution(ref('p1')).stepStates.value.map((s) => s.key)
-    expect(keys).toEqual(['recalc_tb', 'generate_workpapers', 'generate_reports', 'generate_notes', 'push_formulas'])
+    expect(keys).toEqual(['recalc_tb', 'generate_reports', 'link_workpapers', 'push_formulas', 'refresh_notes'])
+    expect(resolveChainSteps(['generate_workpapers', 'generate_notes'])).toEqual([
+      'recalc_tb', 'generate_workpapers', 'generate_reports', 'generate_notes',
+    ])
+  })
+
+  it('任务回执里没有的步骤不留在等待；关联和附注刷新有回执', async () => {
+    const steps = {
+      recalc_tb: { status: 'completed', summary: { recalculated: true } },
+      generate_reports: { status: 'completed', summary: { coverage: 50.8 } },
+      link_workpapers: { status: 'completed', summary: { counts: { unchanged: 6, skipped: 3 }, results: [
+        { status: 'skipped', reason: '项目没有该底稿' },
+        { status: 'skipped', reason: '项目没有该底稿' },
+        { status: 'skipped', reason: '未登记关联' },
+      ] } },
+      push_formulas: { status: 'completed', summary: PUSH_SUMMARY },
+      refresh_notes: { status: 'completed', summary: { provider_count: 80, pending_count: 1, synced_sections: 12, skip_categories: { design: 4, config: 1 } } },
+    }
+    get.mockResolvedValueOnce(job('succeeded', steps, { chain: 'completed' }))
+    const c = useChainExecution(ref('p1'))
+    await c.executeFullChain(2025)
+    await vi.waitFor(() => expect(c.executing.value).toBe(false))
+    expect(c.stepStates.value.map((s) => s.key)).toEqual(Object.keys(steps))
+    expect(c.stepStates.value.every((s) => s.status === 'completed')).toBe(true)
+    const success = vi.mocked(ElMessage.success).mock.calls.map(([a]) => String((a as any)?.message ?? a))
+    expect(success.some((m) => m.includes('5/5'))).toBe(true)
+    const infos = vi.mocked(ElMessage.info).mock.calls.map(([a]) => String((a as any)?.message ?? a))
+    expect(infos.some((m) => m.includes('未变化 6 个科目'))).toBe(true)
+    expect(infos.some((m) => m.includes('数据缺口 2 项'))).toBe(true)
+    expect(infos.some((m) => m.includes('写入 12 章'))).toBe(true)
+    expect(infos.some((m) => m.includes('设计性跳过 4 项'))).toBe(true)
+    expect(summarizeLinkageStep({ skipped: true })).toBe('')
+    expect(summarizeNotesStep(null)).toBe('')
   })
 
   it('摘要写明未变化、跳过数与最主要的跳过原因', () => {

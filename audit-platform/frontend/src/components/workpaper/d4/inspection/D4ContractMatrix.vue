@@ -73,7 +73,7 @@ function isAmountField(key: string): boolean {
   return key === 'contractAmount'
 }
 
-function getTagType(val: string): string {
+function getTagType(val: string): 'success' | 'danger' | 'info' {
   if (val === 'Y') return 'success'
   if (val === 'N') return 'danger'
   if (val === 'NA') return 'info'

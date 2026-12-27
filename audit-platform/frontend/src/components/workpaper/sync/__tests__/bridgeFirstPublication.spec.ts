@@ -50,6 +50,9 @@ function descriptor(): WorkpaperSyncEditorLaunchDescriptor {
     definitionBundleSha256: DIGEST,
     definitionBundleSlots: { template: slot, instrumentation: slot, contract: slot },
     documentType: 'xlsx',
+    // targetSheet 为 null ⇒ 不注入 sheet 定位，与补这两项之前的夹具行为一致。
+    targetSheet: null,
+    documentScope: 'single_sheet',
     mode: 'edit',
     onlyofficeConfig: { document: { key: 'dockey-1' } },
     replayed: false,

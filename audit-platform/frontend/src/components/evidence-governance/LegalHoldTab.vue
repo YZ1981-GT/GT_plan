@@ -145,7 +145,7 @@ onMounted(refresh)
         <el-table-column prop="node_id" label="节点 ID" min-width="200" />
         <el-table-column label="范围" width="110">
           <template #default="{ row }">
-            <el-tag size="small" :type="row.scope_kind === 'direct' ? '' : 'warning'">
+            <el-tag size="small" :type="(row.scope_kind === 'direct' ? '' : 'warning') || undefined">
               {{ row.scope_kind === 'direct' ? '直接' : '传递' }}
             </el-tag>
           </template>

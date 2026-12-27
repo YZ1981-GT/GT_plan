@@ -30,7 +30,6 @@ CHECK_BINDINGS: dict[str, str] = {}
 REALTIME: dict[str, str] = {
     "n5-1.effective-tax-rate": '比率由页面现算，后端没有存比率值',
     "n5-1.income-tax-expense": '按页面当前数据现算，后端没有存这个值',
-    "n5-1.publish-income-tax-updated": '页面按当前数据算好后回写保存，后端不单独存这个值',
     "n5-1.sync-current-tax-to-adjudication": '页面打开时按录入数据带入或汇总，后端没有存这个值',
     "n5-1.sync-deferred-expense-to-adjudication": '页面打开时按录入数据带入或汇总，后端没有存这个值',
     "n5-4.accounting-profit": '页面打开时按录入数据带入或汇总，后端没有存这个值',

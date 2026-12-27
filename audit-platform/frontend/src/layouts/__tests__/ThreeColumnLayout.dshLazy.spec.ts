@@ -84,7 +84,7 @@ describe('ThreeColumnLayout — AI 可选模块故障隔离', () => {
     await wrapper.get('.dsh-panel-load-error__close').trigger('click')
     await flushPromises()
     expect(wrapper.find('.dsh-panel-load-error').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="main-detail"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="main-detail"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })

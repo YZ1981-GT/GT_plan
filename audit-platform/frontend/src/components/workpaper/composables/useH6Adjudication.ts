@@ -26,6 +26,7 @@ import {
   calcH62EndUnadjusted,
   calcH62EndAdjustment,
 } from './useH6FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -308,7 +309,7 @@ function _parseJson(map: Map<string, any>, itemId: string): any {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 function _allocateEndAdj(details: H6AdjudicationRow[], net: number): void {
@@ -416,8 +417,8 @@ export function summarizeH11NetValue(parts: {
   const impairBegin = sumField(parts.impairRows, 'beginBalance')
   const impairEnd = sumField(parts.impairRows, 'audited')
   return {
-    beginAudited: Math.round((costBegin - depBegin - impairBegin) * 100) / 100,
-    endAudited: Math.round((costEnd - depEnd - impairEnd) * 100) / 100,
+    beginAudited: roundCents(costBegin - depBegin - impairBegin),
+    endAudited: roundCents(costEnd - depEnd - impairEnd),
   }
 }
 

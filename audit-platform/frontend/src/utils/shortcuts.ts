@@ -17,7 +17,7 @@ export interface ShortcutEntry {
  * 用于在输入框中忽略全局快捷键（Escape 除外）
  *
  * 表格的焦点承接框（透明 textarea，spec excel-style-table-editing ADR-4）不算输入框：
- * 选中单元格时 Ctrl+S / Ctrl+E / F5 等全局快捷键照常生效。
+ * 选中单元格时 Ctrl+S / Ctrl+/ / F1 等全局快捷键照常生效。
  */
 export function isInputFocused(event: KeyboardEvent): boolean {
   return isTextEntryTarget(event.target)
@@ -107,26 +107,6 @@ export function registerDefaultShortcuts(_router: any) {
   // 注意：不注册 Ctrl+F，避免阻止浏览器原生搜索。
   // 各模块（TrialBalance/DisclosureEditor）自行监听 keydown 实现表内搜索。
 
-  shortcutManager.register('Ctrl+G', () => {
-    eventBus.emit('shortcut:goto')
-  }, '跳转到指定科目', '试算表/穿透查询')
-
-  shortcutManager.register('Ctrl+E', () => {
-    eventBus.emit('shortcut:export')
-  }, '导出当前页面', '报表/附注/底稿')
-
-  shortcutManager.register('Ctrl+ENTER', () => {
-    eventBus.emit('shortcut:submit')
-  }, '提交/确认', '表单/弹窗')
-
-  shortcutManager.register('ESCAPE', () => {
-    eventBus.emit('shortcut:escape')
-  }, '关闭弹窗/退出全屏', '全局')
-
-  shortcutManager.register('F5', () => {
-    eventBus.emit('shortcut:refresh')
-  }, '刷新当前数据', '全局')
-
   shortcutManager.register('Ctrl+/', () => {
     eventBus.emit('shortcut:help')
   }, '显示快捷键帮助面板', '全局')
@@ -134,18 +114,6 @@ export function registerDefaultShortcuts(_router: any) {
   shortcutManager.register('F1', () => {
     eventBus.emit('shortcut:help')
   }, '显示快捷键帮助面板', '全局')
-
-  shortcutManager.register('Ctrl+TAB', () => {
-    eventBus.emit('shortcut:tab-focus')
-  }, '切换栏目焦点', '三栏/四栏布局')
-
-  shortcutManager.register('Ctrl+ARROWUP', () => {
-    eventBus.emit('shortcut:list-up')
-  }, '列表项上移', '列表页')
-
-  shortcutManager.register('Ctrl+ARROWDOWN', () => {
-    eventBus.emit('shortcut:list-down')
-  }, '列表项下移', '列表页')
 
   shortcutManager.install()
 }

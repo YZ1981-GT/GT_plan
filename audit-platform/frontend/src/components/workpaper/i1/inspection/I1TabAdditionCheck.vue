@@ -1011,11 +1011,11 @@ function getSummary({ columns }: { columns: any[] }) {
   })
 }
 
-function conclusionTag(v: string): '' | 'success' | 'danger' | 'warning' {
+function conclusionTag(v: string): 'success' | 'danger' | 'warning' | undefined {
   if (v === '无异常') return 'success'
   if (v === '有异常') return 'danger'
   if (v === '待核实') return 'warning'
-  return ''
+  return undefined
 }
 
 function fmtAmt(val: number | null | undefined): string {

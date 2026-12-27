@@ -146,38 +146,38 @@
       <template v-if="activeSegment === 'adjustments'">
         <el-table-column label="期初调整(AJE)" min-width="120" align="right">
           <template #default="{ row, $index }">
-            <el-input-number v-if="!isReadonly" :model-value="row.beginAje ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'beginAje', val ?? 0)" />
-            <span v-else>{{ fmtAmount(row.beginAje) }}</span>
+            <el-input-number v-if="!isReadonly" :model-value="row.priorAdjAje ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'priorAdjAje', val ?? 0)" />
+            <span v-else>{{ fmtAmount(row.priorAdjAje) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="期初调整(RJE)" min-width="120" align="right">
           <template #default="{ row, $index }">
-            <el-input-number v-if="!isReadonly" :model-value="row.beginRje ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'beginRje', val ?? 0)" />
-            <span v-else>{{ fmtAmount(row.beginRje) }}</span>
+            <el-input-number v-if="!isReadonly" :model-value="row.priorAdjRje ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'priorAdjRje', val ?? 0)" />
+            <span v-else>{{ fmtAmount(row.priorAdjRje) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="账项调整(增)" min-width="120" align="right">
           <template #default="{ row, $index }">
-            <el-input-number v-if="!isReadonly" :model-value="row.ajeIncrease ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'ajeIncrease', val ?? 0)" />
-            <span v-else>{{ fmtAmount(row.ajeIncrease) }}</span>
+            <el-input-number v-if="!isReadonly" :model-value="row.currentAjeIncrease ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'currentAjeIncrease', val ?? 0)" />
+            <span v-else>{{ fmtAmount(row.currentAjeIncrease) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="账项调整(减)" min-width="120" align="right">
           <template #default="{ row, $index }">
-            <el-input-number v-if="!isReadonly" :model-value="row.ajeDecrease ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'ajeDecrease', val ?? 0)" />
-            <span v-else>{{ fmtAmount(row.ajeDecrease) }}</span>
+            <el-input-number v-if="!isReadonly" :model-value="row.currentAjeDecrease ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'currentAjeDecrease', val ?? 0)" />
+            <span v-else>{{ fmtAmount(row.currentAjeDecrease) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="重分类调整(增)" min-width="120" align="right">
           <template #default="{ row, $index }">
-            <el-input-number v-if="!isReadonly" :model-value="row.rjeIncrease ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'rjeIncrease', val ?? 0)" />
-            <span v-else>{{ fmtAmount(row.rjeIncrease) }}</span>
+            <el-input-number v-if="!isReadonly" :model-value="row.currentRjeIncrease ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'currentRjeIncrease', val ?? 0)" />
+            <span v-else>{{ fmtAmount(row.currentRjeIncrease) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="重分类调整(减)" min-width="120" align="right">
           <template #default="{ row, $index }">
-            <el-input-number v-if="!isReadonly" :model-value="row.rjeDecrease ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'rjeDecrease', val ?? 0)" />
-            <span v-else>{{ fmtAmount(row.rjeDecrease) }}</span>
+            <el-input-number v-if="!isReadonly" :model-value="row.currentRjeDecrease ?? 0" :controls="false" :precision="2" size="small" style="width:100%" @change="(val: number | undefined) => detail.updateUnlistedRow($index, 'currentRjeDecrease', val ?? 0)" />
+            <span v-else>{{ fmtAmount(row.currentRjeDecrease) }}</span>
           </template>
         </el-table-column>
       </template>
@@ -187,13 +187,13 @@
         <el-table-column label="审定期初" min-width="130" align="right">
           <template #header><el-tooltip content="公式: 期初未审 + 期初AJE + 期初RJE" placement="top"><span class="formula-col-header">审定期初</span></el-tooltip></template>
           <template #default="{ row }">
-            <span class="formula-value">{{ fmtAmount((row.beginAmount ?? 0) + (row.beginAje ?? 0) + (row.beginRje ?? 0)) }}</span>
+            <span class="formula-value">{{ fmtAmount((row.beginAmount ?? 0) + (row.priorAdjAje ?? 0) + (row.priorAdjRje ?? 0)) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="审定期末" min-width="130" align="right">
           <template #header><el-tooltip content="公式: 期末未审 + AJE增减 + RJE增减" placement="top"><span class="formula-col-header">审定期末</span></el-tooltip></template>
           <template #default="{ row }">
-            <span class="formula-value formula-value--primary">{{ fmtAmount((row.endAmount ?? 0) + (row.ajeIncrease ?? 0) - (row.ajeDecrease ?? 0) + (row.rjeIncrease ?? 0) - (row.rjeDecrease ?? 0)) }}</span>
+            <span class="formula-value formula-value--primary">{{ fmtAmount((row.endAmount ?? 0) + (row.currentAjeIncrease ?? 0) - (row.currentAjeDecrease ?? 0) + (row.currentRjeIncrease ?? 0) - (row.currentRjeDecrease ?? 0)) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="审定比例" min-width="100" align="right">
@@ -204,18 +204,18 @@
         </el-table-column>
         <el-table-column label="是否验资" min-width="90" align="center">
           <template #default="{ row, $index }">
-            <el-select v-if="!isReadonly" :model-value="row.isVerified ?? ''" size="small" style="width:100%" placeholder="选择" @change="(val: string) => detail.updateUnlistedRow($index, 'isVerified', val)">
+            <el-select v-if="!isReadonly" :model-value="row.verified ?? ''" size="small" style="width:100%" placeholder="选择" @change="(val: string) => detail.updateUnlistedRow($index, 'verified', val)">
               <el-option value="是" label="是" />
               <el-option value="否" label="否" />
               <el-option value="N/A" label="N/A" />
             </el-select>
-            <span v-else>{{ row.isVerified || '—' }}</span>
+            <span v-else>{{ row.verified || '—' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="验资报告索引" min-width="120">
           <template #default="{ row, $index }">
-            <el-input v-if="!isReadonly" :model-value="row.verifyReportRef ?? ''" size="small" placeholder="索引号" @change="(val: string) => detail.updateUnlistedRow($index, 'verifyReportRef', val)" />
-            <span v-else>{{ row.verifyReportRef || '—' }}</span>
+            <el-input v-if="!isReadonly" :model-value="row.verificationRef ?? ''" size="small" placeholder="索引号" @change="(val: string) => detail.updateUnlistedRow($index, 'verificationRef', val)" />
+            <span v-else>{{ row.verificationRef || '—' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="备注" min-width="140">

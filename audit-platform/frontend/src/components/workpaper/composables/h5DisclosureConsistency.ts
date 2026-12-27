@@ -10,6 +10,7 @@
  * spec: .kiro/specs/h-cycle-legacy-cleanup-and-platform-hygiene/ R5
  */
 import { eqCheck, type NullableAmount, type WpCheckResult } from './shared/disclosureConsistency'
+import { roundCents } from '@/utils/decimal'
 
 export interface H5ConsistencyInput {
   cost: NullableAmount
@@ -27,7 +28,7 @@ export function buildH5Checks(input: H5ConsistencyInput): WpCheckResult[] {
   const derivedNet =
     cost === null || depletion === null || impairment === null
       ? null
-      : Math.round((cost - depletion - impairment) * 100) / 100
+      : roundCents(cost - depletion - impairment)
 
   return [
     eqCheck(

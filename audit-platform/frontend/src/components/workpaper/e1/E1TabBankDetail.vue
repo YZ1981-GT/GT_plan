@@ -115,9 +115,10 @@ function hydrateNarratives(): void {
 }
 onMounted(hydrateNarratives)
 watch(() => props.allResponses, hydrateNarratives)
-function saveNarrative(key: string, target: Ref<string>, value: string): void {
+// 模板里的 ref 会被自动解包成字符串，故按键取 ref（原先传 ref 进来，手工编辑时 target.value 赋值抛错、改动丢失）
+function saveNarrative(key: string, value: string): void {
   if (props.isReadonly) return
-  target.value = value
+  ;(key === NOTE_KEY ? auditNote : auditConclusion).value = value
   const item = { item_id: key, conclusion: null, remark: value }
   props.allResponses.set(key, item)
   void props.saveImmediate([item])
@@ -145,7 +146,7 @@ async function generateNarrative(kind: 'note' | 'conclusion' | 'anomaly'): Promi
     existingContent: target.value,
     confirmTitle: kind === 'anomaly' ? '确认填入异常分析' : `确认填入审计${isConclusion ? '结论' : '说明'}`,
   })
-  if (text) saveNarrative(isConclusion ? CONCLUSION_KEY : NOTE_KEY, target, text)
+  if (text) saveNarrative(isConclusion ? CONCLUSION_KEY : NOTE_KEY, text)
 }
 </script>
 
@@ -226,11 +227,11 @@ async function generateNarrative(kind: 'note' | 'conclusion' | 'anomaly'): Promi
 
         <el-card shadow="never" class="audit-note-card">
           <template #header><div class="card-header"><span>审计说明</span><div><el-button size="small" type="warning" plain :disabled="isReadonly" :loading="isGenerating('e1-bank-anomaly')" @click="generateNarrative('anomaly')">🤖 异常分析</el-button><el-button size="small" type="primary" plain :disabled="isReadonly" :loading="isGenerating('e1-bank-note')" @click="generateNarrative('note')">🤖 AI辅助</el-button></div></div></template>
-          <el-input type="textarea" :model-value="auditNote" :disabled="isReadonly" :autosize="{ minRows: 5 }" placeholder="说明网银对账单获取过程、未函证理由、差异核查、受限资金及外币折算情况。" @change="(value: string) => saveNarrative(NOTE_KEY, auditNote, value)" />
+          <el-input type="textarea" :model-value="auditNote" :disabled="isReadonly" :autosize="{ minRows: 5 }" placeholder="说明网银对账单获取过程、未函证理由、差异核查、受限资金及外币折算情况。" @change="(value: string) => saveNarrative(NOTE_KEY, value)" />
         </el-card>
         <el-card shadow="never" class="audit-note-card">
           <template #header><div class="card-header"><span>审计结论</span><el-button size="small" type="primary" plain :disabled="isReadonly" :loading="isGenerating('e1-bank-conclusion')" @click="generateNarrative('conclusion')">🤖 AI辅助</el-button></div></template>
-          <el-input type="textarea" :model-value="auditConclusion" :disabled="isReadonly" :autosize="{ minRows: 3 }" placeholder="根据取得证据及未解决差异形成审慎结论。" @change="(value: string) => saveNarrative(CONCLUSION_KEY, auditConclusion, value)" />
+          <el-input type="textarea" :model-value="auditConclusion" :disabled="isReadonly" :autosize="{ minRows: 3 }" placeholder="根据取得证据及未解决差异形成审慎结论。" @change="(value: string) => saveNarrative(CONCLUSION_KEY, value)" />
         </el-card>
       </template>
     </el-skeleton>

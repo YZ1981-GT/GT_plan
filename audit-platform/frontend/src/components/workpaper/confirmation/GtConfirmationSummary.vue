@@ -420,7 +420,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, onBeforeUnmount } from 'vue'
+import { ref, computed, defineAsyncComponent, inject, onMounted, onUnmounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { exportMultiSheetData, parseFile } from '@/composables/useExcelIO'
 import { eventBus } from '@/utils/eventBus'
@@ -440,6 +440,7 @@ import { buildCrossRefRules, getCycleConfirmationMeta } from './coordination/cyc
 import { CONFIRMATION_DICTS, fallbackOptions } from './coordination/confirmationDicts'
 import H0SummaryLowerZone from './H0SummaryLowerZone.vue'
 import { H0_SLOT_LABELS } from './h0SummaryMatrix'
+import { H0_AUDIT_NOTE_SECTIONS, H0_LOWER_ZONE_BLOCKS } from './h0SummaryLowerZone'
 import G0SummaryLowerZone from '../g0-confirmation/G0SummaryLowerZone.vue'
 import {
   loadG0MatrixSources,
@@ -778,12 +779,13 @@ async function fetchH0EntityVerifyRows(): Promise<EntityVerifyRow[]> {
   return []
 }
 
+// 复核对话由宿主 provide（WorkpaperEditor → useWorkpaperReviewProvide）；原发 wp:review-request 事件无人订阅
+const openReviewDialog = inject<((p: { sectionId: string; sectionLabel: string }) => void) | null>('openReviewDialog', null)
 function handleH0LowerReview(key: string) {
-  eventBus.emit('wp:review-request', {
-    wpId: props.wpId,
-    wpCode: props.wpCode,
-    sectionId: `H0-1-lower-${key}`,
-  } as any)
+  if (!openReviewDialog) { ElMessage.info('当前页面未提供复核对话'); return }
+  const title = key === 'conclusion' ? H0_LOWER_ZONE_BLOCKS.conclusion.title
+    : H0_AUDIT_NOTE_SECTIONS.find((s) => s.key === key)?.title ?? key
+  openReviewDialog({ sectionId: `H0-1-lower-${key}`, sectionLabel: `函证结果汇总 · ${title}` })
 }
 
 // ─── G0（投资循环函证）下区（矩阵 + 审计说明 + 审计结论 + 编制说明） ─────────
@@ -1401,7 +1403,8 @@ async function _backflowFromHub(force = false) {
       `/api/projects/${props.projectId}/confirmations`,
       { _silent: true } as any,
     )
-    const items: any[] = res?.items ?? res?.data?.items ?? []
+    // http.get 返回 AxiosResponse，列表在 res.data.items（原先先读的 res.items 恒为 undefined）
+    const items: any[] = res?.data?.items ?? []
     hubAttachments.ingest(items) // 同一份列表顺带给「函证附件」列计数（不另发同一个 GET）
     if (!items.length) return
     // 建索引：按 id 与按对方名称
@@ -1420,7 +1423,8 @@ async function _backflowFromHub(force = false) {
       const status = String(hit.status || '')
       if (!['returned', 'matched', 'discrepancy'].includes(status)) continue
       // 手工优先：行已有回函金额（审计师手填）则不覆盖金额，仅补状态标记
-      const hasManualReply = row.reply_amount != null && row.reply_amount !== '' && Number(row.reply_amount) !== 0
+      const replyRaw: unknown = row.reply_amount  // 手填输入框清空后存档为空串
+      const hasManualReply = replyRaw != null && replyRaw !== '' && Number(replyRaw) !== 0
       const patch = hubStatusToRowPatch(
         status,
         hasManualReply ? undefined : {

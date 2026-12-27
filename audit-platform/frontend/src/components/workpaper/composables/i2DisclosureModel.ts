@@ -3,6 +3,7 @@
  * 对齐源表：按性质拆分 + 项目滚动 + 重要资本化项目 + 减值准备；联动 I2-2/I2-6/I2-7/I2-15
  */
 
+import { roundCents } from '@/utils/decimal'
 export const I2_DISC_KEYS = {
   listedNature: 'I2-disc-listed-nature',
   listedMovement: 'I2-disc-listed-movement',
@@ -94,7 +95,7 @@ function _str(v: unknown): string {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 /** 项目名规范化：去空格/标点/大小写，便于模糊匹配 */

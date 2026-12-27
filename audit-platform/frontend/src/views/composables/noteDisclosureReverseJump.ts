@@ -15,10 +15,10 @@ import type { RouteLocationRaw } from 'vue-router'
 export type DisclosureVariant = 'listed' | 'soe'
 
 export interface NoteSectionVariants {
-  /** 上市版附注章节号 */
-  listed: string
-  /** 国企版附注章节号 */
-  soe: string
+  /** 上市版附注章节号；该准则没有独立章节时缺省或为 null（如 H5 / M2 仅国企） */
+  listed?: string | null
+  /** 国企版附注章节号；该准则没有独立章节时缺省或为 null（如 M3 / M9 仅上市） */
+  soe?: string | null
 }
 
 /**

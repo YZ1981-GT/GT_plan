@@ -545,7 +545,8 @@ export function useG4MainDetail(opts: UseG4MainDetailOptions) {
 
   function applyClassificationWriteback(updates: G4ClassificationUpdate[]) {
     if (opts.isReadonly.value) return { rows: rows.value, matched: [], unmatched: [] }
-    const result = applyG4ClassificationUpdates(rows.value, updates)
+    // existing 形参是 `T[] | unknown`（= unknown），T 推断不出来，须显式给出
+    const result = applyG4ClassificationUpdates<BondDetailRow>(rows.value, updates)
     rows.value = result.rows.map(enrich)
     persistAll()
     return result

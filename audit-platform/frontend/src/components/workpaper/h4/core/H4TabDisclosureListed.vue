@@ -10,7 +10,7 @@
         <el-tag size="small" type="success" effect="plain">（2）工程物资</el-tag>
       </div>
       <div class="toolbar-right">
-        <el-button size="small" :disabled="isReadonly" data-testid="h4-listed-pull" @click="pullFromSources">
+        <el-button size="small" :disabled="isReadonly" data-testid="h4-listed-pull" @click="pullFromSources()">
           从明细/减值取数
         </el-button>
         <el-button

@@ -111,7 +111,8 @@ export function useF2StocktakeRows<T extends { id: string }>(opts: {
 }) {
   const readonly = opts.isReadonly ?? ref(false)
   let debounceTimer: ReturnType<typeof setTimeout> | null = null
-  const rows = ref<T[]>([opts.emptyRow()])
+  // 泛型行：ref<T[]> 的 value 是 UnwrapRefSimple<T>[]，与 T[] 混写时无法赋回；按 Vue 泛型 ref 惯例声明为 Ref<T[]>
+  const rows = ref<T[]>([opts.emptyRow()]) as Ref<T[]>
   const auditNote = ref('')
 
   function load(): void {

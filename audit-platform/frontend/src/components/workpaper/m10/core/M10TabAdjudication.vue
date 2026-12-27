@@ -669,7 +669,7 @@ function saveAuditNote() {
 }
 
 async function handleAI(section: string) {
-  if (isReadonly.value) return
+  if (props.isReadonly) return
   aiLoading.value = section
   try {
     const t: any = (totalRow as any)?.value ?? {}

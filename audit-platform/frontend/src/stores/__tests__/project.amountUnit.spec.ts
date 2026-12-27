@@ -3,7 +3,7 @@
  *
  * Validates: Requirements R4, AC-05, AC-06
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -41,8 +41,8 @@ const route = (projectId?: string) => ({
   query: {},
 }) as any
 
-let getProjectSpy: ReturnType<typeof vi.spyOn>
-let apiGetSpy: ReturnType<typeof vi.spyOn>
+let getProjectSpy: MockInstance<typeof auditPlatformApi.getProject>
+let apiGetSpy: MockInstance<typeof apiProxyModule.api.get>
 
 beforeEach(() => {
   vi.restoreAllMocks()

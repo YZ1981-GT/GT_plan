@@ -139,10 +139,8 @@ describe('审核报告 CSV 下载入口（全合成，不真实下载）', () =>
     const createObjectURL = vi.fn<(blob: NodeBlob) => string>().mockReturnValue('blob:synthetic-report-audit')
     const revokeObjectURL = vi.fn()
     vi.stubGlobal('Blob', NodeBlob)
-    vi.stubGlobal('URL', class extends URL {
-      static createObjectURL = createObjectURL
-      static revokeObjectURL = revokeObjectURL
-    })
+    // 静态方法用 Object.assign 挂上（替身按 NodeBlob 收参，与 DOM 版 createObjectURL 的签名不同）
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }))
     const downloads: Array<{ href: string; filename: string }> = []
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       downloads.push({ href: this.href, filename: this.download })

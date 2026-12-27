@@ -36,10 +36,12 @@ vi.mock('@/components/attachment/workpaperEvidence', () => ({
   itemCellRef: (n: number | string) => `item:${n}`,
 }))
 
-vi.mock('element-plus', () => ({
+// 经 vi.hoisted 持有替身引用：测试直接拿替身对象，免去把 element-plus 真实类型断言成替身形状
+const elementMocks = vi.hoisted(() => ({
   ElMessage: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() },
   ElMessageBox: { confirm: vi.fn() },
 }))
+vi.mock('element-plus', () => elementMocks)
 
 vi.mock('@/services/apiPaths', () => ({
   attachments: {
@@ -64,7 +66,6 @@ vi.mock('@/composables/useWpAiSuggest', () => ({
 import { api } from '@/services/apiProxy'
 import http from '@/utils/http'
 import { uploadWorkpaperEvidence } from '@/components/attachment/workpaperEvidence'
-import { ElMessage, ElMessageBox } from 'element-plus'
 
 const mockGet = api.get as ReturnType<typeof vi.fn>
 const mockPut = api.put as ReturnType<typeof vi.fn>
@@ -73,8 +74,8 @@ const mockHttpPost = (http as any).post as ReturnType<typeof vi.fn>
 const mockUpload = uploadWorkpaperEvidence as ReturnType<typeof vi.fn>
 /** 入口回执（行级上传带证据链接）。 */
 const uploaded = (id: string) => ({ attachment: { id }, evidenceLink: { id: `link-${id}` } })
-const mockElMessage = ElMessage as { success: ReturnType<typeof vi.fn>; warning: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn>; info: ReturnType<typeof vi.fn> }
-const mockElMessageBox = ElMessageBox as { confirm: ReturnType<typeof vi.fn> }
+const mockElMessage = elementMocks.ElMessage
+const mockElMessageBox = elementMocks.ElMessageBox
 
 import GtC22ControlSheet from '../GtC22ControlSheet.vue'
 import { C22_BUNDLE_TABS, itgcItemId, suggestEvidenceIndex, type TabDef } from '../composables/useC22BundleState'

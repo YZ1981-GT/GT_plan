@@ -40,9 +40,9 @@ vi.mock('@/utils/http', () => ({
 }))
 
 // ─── Mock Excel 导出单一入口（f049a11f6 起 Excel 调用收敛到 useExcelIO；P6 导出，避免真实写盘） ──
-const exportMultiSheetDataMock = vi.fn(async () => {})
+const exportMultiSheetDataMock = vi.fn(async (..._args: unknown[]) => {})
 vi.mock('@/composables/useExcelIO', () => ({
-  exportMultiSheetData: (...a: any[]) => exportMultiSheetDataMock(...a),
+  exportMultiSheetData: (...a: unknown[]) => exportMultiSheetDataMock(...a),
 }))
 
 import { useTbComparison } from '@/composables/useTbComparison'

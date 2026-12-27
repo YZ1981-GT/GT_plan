@@ -343,6 +343,7 @@ import { useProjectAuditYear } from '@/composables/useProjectAuditYear'
 import { calcStraightLineAmortTest } from '../../composables/useI4AmortizationEngine'
 import { calcSubtotal } from '../../composables/useI4FormulaEngine'
 import { useI4ImportExport } from '../../composables/useI4ImportExport'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   wpId: string
@@ -496,7 +497,7 @@ function _distributeMonthly(periodAmort: number, periodMonths: number): number[]
   if (periodMonths <= 0 || !periodAmort) return arr
   const m = periodAmort / periodMonths
   const n = Math.min(Math.round(periodMonths), 12)
-  for (let i = 0; i < n; i++) arr[i] = Math.round((m + Number.EPSILON) * 100) / 100
+  for (let i = 0; i < n; i++) arr[i] = roundCents(m + Number.EPSILON)
   return arr
 }
 

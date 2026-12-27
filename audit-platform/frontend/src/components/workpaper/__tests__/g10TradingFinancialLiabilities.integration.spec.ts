@@ -13,6 +13,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { G10_IMPORTABLE_SHEETS } from '../composables/useG10ImportExport'
+import type { ChecklistResponse } from '../composables/useF1FormData'
 
 // ---------------------------------------------------------------------------
 // 1. sheetName 正则分发正确性（对齐 GtG10TradingFinancialLiabilities.vue）
@@ -235,8 +236,8 @@ describe('G10 集成: 跨表推送与回写', () => {
     const { enrichG10VoucherRow } = await import('../composables/useG10VoucherCheck')
     const { summarizeG10CrossChecks } = await import('../composables/g10CrossChecks')
 
-    const responses = new Map<string, { remark?: string }>()
-    const save = (id: string, data: Partial<{ remark?: string }>) => responses.set(id, data as any)
+    const responses = new Map<string, Partial<ChecklistResponse>>()
+    const save = (id: string, data: Partial<ChecklistResponse>) => { responses.set(id, data) }
 
     pushG10VoucherAbnormalToAdjustment(
       responses as any,
@@ -296,11 +297,9 @@ describe('G10 集成: 跨表推送与回写', () => {
       auxType: '项目',
       auxCode: 'SWAP-001',
     }, 1)
-    const detailRow = enrichG10DetailRow({
-      ...seeded,
-      liabilityType: '衍生金融负债',
-      isDerivative: true,
-    }, 1)
+    // liabilityType / isDerivative 已随 C-7 移出受管行模型（DROPPED_LEGACY_G10_FIELDS），
+    // enrichG10DetailRow 不读也不透传；衍生负债归属按负债名称「利率互换」推断
+    const detailRow = enrichG10DetailRow({ ...seeded }, 1)
 
     pushG10DetailToAdjudication(responses, save, [detailRow])
     save('G10-adj-tb', { remark: '180' })

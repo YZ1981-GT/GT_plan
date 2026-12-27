@@ -462,10 +462,12 @@ function backendPrefixSet(name: string): readonly string[] {
 
 /** 当前判据命中的死前缀（后端实测，X-3 施加后为 h9/l7/l8） */
 const DEAD_FACTORY_PREFIXES: readonly string[] = backendPrefixSet('_TRULY_DEAD_FACTORY_PREFIXES')
-/** X-3 施加前的死集（19 项）—— 只作结构自洽的分母，不当生效基线 */
+/** X-3 施加前的死集，扣掉 2026-12-25 已删模块的 10 个 M 前缀后剩 9 项 —— 只作结构自洽的分母 */
 const PRE_X3_DEAD_FACTORY_PREFIXES: readonly string[] = backendPrefixSet(
   '_PRE_X3_DEAD_FACTORY_PREFIXES',
 )
+/** 2026-12-25 已删除工厂模块的 10 个 M 循环前缀（仍被 X-3 点亮，但不再有工厂声明） */
+const DELETED_M_FACTORY_PREFIXES: readonly string[] = backendPrefixSet('_DELETED_M_FACTORY_PREFIXES')
 /** X-3 补了形态 A 三态端点的 16 个短前缀 */
 const X3_SHAPE_A_PREFIXES: readonly string[] = backendPrefixSet('_X3_SHAPE_A_PREFIXES')
 
@@ -537,8 +539,10 @@ describe('registry 三向锁死 — catalog 侧', () => {
   it('反向自检：死前缀清单来自后端真源、只许收缩、不得混入已点亮的前缀', () => {
     // 非空自检 —— 空清单会让「registry 不含死前缀」恒绿
     expect(DEAD_FACTORY_PREFIXES.length).toBeGreaterThan(0)
-    // 分母自检：X-3 前的死集必须仍是 19 项（它是历史事实，不随施加变化）
-    expect(PRE_X3_DEAD_FACTORY_PREFIXES.length).toBe(19)
+    // 分母自检：X-3 前的 19 项历史死集 = 仍在仓里的 9 个 + 已删模块的 10 个 M 前缀（两者不相交）
+    expect(PRE_X3_DEAD_FACTORY_PREFIXES.length).toBe(9)
+    expect(DELETED_M_FACTORY_PREFIXES.length).toBe(10)
+    expect(PRE_X3_DEAD_FACTORY_PREFIXES.filter((p) => DELETED_M_FACTORY_PREFIXES.includes(p))).toEqual([])
     // 只许收缩：当前死集必须是 X-3 前死集的子集
     const notShrunk = DEAD_FACTORY_PREFIXES.filter(
       (p) => !PRE_X3_DEAD_FACTORY_PREFIXES.includes(p),
@@ -547,13 +551,18 @@ describe('registry 三向锁死 — catalog 侧', () => {
       notShrunk,
       `死集新增了 X-3 前不在册的前缀（疑有工厂模块被 include_router 漏了）: ${notShrunk.join(', ')}`,
     ).toEqual([])
-    // 收缩量恰为已点亮的 16 个（多复活/少复活都要求裁决，不静默）
+    // 收缩量恰为 X-3 点亮且工厂模块仍在仓里的前缀（16 − 已删 M 系 10 = 6；多复活/少复活都要求裁决）
     const revived = PRE_X3_DEAD_FACTORY_PREFIXES.filter(
       (p) => !DEAD_FACTORY_PREFIXES.includes(p),
     ).sort()
-    expect(revived, '死集收缩量与 X-3 的 16 个短前缀不吻合').toEqual(
-      [...X3_SHAPE_A_PREFIXES].sort(),
+    expect(revived, '死集收缩量与「X-3 短前缀 − 已删 M 前缀」不吻合').toEqual(
+      X3_SHAPE_A_PREFIXES.filter((p) => !DELETED_M_FACTORY_PREFIXES.includes(p)).sort(),
     )
+    // 已删模块真的不在磁盘上（否则是删除未落地，清单在撒谎）
+    for (const p of DELETED_M_FACTORY_PREFIXES) {
+      expect(existsSync(resolve(REPO_ROOT, `backend/app/routers/wp_render_strategies/_${p}_import_export.py`)), p)
+        .toBe(false)
+    }
     // 这些前缀确实出现在工厂模块的 api_prefix 声明里（否则清单是凭空写的）
     const sample = [...DEAD_FACTORY_PREFIXES]
     for (const p of sample) {

@@ -187,7 +187,7 @@ export function useH9Adjustment(params: {
   /** 发布调整事件（通知H9-1同步AJE/RJE） */
   function publishAdjustment(): void {
     onPublishAdjustment?.(ajeNet.value, rjeNet.value)
-    const payload = { wpCode: 'H9', ajeNet: ajeNet.value, rjeNet: rjeNet.value }
+    const payload = { wpCode: 'H9', ajeNet: ajeNet.value, rjeNet: rjeNet.value, timestamp: Date.now() }
     try {
       eventBus.emit('adjustment:created', payload)
     } catch { /* silent */ }

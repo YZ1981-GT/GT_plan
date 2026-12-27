@@ -24,6 +24,7 @@
  * Requirements 5.1~5.6, 6.5 / Properties 4, 5
  */
 import type { K1StageMovementRow } from './useK1BadDebt'
+import { roundCents } from '@/utils/decimal'
 
 export type K1MovementVariant = 'listed' | 'soe'
 
@@ -145,8 +146,8 @@ export function migrateK1MovementRows(
 
   return template.map((t) => ({
     ...t,
-    stage1: Math.round(sums[t.key].stage1 * 100) / 100,
-    stage2: Math.round(sums[t.key].stage2 * 100) / 100,
-    stage3: Math.round(sums[t.key].stage3 * 100) / 100,
+    stage1: roundCents(sums[t.key].stage1),
+    stage2: roundCents(sums[t.key].stage2),
+    stage3: roundCents(sums[t.key].stage3),
   }))
 }

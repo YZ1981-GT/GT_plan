@@ -92,8 +92,8 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g1-6.level1-diff': [('数量 × 活跃市场报价 − 账面价值', 'return calcFairValue(quantity, quote) - bookValue', None)],
     'g1-7.level3-closing': [('期初 + 转入 − 转出 + 公允变动 + 投资收益 + 买入 + 发行 − 卖出 − 结算', '+ parseNum(r.investmentIncome)\n    + parseNum(r.purchase)', None)],
     'g1-11.count-diff': [('盘点实存 − 账面数量', 'return counted - booked', None)],
-    'g1-11.count-total': [('单位面值 × 盘点数量（保留 2 位）', 'return Math.round(parseNum(faceValue) * parseNum(quantity) * 100) / 100', ('calcCountTotal', 'audit-platform/frontend/src/components/workpaper/composables/useG1SecuritiesCount.ts'))],
-    'g1-12.face-total': [('单位面值 × 数量（保留 2 位）', 'return Math.round(parseNum(faceValue) * parseNum(quantity) * 100) / 100', None)],
+    'g1-11.count-total': [('单位面值 × 盘点数量（保留 2 位）', 'return roundCents(parseNum(faceValue) * parseNum(quantity))', ('calcCountTotal', 'audit-platform/frontend/src/components/workpaper/composables/useG1SecuritiesCount.ts'))],
+    'g1-12.face-total': [('单位面值 × 数量（保留 2 位）', 'return roundCents(parseNum(faceValue) * parseNum(quantity))', None)],
     'g1-12.reconciliation': [('盘点日实存 − 增加 + 减少', 'return countDayBalance - increase + decrease', None)],
     'g1-13.inspection-ratio': [('样本金额 ÷ 总体金额（总体为 0 不算，避免除零）', 'return parseNum(sampleAmount) / pop', None)],
 }

@@ -187,6 +187,8 @@ export function useD3LongTerm(options: UseD3LongTermOptions) {
       businessDescription: '',
       reason: '',
       settlementAmount: 0,
+      // 与 createEmptyRow / normalizeRow 一致：未选处理结论 = ''（原先缺键，重载后经 normalizeRow 也是 ''）
+      disposalConclusion: '',
       plan: '',
       remark: '',
     }))

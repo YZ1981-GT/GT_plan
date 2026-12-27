@@ -286,8 +286,9 @@ function categoryLabel(cat: string): string {
   return cat === 'direct' ? '直接影响' : cat === 'indirect' ? '间接影响' : cat === 'industry' ? '行业特有' : '—'
 }
 
-function categoryTagType(cat: string): '' | 'success' | 'warning' | 'info' {
-  return cat === 'direct' ? '' : cat === 'indirect' ? 'warning' : 'info'
+// direct 用 primary：原写 ''，el-tag 同样按 primary 渲染
+function categoryTagType(cat: string): 'primary' | 'warning' | 'info' {
+  return cat === 'direct' ? 'primary' : cat === 'indirect' ? 'warning' : 'info'
 }
 
 function markDirty() {

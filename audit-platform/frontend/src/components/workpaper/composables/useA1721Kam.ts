@@ -9,12 +9,10 @@
  * - KAM add/remove, candidate add/remove
  * - 2s debounce save (item_id: `a1721-*`)
  * - flush pending saves
- * - EventBus KAM_UPDATED emit
  */
 import { ref, watch, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
-import { eventBus } from '@/utils/eventBus'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -33,6 +31,8 @@ export interface KamItem {
   response: string
   result: string
   ref_index: string
+  /** 财务报表附注索引号（如「财务报表附注 五、20」） */
+  note_index?: string
 }
 
 export interface NoteItem {
@@ -212,7 +212,6 @@ export function useA1721Kam(opts: UseA1721Options): UseA1721Return {
     })
     syncNotes()
     scheduleKamSave(newIndex)
-    emitKamUpdated()
   }
 
   function removeKam(index: number): void {
@@ -223,7 +222,6 @@ export function useA1721Kam(opts: UseA1721Options): UseA1721Return {
     syncNotes()
     // Clear old item_ids and schedule all KAM saves
     scheduleAllKamsSave()
-    emitKamUpdated()
   }
 
   function updateKamField(kamIndex: number, fieldId: string, value: string): void {
@@ -311,14 +309,6 @@ export function useA1721Kam(opts: UseA1721Options): UseA1721Return {
       remark: applicability.value.reason,
     })
     scheduleSave()
-  }
-
-  // ─── EventBus emit ───
-  function emitKamUpdated() {
-    eventBus.emit('kam:updated', {
-      count: kams.value.length,
-      summaries: kams.value.map(k => ({ index: k.index, basic: k.basic })),
-    })
   }
 
   // ─── Debounce Save ───

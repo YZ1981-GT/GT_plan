@@ -53,7 +53,7 @@
       <el-radio-group
         :model-value="activeSegment"
         size="small"
-        @change="switchSegment"
+        @change="(v: string | number | boolean | undefined) => switchSegment(v as L3DetailSegment)"
       >
         <el-radio-button
           v-for="seg in L3_DETAIL_SEGMENTS"
@@ -430,7 +430,7 @@
 import { computed, inject, ref, watch, type Ref } from 'vue'
 import { useProjectAuditYear } from '@/composables/useProjectAuditYear'
 import type { useL3FormData } from '@/components/workpaper/composables/useL3FormData'
-import { useL3Detail, L3_DETAIL_SEGMENTS, type L3DetailRow } from '@/composables/useL3Detail'
+import { useL3Detail, L3_DETAIL_SEGMENTS, type L3DetailRow, type L3DetailSegment } from '@/composables/useL3Detail'
 import { useL3ImportExport } from '@/composables/useL3ImportExport'
 import type { AdjudicationVsDetailResult } from '@/components/workpaper/composables/useL3CrossSheet'
 

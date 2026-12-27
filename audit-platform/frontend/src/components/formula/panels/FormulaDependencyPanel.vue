@@ -140,7 +140,7 @@ async function load(addrId: string) {
 }
 
 function typeTag(t: string) {
-  const m: Record<string, string> = { trial_balance: 'success', report: 'primary', workpaper: 'warning', note: 'info' }
+  const m: Record<string, 'success' | 'primary' | 'warning' | 'info'> = { trial_balance: 'success', report: 'primary', workpaper: 'warning', note: 'info' }
   return m[t] || 'info'
 }
 function typeLabel(t: string) {

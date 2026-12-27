@@ -51,6 +51,7 @@ import {
   type G9AuxAssetSeed,
 } from './g9CrossHelpers'
 import { matchG9AssetKey } from './g9VoucherCross'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 区（模板三个受管区）─────────────────────────────────────────────────────
 
@@ -469,7 +470,7 @@ export function seedRowFromAux(
   seq: number,
   existing?: G9DetailRow,
 ): G9DetailRow {
-  const plug = Math.round((seed.closingBalance - seed.openingBalance) * 100) / 100
+  const plug = roundCents(seed.closingBalance - seed.openingBalance)
   const hasMovement = existing && (existing.periodCost || existing.periodFvChange)
   return enrichG9DetailRow(
     {

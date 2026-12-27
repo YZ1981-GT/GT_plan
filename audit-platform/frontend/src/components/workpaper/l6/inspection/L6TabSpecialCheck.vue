@@ -474,7 +474,7 @@ function getRowClassName({ row }: { row: L6SpecialCheckRow }): string {
   return row.isAbnormal ? 'abnormal-row' : ''
 }
 
-function getCheckTagType(status: string): string {
+function getCheckTagType(status: string): 'success' | 'danger' | 'warning' | 'info' {
   switch (status) {
     case '是': return 'success'
     case '否': return 'danger'

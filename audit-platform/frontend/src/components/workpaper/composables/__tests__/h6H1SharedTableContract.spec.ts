@@ -30,6 +30,7 @@ import {
   buildH6SoeSyncPayloads,
 } from '../h6DisclosureSyncPayload'
 import { H1_NOTE_SECTION } from '../h1NoteSectionMap'
+import type { H6DisclosureState } from '../h6DisclosureModel'
 
 const REPO_ROOT = resolve(__dirname, '../../../../../../..')
 
@@ -42,14 +43,14 @@ function templateTable(variant: 'listed' | 'soe', section: string, name: string)
   return (sec?.tables ?? []).find((t: any) => t.name === name)
 }
 
-const STATE = {
+const STATE: H6DisclosureState = {
   clearingRows: [
-    { name: '报废设备A', endBalance: 1000, priorBalance: 800, reason: '技术淘汰' },
+    { rowId: 'r1', name: '报废设备A', endBalance: 1000, priorBalance: 800, reason: '技术淘汰' },
   ],
   clearingNote: '',
   faEnd: 0,
   faPrior: 0,
-} as never
+}
 
 describe('H6 复用 H1 章节（无独立章节）', () => {
   it('H6 章节号 === H1 章节号（固定资产）', () => {
@@ -113,8 +114,8 @@ describe('H6 清理表列定义 ≡ 附注模板 columns', () => {
 describe('H6 合计行字面与模板一致', () => {
   it('两变体合计行推「合计」（模板字面，无空格）', () => {
     for (const rows of [
-      buildH6ListedClearingSubTable(STATE.clearingRows as never),
-      buildH6SoeClearingSubTable(STATE.clearingRows as never),
+      buildH6ListedClearingSubTable(STATE.clearingRows),
+      buildH6SoeClearingSubTable(STATE.clearingRows),
     ]) {
       const total = rows.find((r) => r.is_total)!
       expect(total.label).toBe('合计')
@@ -123,10 +124,10 @@ describe('H6 合计行字面与模板一致', () => {
   })
 
   it('上市/国企清理表行键与各自列 key 对应（不串味）', () => {
-    const l = buildH6ListedClearingSubTable(STATE.clearingRows as never)[0]
+    const l = buildH6ListedClearingSubTable(STATE.clearingRows)[0]
     expect(l).toHaveProperty('end_balance')
     expect(l).not.toHaveProperty('end_carrying')
-    const s = buildH6SoeClearingSubTable(STATE.clearingRows as never)[0]
+    const s = buildH6SoeClearingSubTable(STATE.clearingRows)[0]
     expect(s).toHaveProperty('end_carrying')
     expect(s).not.toHaveProperty('end_balance')
   })

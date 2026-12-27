@@ -113,6 +113,7 @@ import type {
   ImportError,
 } from '@/components/ledger-import/LedgerImportDialog.vue'
 import type { ConfirmedMapping } from '@/types/ledger-import'
+import type { UnitConfirmationInput } from '@/components/ledger-import/DetectionPreview.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -138,7 +139,7 @@ const isSuccess = ref(false)
 const submitFailed = ref(false)
 const submitFailMsg = ref('')
 const lastMappings = ref<ConfirmedMapping[] | null>(null)
-const unitConfirmation = ref<Record<string, unknown> | null>(null)
+const unitConfirmation = ref<UnitConfirmationInput | null>(null)
 
 // 提交占位提示：根据 detect 估算的耗时给出预期
 const submitHint = computed(() => {
@@ -168,7 +169,7 @@ function onDetectComplete(result: LedgerDetectionResult) {
 function onDetectionConfirm(
   sheets: SheetDetection[],
   forceSubmit?: boolean,
-  confirmedUnit?: Record<string, unknown>,
+  confirmedUnit?: UnitConfirmationInput,
 ) {
   confirmedSheets.value = sheets
   forceSubmitFlag.value = forceSubmit || false

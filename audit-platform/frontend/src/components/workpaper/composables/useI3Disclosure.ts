@@ -17,6 +17,7 @@ import { ref, computed, watch, onMounted, onUnmounted, getCurrentInstance, type 
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { I3_CGU_AUTOFILL_DESCRIPTION } from './i3NoteSectionMap'
+import { roundCents } from '@/utils/decimal'
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type I3DisclosureVariant = 'listed' | 'soe'
@@ -84,10 +85,10 @@ export function recalcBookValueRow(row: I3DisclosureMatrixRow): void {
   const decO = Number(row.decOther) || 0
   const hasDetail = [incBc, incJ, incO, decD, decO].some((x) => Math.abs(x) > 0.0005)
   if (hasDetail) {
-    row.increase = Math.round((incBc + incJ + incO) * 100) / 100
-    row.decrease = Math.round((decD + decO) * 100) / 100
+    row.increase = roundCents(incBc + incJ + incO)
+    row.decrease = roundCents(decD + decO)
   }
-  row.endBalance = Math.round((Number(row.beginBalance) + Number(row.increase) - Number(row.decrease)) * 100) / 100
+  row.endBalance = roundCents(Number(row.beginBalance) + Number(row.increase) - Number(row.decrease))
 }
 
 /** 减值行：increase=计提；细列其他增加/处置/其他减少；期末含细列 */
@@ -98,11 +99,11 @@ export function recalcImpairmentRow(row: I3DisclosureMatrixRow): void {
   const decO = Number(row.impDecOther) || 0
   const hasDecDetail = [decD, decO].some((x) => Math.abs(x) > 0.0005)
   if (hasDecDetail) {
-    row.decrease = Math.round((decD + decO) * 100) / 100
+    row.decrease = roundCents(decD + decO)
   }
   const totalInc = provision + incO
   const totalDec = Number(row.decrease) || 0
-  row.endBalance = Math.round((Number(row.beginBalance) + totalInc - totalDec) * 100) / 100
+  row.endBalance = roundCents(Number(row.beginBalance) + totalInc - totalDec)
 }
 
 /** 同步用：原值/减值行的汇总增减（含细列） */
@@ -122,7 +123,7 @@ export function matrixRowSyncAmounts(
   const incO = Number(row.impIncOther) || 0
   recalcImpairmentRow(row)
   return {
-    increase: Math.round((provision + incO) * 100) / 100,
+    increase: roundCents(provision + incO),
     decrease: Number(row.decrease) || 0,
     endBalance: Number(row.endBalance) || 0,
   }

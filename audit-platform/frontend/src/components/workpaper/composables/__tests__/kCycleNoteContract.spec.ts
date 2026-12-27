@@ -339,8 +339,12 @@ describe('Property 36 — 账龄单一真源', () => {
     const mod = await import('../disclosureAgingLabels')
     expect(mod.DISCLOSURE_AGING_WITHIN1_SOE).toBe('1年以内（含1年）')
     // 反向自检：listed 首档不带「（含1年）」—— 两版确实不同，禁统一
-    const listed = mod.toDisclosureAgingLabel?.('within1', 'listed')
-    if (listed) expect(listed).not.toBe(mod.DISCLOSURE_AGING_WITHIN1_SOE)
+    // （签名是「段对象 + 覆盖表」；原先传 ('within1', 'listed') 恒返回空串，下面的断言从没执行过）
+    const listed = mod.toDisclosureAgingLabel({ key: 'within1' })
+    const soe = mod.toDisclosureAgingLabel({ key: 'within1' }, mod.SOE_AGING_OVERRIDES)
+    expect(listed).toBe('1年以内')
+    expect(soe).toBe(mod.DISCLOSURE_AGING_WITHIN1_SOE)
+    expect(listed).not.toBe(soe)
   })
 
   it('K1 走共享真源而不是自写枚举', () => {

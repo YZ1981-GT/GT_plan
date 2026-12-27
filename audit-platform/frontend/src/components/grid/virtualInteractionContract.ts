@@ -104,7 +104,7 @@ export class VirtualSelectionModel<R> {
   private sel: VirtualSelection | null = null
   private listeners = new Set<() => void>()
 
-  constructor(private readonly opts: VirtualSelectionModelOptions<R>) {
+  constructor(private opts: VirtualSelectionModelOptions<R>) {
     this.reindex()
   }
 

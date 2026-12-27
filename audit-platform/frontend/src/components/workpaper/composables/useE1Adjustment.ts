@@ -270,6 +270,7 @@ export function useE1Adjustment(options: UseE1BaseOptions) {
       totalCredit: totalCredit.value,
       balanced: balanced.value,
       rowCount: rows.value.length,
+      timestamp: Date.now(),
     })
   }
 

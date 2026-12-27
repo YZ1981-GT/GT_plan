@@ -167,6 +167,7 @@ import { confirmBatch, confirmDangerous } from '@/utils/confirm'
 import { useFullscreen } from '@/composables/useFullscreen'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { exportMultiSheetData, useExcelIO } from '@/composables/useExcelIO'
+import { roundCents } from '@/utils/decimal'
 
 interface CompanyCol { name: string; code?: string; ratio: number }
 interface EquitySimRow {
@@ -333,7 +334,7 @@ const compareRows = computed(() => {
   // 按比例享有净资产 = 期末净资产 × 持股比例 / 100
   const shareVals = companies.value.map((c, i) => {
     const na = n(endNetAssets[i])
-    return na ? Math.round(na * c.ratio) / 100 : 0
+    return na ? roundCents((na * c.ratio) / 100) : 0
   })
 
   const diffVals = companies.value.map((_, i) => n(shareVals[i]) - n(endInvestVals[i]))

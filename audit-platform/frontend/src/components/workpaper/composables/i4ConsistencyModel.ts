@@ -4,6 +4,7 @@
  * Spec（归档）: .kiro/specs/_archive/05-business-features/i4-long-term-prepaid/
  */
 import { reconcileI4DisclosureVsAdj } from './wpDisclosureAdjReconcile'
+import { roundCents } from '@/utils/decimal'
 
 function _safeParseArray(raw: unknown): any[] {
   if (Array.isArray(raw)) return raw
@@ -33,7 +34,7 @@ function _num(v: unknown): number {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 export type I4ConsistencyLevel = 'ok' | 'warn' | 'error' | 'info'
@@ -233,7 +234,7 @@ export function buildI4ConsistencyDashboard(map: Map<string, any> | undefined | 
   const note = _readText(map.get('I4-5-audit-note'))
   if (i45Rows.length && pop > 0) {
     const checked = i45Rows.reduce((s: number, r: any) => s + _num(r.debitAmount), 0)
-    const rate = Math.round((checked / pop) * 10000) / 100
+    const rate = roundCents((checked / pop) * 100)
     if (rate < threshold && !note.trim()) {
       items.push({
         id: 'i45-coverage',
@@ -277,7 +278,7 @@ export function buildI4ConsistencyDashboard(map: Map<string, any> | undefined | 
   const popCredit = _num(sampleMeta?.populationCreditAmount)
   if (i45Rows.length && popCredit > 0) {
     const checkedCredit = i45Rows.reduce((s: number, r: any) => s + _num(r.creditAmount), 0)
-    const creditRate = Math.round((checkedCredit / popCredit) * 10000) / 100
+    const creditRate = roundCents((checkedCredit / popCredit) * 100)
     if (creditRate < threshold) {
       const creditNoted = /贷方|转出|终止/.test(note)
       items.push({

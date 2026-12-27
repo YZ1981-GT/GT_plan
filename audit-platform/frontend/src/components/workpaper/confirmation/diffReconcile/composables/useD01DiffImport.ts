@@ -13,6 +13,7 @@ import { ref, type Ref } from 'vue'
 import type { DiffReconcileRow } from '../diffReconcileTypes'
 import type { ConfirmationRow } from '../../confirmationTypes'
 import { isRepliedTrue } from '../../replyStatus'
+import { roundCents } from '@/utils/decimal'
 
 export interface UseD01DiffImportProps {
   /** 当前 D0-4 已有行的 confirm_index 集合（用于去重） */
@@ -45,7 +46,7 @@ export function useD01DiffImport(props: UseD01DiffImportProps): UseD01DiffImport
     if (!isRepliedTrue(row)) return null
     const sent = row.amount ?? 0
     const reply = row.reply_amount ?? 0
-    const diff = Math.round((sent - reply) * 100) / 100
+    const diff = roundCents(sent - reply)
     if (diff === 0) return null
 
     return {

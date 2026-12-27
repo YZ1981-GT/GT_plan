@@ -146,7 +146,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     "l4-1.adjudication-vs-detail": [
         ("审定表合计 − 明细表(成本+利息调整+应计利息)期末合计",
-         "const diff = parseFloat((adjTotal - detailTotal).toFixed(2))",
+         "const diff = roundCents(adjTotal - detailTotal)",
          ("adjudicationVsDetail", _XS4)),
         ("明细表(成本+利息调整+应计利息)期末合计",
          "detailTotal += endPrincipal + endInterestAdj + parseNum(row.endCostAccrued)",
@@ -193,7 +193,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     # ── L4-8 账面核对（cited_exempt 跨表，仍为 PIN 候选）──
     "l4-8.book-recon-vs-subsequent": [
-        ("L4-8 账面摊余成本 − L4-7 测算摊余成本", "const diff = parseFloat((bookCost - calcCost).toFixed(2))",
+        ("L4-8 账面摊余成本 − L4-7 测算摊余成本", "const diff = roundCents(bookCost - calcCost)",
          ("bookReconVsSubsequent", _XS4)),
     ],
 }

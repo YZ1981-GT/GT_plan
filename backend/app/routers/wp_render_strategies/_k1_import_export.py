@@ -26,6 +26,7 @@ from app.services.four_table.k1_aux_detail import (
     merge_k1_detail_rows,
 )
 from app.services.four_table.report_line_accounts import resolve_report_line_accounts
+from app.services._decimal_helpers import round_cents
 from app.services.d_cycle_extraction.d_aux_import import aux_reason_message
 
 from ._cycle_import_export_common import (
@@ -632,7 +633,8 @@ _K1_1_TEXT_MAP: dict[str, str] = {
 
 
 def _k1_1_round2(n: float) -> float:
-    return round(n * 100) / 100
+    """前端 ``roundCents``（按分 half-up）。"""
+    return round_cents(n)
 
 
 def _k1_1_audited(unadj: float, aje: float, rje: float) -> float:

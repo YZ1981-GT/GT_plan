@@ -639,7 +639,7 @@ async function onAiAuditNote() {
     rowCount: dataRows.value.length,
     bookValueTotal: summary.value.bookValue,
     relatedCount: summary.value.relatedCount,
-    topNames: dataRows.value.slice(0, 5).map((r) => r.counterparty),
+    topNames: dataRows.value.slice(0, 5).map((r) => r.debtorName),
   }, 'AI 生成 K1-5 审计说明')
   if (content) {
     auditNote.value = content

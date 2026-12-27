@@ -8,6 +8,7 @@
  * 主路径以凭证抽查为准（与 I2-8/截止测试同构）。
  */
 
+import { roundCents } from '@/utils/decimal'
 export const I2_12_DEFAULT_COVERAGE_THRESHOLD = 20
 
 /** Excel「测试内容说明」1~5 */
@@ -270,8 +271,8 @@ export function summarizeI2Targeted(
   periodTotal: number,
 ): I2TargetedSummary {
   const sampleCount = rows.length
-  const checkedDebitTotal = Math.round(rows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const checkedCreditTotal = Math.round(rows.reduce((s, r) => s + _num(r.creditAmount), 0) * 100) / 100
+  const checkedDebitTotal = roundCents(rows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const checkedCreditTotal = roundCents(rows.reduce((s, r) => s + _num(r.creditAmount), 0))
   const anomalyCount = rows.filter((r) => isAbnormalFlag(r.isAbnormal) || hasFailedCheck(r)).length
   const failCheckCount = rows.filter(hasFailedCheck).length
   const pendingCount = rows.filter((r) => !isRowChecksComplete(r)).length
@@ -280,16 +281,16 @@ export function summarizeI2Targeted(
   const specificRows = rows.filter((r) => r.isSpecific || !!r.selectionReason)
   const samplingRows = rows.filter((r) => !(r.isSpecific || !!r.selectionReason))
   const specificCount = specificRows.length
-  const specificDebitTotal = Math.round(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const samplingDebitTotal = Math.round(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
+  const specificDebitTotal = roundCents(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const samplingDebitTotal = roundCents(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0))
 
   let coverageRate: number | null = null
   let specificCoverageRate: number | null = null
   let samplingCoverageRate: number | null = null
   if (periodTotal > 0) {
-    coverageRate = Math.round((checkedDebitTotal / periodTotal) * 10000) / 100
-    specificCoverageRate = Math.round((specificDebitTotal / periodTotal) * 10000) / 100
-    samplingCoverageRate = Math.round((samplingDebitTotal / periodTotal) * 10000) / 100
+    coverageRate = roundCents((checkedDebitTotal / periodTotal) * 100)
+    specificCoverageRate = roundCents((specificDebitTotal / periodTotal) * 100)
+    samplingCoverageRate = roundCents((samplingDebitTotal / periodTotal) * 100)
   }
 
   return {
@@ -336,10 +337,10 @@ export function extractI2CapIncreaseTotal(raw: unknown): number {
       rows = remark
     }
   }
-  return Math.round(rows.reduce((s, r) => {
+  return roundCents(rows.reduce((s, r) => {
     if ((r?.projectName || r?.name) === '合计') return s
     return s + _num(r?.capIncrease)
-  }, 0) * 100) / 100
+  }, 0))
 }
 
 export function buildI2TargetedConclusionDraft(opts: {

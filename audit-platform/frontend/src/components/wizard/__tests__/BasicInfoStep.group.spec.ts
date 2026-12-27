@@ -7,7 +7,7 @@
  * 3. 手动选择（或已保存的值）不被名称变化覆盖
  * 4. 上级 = 本企业不拒绝：保存前确认（三码相同改问「本企业即最终控制方」），取消不保存，同一组代码不重复问
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia, getActivePinia } from 'pinia'
@@ -72,7 +72,7 @@ async function fill(wrapper: VueWrapper<any>, patch: Record<string, unknown>) {
 }
 
 describe('BasicInfoStep 集团架构', () => {
-  let confirmSpy: ReturnType<typeof vi.spyOn>
+  let confirmSpy: MockInstance<typeof ElMessageBox.confirm>
 
   beforeEach(() => {
     setActivePinia(createPinia())

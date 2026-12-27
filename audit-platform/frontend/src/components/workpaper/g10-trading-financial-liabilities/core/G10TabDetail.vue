@@ -390,7 +390,7 @@
 
 <script setup lang="ts">
 import WpAmountInput from '../../shared/WpAmountInput.vue'
-import { ref, toRef, watch, inject } from 'vue'
+import { ref, toRef, watch, inject, computed } from 'vue'
 import { useG10Detail, type G10DetailRow } from '../../composables/useG10Detail'
 import {
   confirmNavigateToSheet,
@@ -422,7 +422,7 @@ const detail = useG10Detail({
   allResponses: toRef(props, 'allResponses'),
   debouncedSave: props.debouncedSave,
   isReadonly: toRef(props, 'isReadonly'),
-  projectId: toRef(props, 'projectId'),
+  projectId: computed(() => props.projectId ?? ''),
 })
 
 // 🔴 C-7：四段对应模板两级表头的四个一级分组（A/B+P-S · C-E+F/G · H-J · K-M+N/O）

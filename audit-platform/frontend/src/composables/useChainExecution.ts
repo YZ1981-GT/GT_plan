@@ -19,7 +19,15 @@ import { ElMessage } from 'element-plus'
 import { handleApiError } from '@/utils/errorHandler'
 import { summarizeWorkpaperGenerateResult } from '@/utils/workpaperGenerateResult'
 
-export type StepKey = 'recalc_tb' | 'generate_workpapers' | 'generate_reports' | 'generate_notes' | 'push_formulas'
+export type StepKey =
+  | 'recalc_tb'
+  | 'generate_workpapers'
+  | 'generate_reports'
+  | 'generate_notes'
+  | 'link_workpapers'
+  | 'push_formulas'
+  | 'apply_runtime'
+  | 'refresh_notes'
 export type StepStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped'
 
 export interface StepState {
@@ -48,10 +56,52 @@ const STEP_LABELS: Record<StepKey, string> = {
   generate_workpapers: '生成底稿',
   generate_reports: '生成报表',
   generate_notes: '生成附注',
+  link_workpapers: '底稿表间关联',
   push_formulas: '公式推送（底稿 / 附注取数）',
+  apply_runtime: '应用公式运行时',
+  refresh_notes: '附注从底稿刷新',
 }
 
-const STEP_ORDER: StepKey[] = ['recalc_tb', 'generate_workpapers', 'generate_reports', 'generate_notes', 'push_formulas']
+/** 与后端 formula_hub.refresh.DEFAULT_STEPS 一致。显式传入的其他步骤仍按任务回执显示。 */
+export const DEFAULT_REFRESH_STEPS: StepKey[] = [
+  'recalc_tb', 'generate_reports', 'link_workpapers', 'push_formulas', 'refresh_notes',
+]
+
+const STEP_ORDER: StepKey[] = [
+  'recalc_tb', 'generate_workpapers', 'generate_reports', 'generate_notes',
+  'link_workpapers', 'push_formulas', 'apply_runtime', 'refresh_notes',
+]
+
+/** 与后端 formula_hub.refresh.DEPENDENCIES 一致，缺省步骤不含生成底稿 / 生成附注。 */
+const STEP_DEPENDENCIES: Record<StepKey, readonly StepKey[]> = {
+  recalc_tb: [],
+  generate_workpapers: ['recalc_tb'],
+  generate_reports: ['recalc_tb'],
+  generate_notes: ['generate_reports'],
+  link_workpapers: ['recalc_tb'],
+  push_formulas: ['recalc_tb'],
+  apply_runtime: ['recalc_tb', 'push_formulas'],
+  refresh_notes: ['recalc_tb', 'push_formulas'],
+}
+
+/** 调用方没指定步骤时用一键刷新缺省五步；指定了就补依赖并按固定顺序排。 */
+export function resolveChainSteps(requested?: readonly StepKey[] | null): StepKey[] {
+  if (!requested?.length) return [...DEFAULT_REFRESH_STEPS]
+  const wanted = new Set<StepKey>(requested)
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const step of [...wanted]) {
+      for (const dep of STEP_DEPENDENCIES[step] || []) {
+        if (!wanted.has(dep)) {
+          wanted.add(dep)
+          grew = true
+        }
+      }
+    }
+  }
+  return STEP_ORDER.filter((step) => wanted.has(step))
+}
 
 /** 轮询刷新任务的间隔与上限（链路可能跑几分钟；超过上限仍提示「后台仍在执行」，不假装结束） */
 const POLL_INTERVAL_MS = 3000
@@ -92,6 +142,67 @@ export function summarizeSkipCategories(summary: any): string {
     .join('，')
 }
 
+/** 底稿表间关联步的一行回执。整步跳过时摘要是 `{skipped: true}`，不当科目数报。 */
+export function summarizeLinkageStep(summary: any): string {
+  if (!summary || typeof summary !== 'object' || summary.skipped === true) return ''
+  const counts = summary.counts && typeof summary.counts === 'object' ? summary.counts : {}
+  const parts: string[] = []
+  if (counts.linked != null) parts.push(`写入 ${counts.linked} 个科目`)
+  if (counts.unchanged != null) parts.push(`未变化 ${counts.unchanged} 个科目`)
+  if (counts.skipped != null) parts.push(`跳过 ${counts.skipped} 个科目`)
+  if (summary.linkage_status === 'partially_failed') parts.push('有科目关联失败')
+  const cats = summarizeSkipCategories({ skip_categories: summary.skip_categories || linkageSkipCategories(summary.results) })
+  if (cats) parts.push(cats)
+  return parts.join('，')
+}
+
+function linkageSkipCategories(results: unknown): Record<string, number> {
+  const cats: Record<string, number> = {}
+  if (!Array.isArray(results)) return cats
+  for (const item of results) {
+    if (!item || typeof item !== 'object') continue
+    const status = String((item as { status?: unknown }).status || '')
+    if (status !== 'skipped' && status !== 'failed' && status !== 'conflict') continue
+    const reason = String((item as { reason?: unknown }).reason || '')
+    const key = reason.includes('未登记') ? 'design'
+      : (reason.includes('没有该底稿') || reason.includes('还没有行')) ? 'data'
+      : 'other'
+    cats[key] = (cats[key] || 0) + 1
+  }
+  return cats
+}
+
+/** 附注从底稿刷新步的一行回执。 */
+export function summarizeNotesStep(summary: any): string {
+  if (!summary || typeof summary !== 'object' || summary.skipped === true) return ''
+  const parts: string[] = []
+  if (summary.synced_sections != null) parts.push(`写入 ${summary.synced_sections} 章`)
+  else if (summary.section_count != null) parts.push(`涉及 ${summary.section_count} 章`)
+  if (summary.provider_count != null) parts.push(`执行 ${summary.provider_count} 个取数`)
+  if (summary.pending_count) parts.push(`未接入 ${summary.pending_count} 张底稿`)
+  const cats = summarizeSkipCategories(summary)
+  if (cats) parts.push(cats)
+  const notice = Array.isArray(summary.notices) ? summary.notices.find((item: unknown) => item) : null
+  if (notice) parts.push(String(notice))
+  return parts.join('，')
+}
+
+/** 进度条上一步的短回执。没有可展示的摘要时返回空串。 */
+export function summarizeRefreshStep(key: string, summary: any): string {
+  if (key === 'push_formulas') {
+    const text = summarizePushStep(summary)
+    const cats = summarizeSkipCategories(summary)
+    return text && cats ? `${text}（${cats}）` : text
+  }
+  if (key === 'link_workpapers') return summarizeLinkageStep(summary)
+  if (key === 'refresh_notes') return summarizeNotesStep(summary)
+  if (key === 'generate_reports' && summary && typeof summary === 'object' && summary.coverage != null) {
+    return `报表覆盖率 ${summary.coverage}%`
+  }
+  if (key === 'recalc_tb' && summary && typeof summary === 'object' && summary.recalculated) return '试算表已重算'
+  return ''
+}
+
 export function useChainExecution(projectId: Ref<string>) {
   const executing = ref(false)
   const executionId = ref<string | null>(null)
@@ -106,7 +217,7 @@ export function useChainExecution(projectId: Ref<string>) {
   let disposed = false
 
   function buildInitialSteps(): StepState[] {
-    return STEP_ORDER.map(key => ({
+    return DEFAULT_REFRESH_STEPS.map(key => ({
       key,
       label: STEP_LABELS[key],
       status: 'pending' as StepStatus,
@@ -144,6 +255,13 @@ export function useChainExecution(projectId: Ref<string>) {
 
     executing.value = true
     resetSteps()
+    if (steps?.length) {
+      stepStates.value = resolveChainSteps(steps).map((key) => ({
+        key,
+        label: STEP_LABELS[key],
+        status: 'pending' as StepStatus,
+      }))
+    }
 
     try {
       const body: Record<string, any> = { year, force }
@@ -176,20 +294,34 @@ export function useChainExecution(projectId: Ref<string>) {
     }
   }
 
-  /** 中枢刷新任务的步骤结果 → 本组件的步骤状态（只认 STEP_ORDER 里的五步） */
+  /** 任务回执里有哪些步，进度条就显示哪些步。没跑的步骤不要留在「等待」。 */
   function applyHubSteps(job: any) {
     const steps = job?.result_ref?.steps as Record<string, any> | undefined
+    const present = steps && typeof steps === 'object' ? Object.keys(steps) : []
+    if (present.length) {
+      const requested = Array.isArray(job.result_ref?.order) ? job.result_ref.order as string[] : []
+      const ordered = [
+        ...STEP_ORDER.filter((key) => present.includes(key)),
+        ...requested.filter((key) => present.includes(key) && !STEP_ORDER.includes(key as StepKey)),
+        ...present.filter((key) => !STEP_ORDER.includes(key as StepKey) && !requested.includes(key)),
+      ]
+      stepStates.value = ordered.map((key) => {
+        const info = steps![key] || {}
+        const known = key as StepKey
+        return {
+          key: known,
+          label: STEP_LABELS[known] || (typeof info.label === 'string' ? info.label : key),
+          status: (info.status as StepStatus) || 'pending',
+          durationMs: info.duration_ms,
+          error: info.error,
+          reason: info.reason || undefined,
+          summary: info.summary,
+        }
+      })
+      return
+    }
     for (const state of stepStates.value) {
-      const info = steps?.[state.key]
-      if (info) {
-        state.status = (info.status as StepStatus) || state.status
-        state.durationMs = info.duration_ms
-        state.error = info.error
-        state.reason = info.reason || undefined
-        state.summary = info.summary
-      } else if (job?.stage === state.key && state.status === 'pending') {
-        state.status = 'running'
-      }
+      if (job?.stage === state.key && state.status === 'pending') state.status = 'running'
     }
   }
 
@@ -239,6 +371,23 @@ export function useChainExecution(projectId: Ref<string>) {
     }
     showWorkpaperReceipt(results)
     showPushReceipt(results)
+    showStepReceipt(results, 'link_workpapers', '底稿表间关联', summarizeLinkageStep)
+    showStepReceipt(results, 'refresh_notes', '附注刷新', summarizeNotesStep)
+  }
+
+  function showStepReceipt(
+    results: any,
+    key: StepKey,
+    title: string,
+    summarize: (summary: any) => string,
+  ) {
+    const info = results?.[key]
+    const step = stepStates.value.find((item) => item.key === key)
+    const summary = info ? (info.status === 'completed' ? info.summary : null)
+      : (step?.status === 'completed' ? step.summary : null)
+    const text = summarize(summary)
+    if (!text) return
+    ElMessage.info({ message: `${title}：${text}`, duration: 8000, showClose: true })
   }
 
   /** 「公式推送」步的回执：写入 / 未变化 / 跳过与最主要的跳过原因（只报「写入 0 项」会让人以为推送坏了） */
@@ -271,14 +420,17 @@ export function useChainExecution(projectId: Ref<string>) {
   function showCompletionMessage() {
     const completed = completedCount.value
     const failed = failedCount.value
+    const skipped = stepStates.value.filter(s => s.status === 'skipped').length
     const total = stepStates.value.length
 
-    if (failed === 0) {
-      ElMessage.success(`全链路执行完成：${completed}/${total} 步骤成功`)
-    } else if (completed > 0) {
-      ElMessage.warning(`全链路部分完成：${completed} 成功，${failed} 失败`)
+    if (failed === 0 && skipped === 0) {
+      ElMessage.success(`一键刷新完成：${completed}/${total} 步成功`)
+    } else if (failed === 0) {
+      ElMessage.warning(`一键刷新完成：${completed} 步成功，${skipped} 步跳过`)
+    } else if (completed > 0 || skipped > 0) {
+      ElMessage.warning(`一键刷新部分完成：${completed} 成功，${skipped} 跳过，${failed} 失败`)
     } else {
-      ElMessage.error(`全链路执行失败：${failed} 步骤失败`)
+      ElMessage.error(`一键刷新失败：${failed} 步失败`)
     }
   }
 

@@ -7,8 +7,8 @@
  * 2. isArchived 根据 projectStatus 派生
  * 3. canEdit = !isArchived && canEditInProject
  * 4. onContextChange 回调注册 + 取消
- * 5. route 变化触发 audit-context:changed 事件（50ms debounce）
- * 6. irrelevant 选项跳过事件监听
+ * 5. route / 准则变化后 50ms debounce 调用一次 onContextChange 回调，无关变化不调用
+ * 6. irrelevant 选项跳过监听
  * 7. year fallback 链（projectStore.year || route.query.year || null）
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -316,53 +316,91 @@ describe('useAuditContext — Req 5 审计上下文 composable', () => {
     })
   })
 
-  describe('audit-context:changed 事件', () => {
-    it('路由变化后 50ms debounce 触发事件', async () => {
+  describe('onContextChange 防抖与触发范围', () => {
+    it('路由变化后 50ms debounce 只调用一次', async () => {
       const store = useProjectStore()
       store.projectId = 'proj-001'
       store.year = 2024
       store.standard = 'soe'
 
       const handler = vi.fn()
-      eventBus.on('audit-context:changed', handler)
-
-      const { wrapper } = withSetup(() => useAuditContext())
+      const { wrapper } = withSetup(() => {
+        const ctx = useAuditContext()
+        ctx.onContextChange(handler)
+        return ctx
+      })
 
       mockRoute.params.projectId = 'proj-new'
       await nextTick()
       await nextTick()
 
-      // debounce 期间不触发
+      // debounce 期间不调用
       expect(handler).not.toHaveBeenCalled()
 
       vi.advanceTimersByTime(DEBOUNCE_MS)
       expect(handler).toHaveBeenCalledTimes(1)
-      expect(handler).toHaveBeenCalledWith(
-        expect.objectContaining({
-          projectId: expect.any(String),
-          year: expect.any(Number),
-          applicableStandard: expect.any(String),
-          before: expect.objectContaining({
-            projectId: expect.any(String),
-            year: expect.any(Number),
-            applicableStandard: expect.any(String),
-          }),
-        })
-      )
+      expect(handler).toHaveBeenCalledWith({ projectId: 'proj-001', year: 2024 })
 
-      eventBus.off('audit-context:changed', handler)
+      vi.advanceTimersByTime(DEBOUNCE_MS * 2)
+      expect(handler).toHaveBeenCalledTimes(1)
       wrapper.unmount()
     })
 
-    it('debounce 合并：50ms 内多次变化只触发一次', async () => {
+    it('准则变化同样调用回调', async () => {
+      const store = useProjectStore()
+      store.projectId = 'proj-001'
+      store.year = 2024
+      store.standard = 'soe'
+
+      const handler = vi.fn()
+      const { wrapper } = withSetup(() => {
+        const ctx = useAuditContext()
+        ctx.onContextChange(handler)
+        return ctx
+      })
+
+      store.standard = 'listed'
+      await nextTick()
+      await nextTick()
+      vi.advanceTimersByTime(DEBOUNCE_MS)
+      expect(handler).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+
+    it('无关变化（其他路由参数 / 项目状态）不调用回调', async () => {
       const store = useProjectStore()
       store.projectId = 'proj-001'
       store.year = 2024
 
       const handler = vi.fn()
-      eventBus.on('audit-context:changed', handler)
+      const { wrapper } = withSetup(() => {
+        const ctx = useAuditContext()
+        ctx.onContextChange(handler)
+        return ctx
+      })
 
-      const { wrapper } = withSetup(() => useAuditContext())
+      mockRoute.query.tab = 'notes'
+      store.projectStatus = 'archived'
+      await nextTick()
+      await nextTick()
+      vi.advanceTimersByTime(DEBOUNCE_MS * 2)
+
+      expect(handler).not.toHaveBeenCalled()
+      delete mockRoute.query.tab
+      wrapper.unmount()
+    })
+
+    it('debounce 合并：50ms 内多次变化只调用一次', async () => {
+      const store = useProjectStore()
+      store.projectId = 'proj-001'
+      store.year = 2024
+
+      const handler = vi.fn()
+      const { wrapper } = withSetup(() => {
+        const ctx = useAuditContext()
+        ctx.onContextChange(handler)
+        return ctx
+      })
 
       // 快速连续变化
       mockRoute.params.projectId = 'proj-a'
@@ -385,19 +423,15 @@ describe('useAuditContext — Req 5 审计上下文 composable', () => {
       vi.advanceTimersByTime(DEBOUNCE_MS)
       expect(handler).toHaveBeenCalledTimes(1)
 
-      eventBus.off('audit-context:changed', handler)
       wrapper.unmount()
     })
   })
 
   describe('irrelevant 选项', () => {
-    it('irrelevant: true 时路由变化不触发事件', async () => {
+    it('irrelevant: true 时路由变化后响应式状态仍可读', async () => {
       const store = useProjectStore()
       store.projectId = 'proj-001'
       store.year = 2024
-
-      const handler = vi.fn()
-      eventBus.on('audit-context:changed', handler)
 
       const { result, wrapper } = withSetup(() => useAuditContext({ irrelevant: true }))
 
@@ -406,13 +440,9 @@ describe('useAuditContext — Req 5 审计上下文 composable', () => {
       await nextTick()
       vi.advanceTimersByTime(DEBOUNCE_MS * 2)
 
-      expect(handler).not.toHaveBeenCalled()
+      expect(result.projectId.value).toBe('proj-001')
+      expect(result.year.value).toBe(2024)
 
-      // 但响应式状态仍然可读
-      expect(result.projectId.value).toBeDefined()
-      expect(result.year.value).toBeDefined()
-
-      eventBus.off('audit-context:changed', handler)
       wrapper.unmount()
     })
 

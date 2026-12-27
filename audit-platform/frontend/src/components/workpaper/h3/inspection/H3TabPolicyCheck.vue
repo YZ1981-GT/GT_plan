@@ -136,7 +136,8 @@ const openReviewDialog = inject<(section: string) => void>('openReviewDialog', (
 const { getValue, setValue, saveImmediate } = useH3FormData({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
-  measurementModel: toRef(props, 'measurementModel') as any,
+  allResponses: toRef(props, 'allResponses'),
+  measurementModel: toRef(props, 'measurementModel'),
 })
 
 const {
@@ -145,6 +146,7 @@ const {
 } = useH3PolicyCheck({
   allResponses: computed(() => props.allResponses) as any,
   wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
   getValue, setValue, saveImmediate,
   measurementModel: toRef(props, 'measurementModel') as any,
 })

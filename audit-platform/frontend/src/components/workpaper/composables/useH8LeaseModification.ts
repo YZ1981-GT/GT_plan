@@ -32,6 +32,7 @@ import {
   type H82ContractSeed,
   type H8ModValidationIssue,
 } from './h8LeaseModificationModel'
+import { roundCents } from '@/utils/decimal'
 
 export type H8ModificationType = H8ModificationTypeDerived
 export type H8PaymentTiming = '期初' | '期末'
@@ -92,7 +93,7 @@ const H82_ROWS_KEY = 'H8-2-rows'
 const H86_PARAMS_KEY = 'H8-6-params'
 
 function _round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundCents(n + Number.EPSILON)
 }
 
 function _emptyRow(partial: Partial<H8LeaseModificationRow> = {}): H8LeaseModificationRow {
@@ -121,7 +122,7 @@ function _emptyRow(partial: Partial<H8LeaseModificationRow> = {}): H8LeaseModifi
     })) : [],
     useCustomPayments: Boolean(partial.useCustomPayments),
     newLiabilityPV: Number(partial.newLiabilityPV) || 0,
-    autoCalcNewPV: partial.autoCalcNewPV === true || partial.autoCalcNewPV === 'true',
+    autoCalcNewPV: String(partial.autoCalcNewPV) === 'true',  // 旧存档可能是字符串 'true'
     reductionRatio: Number(partial.reductionRatio) || 0,
     scopeGainLoss: Number(partial.scopeGainLoss) || 0,
     rouAmortYears: Number(partial.rouAmortYears) || 0,

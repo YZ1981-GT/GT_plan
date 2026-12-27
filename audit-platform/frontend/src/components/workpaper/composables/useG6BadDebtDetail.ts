@@ -17,6 +17,7 @@ import { parseNum } from '@/composables/useG6MainFormulaEngine'
 import type { ChecklistResponse } from './useF1FormData'
 import { dispatchG6SaveItems } from './g6CrossHelpers'
 import { calcSourceEclProfitLoss, publishGCycleSourceEcl } from './gCycleSourceEcl'
+import { roundCents } from '@/utils/decimal'
 
 export type G6BadDebtCategory = 'individual' | 'portfolio'
 export type G6BadDebtRowKind = 'section_header' | 'leaf' | 'subtotal' | 'total'
@@ -67,7 +68,7 @@ const uid = (prefix: string) =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
 function round2(n: number): number {
-  return Math.round((Number(n) || 0) * 100) / 100
+  return roundCents(Number(n) || 0)
 }
 
 /** Excel J/D/L 公式 */

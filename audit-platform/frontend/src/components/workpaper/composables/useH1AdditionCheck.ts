@@ -18,6 +18,7 @@ import {
   type EngineFilledPayload, type FillSample, type PreparedItem, type UndoRequestPayload,
 } from './shared/voucherCheckFill'
 import { assetAmount, assetLegacyKey, sampleOf, sampleRemark } from './assetVoucherFill'
+import { roundCents } from '@/utils/decimal'
 
 export { getMethodChecklist, calcChecklistProgress, METHOD_CHECKLISTS } from './h1AdditionMethodChecklist'
 export type { MethodChecklistItem } from './h1AdditionMethodChecklist'
@@ -961,7 +962,7 @@ export function useH1AdditionCheck(
 
 function round2(n: number): number {
   if (!Number.isFinite(n)) return 0
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 export default useH1AdditionCheck

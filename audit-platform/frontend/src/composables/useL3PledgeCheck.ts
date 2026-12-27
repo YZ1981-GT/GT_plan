@@ -15,6 +15,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { calcPledgeRatio, calcSubtotal } from '@/composables/useL3FormulaEngine'
 import type { useL3FormData, ChecklistResponse } from '@/components/workpaper/composables/useL3FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -49,7 +50,7 @@ function toBackend(row: L3PledgeCheckRow): Record<string, any> {
     bookValue: row.bookValue || 0,
     appraisalValue: row.appraisalValue || 0,
     guaranteedLoan: row.guaranteedLoan || 0,
-    pledgeRatio: parseFloat(calcPledgeRatio(row.guaranteedLoan, row.bookValue).toFixed(2)),
+    pledgeRatio: roundCents(calcPledgeRatio(row.guaranteedLoan, row.bookValue)),
     ownershipProof: row.ownershipVerified || '',
     isRestricted: '',
     registrationDate: row.appraisalDate || '',
@@ -101,7 +102,7 @@ export function useL3PledgeCheck(formData: ReturnType<typeof useL3FormData>) {
       const computedRatio = calcPledgeRatio(row.guaranteedLoan, row.bookValue)
       return {
         ...row,
-        computedRatio: parseFloat(computedRatio.toFixed(2)),
+        computedRatio: roundCents(computedRatio),
         hasRatioWarning: computedRatio > RATIO_WARNING_THRESHOLD,
       }
     }),
@@ -109,13 +110,13 @@ export function useL3PledgeCheck(formData: ReturnType<typeof useL3FormData>) {
 
   // ─── 统计 ────────────────────────────────────────────────────────────────
   const totalGuaranteedLoan = computed(() =>
-    parseFloat(calcSubtotal(rows.value.map(r => r.guaranteedLoan)).toFixed(2)))
+    roundCents(calcSubtotal(rows.value.map(r => r.guaranteedLoan))))
   const totalBookValue = computed(() =>
-    parseFloat(calcSubtotal(rows.value.map(r => r.bookValue)).toFixed(2)))
+    roundCents(calcSubtotal(rows.value.map(r => r.bookValue))))
   const totalAppraisalValue = computed(() =>
-    parseFloat(calcSubtotal(rows.value.map(r => r.appraisalValue)).toFixed(2)))
+    roundCents(calcSubtotal(rows.value.map(r => r.appraisalValue))))
   const overallRatio = computed(() =>
-    parseFloat(calcPledgeRatio(totalGuaranteedLoan.value, totalBookValue.value).toFixed(2)))
+    roundCents(calcPledgeRatio(totalGuaranteedLoan.value, totalBookValue.value)))
   const warningCount = computed(() => computedRows.value.filter(r => r.hasRatioWarning).length)
 
   // ─── 行操作 ──────────────────────────────────────────────────────────────

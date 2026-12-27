@@ -2,7 +2,7 @@
   <div class="role-workbench-shell">
     <div class="workbench-header">
       <h2 class="workbench-title">{{ roleTitle }}</h2>
-      <el-tag :type="roleTagType" size="large">{{ roleName }}</el-tag>
+      <el-tag :type="roleTagType || undefined" size="large">{{ roleName }}</el-tag>
     </div>
 
     <div v-if="loading" class="workbench-loading">
@@ -146,7 +146,7 @@ const roleName = computed(() => {
 })
 
 const roleTagType = computed(() => {
-  const types: Record<string, string> = {
+  const types: Record<string, '' | 'warning' | 'danger'> = {
     auditor: '',
     manager: 'warning',
     partner: 'danger',

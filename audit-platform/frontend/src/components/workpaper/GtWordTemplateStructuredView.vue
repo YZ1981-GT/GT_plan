@@ -188,14 +188,17 @@ const hasEditableFields = computed(() => {
 })
 
 // ─── Build sections from paragraphs + tables ───
-interface SectionChild {
+interface SectionChildBase {
   key: string
-  type: 'paragraph' | 'table'
   text?: string
   placeholderIds: string[]
-  rows?: string[][]
   tableIndex?: number
 }
+
+/** 表格子项一定带 rows（来自 TableDef.rows），段落子项没有 */
+type SectionChild =
+  | (SectionChildBase & { type: 'paragraph' })
+  | (SectionChildBase & { type: 'table'; rows: string[][] })
 
 interface Section {
   key: string

@@ -388,7 +388,8 @@ const openReviewDialog = inject<(section: string) => void>('openReviewDialog', (
 const { getValue, setValue, saveImmediate } = useH3FormData({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
-  measurementModel: toRef(props, 'measurementModel') as any,
+  allResponses: toRef(props, 'allResponses'),
+  measurementModel: toRef(props, 'measurementModel'),
 })
 
 const {
@@ -400,7 +401,7 @@ const {
   importFromH32, syncTotalBookCost, draftNote, draftConclusion, concernCount,
   pushImpairmentConcernsToH10, loadAll,
 } = useH3Stocktake({
-  allResponses: toRef(props, 'allResponses') as any,
+  allResponses: toRef(props, 'allResponses'),
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
   measurementModel: toRef(props, 'measurementModel'),

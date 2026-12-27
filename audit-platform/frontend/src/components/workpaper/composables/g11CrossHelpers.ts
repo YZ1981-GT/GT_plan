@@ -22,6 +22,7 @@ import {
   type G11TbRowLike,
 } from './g11TbResolve'
 import type { G11DetailRow } from './useG11DetailAnalysis'
+import { roundCents } from '@/utils/decimal'
 
 export interface G11EquityIncomeSeed {
   investeeName: string
@@ -215,7 +216,7 @@ export function computeG11DetailCrossCheck(
       calcAdjustedAmount(parseNum(r.currentUnadjusted), parseNum(r.currentAdjustment)),
     ),
   )
-  const diff = Math.round((adjTotal - detailTotal) * 100) / 100
+  const diff = roundCents(adjTotal - detailTotal)
   const isBalanced = !hasDetailData || Math.abs(diff) <= 0.01
   const message = isBalanced
     ? null
@@ -231,7 +232,8 @@ function ledgerEntryPlAmount(r: Record<string, unknown>): number {
 
 function mapTbRowToSeed(r: G11TbRowLike, year: number): G11LedgerIncomeSeed | null {
   const code = String(r.standard_account_code ?? r.account_code ?? '').trim()
-  const name = String(r.account_name ?? r.standard_account_name ?? r.aux_name ?? '').trim()
+  // 试算表端点不返回 aux_name（原 `?? r.aux_name` 恒为 undefined，已删）
+  const name = String(r.account_name ?? r.standard_account_name ?? '').trim()
   const amount = g11TbRowPlAmount(r)
   if (Math.abs(amount) < 0.005) return null
   const rowKey = inferG11AdjudicationRowKey({
@@ -307,7 +309,7 @@ export async function fetchG11LedgerIncomeSeeds(opts: {
         const key = rowKey === 'equity_method' ? `${rowKey}:${summary.slice(0, 32)}` : rowKey
         const prev = aggregated.get(key)
         if (prev) {
-          prev.currentUnadjusted = Math.round((prev.currentUnadjusted + amt) * 100) / 100
+          prev.currentUnadjusted = roundCents(prev.currentUnadjusted + amt)
         } else {
           aggregated.set(key, {
             rowKey,

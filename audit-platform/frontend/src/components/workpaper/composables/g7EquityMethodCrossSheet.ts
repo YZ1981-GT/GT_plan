@@ -15,6 +15,7 @@ import {
 } from './useG7EquityMethodFormulaEngine'
 import { normalizeG7DetailRows } from './g7DetailModel'
 import { clonePlain } from '@/utils/cloneable'
+import { roundCents } from '@/utils/decimal'
 
 export const G7_4_ROWS_KEY = 'G7-4-rows'
 export const G7_5_ROWS_KEY = 'G7-5-rows'
@@ -405,18 +406,14 @@ function recalcEquityCalcRow(row: any): void {
     row.equityShare,
     row.dividendDistributed,
   )
-  row.ociDifference = Math.round(
-    (parseNum(row.confirmedOci) - parseNum(row.ociShare)) * 100,
-  ) / 100
-  row.otherEquityDifference = Math.round(
-    (parseNum(row.confirmedOtherEquity) - parseNum(row.otherEquityShare)) * 100,
-  ) / 100
-  row.costClosing = Math.round((parseNum(row.costOpening) + parseNum(row.costChange)) * 100) / 100
-  row.pnlAdjClosing = Math.round((parseNum(row.pnlAdjOpening) + parseNum(row.pnlAdjChange)) * 100) / 100
+  row.ociDifference = roundCents(parseNum(row.confirmedOci) - parseNum(row.ociShare))
+  row.otherEquityDifference = roundCents(parseNum(row.confirmedOtherEquity) - parseNum(row.otherEquityShare))
+  row.costClosing = roundCents(parseNum(row.costOpening) + parseNum(row.costChange))
+  row.pnlAdjClosing = roundCents(parseNum(row.pnlAdjOpening) + parseNum(row.pnlAdjChange))
   row.ociBalChange = row.ociShare
   row.otherEqBalChange = row.otherEquityShare
-  row.ociBalClosing = Math.round((parseNum(row.ociBalOpening) + parseNum(row.ociBalChange)) * 100) / 100
-  row.otherEqBalClosing = Math.round((parseNum(row.otherEqBalOpening) + parseNum(row.otherEqBalChange)) * 100) / 100
+  row.ociBalClosing = roundCents(parseNum(row.ociBalOpening) + parseNum(row.ociBalChange))
+  row.otherEqBalClosing = roundCents(parseNum(row.otherEqBalOpening) + parseNum(row.otherEqBalChange))
   row.lteiBookBalance = calcLteiBookBalance(
     row.costClosing, row.pnlAdjClosing, row.ociBalClosing, row.otherEqBalClosing,
   )
@@ -475,7 +472,7 @@ export function applyPolicyAdjToG714Payload(
   if (!Array.isArray(payload.rows)) payload.rows = []
   if (!Array.isArray(payload.groups)) payload.groups = []
 
-  const adj = Math.round(parseNum(adjustmentTotal) * 100) / 100
+  const adj = roundCents(parseNum(adjustmentTotal))
   const ref: InvesteeRef = { investeeName: name, investeeId: investeeId || undefined }
   let updated = false
 
@@ -554,7 +551,7 @@ export function applyG76PolicyToG714Payload(
     if (!name || name === '未分组') return
     const key = name
     const prev = byKey.get(key) || { name, investeeId: undefined, total: 0 }
-    prev.total = Math.round((prev.total + parseNum(amount)) * 100) / 100
+    prev.total = roundCents(prev.total + parseNum(amount))
     const id = String(idRaw ?? '').trim()
     if (id && !prev.investeeId) prev.investeeId = id
     byKey.set(key, prev)
@@ -924,7 +921,7 @@ export function applyG717ImpairmentToG714Payload(
     const name = normalizeInvesteeKey(r.investeeName ?? r.investee_name)
     const id = String(r.investeeId ?? r.investee_id ?? '').trim()
     if (!name && !id) continue
-    const amt = Math.round(parseNum(r.impairmentAmount ?? r.impairment_amount) * 100) / 100
+    const amt = roundCents(parseNum(r.impairmentAmount ?? r.impairment_amount))
     const targetRows = ensureG714InvesteeRows(payload, {
       investeeName: name || id,
       investeeId: id || undefined,
@@ -972,16 +969,16 @@ export function applyUnrecognizedLossToG714Payload(
     const amt = hasDefinedField(r, 'currentChange', 'current_change')
       ? pickDefinedNum(r.currentChange, r.current_change)
       : pickDefinedNum(r.unrecognizedLoss, r.unrecognized_loss)
-    const g716Amt = Math.round(parseNum(amt) * 100) / 100
+    const g716Amt = roundCents(parseNum(amt))
     const targetRows = ensureG714InvesteeRows(payload, {
       investeeName: name || id,
       investeeId: id || undefined,
     })
     for (const row of targetRows) {
       const prevG716 = parseNum(row.otherAdjFromG716)
-      const baseOther = Math.round((parseNum(row.otherAdj) - prevG716) * 100) / 100
+      const baseOther = roundCents(parseNum(row.otherAdj) - prevG716)
       row.otherAdjFromG716 = g716Amt
-      row.otherAdj = Math.round((baseOther + g716Amt) * 100) / 100
+      row.otherAdj = roundCents(baseOther + g716Amt)
       recalcEquityCalcRow(row)
     }
     touched += 1
@@ -1021,7 +1018,7 @@ export function applyInternalElimToG714Payload(
     const key = id ? `id:${id}` : `name:${name}`
     const prev = sumByKey.get(key)
     if (!prev) sumByKey.set(key, { name, id, amt })
-    else prev.amt = Math.round((prev.amt + amt) * 100) / 100
+    else prev.amt = roundCents(prev.amt + amt)
   }
   if (sumByKey.size === 0) return { ok: false, message: 'G7-15 无有效被投资单位' }
 
@@ -1032,7 +1029,7 @@ export function applyInternalElimToG714Payload(
       investeeId: id || undefined,
     })
     for (const row of targetRows) {
-      row.internalTransactionAdj = Math.round(amt * 100) / 100
+      row.internalTransactionAdj = roundCents(amt)
       recalcEquityCalcRow(row)
     }
     touched += 1
@@ -1113,11 +1110,9 @@ export function recalcGoodwillFvDetailAmount(line: GoodwillFvDetailLine): number
       || line.currentDepreciationAdj != null
       || line.otherChange != null
     if (hasRoll) {
-      line.amount = Math.round(
-        (parseNum(line.openingUnamortized)
+      line.amount = roundCents(parseNum(line.openingUnamortized)
           + parseNum(line.otherChange)
-          - parseNum(line.currentDepreciationAdj)) * 100,
-      ) / 100
+          - parseNum(line.currentDepreciationAdj))
     }
   }
   return parseNum(line.amount)
@@ -1268,9 +1263,9 @@ export function applyGoodwillFvDetailsToRows(
     for (const row of rows) {
       if (seen.has(row)) continue
       seen.add(row)
-      row.goodwill = Math.round(sums.goodwill * 100) / 100
-      row.cumulativeFvAdj = Math.round(sums.fv * 100) / 100
-      row.fvDepreciationAdj = Math.round(sums.fvDep * 100) / 100
+      row.goodwill = roundCents(sums.goodwill)
+      row.cumulativeFvAdj = roundCents(sums.fv)
+      row.fvDepreciationAdj = roundCents(sums.fvDep)
       recalcEquityCalcRow(row)
     }
   }
@@ -1338,7 +1333,7 @@ export function applyInvestmentCostToG714Payload(
       }
     } else if (difference < -0.005 || nature.includes('营业外')) {
       // 廉价购买：备查明细（amount=0 不计入商誉/FV 汇总），并写入行说明
-      const bargain = Math.round(Math.abs(difference) * 100) / 100
+      const bargain = roundCents(Math.abs(difference))
       payload.goodwillFvDetails.push({
         id: `gwf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         investeeName: displayName,
@@ -1355,7 +1350,7 @@ export function applyInvestmentCostToG714Payload(
     // 仅当「调整后享有份额」字段确有填写时才生成 FV 明细，避免默认 0 产生虚假差额
     if (hasDefinedField(r, 'adjustedShareOfNetAssets', 'adjusted_share_of_net_assets')) {
       const adjustedShare = pickDefinedNum(r.adjustedShareOfNetAssets, r.adjusted_share_of_net_assets)
-      const fvShareDiff = Math.round((adjustedShare - share) * 100) / 100
+      const fvShareDiff = roundCents(adjustedShare - share)
       if (Math.abs(fvShareDiff) > 0.005) {
         payload.goodwillFvDetails.push({
           id: `gwf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1445,15 +1440,13 @@ export function applyG72EquityToG714Payload(
       row.pnlAdjChange = pickDefinedNum(src.auditedProfitLoss, src.profitLossAdjustment)
       row.confirmedIncome = pickDefinedNum(src.auditedProfitLoss, src.profitLossAdjustment)
       row.dividendDistributed = pickDefinedNum(src.auditedDividend, src.dividendReceived)
-      row.costChange = Math.round(
-        (pickDefinedNum(src.auditedCostIncrease, src.costIncrease)
-          - pickDefinedNum(src.auditedCostDecrease, src.costDecrease)) * 100,
-      ) / 100
+      row.costChange = roundCents(pickDefinedNum(src.auditedCostIncrease, src.costIncrease)
+          - pickDefinedNum(src.auditedCostDecrease, src.costDecrease))
       const ociShare = pickDefinedNum(src.auditedOci, src.otherComprehensiveIncome)
       const otherShare = pickDefinedNum(src.auditedOtherEquity, src.otherEquityChange)
       const r = parseNum(row.investmentRatio)
-      row.ociChange = r > 0 ? Math.round((ociShare / r) * 100) / 100 : 0
-      row.otherEquityChange = r > 0 ? Math.round((otherShare / r) * 100) / 100 : 0
+      row.ociChange = r > 0 ? roundCents(ociShare / r) : 0
+      row.otherEquityChange = r > 0 ? roundCents(otherShare / r) : 0
       recalcEquityCalcRow(row)
     }
     touched += 1

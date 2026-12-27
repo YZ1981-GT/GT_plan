@@ -129,7 +129,7 @@
                 <tbody>
                   <tr
                     v-for="(step, si) in groupedPrograms(g.slug)"
-                    :key="step.row || si"
+                    :key="si"
                     class="c1-step-row"
                     :class="stepRowClass(g.slug, si)"
                     @click="openStepDialog(g.slug, si, step)"
@@ -199,7 +199,7 @@
         <template #header>
           <div class="c1-card-head">
             <span class="c1-card-title">企业层面控制整体结论</span>
-            <el-tooltip content="就低聚合各适用段结论自动建议整体结论；用户可点选覆盖。结论变更时回写 B50 风险评估。" placement="top">
+            <el-tooltip content="就低聚合各适用段结论自动建议整体结论；用户可点选覆盖。" placement="top">
               <el-icon class="c1-meth-icon"><InfoFilled /></el-icon>
             </el-tooltip>
           </div>
@@ -269,7 +269,7 @@
           <div class="c1-card-head">
             <span class="c1-card-title">识别的企业层面控制缺陷</span>
             <div class="c1-card-actions">
-              <el-tooltip content="登记识别出的企业层面控制缺陷；点击 A14 chip 一键跳转缺陷评价底稿并带入摘要。" placement="top">
+              <el-tooltip content="登记识别出的企业层面控制缺陷；点击 A14 chip 跳转缺陷评价底稿。" placement="top">
                 <el-icon class="c1-meth-icon"><InfoFilled /></el-icon>
               </el-tooltip>
               <el-button v-if="!isReadonly" size="small" type="primary" @click="addDefectRow">+ 新增缺陷</el-button>
@@ -295,12 +295,12 @@
                   type="textarea"
                   :autosize="{ minRows: 1, maxRows: 4 }"
                   size="small"
-                  placeholder="描述识别出的企业层面控制缺陷（将带入 A14 缺陷评价）"
+                  placeholder="描述识别出的企业层面控制缺陷"
                   @input="(v: any) => onDefectSummary(i, v)"
                 />
               </td>
               <td class="c1-defect-jump">
-                <GtIndexChip :value="A14_WP_CODE" :context-project-id="props.projectId" @click="onDefectJumpToA14(i)" />
+                <GtIndexChip :value="A14_WP_CODE" :context-project-id="props.projectId" />
               </td>
               <td v-if="!isReadonly">
                 <el-button type="danger" size="small" text @click="removeDefectRow(i)">删除</el-button>
@@ -397,7 +397,7 @@
             <!-- 是否适用 -->
             <el-form-item label="是否适用">
               <el-radio-group
-                :model-value="stepApplicableVal"
+                :model-value="stepApplicableVal ?? undefined"
                 :disabled="isReadonly"
                 @change="(v: any) => onStepApplicableChange(v)"
               >
@@ -1210,8 +1210,6 @@ import {
   sanitizeEnumValue,
   sanitizeMultiEnum,
   suggestOverallConclusion,
-  shouldPublishConclusion,
-  normalizeConclusion,
 } from './composables/useC1ConclusionEngine'
 
 import RowEvidenceEye from '@/components/attachment/RowEvidenceEye.vue'
@@ -1586,7 +1584,7 @@ function getStepConclusion(section: string, stepIndex: number): string | null {
   return getConclusion(stepItemId(section, stepIndex, 'conclusion'))
 }
 
-function conclusionTagType(conclusion: string | null): string {
+function conclusionTagType(conclusion: string | null): 'success' | 'danger' | 'warning' | 'info' {
   if (conclusion === '有效') return 'success'
   if (conclusion === '无效') return 'danger'
   if (conclusion === '部分有效') return 'warning'
@@ -2181,7 +2179,7 @@ function procAttachName(): string {
   return c1data.getRemark(procAttachItemId()) || ''
 }
 
-// ─── 整体结论 + EventBus 回写 B50 ─────────────────────────────────────────
+// ─── 整体结论 ─────────────────────────────────────────────────────────────
 
 const OVERALL_ITEM_ID = `${C1_ITEM_PREFIX}overall-conclusion`
 const sectionConclusionId = (slug: string): string => `${C1_ITEM_PREFIX}${slug}-conclusion`
@@ -2201,10 +2199,7 @@ function setSectionConclusion(slug: string, v: unknown): void {
 
 function setOverallConclusion(v: unknown): void {
   if (isReadonly.value) return
-  const oldVal = normalizeConclusion(getConclusion(OVERALL_ITEM_ID))
-  const cleaned = sanitizeEnumValue(CONCLUSION_OPTIONS, v)
-  setEnum(OVERALL_ITEM_ID, cleaned)
-  publishConclusionIfChanged(oldVal, cleaned)
+  setEnum(OVERALL_ITEM_ID, sanitizeEnumValue(CONCLUSION_OPTIONS, v))
 }
 
 function applySuggestedOverall(): void {
@@ -2213,17 +2208,6 @@ function applySuggestedOverall(): void {
   if (!s) { ElMessage.info('各段结论尚未填写，暂无可建议的整体结论'); return }
   setOverallConclusion(s)
   ElMessage.success(`已应用建议结论：${s}`)
-}
-
-function publishConclusionIfChanged(oldVal: string | null | undefined, newVal: string | null | undefined): void {
-  if (!shouldPublishConclusion(oldVal, newVal)) return
-  eventBus.emit('c1:entity-control-conclusion', {
-    projectId: props.projectId,
-    wpId: props.wpId,
-    wpCode: props.wpCode,
-    conclusion: normalizeConclusion(newVal),
-    previousConclusion: normalizeConclusion(oldVal),
-  })
 }
 
 // ─── 识别缺陷 → A14 ──────────────────────────────────────────────────────
@@ -2270,18 +2254,6 @@ function onDefectSummary(i: number, val: string): void {
   if (!row) return
   row.summary = val
   c1data.setFieldDebounced(defectItemId(row.__did), { remark: val })
-}
-
-function onDefectJumpToA14(i: number): void {
-  const row = defectRows.value[i]
-  if (!row) return
-  eventBus.emit('c1:defect-identified', {
-    projectId: props.projectId,
-    wpId: props.wpId,
-    wpCode: props.wpCode,
-    defectSummary: (row.summary || '').trim(),
-    itemId: defectItemId(row.__did),
-  })
 }
 
 // ─── selfLoad ────────────────────────────────────────────────────────────
@@ -2441,7 +2413,6 @@ defineExpose({
   addDefectRow,
   removeDefectRow,
   onDefectSummary,
-  onDefectJumpToA14,
   // 增强项
   checkAllSubItems,
   uncheckAllSubItems,

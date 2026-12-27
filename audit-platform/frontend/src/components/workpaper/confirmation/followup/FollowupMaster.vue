@@ -112,7 +112,7 @@ function handleRowClick(row: FollowupRow) {
   emit('row-click', row)
 }
 
-function conclusionTagType(conclusion: string): '' | 'success' | 'danger' | 'info' {
+function conclusionTagType(conclusion: string): 'success' | 'danger' | 'info' {
   if (conclusion === 'pass') return 'success'
   if (conclusion === 'fail') return 'danger'
   return 'info'

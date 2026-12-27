@@ -32,6 +32,7 @@
  * 派生值一律读时推导、禁持久化（平台铁律：D1 曾因持久化 `ratio` 用旧分母算出 162.50% 错值并同步进附注）。
  */
 
+import { roundCents } from '@/utils/decimal'
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
@@ -186,7 +187,7 @@ export interface N2VatVariance {
 
 /** 把差异数值包装为结论对象（保留 2 位小数，消除浮点尾差） */
 export function buildVatVariance(diff: number, formula: string): N2VatVariance {
-  const rounded = parseFloat(parseNum(diff).toFixed(2))
+  const rounded = roundCents(parseNum(diff))
   return {
     diff: rounded,
     isMatch: Math.abs(rounded) <= N2_VAT_MATCH_THRESHOLD,

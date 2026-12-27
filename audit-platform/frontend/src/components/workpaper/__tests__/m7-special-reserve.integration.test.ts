@@ -411,27 +411,6 @@ describe('集成测试 — EventBus h1:fixed-asset-confirmed → M7 (Req 5.1)', 
     })
     scope.stop()
   })
-
-  it('M7→H1 发布资本化支出事件：publishCapitalExpToH1', () => {
-    const responses = createResponses([])
-
-    const scope = effectScope()
-    scope.run(() => {
-      const { publishCapitalExpToH1 } = useM7CrossSheet(responses)
-
-      publishCapitalExpToH1(3_000_000, ['安全设备购置', '防护设施改造'])
-
-      expect(eventBus.emit).toHaveBeenCalledWith(
-        'm7:capital-exp-to-h1',
-        expect.objectContaining({
-          wpCode: 'M7',
-          capitalExpAmount: 3_000_000,
-          items: ['安全设备购置', '防护设施改造'],
-        }),
-      )
-    })
-    scope.stop()
-  })
 })
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -588,18 +567,7 @@ describe('集成测试 — E2E: 计提→审定→资本化→H1闭环 (Req 4.1-
 
     const scope = effectScope()
     scope.run(() => {
-      const { capitalExpToH1, publishCapitalExpToH1 } = useM7CrossSheet(responses)
-
-      // M7发布资本化支出通知
-      publishCapitalExpToH1(capitalExpAmount, ['矿山安全设备'])
-
-      expect(eventBus.emit).toHaveBeenCalledWith(
-        'm7:capital-exp-to-h1',
-        expect.objectContaining({
-          capitalExpAmount: 5_000_000,
-          items: ['矿山安全设备'],
-        }),
-      )
+      const { capitalExpToH1 } = useM7CrossSheet(responses)
 
       // H1尚未确认 → 不一致
       expect(capitalExpToH1.value.isConsistent).toBe(false)

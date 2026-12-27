@@ -248,6 +248,11 @@ const openNoItems = computed(() => {
   return result
 })
 const activeObjective = ref<number | null>(null)
+/**
+ * 「全部程序」下拉项的 command。el-dropdown-item 的 command 不收 null，传 undefined 会落到缺省值 {}，
+ * 所以用目标编号里没有的 0 代表「全部」，在 @command 里换回 null（与原来传 null 等价）。
+ */
+const ALL_OBJECTIVES_COMMAND = 0
 
 /** 当前选中 section 是否为"审计目标" */
 const isObjectiveSection = computed(() => {
@@ -691,13 +696,13 @@ onBeforeUnmount(() => {
       </div>
       <!-- 审计目标筛选 (A17-5专用) -->
       <div v-if="isA17_5" class="toolbar__objectives">
-        <el-dropdown size="small" @command="(cmd: number | null) => selectObjective(cmd)">
+        <el-dropdown size="small" @command="(cmd: number) => selectObjective(cmd === ALL_OBJECTIVES_COMMAND ? null : cmd)">
           <el-button size="small" :type="activeObjective ? 'primary' : ''">
             {{ activeObjective ? `目标${activeObjective}` : '按目标筛选' }} ▾
           </el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item :command="null">全部程序</el-dropdown-item>
+              <el-dropdown-item :command="ALL_OBJECTIVES_COMMAND">全部程序</el-dropdown-item>
               <el-dropdown-item v-for="(obj, idx) in OBJECTIVE_PROGRAM_MAP" :key="idx" :command="Number(idx)">
                 目标{{ idx }}：{{ obj.label }}（{{ obj.programs.length }}项）
               </el-dropdown-item>

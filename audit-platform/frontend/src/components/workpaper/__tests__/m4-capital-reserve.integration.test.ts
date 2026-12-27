@@ -73,6 +73,15 @@ function createResponses(entries: [string, string | null][]) {
   return ref(map)
 }
 
+/**
+ * 直接投递给已订阅的处理函数（与上面 eventBus.emit 替身同一路径）。
+ * 用于覆盖消费方对旧载荷键 fxDiffAmount / amount 的降级兼容：这些键不在 Events 类型里
+ * （M2 发布方只发 totalFxDiff），不能经类型化的 eventBus.emit 发出。
+ */
+function deliverLegacyPayload(event: string, payload: Record<string, unknown>) {
+  for (const handler of onHandlers.get(event) ?? []) handler(payload)
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // Section 1: EventBus J3→M4 linkage — 'j3:equity-settled' → shareBasedVsJ3
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -168,7 +177,7 @@ describe('集成测试 — EventBus M2→M4 linkage (Req 4.5)', () => {
       expect(fxDiffVsM2.value.isConsistent).toBe(false)
 
       // 模拟 M2 发出 fx-diff 事件
-      eventBus.emit('m2:fx-diff-to-m4', { fxDiffAmount: 1200 })
+      deliverLegacyPayload('m2:fx-diff-to-m4', { fxDiffAmount: 1200 })
 
       // 更新后: M2金额=1200, M4变动=1200 → diff=0
       expect(fxDiffVsM2.value.diff).toBe(0)
@@ -186,7 +195,7 @@ describe('集成测试 — EventBus M2→M4 linkage (Req 4.5)', () => {
     scope.run(() => {
       const { fxDiffVsM2 } = useM4CrossSheet(responses)
 
-      eventBus.emit('m2:fx-diff-to-m4', { fxDiffAmount: 1500 })
+      deliverLegacyPayload('m2:fx-diff-to-m4', { fxDiffAmount: 1500 })
 
       // diff = 1500 - 1000 = 500 > DIFF_THRESHOLD
       expect(fxDiffVsM2.value.diff).toBe(500)
@@ -204,7 +213,7 @@ describe('集成测试 — EventBus M2→M4 linkage (Req 4.5)', () => {
     scope.run(() => {
       const { fxDiffVsM2 } = useM4CrossSheet(responses)
 
-      eventBus.emit('m2:fx-diff-to-m4', { amount: 800 })
+      deliverLegacyPayload('m2:fx-diff-to-m4', { amount: 800 })
 
       expect(fxDiffVsM2.value.diff).toBe(0)
       expect(fxDiffVsM2.value.isConsistent).toBe(true)

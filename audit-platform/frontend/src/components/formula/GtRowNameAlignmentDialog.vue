@@ -75,7 +75,7 @@
             />
             <span class="gt-rna-canditem__name">{{ c.display_name }}</span>
             <span class="gt-rna-canditem__amt">{{ fmtAmount(c.amount) }}</span>
-            <el-tag size="small" effect="plain" :type="simTagType(c.similarity)">
+            <el-tag size="small" effect="plain" :type="simTagType(c.similarity) || undefined">
               相似 {{ Math.round(c.similarity * 100) }}%
             </el-tag>
             <span

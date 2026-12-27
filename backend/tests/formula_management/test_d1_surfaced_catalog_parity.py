@@ -164,7 +164,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     "d1-3.vs-d1-2": [
         ("期末审定", "checkRow('current','期末审定数',num(customer.currentAudited),cat.currentAudited)", None),
         ("D1-3全部行合计−D1-2合计", "constraw=detail-reference", "checkRow"),
-        ("按分取整", "diff:Math.round(raw*100)/100", "checkRow"),
+        ("按分取整", "diff:roundCents(raw)", "checkRow"),
         ("差额≤0.005", "matched:Math.abs(raw)<=D1_ADJ_AMOUNT_TOLERANCE", "checkRow"),
         ("≤0.005", "constD1_ADJ_AMOUNT_TOLERANCE=0.005", "D1_ADJ_AMOUNT_TOLERANCE"),
     ],

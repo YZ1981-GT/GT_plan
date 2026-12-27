@@ -21,7 +21,7 @@
         :wp-id="props.wpId"
         sheet-name="M6A"
         :schema="{ columns: [], rows: [] }"
-        :html-data="{ programs: [], schema: { columns: [], rows: [] } }"
+        :html-data="{ programs: [], trim_decisions: [] }"
         :readonly="isReadonly"
       />
       <!-- Q6A修订前 sheet → 跳过/fallback（不参与双模式） -->
@@ -98,7 +98,7 @@
           <GtOnlyOfficeSheet
             v-else
             :wp-id="props.wpId"
-            :sheet-name="props.sheetName"
+            :sheet-name="props.sheetName ?? ''"
             style="height: 100%; min-height: 600px"
           />
         </template>

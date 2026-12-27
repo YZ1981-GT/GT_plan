@@ -12,6 +12,15 @@ import { createExcelJsWorkbook, loadExcelJsWorkbook } from '@/composables/useExc
 import { B23_CYCLES } from './b23CycleConfig'
 import type { B23ControlPoint } from './useB23ProcessControl'
 
+// loadExcelJsWorkbook 返回 any；这里只声明用到的最小结构。不直接 import 'exceljs' 的类型：
+// Excel 库一律经 useExcelIO 单一入口（excelIoConvergence 守卫连类型导入也拦）。
+interface B23SheetCell { value: unknown }
+interface B23Sheet {
+  name: string
+  rowCount: number
+  getRow(n: number): { eachCell(opts: { includeEmpty: boolean }, cb: (cell: B23SheetCell) => void): void }
+}
+
 // ─── 控制矩阵列定义（导出表头 ≡ 导入解析顺序） ──────────────────────────────
 
 export const CONTROL_MATRIX_HEADERS = [
@@ -107,15 +116,15 @@ export function useB23ImportExport(deps: B23ImportExportDeps) {
       let skippedSheets = 0
       for (const def of B23_CYCLES) {
         // 按 sheet 名前缀匹配循环
-        const ws = wb.worksheets.find((w) => w.name.startsWith(def.wpCode))
+        const ws = wb.worksheets.find((w: B23Sheet) => w.name.startsWith(def.wpCode))
         if (!ws) continue
         const headerRow: (string | null)[] = []
-        ws.getRow(1).eachCell({ includeEmpty: true }, (cell) => headerRow.push(cell.value == null ? '' : String(cell.value)))
+        ws.getRow(1).eachCell({ includeEmpty: true }, (cell: B23SheetCell) => headerRow.push(cell.value == null ? '' : String(cell.value)))
         if (!isControlMatrixHeader(headerRow)) { skippedSheets++; continue }
         const points: B23ControlPoint[] = []
         for (let r = 2; r <= ws.rowCount; r++) {
           const row: (string | null)[] = []
-          ws.getRow(r).eachCell({ includeEmpty: true }, (cell) => row.push(cell.value == null ? '' : String(cell.value)))
+          ws.getRow(r).eachCell({ includeEmpty: true }, (cell: B23SheetCell) => row.push(cell.value == null ? '' : String(cell.value)))
           if (row.every((c) => !c || !c.toString().trim())) continue
           points.push(rowToControlPoint(row, points.length + 1))
         }

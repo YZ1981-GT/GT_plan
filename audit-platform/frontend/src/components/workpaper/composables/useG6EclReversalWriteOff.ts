@@ -11,6 +11,7 @@ import type {
   ReversalWriteOffData,
   ReversalWriteOffRow,
 } from './useG6EclFormData'
+import { roundCents } from '@/utils/decimal'
 
 export interface ReversalSummary {
   totalReversalAmount: number
@@ -202,7 +203,7 @@ export function useG6EclReversalWriteOff() {
     const g12Total = g12ReversalTotal.value
     const g12ReversalGap = g12Total == null
       ? 0
-      : Math.round(Math.abs(localTotal - g12Total) * 100) / 100
+      : roundCents(Math.abs(localTotal - g12Total))
     const g12Mismatch = g12Total != null && g12ReversalGap > G12_REVERSAL_TOLERANCE
     return {
       invalidReversals,
@@ -263,14 +264,14 @@ export function useG6EclReversalWriteOff() {
       const existing = aggs.get(key)
       const accumulated = parseNum(raw.priorImpairment) || parseNum(raw.adjImpairment)
       if (existing) {
-        existing.reversalAmt = Math.round((existing.reversalAmt + reversalAmt) * 100) / 100
+        existing.reversalAmt = roundCents(existing.reversalAmt + reversalAmt)
         if (!existing.accumulated && accumulated > 0) existing.accumulated = accumulated
         if (!existing.crossId && crossId) existing.crossId = crossId
       } else {
         aggs.set(key, {
           name,
           crossId,
-          reversalAmt: Math.round(reversalAmt * 100) / 100,
+          reversalAmt: roundCents(reversalAmt),
           accumulated,
         })
       }
@@ -316,7 +317,7 @@ export function useG6EclReversalWriteOff() {
       }
     }
     reversals.value.forEach((r, i) => { r.seq = i + 1 })
-    setG12ReversalTotal(Math.round(g12Total * 100) / 100)
+    setG12ReversalTotal(roundCents(g12Total))
     return { added, refreshed, skipped }
   }
   async function addReversalRow(): Promise<void> {

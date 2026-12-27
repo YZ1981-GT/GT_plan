@@ -23,6 +23,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useN2FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -284,7 +285,7 @@ export function useN2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
      * @order 40
      * @source 审定表合一逻辑：每行期末余额应等于审定数，差异绝对值不超过 0.01（rowValidations）
      */
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) <= MATCH_THRESHOLD,
@@ -338,7 +339,7 @@ export function useN2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       const adjAmount = auditedByTax.get(tax) ?? 0
       const calcAmount = getResponseNum(allResponses.value, calcItemId)
 
-      const diff = parseFloat((adjAmount - calcAmount).toFixed(2))
+      const diff = roundCents(adjAmount - calcAmount)
       results.push({
         tax,
         diff,
@@ -418,7 +419,7 @@ export function useN2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
   function publishTaxAccrualUpdated(): void {
     const accruals = accrualToN4.value
     const totalAccrual = accruals.reduce((sum, item) => sum + item.amount, 0)
-    const roundedTotal = parseFloat(totalAccrual.toFixed(2))
+    const roundedTotal = roundCents(totalAccrual)
 
     // 仅在值变化时发布
     if (_lastPublishedTotal.value === roundedTotal) return

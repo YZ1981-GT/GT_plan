@@ -246,6 +246,7 @@ export function useD2Adjustment(options: UseD2BaseOptions) {
         description: entry.description,
         debitAccount: entry.accountName,
         creditAccount: entry.accountName,
+        timestamp: Date.now(),
       }
       eventBus.emit('adjustment:created', payload)
     }

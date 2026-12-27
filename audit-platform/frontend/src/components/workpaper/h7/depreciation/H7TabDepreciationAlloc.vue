@@ -114,6 +114,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import GtIndexChip from '../../GtIndexChip.vue'
 import { useH7Depreciation } from '../../composables/useH7Depreciation'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   wpId: string
@@ -146,7 +147,7 @@ const auditNote = ref('')
 const auditConclusion = ref('')
 
 const totalAlloc = computed(() => rows.value.reduce((s, r) => s + num(r.amount), 0))
-const allocDiff = computed(() => Number((totalAlloc.value - num(totalDepAmount.value)).toFixed(2)))
+const allocDiff = computed(() => roundCents(totalAlloc.value - num(totalDepAmount.value)))
 function ratio(r: AllocRow): number { return totalAlloc.value === 0 ? 0 : (num(r.amount) / totalAlloc.value) * 100 }
 
 const subtotalRow = computed<AllocRow>(() => ({ rowId: 'subtotal', target: '合计', accountCode: '', amount: totalAlloc.value, basis: '', isSubtotal: true }))

@@ -3,65 +3,15 @@
  * Feature: four-panel-note-linkage
  * numRuns: 20
  *
- * Tests the pure logic of handleProjectSwitch, handleNoteNavigation, tabToRoute
- * without mounting the full DefaultLayout (too heavy with nested components).
+ * 测的是 `layouts/defaultLayoutNavigation.ts`（DefaultLayout.vue 实际调用的同一份实现）。
+ * 原先本文件各抄了一份函数：抄的 `tabToRoute` 带着原型键缺陷（`valueOf` 返回 Object.prototype 上的函数，
+ * 属性测试按 `["valueOf"]` 反例打红），抄的项目切换还停在「回退当前项目年度」的旧口径（生产早已改掉）。
  */
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import * as fc from 'fast-check'
+import { noteNavigationAction, projectSwitchTarget, tabToRoute } from '../defaultLayoutNavigation'
 
-// ─── Extract pure logic under test ──────────────────────────────────────────
-
-function tabToRoute(tab: string): string {
-  const map: Record<string, string> = {
-    reports: 'financial-reports',
-    notes: 'disclosure-notes',
-    workpapers: 'workpapers',
-    trial_balance: 'trial-balance',
-  }
-  return map[tab] || 'disclosure-notes'
-}
-
-interface MockRoute {
-  params: { projectId: string }
-  name: string
-  query: Record<string, string>
-}
-
-function buildProjectSwitchPath(
-  item: { project_id: string; year?: number },
-  route: MockRoute,
-  activeTab: string,
-  storeYear: number,
-): { path: string; query: { year: string } } | null {
-  const targetId = item.project_id
-  if (targetId === route.params.projectId) return null // same project no-op
-  const year = item.year || storeYear
-  const subRoute = tabToRoute(activeTab)
-  return {
-    path: `/projects/${targetId}/${subRoute}`,
-    query: { year: String(year) },
-  }
-}
-
-function buildNoteNavigationAction(
-  item: { code: string },
-  route: MockRoute,
-): { type: 'eventBus'; payload: { noteSection: string } } | { type: 'routerPush'; path: string; query: Record<string, string> } {
-  const pid = route.params.projectId
-  const isOnNotesPage = route.name === 'DisclosureNotes'
-
-  if (isOnNotesPage) {
-    return { type: 'eventBus', payload: { noteSection: item.code } }
-  } else {
-    return {
-      type: 'routerPush',
-      path: `/projects/${pid}/disclosure-notes`,
-      query: { ...route.query, section: item.code },
-    }
-  }
-}
-
-// ─── Arbitraries ────────────────────────────────────────────────────────────
+const VALID_ROUTES = ['financial-reports', 'disclosure-notes', 'workpapers', 'trial-balance']
 
 const arbTab = fc.constantFrom('reports', 'notes', 'workpapers', 'trial_balance')
 const arbYear = fc.integer({ min: 2020, max: 2030 })
@@ -70,24 +20,31 @@ const arbNoteSection = fc.array(
   fc.constantFrom('一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '、', '1', '2', '3', '4', '5'),
   { minLength: 2, maxLength: 8 },
 ).map(arr => arr.join(''))
+/** 任意字符串 + Object.prototype 上的键（原缺陷的反例来源） */
+const arbAnyTab = fc.oneof(
+  fc.string({ minLength: 0, maxLength: 30 }),
+  fc.constantFrom('valueOf', 'toString', 'constructor', '__proto__', 'hasOwnProperty', 'isPrototypeOf'),
+)
 
 describe('DefaultLayout Navigation Property-Based Tests', () => {
   // Feature: four-panel-note-linkage, Property 1: 项目切换生成正确路由路径
-  it('Property 1: project switch generates correct route path', () => {
+  it('Property 1: project switch generates correct route path（年度只认目录项自带的）', () => {
     fc.assert(
-      fc.property(
-        arbProjectId,
-        arbYear,
-        arbTab,
-        (projectId, year, activeTab) => {
-          const route: MockRoute = { params: { projectId: 'different-id' }, name: 'SomePage', query: {} }
-          const result = buildProjectSwitchPath({ project_id: projectId, year }, route, activeTab, 2025)
+      fc.property(arbProjectId, fc.option(arbYear, { nil: undefined }), arbTab, (projectId, year, activeTab) => {
+        const result = projectSwitchTarget({ project_id: projectId, year }, 'different-id', activeTab)
+        expect(result).not.toBeNull()
+        expect(result!.path).toBe(`/projects/${projectId}/${tabToRoute(activeTab)}`)
+        expect(result!.query).toEqual(year === undefined ? {} : { year: String(year) })
+      }),
+      { numRuns: 20 },
+    )
+  })
 
-          expect(result).not.toBeNull()
-          expect(result!.path).toBe(`/projects/${projectId}/${tabToRoute(activeTab)}`)
-          expect(result!.query.year).toBe(String(year))
-        },
-      ),
+  it('Property 1b: 切到当前项目不导航', () => {
+    fc.assert(
+      fc.property(arbProjectId, arbTab, (projectId, activeTab) => {
+        expect(projectSwitchTarget({ project_id: projectId, year: 2025 }, projectId, activeTab)).toBeNull()
+      }),
       { numRuns: 20 },
     )
   })
@@ -100,13 +57,11 @@ describe('DefaultLayout Navigation Property-Based Tests', () => {
         arbProjectId,
         fc.constantFrom('FinancialReports', 'Workpapers', 'TrialBalance', 'Dashboard'),
         (noteCode, projectId, routeName) => {
-          const route: MockRoute = { params: { projectId }, name: routeName, query: {} }
-          const action = buildNoteNavigationAction({ code: noteCode }, route)
-
+          const action = noteNavigationAction(noteCode, { params: { projectId }, name: routeName, query: { year: '2025' } })
           expect(action.type).toBe('routerPush')
           if (action.type === 'routerPush') {
             expect(action.path).toBe(`/projects/${projectId}/disclosure-notes`)
-            expect(action.query.section).toBe(noteCode)
+            expect(action.query).toEqual({ year: '2025', section: noteCode })
           }
         },
       ),
@@ -117,35 +72,22 @@ describe('DefaultLayout Navigation Property-Based Tests', () => {
   // Feature: four-panel-note-linkage, Property 3: 同页附注章节点击触发 eventBus
   it('Property 3: note section click on DisclosureNotes page triggers eventBus emit', () => {
     fc.assert(
-      fc.property(
-        arbNoteSection,
-        arbProjectId,
-        (noteCode, projectId) => {
-          const route: MockRoute = { params: { projectId }, name: 'DisclosureNotes', query: {} }
-          const action = buildNoteNavigationAction({ code: noteCode }, route)
-
-          expect(action.type).toBe('eventBus')
-          if (action.type === 'eventBus') {
-            expect(action.payload.noteSection).toBe(noteCode)
-          }
-        },
-      ),
+      fc.property(arbNoteSection, arbProjectId, (noteCode, projectId) => {
+        const action = noteNavigationAction(noteCode, { params: { projectId }, name: 'DisclosureNotes', query: {} })
+        expect(action).toEqual({ type: 'eventBus', payload: { noteSection: noteCode } })
+      }),
       { numRuns: 20 },
     )
   })
 
-  // Supplementary: tabToRoute always returns valid route segment
-  it('tabToRoute maps known tabs correctly and defaults to disclosure-notes', () => {
+  it('tabToRoute maps known tabs correctly and defaults to disclosure-notes（含原型键）', () => {
     fc.assert(
-      fc.property(
-        fc.string({ minLength: 0, maxLength: 30 }),
-        (tab) => {
-          const result = tabToRoute(tab)
-          const validRoutes = ['financial-reports', 'disclosure-notes', 'workpapers', 'trial-balance']
-          expect(validRoutes).toContain(result)
-        },
-      ),
+      fc.property(arbAnyTab, (tab) => {
+        expect(VALID_ROUTES).toContain(tabToRoute(tab))
+      }),
       { numRuns: 20 },
     )
+    expect(tabToRoute('valueOf')).toBe('disclosure-notes')
+    expect(tabToRoute('trial_balance')).toBe('trial-balance')
   })
 })

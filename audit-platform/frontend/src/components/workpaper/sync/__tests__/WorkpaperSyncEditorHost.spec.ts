@@ -114,6 +114,9 @@ function descriptorFixture(
       contract: { type: 'sync_contract', sha256: DIGEST(6) },
     },
     documentType: 'xlsx',
+    // targetSheet 为 null ⇒ 不注入 sheet 定位，与补这两项之前的夹具行为一致。
+    targetSheet: null,
+    documentScope: 'single_sheet',
     mode: 'edit',
     onlyofficeConfig: OO_CONFIG,
     replayed: false,
@@ -151,6 +154,9 @@ function snapshot(
     duplicateOfOperationId: null,
     errorCode: null,
     errorStage: null,
+    applicationErrorCode: null,
+    applicationErrorStage: null,
+    applicationErrorMessage: null,
     acceptedAt: null,
     applicationBoundAt: null,
     operationFinishedAt: null,
@@ -162,6 +168,9 @@ function snapshot(
     authorityModelDefinitionSha256: null,
     durableAt: null,
     finishedAt: null,
+    // room 侧 fence 两项缺省 null = 「room 还没耐久过任何 application」，与缺键时同走缺项路径。
+    roomLatestDurableApplicationId: null,
+    roomLatestDurableSequence: null,
     terminal: false,
     ...over,
   }
@@ -358,7 +367,7 @@ type HostProps = {
 function mountHost(props: HostProps): VueWrapper {
   for (const key of Object.keys(props)) EXERCISED_PROPS.add(key)
   const wrapper = mount(WorkpaperSyncEditorHost, {
-    props: props as unknown as Record<string, unknown>,
+    props,
     attachTo: document.body,
   })
   LIVE.push(wrapper)
@@ -1372,7 +1381,7 @@ describe('内容刷新协调器（Task 35）', () => {
       'deferred_dirty',
     )
     expect(reload).not.toHaveBeenCalled()
-    expect(wrapper.get('[data-testid="wp-content-refresh-accept"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="wp-content-refresh-accept"]').exists()).toBe(true)
   })
 
   it('未传协调器 ⇒ 整条不渲染，宿主其余部分不受影响', () => {
@@ -1459,7 +1468,7 @@ describe('forcesave 之后宿主自行推进 operation 直到落地', () => {
     try {
       const h = harness({
         getOperation: vi
-          .fn<[], Promise<WorkpaperSyncOperationSnapshot>>()
+          .fn<() => Promise<WorkpaperSyncOperationSnapshot>>()
           .mockResolvedValueOnce(snapshot())
           .mockResolvedValue(APPLIED()),
       })

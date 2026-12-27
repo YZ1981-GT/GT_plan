@@ -46,7 +46,6 @@ import {
   FORM3_SKELETON_FROM_TASK,
   LEGACY_HARDCODED_STORAGE_FIELD,
   STORAGE_COLUMNS,
-  WP_ROOT,
   createSourceBundle,
   declaredEntryTypeCasing,
   declaredKeys,

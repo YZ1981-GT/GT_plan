@@ -46,7 +46,8 @@ export interface TableDisplayColumn {
 
 const props = withDefaults(defineProps<{
   pageKey: string
-  columns: TableDisplayColumn[]
+  /** 只读：组件只筛选不改写（调用方可直接传 `as const` 列表） */
+  columns: readonly TableDisplayColumn[]
   mandatoryKeys?: string[]
   disabled?: boolean
 }>(), { mandatoryKeys: () => [], disabled: false })

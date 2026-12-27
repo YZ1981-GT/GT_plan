@@ -11,6 +11,8 @@ Body: { section: string, existingContent: string, relatedContext: object }
 - return-analysis: 退货分析
 - related-price: 关联方价格评价
 - interview-questions: 访谈问题建议
+- contract-conclusion: D4-12 合同检查结论
+- walkthrough-analysis: D4-14 单个事项穿行分析
 """
 
 from __future__ import annotations
@@ -63,6 +65,10 @@ _SUPPORTED_SECTIONS = {
     "return-analysis",
     "related-price",
     "interview-questions",
+    # D4-12「AI 辅助」结论按钮（D4TabContract.generateConclusion）
+    "contract-conclusion",
+    # D4-14 事项「AI 穿行分析」（D4TabVoucherCheck.handleAiAnalyze）
+    "walkthrough-analysis",
     # ── 8 个附注披露文本域（前端 D4TabDisclosureListed note-1~8 / Soe note-1~7）──
     "d4-disc-note-1",
     "d4-disc-note-2",
@@ -93,6 +99,14 @@ _SECTION_PROMPTS: dict[str, str] = {
     "return-analysis": "请基于退货明细数据（客户集中度/时间集中度/金额趋势），分析退货风险并给出评价。",
     "related-price": "请基于关联方与非关联方交易价格对比数据，评价关联方销售价格的公允性。",
     "interview-questions": "请基于项目背景和客户信息，生成客户走访访谈的建议问题清单（涵盖交易真实性、业务实质、资金流向等）。",
+    "contract-conclusion": (
+        "请生成D4-12合同检查表的审计结论。依据各合同的金额、收入确认方式（时段/时点）、签字盖章情况与逐份检查结论，"
+        "评价合同真实性及关键条款与收入确认政策的一致性，列明未签字盖章或结论异常的合同。不得虚构未提供的合同信息。"
+    ),
+    "walkthrough-analysis": (
+        "请分析D4-14营业收入穿行测试中的单个事项。依据合同、订单、出库、物流、签收、发票、回款等证据链各维度的核对结果，"
+        "指出缺失或不一致的环节，评估收入发生认定的风险，并给出后续审计程序建议。不得虚构未提供的证据。"
+    ),
     # ── 8 个附注披露文本域 prompt（每条 ≥20 字 + 「不得虚构」）─────────────────
     "d4-disc-note-1": (
         "撰写（1）营业收入和营业成本主表的附注说明。依据审定表 D4-1 的主营业务收入/成本与"

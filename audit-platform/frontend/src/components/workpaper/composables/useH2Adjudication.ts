@@ -20,6 +20,7 @@ import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { calcAuditedAmount, calcSubtotal, calcTriangleWithTransfer } from './useH2FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -138,7 +139,7 @@ function _isSignificant(rate: number | null): boolean {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 function _blankRow(name = ''): H2AdjudicationRow {

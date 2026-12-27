@@ -39,6 +39,7 @@
 
 import type { ConfirmationRow } from './confirmationTypes'
 import { safeRatio, sumByCategory } from './composables/f0SummaryAggregation'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 指标常量（源模板 C30:C37 逐字，去尾冒号） ────────────────────────────────
 
@@ -133,7 +134,7 @@ export interface H0MatrixInput {
 
 /** 两位小数归一（避免浮点漂移进矩阵与勾稽） */
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 /** 手工覆盖持久化 itemId */

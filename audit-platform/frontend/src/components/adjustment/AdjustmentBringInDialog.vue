@@ -88,6 +88,7 @@
 <script lang="ts">
 // 普通 script 块承载命名导出（<script setup> 内禁止 export，否则 Vite 编译报错）。
 import type { AdjustmentLineMatch } from '@/components/workpaper/composables/useAdjustmentDetailPropagation'
+import { roundCents } from '@/utils/decimal'
 
 export interface BringInPayload {
   amount: number            // 净额 = Σ借 - Σ贷
@@ -112,9 +113,9 @@ export function sumBringIn(lines: AdjustmentLineMatch[]): BringInPayload {
   }
   const adjustmentType = types.size === 1 ? (Array.from(types)[0] as 'aje' | 'rje') : 'mixed'
   return {
-    amount: Math.round((debitTotal - creditTotal) * 100) / 100,
-    debitTotal: Math.round(debitTotal * 100) / 100,
-    creditTotal: Math.round(creditTotal * 100) / 100,
+    amount: roundCents(debitTotal - creditTotal),
+    debitTotal: roundCents(debitTotal),
+    creditTotal: roundCents(creditTotal),
     adjustmentType,
     sourceEntryRefs: Array.from(refs),
     lineCount: lines.length,
@@ -125,7 +126,7 @@ export function sumBringIn(lines: AdjustmentLineMatch[]): BringInPayload {
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import type { AdjustmentLineMatch } from '@/components/workpaper/composables/useAdjustmentDetailPropagation'
+// AdjustmentLineMatch 已在上方普通 <script> 块导入（两个块共用模块作用域，重复导入报 TS2300）
 
 const props = defineProps<{
   modelValue: boolean

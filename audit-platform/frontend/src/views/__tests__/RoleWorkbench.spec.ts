@@ -220,7 +220,7 @@ describe('RoleWorkbench — 角色区块隔离性', () => {
 
   it('不同角色的 section 集合互不相同', () => {
     const roles = ['auditor', 'manager', 'partner']
-    const sectionSets: Record<string, Set<string>> = {}
+    const sectionSets: Record<string, Set<string | undefined>> = {}
 
     for (const role of roles) {
       const wrapper = mountWorkbench(role)

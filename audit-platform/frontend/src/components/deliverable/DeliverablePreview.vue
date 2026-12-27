@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" :title="title" width="80%" top="5vh" @close="emit('close')">
     <div v-loading="loading" class="deliverable-preview">
-      <DraftWatermark :visible="showWatermark" />
+      <DraftWatermark :visible="!!showWatermark" />
       <el-alert
         v-if="officeLoadError && isOfficePreview"
         type="error"

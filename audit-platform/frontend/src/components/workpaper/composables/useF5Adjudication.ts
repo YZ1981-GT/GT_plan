@@ -19,6 +19,7 @@ import {
 } from './useF5CosOfFormulaEngine'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 export interface UseF5AdjudicationOptions {
   wpId: Ref<string>
@@ -319,7 +320,7 @@ export function useF5Adjudication(options: UseF5AdjudicationOptions) {
    * @source 审定合计与 TB 核对（variance）
    */
   const variance: ComputedRef<number> = computed(() =>
-    Math.round((grandTotal.value.currentAdjusted - trialBalanceAmount.value) * 100) / 100,
+    roundCents(grandTotal.value.currentAdjusted - trialBalanceAmount.value),
   )
   /**
    * 上期差异 = 上期审定合计 − 上期试算
@@ -333,7 +334,7 @@ export function useF5Adjudication(options: UseF5AdjudicationOptions) {
    * @source 上期口径与试算平衡表核对（priorVariance）
    */
   const priorVariance: ComputedRef<number> = computed(() =>
-    Math.round((grandTotal.value.priorAdjusted - priorTrialBalanceAmount.value) * 100) / 100,
+    roundCents(grandTotal.value.priorAdjusted - priorTrialBalanceAmount.value),
   )
 
   /** 主营业务成本合计变动（源表审计说明关注点） */

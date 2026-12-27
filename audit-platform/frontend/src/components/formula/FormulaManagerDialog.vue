@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="ƒx 公式管理中心"
+    title="公式管理中心"
     fullscreen
     append-to-body
     destroy-on-close
@@ -25,9 +25,9 @@
             type="primary"
             class="gt-fm-left-mode-btn"
             data-testid="formula-left-current-page"
-            title="返回当前页地址（仅显示本 sheet 的坐标）"
+            title="回到当前页，只显示本页的单元格"
             @click="exitGlobalBrowse"
-          >↩ 当前页</el-button>
+          >回到当前页</el-button>
           <el-button
             v-else-if="isCurrentPageContext"
             size="small"
@@ -167,7 +167,7 @@
           <el-input
             v-model="uriSearchQuery"
             size="small"
-            placeholder="按 URI 搜索公式..."
+            placeholder="按行次、项目或公式搜索"
             clearable
             style="width: 260px;"
             prefix-icon="Search"
@@ -197,6 +197,10 @@
           </div>
         </div>
 
+        <div v-if="!isConsolFormulaNode && activeCategory === 'all'" class="gt-fm-hide-readonly">
+          <el-checkbox v-model="hideReadonlyNotes">隐藏只读说明（{{ readonlyNoteCount }}）</el-checkbox>
+        </div>
+
         <el-tabs v-if="!isConsolFormulaNode" v-model="activeCategory" size="small" style="margin-bottom: 8px;">
           <el-tab-pane name="all">
             <template #label>全部 ({{ currentRows.length }})</template>
@@ -219,9 +223,11 @@
             <div class="gt-fm-user-formulas">
               <el-alert v-if="userFormulaError" :title="userFormulaError" type="error" :closable="false" show-icon />
               <el-alert type="info" :closable="false" show-icon class="gt-fm-user-alert">
-                <span>蓝色背景 = 系统预设公式（来自 prefill_formula_mapping.json）；绿色背景 = 用户自定义公式（覆盖系统预设可恢复）</span>
+                <span>这里只列出当前底稿里覆盖了系统预设的单元格。要新增，打开底稿页签，双击可编辑的单元格公式并保存；覆盖后可以在这里恢复预设。只读的取数说明不能在这里改。</span>
               </el-alert>
+              <el-empty v-if="!userFormulaError && !userFormulasList.length" description="当前底稿没有覆盖预设的单元格" :image-size="64" />
               <el-table
+                v-if="userFormulasList.length"
                 :data="userFormulasList"
                 size="small"
                 border
@@ -254,7 +260,7 @@
                       text
                       :disabled="formulaReadOnly"
                       @click="onRestorePresetFormula(row)"
-                    >↺ 恢复预设</el-button>
+                    >恢复预设</el-button>
                     <el-button size="small" type="danger" text :disabled="formulaReadOnly" @click="onDeleteUserFormula(row)">删除</el-button>
                   </template>
                 </el-table-column>
@@ -441,19 +447,19 @@
                     </div>
                   </div>
                 </template>
-                <span v-if="crossCheckByRow[row.row_code].has_failure" style="cursor: help; color: var(--gt-color-danger);">!</span>
+                <span v-if="crossCheckByRow[row.row_code].has_failure" style="cursor: help; color: var(--gt-color-danger);">未通过</span>
                 <span v-else style="cursor: help; color: var(--gt-color-success);">通过</span>
               </el-tooltip>
             </template>
           </el-table-column>
-          <el-table-column label="来源" width="88" align="center">
+          <el-table-column label="来源" width="108" align="center">
             <template #default="{ row }">
               <!-- Task 1.4：只读投影不得包装成「自定义」正式公式；标「只读」去伪装。 -->
-              <span v-if="isReadonlyProjectionRow(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);" :title="surfacedSourceTitle(row)">{{ surfacedSourceTitle(row) ? surfacedSourceText(row) : '只读' }}</span>
+              <span v-if="isReadonlyProjectionRow(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);" :title="surfacedSourceTitle(row) || formulaEditLayerTitle(row)">{{ formulaSourceColumnText(row, surfacedSourceTitle(row) ? surfacedSourceText(row) : null) }}</span>
               <!-- formula-global-settings-sync R1.4：有效定义行标层级（全局 / 本项目 / 模板 / 暂缓采用）与待确认 -->
               <span v-else-if="row._layer_label"><el-tag size="small" effect="plain" :type="layerTagType(row._layer)">{{ row._layer_label }}</el-tag><el-tag v-if="row._pending" size="small" type="danger" effect="plain">待确认</el-tag></span>
               <span v-else-if="isPresetFormula(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-teal); background: var(--gt-bg-info); padding: 1px 6px; border-radius: 3px;">预设</span>
-              <span v-else-if="row.formula" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary);">自定义</span>
+              <span v-else-if="row.formula" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary);" :title="formulaEditLayerTitle(row)">{{ formulaParticipationLabel(row) }}</span>
             </template>
           </el-table-column>
           <el-table-column label="引用方" width="70" align="center">
@@ -468,13 +474,13 @@
               <el-button v-if="canRestoreRow(row)" size="small" link :disabled="formulaReadOnly" @click.stop="onRestoreGlobal(row)">恢复全局</el-button>
               <!-- Task 1.4 / ADR-FMC-02：surfaced/extraction 只读投影 —— 不渲染「编辑」按钮，
                    仅标「只读」，避免把后端 readonly:true 的说明投影当成可编辑权威公式。 -->
-              <el-tooltip v-if="isReadonlyProjectionRow(row)" content="取数/溯源说明投影，只读不可编辑" placement="top">
+              <el-tooltip v-if="isReadonlyProjectionRow(row)" :content="formulaEditLayerTitle(row)" placement="top">
                 <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);">只读</span>
               </el-tooltip>
               <el-tooltip v-else-if="_isRowOwnedByPush(row)" content="此单元格由系统公式推送维护，不可编辑" placement="top">
                 <el-button size="small" link disabled>编辑</el-button>
               </el-tooltip>
-              <el-button v-else size="small" link type="primary" :disabled="formulaReadOnly" @click.stop="startEdit(row)">编辑</el-button>
+              <el-button v-else size="small" link type="primary" :disabled="formulaReadOnly" :title="formulaEditLayerTitle(row)" @click.stop="startEdit(row)">编辑</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -640,7 +646,7 @@ import { api } from '@/services/apiProxy'
 import { reportConfig as P_rc, noteTemplates as P_nt, consolNoteSections as P_cn, linkageBus, formulaAuditLog } from '@/services/apiPaths'
 // spec: formula-management-runtime-closure Task 14 — 公式端点收敛进 apiPaths（纯搬迁，URL 逐字不变）
 import {
-  projectFormula,
+  projectFormula, formulaPanels,
   reportConfigFormula,
   wpFormula,
   wpUserFormula,
@@ -715,6 +721,9 @@ import {
 import {
   isReadonlyProjectionRow,
   resolveSaveDispatch,
+  formulaParticipationLabel,
+  formulaSourceColumnText,
+  formulaEditLayerTitle,
 } from './formulaRowKind'
 // 分类口径归一（取数/计算 → auto_calc）：底稿 surfaced 行中文分类与 tab/过滤口径对齐
 import { canonicalFormulaCategory } from './formulaCategory'
@@ -734,9 +743,7 @@ import {
   isOwnSheet, ownNodeCurrent, ownNodeTreeChildren, ownNodeTreeKey, parseOwnSheetNodes, type OwnSheetNode,
 } from './ownSheetNodes'
 // formula-settings-wiring-closure T11：提取面板组件
-import CrossCheckHistoryPanel from './panels/CrossCheckHistoryPanel.vue'
 import FormulaDependencyPanel from './panels/FormulaDependencyPanel.vue'
-import PushCoverageCard from './panels/PushCoverageCard.vue'
 import FormulaDashboardDialog from './FormulaDashboardDialog.vue'
 import FormulaGlobalScopeDialog from './FormulaGlobalScopeDialog.vue'
 import FormulaTemplateCatalog from './FormulaTemplateCatalog.vue'
@@ -814,7 +821,6 @@ const emit = defineEmits<{
 
 // formula-settings-wiring-closure T11：提取面板组件的 ref
 const depPanelRef = ref<InstanceType<typeof FormulaDependencyPanel> | null>(null)
-const ccHistoryRef = ref<InstanceType<typeof CrossCheckHistoryPanel> | null>(null)
 
 const visible = computed({
   get: () => props.modelValue,
@@ -901,7 +907,7 @@ const crossCheckByRow = ref<Record<string, { rules: any[]; has_failure: boolean 
 async function loadCrossCheckByRow() {
   if (!props.projectId || !props.year) return
   try {
-    const res = await api.get(projectFormula.crossCheckByRow(props.projectId), { params: { year: props.year } })
+    const res = await api.get(formulaPanels.crossCheckByRow(props.projectId), { params: { year: props.year } })
     crossCheckByRow.value = res.by_row || {}
   } catch { crossCheckByRow.value = {} }
 }
@@ -1664,8 +1670,8 @@ const leftPanelTitle = computed(() => {
 
 const leftPanelEmptyText = computed(() => {
   if (!isCurrentPageContext.value || leftPanelGlobalBrowse.value) return '暂无数据'
-  if (leftPanelMode.value === 'whole-workbook') return '本底稿在坐标目录中暂无登记页'
-  if (leftPanelMode.value === 'current-sheet') return '本页在坐标目录中暂无登记地址'
+  if (leftPanelMode.value === 'whole-workbook') return '本底稿还没有可配置公式的页'
+  if (leftPanelMode.value === 'current-sheet') return '本页还没有可配置公式的单元格'
   return '暂无数据'
 })
 
@@ -2694,8 +2700,8 @@ async function onOpenContextChange([v]: readonly unknown[]) {
           // 底稿目录页 / 程序表页本身没有公式坐标，退回全册是预期行为，不告警。
           const indexPagePattern = /^[A-Z]\d+[A-Z]?$|目录|程序表/
           if (!indexPagePattern.test(props.sheetName)) {
-            wpSheetLocateMiss.value = `未能在坐标目录中定位当前页「${props.sheetName}」，`
-              + `已退回 ${props.wpCode || '本底稿'} 全册视图 —— 下表不是本页公式，请核对页名或坐标目录。`
+            wpSheetLocateMiss.value = `没有找到当前页「${props.sheetName}」的公式登记，`
+              + `下面列的是 ${props.wpCode || '本底稿'} 全部页的公式，不是本页公式。`
           }
         }
         await nextTick()
@@ -3184,6 +3190,9 @@ const hasAjeRjeFormulas = computed(() =>
   filteredRows.value.some(r => r.aje_formula || r.rje_formula)
 )
 
+const hideReadonlyNotes = ref(true)
+const readonlyNoteCount = computed(() => currentRows.value.filter((r) => formulaParticipationLabel(r) === '只读说明').length)
+
 const filteredRows = computed(() => {
   let rows = currentRows.value
 
@@ -3197,7 +3206,10 @@ const filteredRows = computed(() => {
     )
   }
 
-  if (activeCategory.value === 'all') return rows
+  if (activeCategory.value === 'all') {
+    if (hideReadonlyNotes.value) rows = rows.filter((r) => formulaParticipationLabel(r) !== '只读说明')
+    return rows
+  }
   if (activeCategory.value === 'no_formula') return rows.filter(r => !r.formula && _rowNeedsFormula(r))
   return rows.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === activeCategory.value)
 })
@@ -3716,7 +3728,7 @@ async function onImportPresetFormulas() {
       if (!presets.length) {
         ElMessage.info('当前底稿页暂无预设公式')
       } else if (unsupported) {
-        ElMessage.warning(`已加载当前页 ${presets.length} 条预设，其中 ${unsupported} 条仅作来源说明，当前执行器暂不支持`)
+        ElMessage.warning(`已加载当前页 ${presets.length} 条预设，其中 ${unsupported} 条只是取数说明，不能在这里计算`)
       } else {
         ElMessage.success(`已加载当前页 ${presets.length} 条预设公式`)
       }
@@ -4175,7 +4187,7 @@ async function onDashboardLocate(row: any) {
   }
   showFormulaDashboard.value = false
   const hit = await applyTargetNode(target)
-  if (!hit) ElMessage.warning(`未能在坐标目录中定位「${target}」`)
+  if (!hit) ElMessage.warning(`左侧目录里没有找到「${target}」`)
 }
 
 /**
@@ -4680,6 +4692,9 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 
 
 <style scoped>
+.gt-fm-hide-readonly {
+  margin-bottom: 4px;
+}
 /* E1 Sprint 2 Task 2.34: 用户自定义公式 Tab 样式 */
 .gt-fm-user-formulas {
   padding: 8px;

@@ -525,7 +525,7 @@ import { api } from '@/services/apiProxy'
 import { itemCellRef, uploadWorkpaperEvidence } from '@/components/attachment/workpaperEvidence'
 import http from '@/utils/http'
 import { eventBus } from '@/utils/eventBus'
-import type { ControlPage, SampleResult } from '@/composables/useCControlTestData'
+import type { ControlPage, CtrlPageEnumField, SampleResult } from '@/composables/useCControlTestData'
 
 // ─── Props & Emits ───────────────────────────────────────────────────────────
 
@@ -539,7 +539,7 @@ const props = defineProps<{
   readonly: boolean
   // Update helpers from parent
   updateCtrlPageText: (pageIndex: number, field: string, value: string) => void
-  updateCtrlPageEnum: (pageIndex: number, field: string, value: string) => void
+  updateCtrlPageEnum: (pageIndex: number, field: CtrlPageEnumField, value: string) => void
   updateCtrlPageSampleSize: (pageIndex: number, value: number | null) => void
   addSample: (pageIndex: number) => void
   removeSample: (pageIndex: number, sampleIndex: number) => void
@@ -874,7 +874,7 @@ function onTextChange(field: string, value: string) {
   props.updateCtrlPageText(props.pageIndex, field, value)
 }
 
-function onEnumChange(field: string, value: string) {
+function onEnumChange(field: CtrlPageEnumField, value: string) {
   props.updateCtrlPageEnum(props.pageIndex, field, value)
 }
 

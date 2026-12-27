@@ -134,7 +134,7 @@ describe('onCreateNextYear EQCR skip notification', () => {
     simulateCreateNextYearResult(result)
 
     expect(ElNotification).toHaveBeenCalledOnce()
-    const call = (ElNotification as ReturnType<typeof vi.fn>).mock.calls[0][0]
-    expect(call.message).toBe('第一条提示')
+    const call = vi.mocked(ElNotification).mock.calls[0][0]
+    expect(call).toMatchObject({ message: '第一条提示' })
   })
 })

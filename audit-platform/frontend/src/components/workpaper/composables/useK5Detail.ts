@@ -71,7 +71,7 @@ export interface K5DetailRow {
   remark: string
 }
 
-export type K5DetailSection = 0 | 1 | 2
+export type K5DetailSection = 0 | 1 | 2 | 3
 
 export const K5_DETAIL_SECTION_LABELS = ['基础', '判断', '估计', '调整'] as const
 

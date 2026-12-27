@@ -5,7 +5,6 @@
  * Spec: .kiro/specs/f2-inventory-main/ Task 4.x
  */
 import { computed, type ComputedRef, type Ref } from 'vue'
-import { eventBus } from '@/utils/eventBus'
 import { calcSubtotal, parseNum } from './useF2InvMaiFormulaEngine'
 import { readRowJson, type ChecklistResponse, type ProjectContext } from './useF2FormData'
 import { F2_DETAIL_SHEET_CONFIGS } from '../f2/detail/f2DetailSheetConfigs'
@@ -283,54 +282,6 @@ export function useF2CrossSheet(options: UseF2CrossSheetOptions) {
     }
   })
 
-  // ─── Task 15: 风险信号（呆滞/减值异常/毛利率异常 → B50） ────────────
-  const riskSignals = computed(() => {
-    const signals: Array<{ type: string; description: string; severity: 'warning' | 'danger' }> = []
-    // 产销存恒等式差异 > 0
-    const psi = productionSalesIdentity.value
-    if (!psi.balanced && psi.diff !== 0) {
-      signals.push({
-        type: '产销存差异',
-        description: `产销存恒等式差异 ${psi.diff.toFixed(2)} 元（期初+入-出≠期末）`,
-        severity: Math.abs(psi.diff) > 10000 ? 'danger' : 'warning',
-      })
-    }
-    // 营业成本勾稽不一致
-    const costRec = operatingCostReconcile.value
-    if (costRec && !costRec.matched) {
-      signals.push({
-        type: '出库结转差异',
-        description: `出库合计 ${costRec.outboundTotal.toFixed(2)} vs 营业成本 ${costRec.operatingCost.toFixed(2)}，差异 ${costRec.diff.toFixed(2)}`,
-        severity: 'warning',
-      })
-    }
-    return signals
-  })
-
-  /** 发布风险信号到 B50（无异常不发） */
-  function publishRiskSignals(): void {
-    if (riskSignals.value.length === 0) return
-    for (const sig of riskSignals.value) {
-      try {
-        // Task 15: 同时通过 eventBus 发出风险信号供 B50 消费
-        eventBus.emit('risk:identified' as any, {
-          wpCode: 'F2',
-          riskType: sig.type,
-          description: sig.description,
-          severity: sig.severity,
-        })
-        window.dispatchEvent(new CustomEvent('risk:identified', {
-          detail: {
-            wpCode: 'F2',
-            type: sig.type,
-            description: sig.description,
-            severity: sig.severity,
-          },
-        }))
-      } catch { /* silent */ }
-    }
-  }
-
   return {
     categorySummaries,
     hasDetailData,
@@ -346,8 +297,6 @@ export function useF2CrossSheet(options: UseF2CrossSheetOptions) {
     productionSalesIdentity,
     operatingCostReconcile,
     costToPlReconcile,
-    riskSignals,
-    publishRiskSignals,
   }
 }
 

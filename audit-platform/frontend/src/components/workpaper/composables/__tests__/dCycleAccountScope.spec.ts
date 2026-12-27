@@ -384,7 +384,7 @@ describe('落点两套并存都要读', () => {
 describe('槽形态归一（供共享工厂消费）', () => {
   it('query_codes 投影为 codes 与 standard_codes', () => {
     const n = normalizeDSlots(payload({ gross: slot({ query_codes: ['1122', '1122.01'] }) }))!
-    const g = n.slots!.gross as Record<string, unknown>
+    const g = n.slots!.gross
     expect(g.codes).toEqual(['1122', '1122.01'])
     expect(g.standard_codes).toEqual(['1122', '1122.01'])
     // 原字段保留（溯源仍要展示 query_codes）
@@ -397,7 +397,7 @@ describe('槽形态归一（供共享工厂消费）', () => {
         gross: { ...slot(), codes: ['A'], standard_codes: ['B'] } as never,
       }),
     )!
-    const g = n.slots!.gross as Record<string, unknown>
+    const g = n.slots!.gross
     expect(g.codes).toEqual(['A'])
     expect(g.standard_codes).toEqual(['B'])
   })
@@ -409,7 +409,7 @@ describe('槽形态归一（供共享工厂消费）', () => {
     expect(raw.standard_codes).toBeUndefined()
     // 归一后两者都有 → 工厂的 codes 双空判定不会误触发
     const n = normalizeDSlots(payload({ gross: slot() }))!
-    const g = n.slots!.gross as Record<string, unknown>
+    const g = n.slots!.gross
     expect((g.codes as string[]).length).toBeGreaterThan(0)
   })
 

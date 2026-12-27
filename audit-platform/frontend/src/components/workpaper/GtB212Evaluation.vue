@@ -476,7 +476,7 @@ onMounted(load)
     </el-card>
 
     <!-- 版本历史抽屉 + 复核对话 Host（对齐 B60 范式） -->
-    <GtWpVersionTrail ref="versionTrailRef" :workpaper-id="props.wpId" :project-id="props.projectId" />
+    <GtWpVersionTrail ref="versionTrailRef" :workpaper-id="props.wpId" :project-id="props.projectId ?? ''" />
     <GtWpReviewDialogHost />
   </div>
 </template>

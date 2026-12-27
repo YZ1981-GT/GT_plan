@@ -557,6 +557,7 @@ import {
   I2_ANALYSIS_GROWTH_THRESHOLD,
   I2_ANALYSIS_REV_RATIO_DELTA_THRESHOLD,
 } from '../../composables/i2AnalysisModel'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   sheetName: string
@@ -620,8 +621,8 @@ async function handleFetchRevenue() {
 
 async function handleExportExcel() {
   const t = compositionSummary.value
-  const fmt2 = (v: number | null | undefined) => (v == null ? '' : Number(v.toFixed(2)))
-  const fmtPctVal = (v: number | null | undefined) => (v == null ? '' : Number((v * 100).toFixed(2)))
+  const fmt2 = (v: number | null | undefined) => (v == null ? '' : roundCents(v))
+  const fmtPctVal = (v: number | null | undefined) => (v == null ? '' : roundCents(v * 100))
 
   const compositionData = bundle.value.compositionRows.map((r) => ({
     itemName: r.itemName,

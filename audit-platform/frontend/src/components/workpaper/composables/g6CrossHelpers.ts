@@ -13,6 +13,7 @@ import {
   G6_4_STORAGE_KEY,
 } from './useG6MainAdjustment'
 import { G6_ITEM_IDS } from './g6StorageContract'
+import { roundCents } from '@/utils/decimal'
 
 export function normalizeG6InvestName(name: string): string {
   return String(name || '').trim().replace(/\s+/g, '')
@@ -42,7 +43,7 @@ export async function fetchPerformanceMateriality(projectId: string): Promise<nu
       payload?.performanceMateriality ??
       null
     const n = Number(pm)
-    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null
+    return Number.isFinite(n) && n > 0 ? roundCents(n) : null
   } catch {
     return null
   }
@@ -215,7 +216,7 @@ export async function fetchG61InterestAdjPeriodChange(
     const closing = parseNum(cell.closingUnadjusted) + parseNum(cell.closingAdjustment)
     total += closing - opening
   }
-  return Math.round(total * 100) / 100
+  return roundCents(total)
 }
 
 export const G6_11_ROWS_KEY = G6_ITEM_IDS.G6_11_ROWS
@@ -312,11 +313,9 @@ export interface G62SaleSummary {
 function rowOpeningBalance(row: any): number {
   const sub = parseNum(row?.openingSubtotal)
   if (sub) return sub
-  return Math.round((
-    parseNum(row?.openingCost) +
+  return roundCents(parseNum(row?.openingCost) +
     parseNum(row?.openingInterestAdj) +
-    parseNum(row?.openingAccruedInterest)
-  ) * 100) / 100
+    parseNum(row?.openingAccruedInterest))
 }
 
 function rowDecreaseProxy(row: any): { amount: number; method: 'periodDecrease' | 'negativeCostChange' | 'none' } {
@@ -345,8 +344,8 @@ export function summarizeG62SaleActivity(rows: any[]): G62SaleSummary {
     else if (dec.method === 'negativeCostChange' && method !== 'periodDecrease') method = 'negativeCostChange'
   }
 
-  openingTotal = Math.round(openingTotal * 100) / 100
-  decreaseProxy = Math.round(decreaseProxy * 100) / 100
+  openingTotal = roundCents(openingTotal)
+  decreaseProxy = roundCents(decreaseProxy)
   const ratio = openingTotal > 0.005 ? Math.round((decreaseProxy / openingTotal) * 10000) / 10000 : null
 
   const methodNote =
@@ -530,9 +529,9 @@ export function mapG62RowsToInterestSeeds(rows: any[]): Array<{
     const openingInterestAdj = parseNum(row.openingInterestAdj)
     const openingAccrued = parseNum(row.openingAccruedInterest)
     // 摊余成本口径：成本 + 利息调整（不含应计利息）
-    let openingAmortized = Math.round((openingCost + openingInterestAdj) * 100) / 100
+    let openingAmortized = roundCents(openingCost + openingInterestAdj)
     if (!openingAmortized && openingSubtotal) {
-      openingAmortized = Math.round((openingSubtotal - openingAccrued) * 100) / 100
+      openingAmortized = roundCents(openingSubtotal - openingAccrued)
     }
 
     out.push({
@@ -554,11 +553,11 @@ export function closingAmortizedFromG62Row(row: Record<string, any> | null | und
   if (!row) return 0
   const closingCost = parseNum(row.closingCost)
   const closingInterestAdj = parseNum(row.closingInterestAdj)
-  let closing = Math.round((closingCost + closingInterestAdj) * 100) / 100
+  let closing = roundCents(closingCost + closingInterestAdj)
   if (!closing) {
     const sub = parseNum(row.closingSubtotal)
     const accrued = parseNum(row.closingAccruedInterest)
-    if (sub) closing = Math.round((sub - accrued) * 100) / 100
+    if (sub) closing = roundCents(sub - accrued)
   }
   return closing
 }
@@ -605,7 +604,7 @@ export function compareG66EndingToG62(
     const detail = (id && byId.get(id)) || (nameKey && byName.get(nameKey)) || undefined
     const periods = group.periods || []
     const last = periods.length ? periods[periods.length - 1] : undefined
-    const g66Ending = Math.round((Number(last?.endingAmortized) || 0) * 100) / 100
+    const g66Ending = roundCents(Number(last?.endingAmortized) || 0)
     if (!detail) {
       return {
         groupId: id || nameKey || name,
@@ -617,7 +616,7 @@ export function compareG66EndingToG62(
       }
     }
     const g62Ending = closingAmortizedFromG62Row(detail)
-    const diff = Math.round((g66Ending - g62Ending) * 100) / 100
+    const diff = roundCents(g66Ending - g62Ending)
     return {
       groupId: id || nameKey || name,
       investProject: name || String(detail.investProject || id),
@@ -731,7 +730,7 @@ export function mapG612RowsToInterestStageSeeds(rows: any[]): G6EclStageSeed[] {
       id: String(row.id || row.crossSheetInvestmentId || `g6-12-${key}`),
       investProject: name,
       stage,
-      openingImpairment: Math.round(impairment * 100) / 100,
+      openingImpairment: roundCents(impairment),
     })
   }
   return out
@@ -841,22 +840,16 @@ export function applyG66InterestToDetailRows<T extends Record<string, any>>(
         sum + (Number(period.effectiveInterest) || 0) - (Number(period.cashInflow) || 0),
       0,
     )
-    const adj = Math.round(adjustment * 100) / 100
-    matchedAdjustmentTotal = Math.round((matchedAdjustmentTotal + adj) * 100) / 100
+    const adj = roundCents(adjustment)
+    matchedAdjustmentTotal = roundCents(matchedAdjustmentTotal + adj)
     writable['periodInterestAdjChange'] = adj
-    writable['periodChangeSubtotal'] = Math.round((
-      (Number(row.periodCostChange) || 0)
+    writable['periodChangeSubtotal'] = roundCents((Number(row.periodCostChange) || 0)
       + adj
-      + (Number(row.periodAccruedInterestChange) || 0)
-    ) * 100) / 100
-    writable['closingInterestAdj'] = Math.round((
-      (Number(row.openingInterestAdj) || 0) + adj
-    ) * 100) / 100
-    writable['closingSubtotal'] = Math.round((
-      (Number(row.closingCost) || 0)
+      + (Number(row.periodAccruedInterestChange) || 0))
+    writable['closingInterestAdj'] = roundCents((Number(row.openingInterestAdj) || 0) + adj)
+    writable['closingSubtotal'] = roundCents((Number(row.closingCost) || 0)
       + (Number(row.closingInterestAdj) || 0)
-      + (Number(row.closingAccruedInterest) || 0)
-    ) * 100) / 100
+      + (Number(row.closingAccruedInterest) || 0))
     writable['interestWritebackSource'] = 'G6-6'
     writable['interestWritebackUpdatedAt'] = new Date().toISOString()
     matched.push(String(row.investProject || label))
@@ -916,13 +909,13 @@ export function estimateG69VarianceAmount(item: {
   if (face > 0 && bookQty > 0) {
     const unit = face / bookQty
     return {
-      amount: Math.round(qtyVar * unit * 100) / 100,
+      amount: roundCents(qtyVar * unit),
       basis: `数量差异 ${qtyVar} × 单位面值 ${unit.toFixed(4)}（面值/账面数量）`,
     }
   }
   if (face > 0) {
     return {
-      amount: Math.round(qtyVar * face * 100) / 100,
+      amount: roundCents(qtyVar * face),
       basis: `数量差异 ${qtyVar} × 面值 ${face}（按单位面值假设）`,
     }
   }
@@ -1163,7 +1156,7 @@ export function buildG66InterestVarianceAdjustmentDrafts(input: {
       continue
     }
 
-    const amount = Math.round(abs * 100) / 100
+    const amount = roundCents(abs)
     const understated = item.diff > 0 // 测算 > 账面 → 漏记
     const descBase = `G6-6利息勾稽-${item.label}：差异${item.diff.toFixed(2)}，${reason}`
     const remark = `source=G6-6;layer=${item.layer};diff=${item.diff};threshold=${threshold}`

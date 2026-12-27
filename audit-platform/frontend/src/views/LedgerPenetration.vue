@@ -4279,7 +4279,7 @@ function syncTabSelectedRows() {
 // 序时账 Tab 虚拟滚动列定义（复用穿透层 amountCellRenderer，但凭证号穿透走 drillToVoucherFromTab）
 const tabLedgerVirtualColumns = computed(() => [
   {
-    key: '__selection', dataKey: '__selection', title: '', width: 44, align: 'center',
+    key: '__selection', dataKey: '__selection', title: '', width: 44, align: 'center' as const,
     cellRenderer: ({ rowData }: any) =>
       h('input', {
         type: 'checkbox', class: 'gt-ledger-vrow-checkbox',
@@ -4314,17 +4314,17 @@ const tabLedgerVirtualColumns = computed(() => [
     cellRenderer: ({ cellData }: any) =>
       h('div', { class: 'gt-summary-cell', style: 'padding: 4px 0' }, cellData ?? ''),
   },
-  { key: 'debit_amount', dataKey: 'debit_amount', title: '借方', width: 140, align: 'right', cellRenderer: amountCellRenderer },
-  { key: 'credit_amount', dataKey: 'credit_amount', title: '贷方', width: 140, align: 'right', cellRenderer: amountCellRenderer },
+  { key: 'debit_amount', dataKey: 'debit_amount', title: '借方', width: 140, align: 'right' as const, cellRenderer: amountCellRenderer },
+  { key: 'credit_amount', dataKey: 'credit_amount', title: '贷方', width: 140, align: 'right' as const, cellRenderer: amountCellRenderer },
   ...(tabLedgerAccount.value
-    ? [{ key: 'balance', dataKey: 'balance', title: '余额', width: 140, align: 'right', cellRenderer: amountCellRenderer }]
+    ? [{ key: 'balance', dataKey: 'balance', title: '余额', width: 140, align: 'right' as const, cellRenderer: amountCellRenderer }]
     : []),
 ])
 
 // 辅助明细账 Tab 虚拟滚动列定义
 const tabAuxVirtualColumns = computed(() => [
   {
-    key: '__selection', dataKey: '__selection', title: '', width: 44, align: 'center',
+    key: '__selection', dataKey: '__selection', title: '', width: 44, align: 'center' as const,
     cellRenderer: ({ rowData }: any) =>
       h('input', {
         type: 'checkbox', class: 'gt-ledger-vrow-checkbox',
@@ -4360,10 +4360,10 @@ const tabAuxVirtualColumns = computed(() => [
     cellRenderer: ({ cellData }: any) =>
       h('div', { class: 'gt-summary-cell', style: 'padding: 4px 0' }, cellData ?? ''),
   },
-  { key: 'debit_amount', dataKey: 'debit_amount', title: '借方', width: 140, align: 'right', cellRenderer: amountCellRenderer },
-  { key: 'credit_amount', dataKey: 'credit_amount', title: '贷方', width: 140, align: 'right', cellRenderer: amountCellRenderer },
+  { key: 'debit_amount', dataKey: 'debit_amount', title: '借方', width: 140, align: 'right' as const, cellRenderer: amountCellRenderer },
+  { key: 'credit_amount', dataKey: 'credit_amount', title: '贷方', width: 140, align: 'right' as const, cellRenderer: amountCellRenderer },
   ...(tabAuxAccount.value && tabAuxType.value
-    ? [{ key: 'balance', dataKey: 'balance', title: '余额', width: 140, align: 'right', cellRenderer: amountCellRenderer }]
+    ? [{ key: 'balance', dataKey: 'balance', title: '余额', width: 140, align: 'right' as const, cellRenderer: amountCellRenderer }]
     : []),
 ])
 

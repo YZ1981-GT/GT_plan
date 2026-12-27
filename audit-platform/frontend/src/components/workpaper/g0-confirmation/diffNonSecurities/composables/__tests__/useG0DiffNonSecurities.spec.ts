@@ -11,6 +11,7 @@ import {
   hydrateFromReconcile,
   useG0DiffNonSecurities,
 } from '../useG0DiffNonSecurities'
+import { roundCents } from '@/utils/decimal'
 
 describe('Property 4 — 三维差异计算规则', () => {
   it('金额差异 = 账面 − 回函（符号固定）', () => {
@@ -40,8 +41,8 @@ describe('Property 4 — 三维差异计算规则', () => {
         fc.double({ min: -100, max: 100, noNaN: true }),
         (ba, ra, br, rr) => {
           const r = recalcRow({ booked_amount: ba, reply_amount: ra, booked_ratio: br, reply_ratio: rr })
-          expect(r.amount_diff).toBe(Math.round((ba - ra) * 100) / 100)
-          expect(r.ratio_diff).toBe(Math.round((br - rr) * 100) / 100)
+          expect(r.amount_diff).toBe(roundCents(ba - ra))
+          expect(r.ratio_diff).toBe(roundCents(br - rr))
         },
       ),
       { numRuns: 40 },

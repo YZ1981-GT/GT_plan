@@ -18,6 +18,7 @@
  * Requirements: 4.1, 4.2, 4.4, 4.5, 4.7
  */
 import type { ColumnDef } from './disclosureColumnDefs'
+import { roundCents } from '@/utils/decimal'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // §1 Tables（1）（2）（3）（8）— 5 列两级表头引擎
@@ -238,7 +239,7 @@ export function deriveObligationTotal(
   const v2 = typeof row[year2Key] === 'number' ? (row[year2Key] as number) : null
 
   if (v1 === null && v2 === null) return null
-  return Math.round(((v1 ?? 0) + (v2 ?? 0)) * 100) / 100
+  return roundCents((v1 ?? 0) + (v2 ?? 0))
 }
 
 /** （6）义务行数据接口 */

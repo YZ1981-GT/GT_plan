@@ -861,6 +861,7 @@ import {
 } from '../../composables/iCycleAdjudicationSeed'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
+import { roundCents } from '@/utils/decimal'
 
 // 🔴 金额展示走 displayPrefs 单一真源（千分符 / 2 位小数 / 单位「元」/ showZero 偏好）。
 //    必须 setup **顶层** inject —— 写进函数体会静默失效（平台铁律）。
@@ -980,7 +981,7 @@ const {
 //    三段的 rowKey+field 完全相同（都是 `unadjusted`），只有 block 能区分 ——
 //    漏传 block 会让后两段静默覆盖第一段。block 由 `blockOf` 给出
 //    （后端段键 `amortization` → 前端 `amort` 的翻译在 iCycleAdjudicationSeed 里）。
-const I1_SEED_BLOCK_ROWS: Record<string, ComputedRef<I1AdjudicationRow[]>> = {
+const I1_SEED_BLOCK_ROWS: Record<string, Readonly<Ref<I1AdjudicationRow[]>>> = {
   cost: costRows,
   amort: amortRows,
   impairment: impairmentRows,
@@ -1143,7 +1144,7 @@ function _readPeriodAmortTotal(): number {
 const amortProvisionCross = computed(() => {
   const provision = amortSubtotal.value.increase
   const periodTotal = _readPeriodAmortTotal()
-  const diff = Math.round((periodTotal - provision) * 100) / 100
+  const diff = roundCents(periodTotal - provision)
   const matched =
     provision === 0
       ? Math.abs(periodTotal) < 0.01
@@ -1162,7 +1163,7 @@ const allocCross = computed(() => {
     } catch { /* ignore */ }
   }
   const provision = amortSubtotal.value.increase
-  const diff = Math.round((allocSum - provision) * 100) / 100
+  const diff = roundCents(allocSum - provision)
   const matched = allocSum === 0 ? true : Math.abs(diff) <= 0.01
   return { allocSum, provision, diff, matched }
 })

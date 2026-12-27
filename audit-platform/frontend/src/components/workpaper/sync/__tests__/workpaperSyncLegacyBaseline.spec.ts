@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { WORKPAPER_SYNC_MANIFEST } from '../workpaperSyncManifest.generated'
+import {
+  WORKPAPER_SYNC_MANIFEST,
+  type WorkpaperSyncCapability,
+} from '../workpaperSyncManifest.generated'
 import {
   WORKPAPER_SYNC_LEGACY_BASELINE_DIGEST,
   WORKPAPER_SYNC_LEGACY_ENTRIES,
   WORKPAPER_SYNC_LEGACY_STATS,
 } from '../workpaperSyncLegacyBaseline.generated'
+
+/**
+ * 按 capability 的完整取值域读。`as const` 把它收窄成基线里当前出现过的值（眼下没有
+ * unreachable），直接比 `'unreachable'` 会被类型层判成恒成立；过滤要对将来重新出现的
+ * unreachable 仍然生效。
+ */
+const capabilityOf = (entry: {
+  readonly capability: WorkpaperSyncCapability | null
+}): WorkpaperSyncCapability | null => entry.capability
 
 describe('workpaper sync false-bidirectional baseline', () => {
   it('covers the exact generated manifest entry denominator', () => {
@@ -17,7 +29,7 @@ describe('workpaper sync false-bidirectional baseline', () => {
 
   it('keeps current fake bidirectionality explicit instead of treating it as success', () => {
     const openEntries = WORKPAPER_SYNC_LEGACY_ENTRIES.filter(
-      (entry) => entry.independentEntry && entry.capability !== 'unreachable',
+      (entry) => entry.independentEntry && capabilityOf(entry) !== 'unreachable',
     )
     expect(openEntries.length).toBeGreaterThan(0)
     for (const entry of openEntries) {

@@ -2,6 +2,7 @@
  * G9 其他非流动金融资产 — 公式引擎（纯函数）
  * Spec: .kiro/specs/g9-other-noncurrent-financial/
  */
+import { roundCents } from '@/utils/decimal'
 export function parseNum(v: unknown): number {
   if (v === null || v === undefined || v === '') return 0
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0
@@ -64,7 +65,7 @@ export function calcEndingBalance(
  * @source （calcFairValueAmount）
  */
 export function calcFairValueAmount(qty: number, unitPrice: number): number {
-  return Math.round(parseNum(qty) * parseNum(unitPrice) * 100) / 100
+  return roundCents(parseNum(qty) * parseNum(unitPrice))
 }
 
 /**
@@ -79,7 +80,7 @@ export function calcFairValueAmount(qty: number, unitPrice: number): number {
  * @source （calcFairValueDiff）
  */
 export function calcFairValueDiff(audited: number, unadjusted: number): number {
-  return Math.round((parseNum(audited) - parseNum(unadjusted)) * 100) / 100
+  return roundCents(parseNum(audited) - parseNum(unadjusted))
 }
 
 /**
@@ -98,9 +99,7 @@ export function calcFairValueQtyImpact(
   unadjQty: number,
   unadjPrice: number,
 ): number {
-  return Math.round(
-    (parseNum(auditedQty) - parseNum(unadjQty)) * parseNum(unadjPrice) * 100,
-  ) / 100
+  return roundCents((parseNum(auditedQty) - parseNum(unadjQty)) * parseNum(unadjPrice))
 }
 
 /** 价格变动影响 = 审定数量 × (审定单价 − 未审单价) */
@@ -109,9 +108,7 @@ export function calcFairValuePriceImpact(
   auditedPrice: number,
   unadjPrice: number,
 ): number {
-  return Math.round(
-    parseNum(auditedQty) * (parseNum(auditedPrice) - parseNum(unadjPrice)) * 100,
-  ) / 100
+  return roundCents(parseNum(auditedQty) * (parseNum(auditedPrice) - parseNum(unadjPrice)))
 }
 
 /**

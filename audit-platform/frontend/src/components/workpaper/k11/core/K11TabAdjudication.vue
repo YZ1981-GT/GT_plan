@@ -426,6 +426,10 @@ const {
 })
 
 // ─── 从集中登记带入调整（6701 资产减值损失，损益借方） ────────────────────────
+// 带入弹窗按 name 显示目标行并按名称猜目标；K11 行名在 projectName（原先直传 rows ⇒ 目标行名全空）
+const bringInRows = computed(() =>
+  rows.value.map((r) => ({ rowKey: r.rowKey, name: r.projectName, aje: r.aje, rje: r.rje })),
+)
 const { adjPull, visible: bringInVisible, rowOptions: bringInRowOptions, open: openBringInAdjustment, apply: onBringInApply } = useAdjudicationBringIn({
   projectId: toRef(props, 'projectId') as any,
   year: useAuditContext().year as any,
@@ -434,7 +438,7 @@ const { adjPull, visible: bringInVisible, rowOptions: bringInRowOptions, open: o
   subjectCode: '6701',
   wpCode: 'K11',
   subjectLabel: '资产减值损失(6701)',
-  rows,
+  rows: bringInRows,
   updateCell,
   totalAudited: () => totalRow.value.audited,
 })

@@ -55,7 +55,7 @@
           带入在建工程(H2/TB)
         </el-button>
         <el-button
-          v-if="!props.isReadonly && hasFourTableSeed"
+          v-if="!props.isReadonly && hasH4FourTableSeed"
           size="small"
           type="primary"
           plain

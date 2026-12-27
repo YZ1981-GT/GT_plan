@@ -35,6 +35,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useN2FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -139,7 +140,7 @@ function parseNum(v: any): number {
 }
 
 function round2(v: number): number {
-  return parseFloat((Number.isFinite(v) ? v : 0).toFixed(2))
+  return roundCents(Number.isFinite(v) ? v : 0)
 }
 
 function buildInitialRows(): RefundLedgerRow[] {
@@ -346,10 +347,10 @@ export function useN2ExportRefund(options: UseN2ExportRefundOptions) {
     return { computed: computedVal, declared, diff, consistent: Math.abs(diff) <= DIFF_THRESHOLD }
   }
 
-  /** 同步栏6 (不予免征和抵扣税额) 至 N2-6 进项转出 */
+  /** 同步栏6 (不予免征和抵扣税额) 至 N2-6 进项转出（N2-6 恢复时经 readNonDeductibleFromExport 读回） */
   async function syncToN26(): Promise<void> {
     const total = totalNonDeductible.value
-    await saveField('N2-6-non-deductible-from-export', { conclusion: JSON.stringify(total) })
+    await saveField(N2_6_NON_DEDUCTIBLE_FROM_EXPORT_KEY, { conclusion: JSON.stringify(total) })
     eventBus.emit('export-refund:non-deductible-updated', {
       total,
       wpCode: 'N2',
@@ -385,3 +386,16 @@ export function useN2ExportRefund(options: UseN2ExportRefundOptions) {
 }
 
 export default useN2ExportRefund
+
+/** N2-7「同步至N2-6」写入的条目：conclusion 存栏6 合计的 JSON 数字 */
+export const N2_6_NON_DEDUCTIBLE_FROM_EXPORT_KEY = 'N2-6-non-deductible-from-export'
+
+/** 从 N2 底稿的条目里读 N2-7 同步过来的不予免征和抵扣税额；没同步过或值无效返回 null */
+export function readNonDeductibleFromExport(
+  responses: ReadonlyMap<string, { conclusion?: string | null }>,
+): number | null {
+  const raw = responses.get(N2_6_NON_DEDUCTIBLE_FROM_EXPORT_KEY)?.conclusion
+  if (raw == null || raw.trim() === '') return null
+  const n = Number(raw)
+  return Number.isFinite(n) ? n : null
+}

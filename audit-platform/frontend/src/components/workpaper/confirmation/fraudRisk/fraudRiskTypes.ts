@@ -45,6 +45,11 @@ export interface FraudRiskRow {
   _source?: 'preset' | 'manual' | 'auto'
   /** 是否由上游联动自动填充 */
   _auto_filled?: boolean
+  /**
+   * 上游舞弊信号说明（「自动汇集」把各信号描述用「；」拼接写入，随 payload 持久化）。
+   * 与 countermeasure（审计师填的应对措施）是两回事；目前清单界面不展示此字段。
+   */
+  response_note?: string
 }
 
 // ─── 汇总评价 ────────────────────────────────────────────────────────────────

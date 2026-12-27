@@ -35,6 +35,7 @@ const InventoryCountRowArbitrary: fc.Arbitrary<InventoryCountRow> = fc.record({
   receiveDate: fc.constant(''),
   endorseDate: fc.constant(''),
   endorsee: fc.string({ maxLength: 10 }),
+  payer: fc.string({ maxLength: 10 }),
   noteStatus: fc.constantFrom('在库', '已背书', '已贴现', '已到期', '已质押', ''),
   hasDifference: fc.constantFrom('是', '否', ''),
   differenceReason: fc.string({ maxLength: 50 }),
@@ -190,6 +191,9 @@ const PledgeRowArbitrary: fc.Arbitrary<PledgeRow> = fc.record({
   pledgePeriod: fc.constant(''),
   pledgeAgreement: fc.string({ maxLength: 20 }),
   indexRef: fc.constant(''),
+  attachmentId: fc.constant(''),
+  attachmentName: fc.constant(''),
+  ocrStatus: fc.constantFrom('none' as const, 'processing' as const, 'done' as const),
 })
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -261,8 +265,18 @@ const VouchingRowArbitrary: fc.Arbitrary<VouchingRow> = fc.record({
   existenceCheck: fc.constantFrom('已核实', '未核实', '不适用', ''),
   accuracyCheck: fc.constantFrom('金额一致', '金额不一致', '不适用', ''),
   appropriatenessCheck: fc.constantFrom('恰当', '不恰当', '不适用', ''),
+  attachmentId: fc.constant(''),
+  attachmentName: fc.constant(''),
+  ocrStatus: fc.constantFrom('none', 'processing', 'done', 'failed'),
   remark: fc.string({ maxLength: 20 }),
   indexRef: fc.constant(''),
+  voucherDate: fc.constant(''),
+  counterDetail: fc.string({ maxLength: 10 }),
+  creditAmount: fc.float({ min: 0, max: 1e6, noNaN: true }),
+  supportDoc: fc.string({ maxLength: 10 }),
+  check4: fc.constantFrom('', '是', '否'),
+  check5: fc.constantFrom('', '是', '否'),
+  isAbnormal: fc.constantFrom('', '是', '否'),
 })
 
 // ═══════════════════════════════════════════════════════════════════════════════

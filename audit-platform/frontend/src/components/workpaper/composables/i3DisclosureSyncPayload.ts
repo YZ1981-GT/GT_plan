@@ -17,6 +17,7 @@ import {
 import type { I3DisclosureMatrixRow, I3DisclosureDynamicRow } from './useI3Disclosure'
 import { matrixRowSyncAmounts } from './useI3Disclosure'
 import type { ColumnDef } from './disclosureColumnDefs'
+import { roundCents } from '@/utils/decimal'
 
 export interface I3SyncFromWorkpaperPayload {
   wp_id: string
@@ -164,7 +165,7 @@ export function buildI3MovementSubTable(
       期初余额: begin,
       本期增加: inc,
       本期减少: dec,
-      期末余额: Math.round((begin + inc - dec) * 100) / 100,
+      期末余额: roundCents(begin + inc - dec),
       is_total: true,
       row_type: 'total' as const,
     },

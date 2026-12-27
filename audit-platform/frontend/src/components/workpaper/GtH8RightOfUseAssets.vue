@@ -85,14 +85,14 @@
           @navigate-sheet="(s: string) => emit('navigate-sheet', s)"
         />
 
-        <!-- H8A 程序表 -->
+        <!-- H8A 程序表（页名留空 ⇒ 程序表由服务端按底稿编码定位） -->
         <GtAProgramConsole
           v-else-if="currentSheet === 'H8A'"
-          sheet-code="H8A"
+          sheet-name=""
           :html-data="props.htmlData"
           :wp-id="props.wpId"
           :project-id="props.projectId"
-          :is-readonly="isReadonly"
+          :readonly="isReadonly"
         />
 
         <!-- H8-1 审定表（四区块：原值/折旧/减值/净额 + H8-3 账项回写） -->
@@ -375,6 +375,7 @@ import GtEntrySyncCapabilityNotice from './sync/GtEntrySyncCapabilityNotice.vue'
 import WorkpaperSyncEditorHost from './sync/WorkpaperSyncEditorHost.vue'
 import { readStoreProjection } from './sync/workpaperSyncApi'
 import { useHSyncMode } from './composables/useHSyncMode'
+import { roundCents } from '@/utils/decimal'
 
 /** H8 entry id（manifest 冻结值，与 `phase5_h8_right_of_use_assets.ENTRY_ID` 逐字一致）。 */
 const H8_SYNC_ENTRY_ID = 'xlsx/gt-h8-right-of-use-assets'
@@ -511,7 +512,7 @@ const adjNetAudited = computed<number>(() => {
 /** TB 核对差异（仅 TB 有值时才计算） */
 const tbReconcileDiff = computed<number | null>(() => {
   if (tbAuditedRou.value == null) return null
-  return Math.round((adjNetAudited.value - tbAuditedRou.value) * 100) / 100
+  return roundCents(adjNetAudited.value - tbAuditedRou.value)
 })
 
 const hasTbReconcileWarning = computed(() =>
@@ -737,7 +738,7 @@ async function flushPendingSaves(): Promise<void> {
 // ─── provide for child components ────────────────────────────────────────────
 // 复核对话由 GtWpRenderer Runtime Boundary 统一 provide，此处 inject 后 re-provide
 // 使 H8 子 tab 的 GtReviewTrigger 正常工作
-const runtimeOpenReview = inject<(sectionId: string, sectionLabel?: string) => void>('openReviewDialog', undefined)
+const runtimeOpenReview = inject<((sectionId: string, sectionLabel?: string) => void) | undefined>('openReviewDialog', undefined)
 provide('openReviewDialog', runtimeOpenReview ?? (() => {}))
 
 // 复核圆点：useWorkpaperReviewThreads provide getThreadDot/getRowDot

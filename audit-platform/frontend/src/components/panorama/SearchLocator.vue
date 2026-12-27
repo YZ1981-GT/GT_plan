@@ -59,8 +59,8 @@ function fetchSuggestions(q: string, cb: (results: Suggestion[]) => void) {
   )
 }
 
-function onSelect(item: Suggestion) {
-  emit('locate', item.id)
+function onSelect(item: Record<string, unknown>) {
+  emit('locate', String((item as Partial<Suggestion>).id ?? ''))
   query.value = ''
 }
 </script>

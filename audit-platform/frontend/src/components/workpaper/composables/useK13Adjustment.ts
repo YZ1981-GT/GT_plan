@@ -26,6 +26,7 @@ import { eventBus } from '@/utils/eventBus'
 import { calcSubtotal } from './useK13FormulaEngine'
 import type { useK13FormData } from './useK13FormData'
 import { newRowIdentity } from './shared/rowIdentity'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -207,9 +208,9 @@ export function useK13Adjustment(formData: ReturnType<typeof useK13FormData>) {
    * @source 平衡通过才允许保存+发布（_calcBalance / isBalanced）
    */
   function _calcBalance(items: K13AdjustmentEntry[]): K13BalanceStatus {
-    const totalDebit = parseFloat(calcSubtotal(items.map(e => e.debitAmount)).toFixed(2))
-    const totalCredit = parseFloat(calcSubtotal(items.map(e => e.creditAmount)).toFixed(2))
-    const diff = parseFloat((totalDebit - totalCredit).toFixed(2))
+    const totalDebit = roundCents(calcSubtotal(items.map(e => e.debitAmount)))
+    const totalCredit = roundCents(calcSubtotal(items.map(e => e.creditAmount)))
+    const diff = roundCents(totalDebit - totalCredit)
     return {
       totalDebit,
       totalCredit,

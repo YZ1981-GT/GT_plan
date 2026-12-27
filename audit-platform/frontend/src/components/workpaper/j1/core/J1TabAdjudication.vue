@@ -261,6 +261,7 @@ import { useAuditContext } from '@/composables/useAuditContext'
 import WpFourTableSourcePanel from '../../shared/WpFourTableSourcePanel.vue'
 import WpAmountInput from '../../shared/WpAmountInput.vue'
 import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
+import { roundCents } from '@/utils/decimal'
 
 interface ChecklistItem { item_id: string; conclusion: string | null; remark: string | null }
 
@@ -311,7 +312,7 @@ const {
   updateCell: (rowKey: string, _field: any, value: number) => {
     const row = rows.value.find((r) => r.id === rowKey)
     const live = row?.endAje ?? 0
-    updateRow(rowKey, 'endAje', Math.round((live + value) * 100) / 100)
+    updateRow(rowKey, 'endAje', roundCents(live + value))
   },
   totalAudited: () => grandTotal.value.endAudited,
 })

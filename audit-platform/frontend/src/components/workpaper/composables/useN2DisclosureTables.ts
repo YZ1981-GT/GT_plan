@@ -32,6 +32,7 @@ import {
 import { nz, sumNullable, type NullableAmount } from './shared/disclosureConsistency'
 import type { WpSegColumn, WpSegment } from './shared/disclosureSegmentTypes'
 import { enrichN2DetailRow } from './useN2Detail'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 行骨架（源模板 R8~R20 逐字 13 行，两版完全一致）─────────────────────────
 
@@ -236,10 +237,10 @@ function _prefillListed(
     if (!vals) continue
     usedLabels.add(row.item)
     if (row.end === null || row.end === undefined) {
-      row.end = Math.round(vals.end * 100) / 100
+      row.end = roundCents(vals.end)
     }
     if (row.prior === null || row.prior === undefined) {
-      row.prior = Math.round(vals.prior * 100) / 100
+      row.prior = roundCents(vals.prior)
     }
   }
 
@@ -251,8 +252,8 @@ function _prefillListed(
     if (rows.some((r) => r.item === label)) continue
     rows.push({
       item: label,
-      end: Math.round(vals.end * 100) / 100,
-      prior: Math.round(vals.prior * 100) / 100,
+      end: roundCents(vals.end),
+      prior: roundCents(vals.prior),
       _editableLabel: true,
     })
   }
@@ -284,7 +285,7 @@ function _prefillSoe(
     prev.endAudited = add(prev.endAudited, row.endAudited)
     accum.set(label, prev)
   }
-  const r2 = (v: number | null) => (v === null ? null : Math.round(v * 100) / 100)
+  const r2 = (v: number | null) => (v === null ? null : roundCents(v))
 
   // Apply to fixed rows (only null cells)
   const fixedLabels = new Set(N2_FIXED_TAX_LABELS)
@@ -295,7 +296,7 @@ function _prefillSoe(
     if (!vals) continue
     usedLabels.add(row.item)
     if (row.opening === null || row.opening === undefined) {
-      row.opening = Math.round(vals.opening * 100) / 100
+      row.opening = roundCents(vals.opening)
     }
     if (row.payable === null || row.payable === undefined) {
       row.payable = r2(vals.payable)
@@ -316,7 +317,7 @@ function _prefillSoe(
     if (rows.some((r) => r.item === label)) continue
     rows.push({
       item: label,
-      opening: Math.round(vals.opening * 100) / 100,
+      opening: roundCents(vals.opening),
       payable: r2(vals.payable),
       paid: r2(vals.paid),
       ...(vals.endAudited !== null ? { endAudited: r2(vals.endAudited) } : {}),
@@ -442,23 +443,27 @@ export function useN2DisclosureTables(opts: UseN2DisclosureTablesOptions) {
   const asSegRows = (rows: readonly object[]): WpSegment['rows'] =>
     rows as unknown as WpSegment['rows']
 
-  const segments = computed<WpSegment[]>(() => [
-    {
-      key: 'main',
-      label: '',
-      rows: asSegRows(variant === 'listed' ? listedRows.value : soeRowsWithEnd.value),
-      subtotal:
-        variant === 'listed'
-          ? { end: listedTotals.value.end, prior: listedTotals.value.prior }
-          : {
-              opening: soeTotals.value.opening,
-              payable: soeTotals.value.payable,
-              paid: soeTotals.value.paid,
-              end: soeTotals.value.end,
-            },
-      subtotalLabel: N2_TOTAL_LABEL,
-    },
-  ])
+  const segments = computed<WpSegment[]>(() => {
+    // 先按契约类型声明：两种形态的对象字面量直接三元合并时，TS 会给缺的键补 `?: undefined`，与索引签名冲突
+    const subtotal: WpSegment['subtotal'] =
+      variant === 'listed'
+        ? { end: listedTotals.value.end, prior: listedTotals.value.prior }
+        : {
+            opening: soeTotals.value.opening,
+            payable: soeTotals.value.payable,
+            paid: soeTotals.value.paid,
+            end: soeTotals.value.end,
+          }
+    return [
+      {
+        key: 'main',
+        label: '',
+        rows: asSegRows(variant === 'listed' ? listedRows.value : soeRowsWithEnd.value),
+        subtotal,
+        subtotalLabel: N2_TOTAL_LABEL,
+      },
+    ]
+  })
 
   const columns = computed(() => n2SegColumns(variant))
   const labelHeader = computed(() => N2_LABEL_HEADER[variant])

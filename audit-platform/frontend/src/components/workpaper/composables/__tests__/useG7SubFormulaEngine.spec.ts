@@ -29,6 +29,7 @@ import {
   calcDisposalGain,
   isDebitCreditBalanced,
 } from '../useG7SubFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ═══ Generators ═══
 const amountArb = () => fc.float({ noNaN: true, noDefaultInfinity: true })
@@ -36,7 +37,7 @@ const ratioArb = () => fc.float({ noNaN: true, noDefaultInfinity: true, min: 0, 
 
 // ═══ Helper: independent round to 2 decimal places ═══
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ═══════════════════════════════════════════════════════════════════

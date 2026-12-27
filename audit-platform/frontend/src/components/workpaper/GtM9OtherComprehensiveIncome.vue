@@ -21,7 +21,7 @@
         :wp-id="props.wpId"
         sheet-name="M9A"
         :schema="{ columns: [], rows: [] }"
-        :html-data="{ programs: [], schema: { columns: [], rows: [] } }"
+        :html-data="{ programs: [], trim_decisions: [] }"
         :readonly="isReadonly"
       />
       <!-- 其余 sheet：结构化 / OnlyOffice 双模式切换 -->
@@ -93,7 +93,7 @@
           <GtOnlyOfficeSheet
             v-else
             :wp-id="props.wpId"
-            :sheet-name="props.sheetName"
+            :sheet-name="props.sheetName ?? ''"
             style="height: 100%; min-height: 600px"
           />
         </template>

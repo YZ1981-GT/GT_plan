@@ -133,7 +133,7 @@ describe('表间审核面板：目录入口与从预置选用', () => {
   const panelProps = () => ({
     selectedPath: '资产负债表', rules: [], execEmpty: false, running: false, showDialog: true, dialogTitle: '新增规则',
     form: { label: '', left_ref: '', operator: '<=', right_ref: '', description: '', tolerance: null as string | null, severity: 'warning' as const }, projectId: 'p1', year: 2025,
-    layerTagType: () => 'info', layerLabel: () => '',
+    layerTagType: () => 'info' as const, layerLabel: () => '',
   })
 
   it('选一条预置：填进编辑表单（名称 / 两侧 / 运算符 / 说明），仍可再改', async () => {

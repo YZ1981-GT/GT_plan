@@ -64,9 +64,9 @@ describe('GtA171AuditSummary PBT', () => {
     fc.assert(
       fc.property(
         fc.record({
-          textareaFilled: fc.array(fc.constantFrom(1, 2, 3, 4, 5, 7, 13, 14, 15, 16), { minLength: 0, maxLength: 10 }),
-          tableFilled: fc.array(fc.constantFrom(6, 8), { minLength: 0, maxLength: 2 }),
-          ynFilled: fc.array(fc.constantFrom(9, 10, 11, 12), { minLength: 0, maxLength: 4 }),
+          textareaFilled: fc.array(fc.constantFrom<number>(1, 2, 3, 4, 5, 7, 13, 14, 15, 16), { minLength: 0, maxLength: 10 }),
+          tableFilled: fc.array(fc.constantFrom<number>(6, 8), { minLength: 0, maxLength: 2 }),
+          ynFilled: fc.array(fc.constantFrom<number>(9, 10, 11, 12), { minLength: 0, maxLength: 4 }),
         }),
         (data) => {
           const chapters = ref<Record<string, ChapterData>>({})

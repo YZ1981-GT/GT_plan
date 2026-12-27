@@ -17,6 +17,7 @@ import { computed, ref, type Ref, type ComputedRef } from 'vue'
 import { parseNum, calcGrossMargin, calcChangeRate } from './useF5CosOfFormulaEngine'
 import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
+import { roundCents } from '@/utils/decimal'
 
 export interface UseF5CrossSheetOptions {
   allResponses: Ref<Map<string, ChecklistResponse>>
@@ -142,7 +143,7 @@ export function useF5CrossSheet(options: UseF5CrossSheetOptions) {
   })
 
   const tbVariance = computed(() =>
-    Math.round((f5TotalAdjusted.value - tbAmount.value) * 100) / 100,
+    roundCents(f5TotalAdjusted.value - tbAmount.value),
   )
 
   // ─── 毛利率分析 ────────────────────────────────────────────────────
@@ -205,7 +206,7 @@ export function useF5CrossSheet(options: UseF5CrossSheetOptions) {
    * @source 月度明细与审定表主营未审勾稽（monthlyVsAdjudicationDiff）
    */
   const monthlyVsAdjudicationDiff = computed(() =>
-    Math.round((monthlyTotal.value - f5MainUnadjusted.value) * 100) / 100,
+    roundCents(monthlyTotal.value - f5MainUnadjusted.value),
   )
 
   // ─── F5-7 倒轧终行 ↔ F5-1 审定合计 ─────────────────────────────────
@@ -234,7 +235,7 @@ export function useF5CrossSheet(options: UseF5CrossSheetOptions) {
    * @source 成本倒轧结果与审定表交叉验证（rollforwardVsAdjudicationDiff）
    */
   const rollforwardVsAdjudicationDiff = computed(() =>
-    Math.round((rollforwardCOGS.value - f5TotalAdjusted.value) * 100) / 100,
+    roundCents(rollforwardCOGS.value - f5TotalAdjusted.value),
   )
 
   // ─── 全局告警 ──────────────────────────────────────────────────────

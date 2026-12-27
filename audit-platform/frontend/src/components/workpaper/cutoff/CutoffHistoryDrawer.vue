@@ -66,7 +66,7 @@ function getFillModeLabel(mode: FillMode): string {
 
 // ─── Timeline 节点类型映射 ─────────────────────────────────────────────────────
 
-function getTimelineNodeType(entry: ExtractionLogEntry): string {
+function getTimelineNodeType(entry: ExtractionLogEntry): 'info' | 'primary' | 'success' {
   if (entry.isUndone) return 'info'
   if (entry.id === latestUndoableId.value) return 'primary'
   return 'success'

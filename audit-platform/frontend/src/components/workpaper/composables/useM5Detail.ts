@@ -95,7 +95,7 @@ export function useM5Detail(
       if (responses.has(pageKey)) continue
       const remark = legacyM5Remark(item.conclusion)
       if (!remark) continue
-      responses.set(pageKey, { remark, conclusion: null })
+      responses.set(pageKey, { item_id: pageKey, remark, conclusion: null })
     }
     detailRows.value = restoreTemplateDetailRows(M5_SHEET, responses)
   }

@@ -114,15 +114,18 @@ function getSummaries({ columns }: { columns: any[] }) {
 
 // ─── 工具函数 ────────────────────────────────────────────────────────────────
 
-const TYPE_MAP: Record<string, { label: string; color: string }> = {
+/** el-tag 的 type 取值；undefined = 组件默认样式（原写 '' 不是合法取值，开发态会报 prop 校验告警） */
+type DiffTagType = 'info' | 'warning' | 'danger' | undefined
+
+const TYPE_MAP: Record<string, { label: string; color: DiffTagType }> = {
   time: { label: '时间性差异', color: 'info' },
   accounting: { label: '记账差异', color: 'warning' },
   unrecorded: { label: '未达账项', color: 'danger' },
-  other: { label: '其他差异', color: '' },
+  other: { label: '其他差异', color: undefined },
 }
 
 function typeLabel(t: string): string { return TYPE_MAP[t]?.label ?? t }
-function typeColor(t: string): string { return TYPE_MAP[t]?.color ?? '' }
+function typeColor(t: string): DiffTagType { return TYPE_MAP[t]?.color }
 
 const prefs = useDisplayPrefsStore()
 

@@ -631,7 +631,7 @@ const directionTagType = computed(() => {
   switch (reconciliation.rollDirection.value) {
     case 'sameDay': return 'success'
     case 'forward': return 'warning'
-    case 'backward': return ''
+    case 'backward': return 'primary'
     default: return 'info'
   }
 })

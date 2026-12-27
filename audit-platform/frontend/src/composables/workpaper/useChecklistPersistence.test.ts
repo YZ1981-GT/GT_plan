@@ -7,7 +7,7 @@ vi.mock('@/services/apiProxy', () => ({
 }))
 
 import { api } from '@/services/apiProxy'
-import { decodeRemark, encodeRemark } from './remarkCodec'
+import { decodeRemark, encodeRemark, type JsonValue } from './remarkCodec'
 import { useChecklistPersistence } from './useChecklistPersistence'
 
 /**
@@ -50,7 +50,8 @@ afterEach(() => {
 describe('Property 3: remark 编解码往返', () => {
   /** **Validates: Requirements 3.4** */
   it('P3 对任意业务 JSON 值往返等价且新写为直接单层值', () => {
-    const values = fc.jsonValue().filter((value) => !isReservedLegacyEnvelope(value) && !hasNegativeZero(value))
+    const jsonValues = fc.jsonValue() as fc.Arbitrary<JsonValue> // fast-check 的对象值类型带可选键（含 undefined），实际只生成合法 JSON
+    const values = jsonValues.filter((value) => !isReservedLegacyEnvelope(value) && !hasNegativeZero(value))
     fc.assert(fc.property(values, (value) => {
       const encoded = encodeRemark(value)
       expect(decodeRemark(encoded)).toEqual(value)

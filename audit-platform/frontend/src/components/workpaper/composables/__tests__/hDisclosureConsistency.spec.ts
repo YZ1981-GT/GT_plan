@@ -16,6 +16,7 @@ import { createDefaultListedSummary, type ListedDetailRow } from '../h2ListedDis
 import { H8_SOE_LAYER_META, type H8SoeLayerBlock } from '../h8SoeDisclosureModel'
 import type { H9SoeDisclosureState } from '../h9DisclosureModel'
 import type { H10DisclosureRow } from '../useH10Disclosure'
+import { roundCents } from '@/utils/decimal'
 
 describe('平台共用勾稽原语 Property 11/12', () => {
   it('Property 11: 任一侧 null → skip，diff 为 null', () => {
@@ -35,7 +36,7 @@ describe('平台共用勾稽原语 Property 11/12', () => {
         fc.float({ min: -1e6, max: 1e6, noNaN: true }),
         (a, b) => {
           const r = eqCheck('x', 'y', a, b)
-          const diff = Math.round((a - b) * 100) / 100
+          const diff = roundCents(a - b)
           if (Math.abs(diff) <= WP_CHECK_TOLERANCE) expect(r.level).toBe('ok')
           else expect(r.level).toBe('error')
         },

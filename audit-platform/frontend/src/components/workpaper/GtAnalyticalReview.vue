@@ -104,7 +104,15 @@ interface EpsRoeData {
   index: string
   year: number
   inputs: Record<string, number | null>
-  share_changes: Array<{ id: string; label: string; shares: number | null; months: number; weight: number }>
+  /** 与后端 analytical_review_service 股本变动明细同形（addShareChange / 保存载荷亦用此键集） */
+  share_changes: Array<{
+    id: string
+    date: string
+    event_type: string
+    shares_changed: number | null
+    cum_shares: number | null
+    time_weight_months: number | null
+  }>
   dilution_factors?: Record<string, number | null>
   computed: {
     roe_diluted: number | null

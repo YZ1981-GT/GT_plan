@@ -1,5 +1,6 @@
 import { ref, computed, watch, onScopeDispose, type ComputedRef, type Ref } from 'vue'
 import http from '@/utils/http'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -124,7 +125,7 @@ export function mapBackendCrossCheck(payload: BackendCrossCheckPayload): CrossCh
     const left = iss?.left ?? null
     const right = iss?.right ?? null
     // diff 保真零：left-right 可能为 0，不能 `|| null` 丢掉
-    const diff = left !== null && right !== null ? Math.round((left - right) * 100) / 100 : null
+    const diff = left !== null && right !== null ? roundCents(left - right) : null
     const severity = parseSeverity(r.severity ?? iss?.severity)
     const passed = !!r.passed
     const status = parseCheckStatus(r.status, passed)

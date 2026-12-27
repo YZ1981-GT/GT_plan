@@ -27,6 +27,7 @@ import { computed, ref, onScopeDispose, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import { calcShareBasedDiff } from './useM4ReserveEngine'
 import type { ChecklistResponse } from './useM4FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -194,7 +195,7 @@ export function useM4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       }
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -252,7 +253,7 @@ export function useM4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     const premiumFxResp = allResponses.value.get('M4-M4-2-premium-fx-diff-change')
     const premiumChange = parseNum(premiumFxResp?.remark)
 
-    const diff = parseFloat((m2Amount - premiumChange).toFixed(2))
+    const diff = roundCents(m2Amount - premiumChange)
     return {
       diff,
       isConsistent: Math.abs(diff) <= DIFF_THRESHOLD,

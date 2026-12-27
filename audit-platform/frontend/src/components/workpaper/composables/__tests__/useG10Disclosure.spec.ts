@@ -61,8 +61,9 @@ describe('useG10Disclosure', () => {
 
   it('上市口径列头 + 变动表含合计行', () => {
     const disc = setup('listed')
-    expect(disc.colLabels.value.movement.opening).toBe('期初余额')
-    expect(disc.colLabels.value.movement.closing).toBe('期末余额')
+    // colLabels 是上市 / 国企两种形态的联合，movement 只在上市形态上有
+    expect(disc.colLabels.value.movement?.opening).toBe('期初余额')
+    expect(disc.colLabels.value.movement?.closing).toBe('期末余额')
     const total = disc.listedMovementDisplay.value.find((r) => r.isTotal)
     expect(total?.label).toBe(G10_DISCLOSURE_TOTAL_LABEL)
   })

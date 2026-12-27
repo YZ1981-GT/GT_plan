@@ -45,7 +45,7 @@
           plain
           :disabled="isReadonly || syncingToG714"
           :loading="syncingToG714"
-          @click="syncToG714"
+          @click="() => syncToG714()"
         >
           同步至 G7-14
         </el-button>

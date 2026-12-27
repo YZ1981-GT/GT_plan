@@ -13,6 +13,7 @@
 import type { D2IndividualRow, D2ReversalRow, D2Top5Row, D2WriteOffRow } from './useD2DisclosureNote'
 // 与原「带入」用同一个 parseNum（`useD2FormulaEngine` 的 parseFloat 口径）：换成 shared 版会让 `12abc` 从 12 变 0
 import { parseNum } from './useD2FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 /** 派生行不带 rowId：落库的行由「带入」补 id，快照不需要 id。 */
 export type D2IndividualDerived = Omit<D2IndividualRow, 'rowId'>
@@ -154,7 +155,7 @@ export function deriveTop10FromDetail(
     acc.set(name, cur)
   }
   // 逐行相加会带浮点尾差（44591089.68000001），带入的是用户数据 ⇒ 按分取整后再比较 / 落库
-  const cents = (x: number) => Math.round(x * 100) / 100
+  const cents = (x: number) => roundCents(x)
   return [...acc.entries()]
     .map(([name, v]) => [name, { ...v, end: cents(v.end), begin: cents(v.begin) }] as const)
     .filter(([, v]) => v.end !== 0)

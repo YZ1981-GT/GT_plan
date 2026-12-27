@@ -654,7 +654,7 @@ export interface G10DisclosureDirectoryVariant {
 
 /** 底稿目录：附注披露编制与审定勾稽状态 */
 export function summarizeG10DisclosureDirectoryStatus(
-  m: Map<string, { remark?: string; conclusion?: string }>,
+  m: Map<string, { remark?: string | null; conclusion?: string | null }>,
 ): {
   adjudicated: number | null
   variants: G10DisclosureDirectoryVariant[]

@@ -143,7 +143,7 @@ const props = defineProps<{
   groups: Array<{ scope: string; label: string; rows: any[] }>
   reportPresetHint: string
   categoryLabel: (cat: string) => string
-  categoryTagType: (cat: string) => string
+  categoryTagType: (cat: string) => '' | 'success' | 'warning' | 'info' | 'danger' | 'primary'
   masterDiffAll: any[]
   masterDiffStandard: string
   masterDiffLoaded: boolean

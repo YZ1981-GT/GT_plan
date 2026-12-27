@@ -39,6 +39,11 @@ export interface H2C7PrerequisiteState {
   raw: H2C7PrerequisitePayload | null
 }
 
+/** C 循环整体结论为「控制无效」（页面选项）或旧事件口径「控制失效」⇒ 需扩展实质性程序 */
+export function isIneffective(conclusion: string | null | undefined): boolean {
+  return conclusion === '控制无效' || conclusion === '控制失效'
+}
+
 function _parseState(remark: string | null | undefined, conclusion: string | null | undefined): H2C7PrerequisiteState {
   const empty: H2C7PrerequisiteState = {
     completed: false,
@@ -64,7 +69,7 @@ function _parseState(remark: string | null | undefined, conclusion: string | nul
      */
     const needs =
       raw?.needsExtendedProcedures === true ||
-      conc === '控制失效' ||
+      isIneffective(conc) ||
       (raw?.deviationSummary?.ineffectiveCount ?? 0) > 0
     return {
       completed: conclusion === 'Y' || !!conc || !!raw,
@@ -101,7 +106,7 @@ export function useH2C7Prerequisite(options: {
 
     const needsExtended =
       payload.needsExtendedProcedures === true ||
-      payload.conclusion === '控制失效' ||
+      isIneffective(payload.conclusion) ||
       (payload.deviationSummary?.ineffectiveCount ?? 0) > 0
 
     const stored: H2C7PrerequisitePayload = {

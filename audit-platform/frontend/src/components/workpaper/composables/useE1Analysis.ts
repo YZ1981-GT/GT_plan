@@ -1,7 +1,7 @@
 /** E1-14 货币资金分析：源模板七区段、八项比例及旧 JSON 兼容。 */
 import { newUuid } from '@/utils/uuid'
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue'
-import type { UseE1BaseOptions, ChecklistItem } from './useE1Adjudication'
+import type { UseE1BaseOptions, ChecklistResponse } from './useE1Adjudication'
 import { calcChange, calcChangeRate, exceedsThreshold, parseNum } from './useE1FormulaEngine'
 
 export interface AnalysisRow {
@@ -282,7 +282,7 @@ export function useE1Analysis(options: UseE1BaseOptions) {
   let timer: ReturnType<typeof setTimeout> | null = null
   function persist(): void {
     const legacy = serializeLegacy(); const detail = serializeStructured()
-    const items: ChecklistItem[] = [
+    const items: ChecklistResponse[] = [
       { item_id: LEGACY_KEY, conclusion: null, remark: legacy },
       { item_id: STRUCTURED_KEY, conclusion: null, remark: detail },
     ]

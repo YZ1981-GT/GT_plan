@@ -13,6 +13,7 @@
 import { ref, computed, watch, type Ref } from 'vue'
 import type { ChecklistItem } from './useH1FormData'
 import { readH12BranchRows } from './h1H12BranchKeys'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -599,7 +600,7 @@ export function useH1PolicyCheck(
         const row = _emptyDepRow(cat)
         row.usefulLifeMin = a.usefulLifeMin
         row.usefulLifeMax = a.usefulLifeMax
-        row.salvageRate = Math.round(a.salvageRate * 100) / 100
+        row.salvageRate = roundCents(a.salvageRate)
         row.depMethod = a.depMethod
         row.detailCount = a.count
         row.mismatchDetail = false
@@ -618,7 +619,7 @@ export function useH1PolicyCheck(
       if (hit) {
         hit.usefulLifeMin = a.usefulLifeMin
         hit.usefulLifeMax = a.usefulLifeMax
-        hit.salvageRate = Math.round(a.salvageRate * 100) / 100
+        hit.salvageRate = roundCents(a.salvageRate)
         hit.depMethod = a.depMethod
         hit.detailCount = a.count
         hit.mismatchDetail = false
@@ -627,7 +628,7 @@ export function useH1PolicyCheck(
         const row = _emptyDepRow(cat)
         row.usefulLifeMin = a.usefulLifeMin
         row.usefulLifeMax = a.usefulLifeMax
-        row.salvageRate = Math.round(a.salvageRate * 100) / 100
+        row.salvageRate = roundCents(a.salvageRate)
         row.depMethod = a.depMethod
         row.detailCount = a.count
         depParams.value.push(row)

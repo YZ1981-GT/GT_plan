@@ -124,7 +124,7 @@ describe('表间审核面板：内置勾稽问题清单', () => {
   const props = (issueRun: FormulaIssueRun | null, extra: Record<string, unknown> = {}) => ({
     selectedPath: '表间审核', rules: [], execEmpty: false, running: false, showDialog: false, dialogTitle: '',
     form: { label: '', left_ref: '', operator: '=', right_ref: '', description: '' }, projectId: 'p1', year: 2025,
-    layerTagType: () => 'info', layerLabel: () => '', issueRun, ...extra,
+    layerTagType: () => 'info' as const, layerLabel: () => '', issueRun, ...extra,
   })
   const mountPanel = (issueRun: FormulaIssueRun | null, extra: Record<string, unknown> = {}) =>
     mount(FormulaCrossCheckPanel, {

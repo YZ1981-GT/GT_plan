@@ -15,8 +15,10 @@ import {
   type ImpairmentAging,
 } from './useF2ObsoleteInventoryFormulas'
 
-/** @deprecated 兼容旧引用 */
-export type ObsoleteInventoryRow = ObsoleteInventoryItem & { rowId?: string }
+/**
+ * @deprecated 兼容旧引用。bookCost = 旧行模型的账面成本（新模型存单价，updateRow 按数量折算）
+ */
+export type ObsoleteInventoryRow = ObsoleteInventoryItem & { rowId?: string; bookCost?: number }
 export const DISPOSAL_OPTIONS = ['正常销售', '促销', '报废', '退货', '转跌价'] as const
 
 const ROWS_KEY = 'F2-48-rows'

@@ -58,10 +58,48 @@ export interface L8CutoffTestRow {
   isCrossPeriod: boolean
   /** 跨期金额（跨期时=凭证金额，否则=0） */
   crossPeriodAmount: number
+  /** 抽凭行身份。改格子时要带回去，否则下次刷新认不出这行。 */
+  _gt?: Record<string, unknown>
 }
 
 /** 截止测试区段：期前/期后 */
 export type L8CutoffSection = 'pre-period' | 'post-period'
+
+/** 从 `L8-5-期前/期后-row-序号` 读回行。页面以前只写不读，刷新后样本会丢。 */
+export function collectIndexedCutoffRows(
+  responses: Map<string, { remark?: string | null } | any>,
+  prefix: string,
+): L8CutoffTestRow[] {
+  const found: Array<{ index: number; raw: Record<string, unknown> }> = []
+  responses.forEach((item, key) => {
+    if (!key.startsWith(prefix)) return
+    const suffix = key.slice(prefix.length)
+    if (!/^\d+$/.test(suffix) || !item?.remark) return
+    try {
+      const parsed = JSON.parse(item.remark)
+      if (parsed && typeof parsed === 'object') found.push({ index: Number(suffix), raw: parsed })
+    } catch {
+      /* 坏行跳过，不挡住其余行 */
+    }
+  })
+  found.sort((left, right) => left.index - right.index)
+  return found.map(({ raw }, index) => ({
+    index: index + 1,
+    voucherDate: String(raw.voucherDate ?? ''),
+    voucherNo: String(raw.voucherNo ?? ''),
+    voucherContent: String(raw.voucherContent ?? ''),
+    counterAccount: String(raw.counterAccount ?? ''),
+    voucherAmount: Number(raw.voucherAmount) || 0,
+    paymentNo: String(raw.paymentNo ?? ''),
+    paymentDate: String(raw.paymentDate ?? ''),
+    paymentAmount: Number(raw.paymentAmount) || 0,
+    attributionPeriod: String(raw.attributionPeriod ?? ''),
+    bookingPeriod: String(raw.bookingPeriod ?? ''),
+    isCrossPeriod: false,
+    crossPeriodAmount: 0,
+    ...(raw._gt && typeof raw._gt === 'object' ? { _gt: raw._gt as Record<string, unknown> } : {}),
+  }))
+}
 
 /** 截止测试汇总统计 */
 export interface L8CutoffSummary {
@@ -274,6 +312,7 @@ export function useL8CutoffTest(
         paymentAmount: row.paymentAmount,
         attributionPeriod: row.attributionPeriod,
         bookingPeriod: row.bookingPeriod,
+        ...(row._gt ? { _gt: row._gt } : {}),
       }),
     })
   }

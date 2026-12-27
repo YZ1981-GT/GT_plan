@@ -1006,7 +1006,6 @@ function connectSSE(projectId: string) {
       }
     },
     {
-      onReconnect: () => eventBus.emit('sse:connected'),
       onDegraded: () => eventBus.emit('sse:disconnected'),
     },
   )

@@ -312,7 +312,7 @@ function updateItem(
                   <el-table :data="row[category.key]" border empty-text="暂无明细，请逐笔新增" class="outstanding-table">
                     <el-table-column label="银行日期" width="140">
                       <template #default="{ row: item }">
-                        <el-date-picker :model-value="item.bankDate" :disabled="isReadonly" type="date" value-format="YYYY-MM-DD" placeholder="银行日期" @change="value => updateItem(row.id, category.key, item.id, 'bankDate', value)" />
+                        <el-date-picker :model-value="item.bankDate" :disabled="isReadonly" type="date" value-format="YYYY-MM-DD" placeholder="银行日期" @change="(value: unknown) => updateItem(row.id, category.key, item.id, 'bankDate', value)" />
                       </template>
                     </el-table-column>
                     <el-table-column label="金额（元）" width="145" align="right">
@@ -327,7 +327,7 @@ function updateItem(
                     </el-table-column>
                     <el-table-column label="入账日期" width="140">
                       <template #default="{ row: item }">
-                        <el-date-picker :model-value="item.postingDate" :disabled="isReadonly" type="date" value-format="YYYY-MM-DD" placeholder="入账日期" @change="value => updateItem(row.id, category.key, item.id, 'postingDate', value)" />
+                        <el-date-picker :model-value="item.postingDate" :disabled="isReadonly" type="date" value-format="YYYY-MM-DD" placeholder="入账日期" @change="(value: unknown) => updateItem(row.id, category.key, item.id, 'postingDate', value)" />
                       </template>
                     </el-table-column>
                     <el-table-column label="凭证号" width="130">
@@ -341,7 +341,7 @@ function updateItem(
                     </el-table-column>
                     <el-table-column label="对账单日期" width="140">
                       <template #default="{ row: item }">
-                        <el-date-picker :model-value="item.statementDate" :disabled="isReadonly" type="date" value-format="YYYY-MM-DD" placeholder="对账单日期" @change="value => updateItem(row.id, category.key, item.id, 'statementDate', value)" />
+                        <el-date-picker :model-value="item.statementDate" :disabled="isReadonly" type="date" value-format="YYYY-MM-DD" placeholder="对账单日期" @change="(value: unknown) => updateItem(row.id, category.key, item.id, 'statementDate', value)" />
                       </template>
                     </el-table-column>
                     <el-table-column label="会计处理正确" width="130">

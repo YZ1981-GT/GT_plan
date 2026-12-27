@@ -491,7 +491,7 @@ function fmtPercent(val: number): string {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function getAppreciationRateType(rate: number): '' | 'success' | 'warning' | 'danger' | 'info' {
+function getAppreciationRateType(rate: number): 'success' | 'warning' | 'danger' | 'info' {
   if (!Number.isFinite(rate) || rate <= 0) return 'info'
   if (rate <= 0.5) return 'success'
   if (rate <= 1.0) return 'warning'

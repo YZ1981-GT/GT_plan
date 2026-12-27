@@ -31,6 +31,7 @@
 import { computed, ref, onScopeDispose, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useM9FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -198,7 +199,7 @@ export function useM9CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       }
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -235,7 +236,7 @@ export function useM9CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     const bookedResp = allResponses.value.get('M9-M9-4-g8-booked-oci')
     const booked = parseNum(bookedResp?.remark)
 
-    const diff = parseFloat((g8Source - booked).toFixed(2))
+    const diff = roundCents(g8Source - booked)
     return {
       diff,
       isConsistent: Math.abs(diff) <= OCI_DIFF_THRESHOLD,
@@ -272,7 +273,7 @@ export function useM9CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     const bookedResp = allResponses.value.get('M9-M9-4-j2-booked-oci')
     const booked = parseNum(bookedResp?.remark)
 
-    const diff = parseFloat((j2Source - booked).toFixed(2))
+    const diff = roundCents(j2Source - booked)
     return {
       diff,
       isConsistent: Math.abs(diff) <= OCI_DIFF_THRESHOLD,

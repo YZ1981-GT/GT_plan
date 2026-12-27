@@ -413,7 +413,7 @@ describe('Feature: s32-fraud-response-bundle, Property 5: 完成进度统计一�
   it('deriveProgramStatus 空数组 → not_started', () => {
     fc.assert(
       fc.property(
-        fc.constant([]),
+        fc.constant<Parameters<typeof deriveProgramStatus>[0]>([]),
         (empty) => {
           expect(deriveProgramStatus(empty)).toBe('not_started')
         },

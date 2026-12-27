@@ -18,6 +18,7 @@ import {
 } from './g5StorageContract'
 import { closingAuditedOfLeaf } from './g5SuiteStatus'
 import { parseG510Payload } from './useG5ImpairmentCalc'
+import { roundCents } from '@/utils/decimal'
 
 export interface G5RollForwardChange {
   itemId: string
@@ -355,7 +356,7 @@ export function buildG510RollForward(
         continue
       }
       existing.bookProvision = bookFromPrior
-      existing.difference = Math.round((num(existing.expectedProvision) - bookFromPrior) * 100) / 100
+      existing.difference = roundCents(num(existing.expectedProvision) - bookFromPrior)
       changedRows++
     } else {
       payload.singleRows.push({
@@ -364,7 +365,7 @@ export function buildG510RollForward(
         auditedBalance: 0,
         expectedProvision: 0,
         bookProvision: bookFromPrior,
-        difference: Math.round((0 - bookFromPrior) * 100) / 100,
+        difference: roundCents(0 - bookFromPrior),
         basis: priorRow.basis || '上年结转账面准备',
       })
       byLabel.set(label, payload.singleRows[payload.singleRows.length - 1])

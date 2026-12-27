@@ -271,7 +271,7 @@ describe('G6-15 凭证六项三态核对', () => {
     for (const field of checkFields) {
       const row = makeVoucherRow({ [field]: 'N' })
       recalcAbnormal(row)
-      expect(row.isAbnormal).toBe(true, `${field}为N时应判定为异常`)
+      expect(row.isAbnormal, `${field}为N时应判定为异常`).toBe(true)
     }
   })
 

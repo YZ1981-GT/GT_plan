@@ -234,7 +234,7 @@
                             size="small"
                             :disabled="isReadonly"
                             placeholder="名称/项目"
-                            @change="scheduleSave"
+                            @change="() => scheduleSave()"
                           />
                         </template>
                       </template>
@@ -566,14 +566,14 @@ const reconciliationDiff = computed(() => {
 const consistencyChecks = computed(() => {
   // 国企分类表：从 lte-classification 表提取行
   const classRows = (state.tables['lte-classification'] ?? [])
-    .filter(r => !r.isStructure && r.id !== 'lte-subtotal' && r.id !== 'lte-impairment' && r.id !== 'lte-total')
+    .filter(r => r.id !== 'lte-subtotal' && r.id !== 'lte-impairment' && r.id !== 'lte-total')
   const classSubtotalRow = (state.tables['lte-classification'] ?? []).find(r => r.id === 'lte-subtotal')
   const classImpairmentRow = (state.tables['lte-classification'] ?? []).find(r => r.id === 'lte-impairment')
   const classTotalRow = (state.tables['lte-classification'] ?? []).find(r => r.id === 'lte-total')
 
   // 主表（明细表）：从 lte-detail 表提取行
   const mainRows = (state.tables['lte-detail'] ?? [])
-    .filter(r => r.id !== 'lte-detail-total' && !r.isStructure)
+    .filter(r => r.id !== 'lte-detail-total')
     .map(r => ({
       // 行名真源是 `G7DisclosureRow.label`（同 listed 侧）；`values` 只存数据列。
       // 🔴 `r.values?.['项目']` 是恒 undefined 的死 fallback，已移除。

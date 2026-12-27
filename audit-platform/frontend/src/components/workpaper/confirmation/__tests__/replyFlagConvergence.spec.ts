@@ -11,6 +11,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import ElementPlus from 'element-plus'
 import ConfirmationMaster from '../ConfirmationMaster.vue'
+import type { ConfirmationRow } from '../confirmationTypes'
 import { rowToHubStatus } from '../coordination/syncHubFromSummary'
 import { emitConfirmationCompletedFromSummary, isConfirmationInFlight } from '../coordination/emitConfirmationCompleted'
 import { useD01DiffImport } from '../diffReconcile/composables/useD01DiffImport'
@@ -54,7 +55,7 @@ describe('回函三态', () => {
   })
 
   it('列表「回函」列：是 / 否 / 未填三态', async () => {
-    const rows = [{ _row_id: 'a', is_replied: '否' }, { _row_id: 'b', is_replied: '是' }, { _row_id: 'c', is_replied: true }, { _row_id: 'd' }]
+    const rows: ConfirmationRow[] = [{ _row_id: 'a', is_replied: '否' }, { _row_id: 'b', is_replied: '是' }, { _row_id: 'c', is_replied: true }, { _row_id: 'd' }]
     const w = mount(ConfirmationMaster, { props: { rows, readonly: true, selectedIds: [] }, global: { plugins: [ElementPlus] } })
     await flushPromises()
     expect(w.findAll('[data-testid=reply-flag]').map((n) => n.text())).toEqual(['否', '是', '是', '—'])

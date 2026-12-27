@@ -986,7 +986,7 @@ function aiContext() {
     (g.periods || []).map((p: any) => ({
       project: g.investProject,
       indexRef: p.indexRef || '',
-      eclStage: p.eclStage || g.eclStage || '',
+      eclStage: p.eclStage || '',
       days: p.days,
     })),
   )

@@ -21,6 +21,7 @@ import {
 import { api } from '@/services/apiProxy'
 import { adjustments as adjPaths } from '@/services/apiPaths/accounting'
 import { eventBus } from '@/utils/eventBus'
+import { roundCents } from '@/utils/decimal'
 
 export type I3AdjCategory = '账项调整' | '报表调整' | '其他'
 
@@ -115,7 +116,7 @@ export function buildI3ImpairmentDraftLines(opts: {
   creditAccountCode?: string
   creditAccountName?: string
 }): I3AdjustmentRow[] {
-  const amt = Math.round((opts.goodwillImpairment || 0) * 100) / 100
+  const amt = roundCents(opts.goodwillImpairment || 0)
   if (amt <= 0.005) return []
   const desc = `计提商誉减值-${opts.cguName || '未命名CGU'}`
   const idx = opts.indexRef || 'I3-6'
@@ -412,7 +413,6 @@ export function useI3Adjustment(params: {
     }
     try {
       eventBus.emit('adjustment:created', {
-        wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(nets.gwAje),
         accountCode: '1711',

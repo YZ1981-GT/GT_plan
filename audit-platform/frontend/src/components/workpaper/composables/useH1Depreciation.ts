@@ -48,6 +48,7 @@ import {
   type ColumnMapping,
   H1_12_ENGINE_VERSION,
 } from './useH1DepreciationAdvanced'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -1435,7 +1436,7 @@ export function useH1Depreciation(
 
 function round2(n: number): number {
   if (!Number.isFinite(n)) return 0
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 export default useH1Depreciation

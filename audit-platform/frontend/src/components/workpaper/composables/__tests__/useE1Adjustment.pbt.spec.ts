@@ -90,7 +90,7 @@ describe('Feature: e1-monetary-fund-refactor, Property 12: 借贷平衡校验', 
   it('isBalanced returns true for empty array (0 === 0)', () => {
     fc.assert(
       fc.property(
-        fc.constant([]),
+        fc.constant<Record<string, unknown>[]>([]),
         (rows) => {
           const result = isBalanced(rows, 'debit', 'credit')
           expect(result).toBe(true)

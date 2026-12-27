@@ -65,7 +65,7 @@ import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import type { H7SoeDisplayRow } from '../../composables/h7SoeDisclosureModel'
 
 defineProps<{
-  rows: readonly H7SoeDisplayRow[]
+  rows: H7SoeDisplayRow[]
   isReadonly: boolean
 }>()
 

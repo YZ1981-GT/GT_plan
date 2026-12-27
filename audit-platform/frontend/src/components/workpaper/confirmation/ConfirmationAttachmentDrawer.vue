@@ -155,7 +155,7 @@
               <span class="gt-ca-drawer__ocr-label">差异金额：</span>
               <span
                 class="gt-ca-drawer__ocr-value"
-                :class="{ 'gt-ca-drawer__ocr-diff-warn': Math.abs(ocrResultMap[att.attachment_id].diff) > 0.01 }"
+                :class="{ 'gt-ca-drawer__ocr-diff-warn': isDiffWarn(ocrResultMap[att.attachment_id].diff) }"
               >{{ ocrResultMap[att.attachment_id].diff }}</span>
             </div>
           </div>
@@ -478,6 +478,11 @@ async function handleApplyReply(att: AttachmentLink) {
 }
 
 // ─── OCR 辅助函数 ───
+
+/** 差异金额超过 1 分才标红（模板外层已用 diff != null 守卫，这里同判一次供类型收窄） */
+function isDiffWarn(diff: number | null): boolean {
+  return diff != null && Math.abs(diff) > 0.01
+}
 
 function verdictTagType(verdict: string | undefined): 'success' | 'danger' | 'warning' {
   if (verdict === 'matched') return 'success'

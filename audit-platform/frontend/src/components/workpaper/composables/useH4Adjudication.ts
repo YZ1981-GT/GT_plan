@@ -23,6 +23,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { eventBus } from '@/utils/eventBus'
 import { calcAuditedAmount, calcSubtotal } from './useH4FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -168,8 +169,8 @@ export function summarizeH21CostAudited(rows: any[]): { beginAudited: number; en
     endAudited += e
   }
   return {
-    beginAudited: Math.round(beginAudited * 100) / 100,
-    endAudited: Math.round(endAudited * 100) / 100,
+    beginAudited: roundCents(beginAudited),
+    endAudited: roundCents(endAudited),
   }
 }
 
@@ -521,7 +522,7 @@ export function useH4Adjudication(params: {
   const netIdentityDiff = computed(() => {
     const expected =
       originalTotal.value.endAudited - impairmentTotal.value.endAudited
-    return Math.round((netTotalRow.value.endAudited - expected) * 100) / 100
+    return roundCents(netTotalRow.value.endAudited - expected)
   })
 
   const significantNetChanges = computed(() =>
@@ -636,8 +637,8 @@ export function useH4Adjudication(params: {
       }
     }
     return {
-      emAjeNet: Math.round(emAjeNet * 100) / 100,
-      impairAjeNet: Math.round(impairAjeNet * 100) / 100,
+      emAjeNet: roundCents(emAjeNet),
+      impairAjeNet: roundCents(impairAjeNet),
     }
   }
 
@@ -645,7 +646,7 @@ export function useH4Adjudication(params: {
     const n = _parseH43Nets()
     // 兼容旧展示：无减值行时合并展示净值影响（原值净额 − 减值补提）
     if (impairmentRows.value.length === 0) {
-      return Math.round((n.emAjeNet - n.impairAjeNet) * 100) / 100
+      return roundCents(n.emAjeNet - n.impairAjeNet)
     }
     return n.emAjeNet
   }
@@ -662,11 +663,11 @@ export function useH4Adjudication(params: {
     const weights = details.map((r) => Math.abs(r.endUnadjusted))
     const weightSum = calcSubtotal(weights)
     if (weightSum < 0.005) {
-      const each = Math.round((net / details.length) * 100) / 100
+      const each = roundCents(net / details.length)
       let allocated = 0
       details.forEach((r, i) => {
         const amt = i === details.length - 1
-          ? Math.round((net - allocated) * 100) / 100
+          ? roundCents(net - allocated)
           : each
         allocated += amt
         r.endAdjustment = amt
@@ -676,8 +677,8 @@ export function useH4Adjudication(params: {
       let allocated = 0
       details.forEach((r, i) => {
         const amt = i === details.length - 1
-          ? Math.round((net - allocated) * 100) / 100
-          : Math.round((net * Math.abs(r.endUnadjusted) / weightSum) * 100) / 100
+          ? roundCents(net - allocated)
+          : roundCents(net * Math.abs(r.endUnadjusted) / weightSum)
         allocated += amt
         r.endAdjustment = amt
         _applyFormulas(r)
@@ -784,8 +785,8 @@ export function useH4Adjudication(params: {
       dec += v.decrease
     }
     if (inc !== 0 || dec !== 0) {
-      onSave(DEBIT_TOTAL_KEY, Math.round(inc * 100) / 100)
-      onSave(CREDIT_TOTAL_KEY, Math.round(dec * 100) / 100)
+      onSave(DEBIT_TOTAL_KEY, roundCents(inc))
+      onSave(CREDIT_TOTAL_KEY, roundCents(dec))
     }
   }
 
@@ -908,16 +909,16 @@ export function useH4Adjudication(params: {
       }
 
       fill(orig, {
-        beginUnadjusted: Math.round(t.beginAmount * 100) / 100,
-        beginAdjustment: Math.round(t.ajeBegin * 100) / 100,
-        endUnadjusted: Math.round(t.endAmount * 100) / 100,
-        endAdjustment: Math.round(t.endAdj * 100) / 100,
+        beginUnadjusted: roundCents(t.beginAmount),
+        beginAdjustment: roundCents(t.ajeBegin),
+        endUnadjusted: roundCents(t.endAmount),
+        endAdjustment: roundCents(t.endAdj),
       })
       fill(imp, {
-        beginUnadjusted: Math.round(t.impairBegin * 100) / 100,
+        beginUnadjusted: roundCents(t.impairBegin),
         beginAdjustment: 0,
-        endUnadjusted: Math.round(t.impairEnd * 100) / 100,
-        endAdjustment: Math.round(t.ajeImpair * 100) / 100,
+        endUnadjusted: roundCents(t.impairEnd),
+        endAdjustment: roundCents(t.ajeImpair),
       })
     }
     _persist()

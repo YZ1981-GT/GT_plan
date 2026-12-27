@@ -106,11 +106,11 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     "f5-1.variance": [
         ("− 试算平衡表数（6401）",
-         "Math.round((grandTotal.value.currentAdjusted - trialBalanceAmount.value) * 100) / 100,", None),
+         "roundCents(grandTotal.value.currentAdjusted - trialBalanceAmount.value),", None),
     ],
     "f5-1.prior-tb-check": [
         ("− 上期试算平衡表数（6401）",
-         "Math.round((grandTotal.value.priorAdjusted - priorTrialBalanceAmount.value) * 100) / 100,", None),
+         "roundCents(grandTotal.value.priorAdjusted - priorTrialBalanceAmount.value),", None),
     ],
     "f5-1.gross-profit-analysis": [
         ("÷ 营业收入审定", "const grossMargin = calcGrossMargin(revenue, cost)", ("grossProfitAnalysis", _CROSS)),
@@ -141,7 +141,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     "f5-2.monthly-vs-adjudication-diff": [
         ("↔ F5-1 主营业务成本未审合计",
-         "Math.round((monthlyTotal.value - f5MainUnadjusted.value) * 100) / 100,", None),
+         "roundCents(monthlyTotal.value - f5MainUnadjusted.value),", None),
     ],
     "f5-2.ratio-row": [
         ("÷ 全年合计 × 100%", "months: total.months.map((m) => (base === 0 ? 'N/A' as const : (m / base) * 100)),", None),
@@ -251,7 +251,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
         ("重分类按 0 处理", "audited: calcAdjustedAmount(unadjusted, ajeVal, 0),", None),
     ],
     "f5-7.rollforward-vs-adjudication-diff": [
-        ("↔ F5-1 审定合计", "Math.round((rollforwardCOGS.value - f5TotalAdjusted.value) * 100) / 100,", None),
+        ("↔ F5-1 审定合计", "roundCents(rollforwardCOGS.value - f5TotalAdjusted.value),", None),
     ],
     "f5-7.materiality-check": [
         ("重要性未配置时 > 0.01", "if (m <= 0) return v > 0.01", None),

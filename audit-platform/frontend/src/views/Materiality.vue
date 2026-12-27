@@ -247,7 +247,7 @@
           <template #default="{ row }">
             <div v-if="row.changes && Object.keys(row.changes).length" class="history-detail">
               <div v-for="(change, field) in row.changes" :key="field" class="history-detail-item">
-                <span class="history-field">{{ fieldLabel(field) }}：</span>
+                <span class="history-field">{{ fieldLabel(String(field)) }}：</span>
                 <span class="history-old">{{ change.old || '—' }}</span>
                 <span class="history-arrow"> → </span>
                 <span class="history-new">{{ change.new || '—' }}</span>
@@ -292,6 +292,7 @@ import {
 import { useProjectSelector } from '@/composables/useProjectSelector'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { eventBus, type MaterialityChangedPayload } from '@/utils/eventBus'
+import { roundCents } from '@/utils/decimal'
 
 const route = useRoute()
 const router = useRouter()
@@ -338,9 +339,9 @@ const previewResult = computed(() => {
   const performance = overall * perfRatio.value / 100
   const trivial = overall * trivialRatio.value / 100
   return {
-    overall: Math.round(overall * 100) / 100,
-    performance: Math.round(performance * 100) / 100,
-    trivial: Math.round(trivial * 100) / 100,
+    overall: roundCents(overall),
+    performance: roundCents(performance),
+    trivial: roundCents(trivial),
   }
 })
 
@@ -542,7 +543,7 @@ onMounted(async () => {
       overallPct.value = Number(existing.overall_percentage)
       perfRatio.value = Number(existing.performance_ratio)
       trivialRatio.value = Number(existing.trivial_ratio)
-      parseNotesOnLoad(existing.notes)
+      parseNotesOnLoad(existing.notes ?? null)
     }
   } catch { /* no existing */ }
   if (form.benchmark_type && form.benchmark_type !== 'custom') autoPopulate()

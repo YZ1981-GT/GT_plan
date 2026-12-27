@@ -26,7 +26,10 @@ import { join, relative, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import BASELINE from './entrySyncModePresentationRatchet.baseline.json'
+import BASELINE_JSON from './entrySyncModePresentationRatchet.baseline.json'
+
+// 基线清空后 JSON 推断成 `never[]`，`includes(rel)` 就收不了字符串；它本来就是宿主相对路径清单。
+const BASELINE: readonly string[] = BASELINE_JSON
 
 const SRC = resolve(__dirname, '../../../..')
 const SEGMENTED = /<el-segmented\b/

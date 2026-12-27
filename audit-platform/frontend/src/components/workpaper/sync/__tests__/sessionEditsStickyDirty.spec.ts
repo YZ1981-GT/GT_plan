@@ -84,7 +84,7 @@ function makeBridge(overrides: Record<string, unknown> = {}, deliveryWaitMs = 20
     flushHtml: vi.fn(async () => ({ expectedRevision: 11, projection: { rows: [] } })),
     reloadHtml: vi.fn(async () => {}),
     api: api as unknown as WorkpaperSyncApiSurface,
-    storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    storage: { length: 0, key: () => null, getItem: () => null, setItem: () => {}, removeItem: () => {} },
     installBeforeUnload: false,
     deliveryWaitMs,
   })

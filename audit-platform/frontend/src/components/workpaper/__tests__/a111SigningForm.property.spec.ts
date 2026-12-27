@@ -10,7 +10,7 @@ import { describe, it, expect } from 'vitest'
 import * as fc from 'fast-check'
 import { ref } from 'vue'
 import { SIGN_SLOTS, useA111Signing } from '../composables/useA111Signing'
-import { AUTO_FILL_MAP } from '../composables/useA111FormData'
+import { AUTO_FILL_MAP, autoFillItems } from '../composables/useA111FormData'
 import type { ProjectClassification } from '@/types/projectClassification'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -198,18 +198,8 @@ describe('Feature: a1-11-signing-control-form, Property 4: Auto-fill only popula
           formData[key] = { item_id: key, conclusion: 'existing', remark: 'existing', wp_ref: null }
         }
 
-        // Apply auto-fill logic (mirror of useA111FormData.applyAutoFill)
-        for (const [itemId, extractor] of Object.entries(AUTO_FILL_MAP)) {
-          if (existingItemIds.has(itemId)) continue
-          const fillValues = extractor(ctx)
-          if (!fillValues.conclusion && !fillValues.remark && !fillValues.wp_ref) continue
-          formData[itemId] = {
-            item_id: itemId,
-            conclusion: fillValues.conclusion ?? null,
-            remark: fillValues.remark ?? null,
-            wp_ref: fillValues.wp_ref ?? null,
-          }
-        }
+        // 与 useA111FormData.applyAutoFill 同一实现（它就是 Object.assign(formData, autoFillItems(...))）
+        Object.assign(formData, autoFillItems(ctx, existingItemIds))
 
         // Verify: existing fields are unchanged
         for (const key of existingKeys) {

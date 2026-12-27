@@ -16,6 +16,7 @@
 import { api } from '@/services/apiProxy'
 import type { ConfirmationRow } from '../confirmationTypes'
 import { isNotReplied, isRepliedTrue } from '../replyStatus'
+import { roundCents } from '@/utils/decimal'
 
 export type SummaryRow = ConfirmationRow
 
@@ -54,7 +55,7 @@ export function defaultDiffFilter(r: SummaryRow): boolean {
   if (r.match_status === '相符') return false
   const sent = Number(r.amount) || 0
   const reply = Number(r.reply_amount) || 0
-  const diff = Math.round((sent - reply) * 100) / 100
+  const diff = roundCents(sent - reply)
   return diff !== 0 || r.match_status === '不符'
 }
 
@@ -245,7 +246,7 @@ export function matchAuxBalance(
   const sumAll = (rows: readonly AuxBalanceRow[]): number => {
     let total = 0
     for (const r of rows) total += Number(r.closingBalance) || 0
-    return Math.round(total * 100) / 100
+    return roundCents(total)
   }
 
   // ① 精确匹配（全部同名行求和）
@@ -551,7 +552,7 @@ export async function fetchDiffReconcileNonZeroRows(
     if (Number.isFinite(diff) && diff !== 0) return true
     const sent = Number(r.sent_amount) || 0
     const reply = Number(r.reply_amount) || 0
-    return Math.round((sent - reply) * 100) / 100 !== 0
+    return roundCents(sent - reply) !== 0
   })
   return { wpId: result.wpId, rows }
 }

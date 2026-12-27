@@ -365,7 +365,7 @@ function formatAmount(value: number): string {
   return value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function statusTagType(status: CheckStatus): string {
+function statusTagType(status: CheckStatus): 'success' | 'danger' | 'info' | 'warning' {
   switch (status) {
     case 'pass': return 'success'
     case 'fail': return 'danger'

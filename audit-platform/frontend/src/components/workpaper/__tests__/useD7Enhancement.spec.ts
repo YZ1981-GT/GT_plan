@@ -11,7 +11,7 @@ import { ref } from 'vue'
 import * as fc from 'fast-check'
 import { segmentsToBands, PRESET_SEGMENTS, type AgingSegment } from '@/composables/useAgingConfig'
 import { migrateD7FlatToNested, remapAgingData } from '@/composables/useAgingMigration'
-import { aggregateAgingByKeys, collectAgingKeys } from '../composables/useD7FormulaEngine'
+import { aggregateAgingByKeys, collectAgingKeys, type AgingRowForAggregate } from '../composables/useD7FormulaEngine'
 import { useD7CrossSheet } from '../composables/useD7CrossSheet'
 import { useD7Adjudication } from '../composables/useD7Adjudication'
 import { useD7Adjustment, type AdjustmentRow } from '../composables/useD7Adjustment'
@@ -125,7 +125,8 @@ describe('Property 5: 超1年段判定 dayFrom>=366', () => {
       fc.property(segmentsGen(), (segments) => {
         const cs = useD7CrossSheet({ allResponses: ref(makeMap({})), segments: ref(segments) })
         const expected = segments.filter(s => s.dayFrom >= 366).map(s => s.key)
-        expect(cs.overOneYearKeys.value.sort()).toEqual(expected.sort())
+        // 复制后再排序：原地 sort 会改掉 computed 缓存（同 useD7AgingLifecycle Property 6 的反例成因）
+        expect([...cs.overOneYearKeys.value].sort()).toEqual([...expected].sort())
       }),
       { numRuns: 100 },
     )
@@ -265,7 +266,7 @@ describe('Property 15: 性质/账龄交叉验证', () => {
 
 describe('collectAgingKeys', () => {
   it('保序去重（audited 优先，其次 prior）', () => {
-    const rows = [
+    const rows: AgingRowForAggregate[] = [
       { agingAudited: { within1: 1, y1to2: 2 } },
       { agingAudited: { y2to3: 3 }, agingPrior: { over3: 4 } },
     ]
@@ -374,7 +375,7 @@ function buildAdjustment(initialRows: Partial<AdjustmentRow>[], isReadonly = fal
   let persisted = JSON.stringify(initialRows)
   const allResponses = ref(makeMap({ 'D7-3-rows': persisted }))
   const debouncedSave = (id: string, data: Partial<ChecklistResponse>): void => {
-    if (id === 'D7-3-rows' && data.remark !== undefined) persisted = data.remark
+    if (id === 'D7-3-rows' && typeof data.remark === 'string') persisted = data.remark
   }
   const adj = useD7Adjustment({
     allResponses,

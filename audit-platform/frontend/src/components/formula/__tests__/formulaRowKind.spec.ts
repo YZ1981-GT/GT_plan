@@ -14,6 +14,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
   classifyFormulaRowKind,
+  formulaEditLayerTitle,
+  formulaParticipationLabel,
+  formulaSourceColumnText,
   isReadonlyProjectionRow,
   resolveSaveDispatch,
 } from '../formulaRowKind'
@@ -235,5 +238,25 @@ describe('变异反证 ⑤c — 恒派 report 的变异体把 wp 行误写 repor
 
   it('report 行：变异体与生产一致（确保变异不是全盘错，report 本就该派 report）', () => {
     expect(resolveSaveDispatch(REPORT_ROW)).toBe('report')
+  })
+})
+
+describe('formulaParticipationLabel — 来源列三态', () => {
+  it('只读且有后端值 → 后端有值；只有不出值说明 → 页面计算；都没有 → 只读说明', () => {
+    expect(formulaParticipationLabel({ ...SURFACED_TB_CHECK, current_value: 12 })).toBe('后端有值')
+    expect(formulaParticipationLabel({ ...SURFACED_ADJ, value_hint: { text: '页面现算' } })).toBe('页面计算')
+    expect(formulaParticipationLabel(SURFACED_ADJ)).toBe('只读说明')
+    // 空串与 null 同为「没有值」（计算值列都显示「—」）
+    expect(formulaParticipationLabel({ ...SURFACED_ADJ, current_value: '' })).toBe('只读说明')
+    expect(formulaParticipationLabel({ ...SURFACED_ADJ, current_value: 0 })).toBe('后端有值')
+    expect(formulaParticipationLabel({ ...SURFACED_ADJ, current_values: [{ value: '' }, { value: null }] })).toBe('只读说明')
+  })
+  it('可编辑行按层标注，悬浮写明改的是哪一层', () => {
+    expect(formulaParticipationLabel(WP_ROW)).toBe('可编辑·底稿')
+    expect(formulaEditLayerTitle(WP_ROW)).toContain('本底稿单元格')
+    expect(formulaParticipationLabel({ id: 'note_user_1' })).toBe('可编辑·附注')
+    expect(formulaEditLayerTitle(REPORT_ROW)).toContain('报表模板')
+    expect(formulaSourceColumnText({ ...SURFACED_TB_CHECK, current_value: 1 }, 'D1-12 页面计算')).toBe('后端有值')
+    expect(formulaSourceColumnText(SURFACED_TB_CHECK, 'D1-12 页面计算')).toBe('D1-12 页面计算')
   })
 })

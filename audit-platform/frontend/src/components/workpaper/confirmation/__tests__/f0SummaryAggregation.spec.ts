@@ -10,7 +10,7 @@
  * Property 8: 替代确认金额 = grid「替代后可确认金额」列（SUMIF(E,品种,Y)），
  *             并对 F0-5/F0-6 底稿合计做勾稽而非反推分摊（Task 28）
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, expectTypeOf } from 'vitest'
 import {
   buildF0SummaryMatrix,
   sumByCategory,
@@ -240,14 +240,16 @@ describe('buildF0SummaryMatrix 集成', () => {
   })
 
   it('矩阵入参不接受 altF05Totals/altF06Totals（防再次滑向编造分摊）', () => {
-    // 传入也不应影响取值（类型上已移除，运行时忽略）
-    const withAlt = buildF0SummaryMatrix({
+    // 类型上已移除：两个键各自断言（对象字面量的多余属性检查只报第一个多余键，守不住第二个）
+    expectTypeOf<F0MatrixInput>().not.toHaveProperty('altF05Totals')
+    expectTypeOf<F0MatrixInput>().not.toHaveProperty('altF06Totals')
+    // 运行时传入也不应影响取值（先放进变量再传，不触发字面量多余属性检查）
+    const inputWithAlt = {
       rows: SAMPLE_ROWS,
-      // @ts-expect-error 已从 F0MatrixInput 移除
       altF05Totals: { total: 999999 },
-      // @ts-expect-error 已从 F0MatrixInput 移除
       altF06Totals: { total: 888888 },
-    })
+    }
+    const withAlt = buildF0SummaryMatrix(inputWithAlt)
     expect(withAlt[0][6].value).toBe(150)
     expect(withAlt[1][6].value).toBe(0)
   })

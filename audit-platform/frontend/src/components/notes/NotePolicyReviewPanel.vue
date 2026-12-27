@@ -150,11 +150,11 @@ function highlightVariables(text: string | null | undefined): string {
   )
 }
 
-function statusTagType(status: string | undefined): string {
-  const map: Record<string, string> = {
+function statusTagType(status: string | undefined): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     unchanged: 'success',
     changed: 'warning',
-    added: '',
+    added: 'info',  // 原写 ''，经下方 || 'info' 兜底后本就是 info
     removed: 'danger',
     unknown: 'info',
   }
@@ -172,8 +172,8 @@ function statusLabel(status: string | undefined): string {
   return map[status || 'unknown'] || '未知'
 }
 
-function confirmTagType(status: string | undefined): string {
-  const map: Record<string, string> = {
+function confirmTagType(status: string | undefined): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     pending: 'warning',
     confirmed: 'success',
     rejected: 'danger',

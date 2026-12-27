@@ -26,6 +26,7 @@ import {
   parseG6AdjStore,
 } from './g6AdjudicationItems'
 import { dispatchG6SaveItems } from './g6CrossHelpers'
+import { roundCents } from '@/utils/decimal'
 
 /**
  * @formula 期末审定合计 − 试算平衡表数(1503)
@@ -233,10 +234,10 @@ export function aggregateG6WritebackNets(entries: G6AdjustmentEntry[]): {
     }
   }
   return {
-    costNet: Math.round(costNet * 100) / 100,
-    interestNet: Math.round(interestNet * 100) / 100,
-    impairmentNet: Math.round(impairmentNet * 100) / 100,
-    fvNet: Math.round(fvNet * 100) / 100,
+    costNet: roundCents(costNet),
+    interestNet: roundCents(interestNet),
+    impairmentNet: roundCents(impairmentNet),
+    fvNet: roundCents(fvNet),
   }
 }
 

@@ -151,7 +151,7 @@ function twoPeriodColumns(
   labelHeader: string,
   groups: readonly [string, string],
   subs: readonly (readonly [string, string])[],
-  formatOf: (suffix: string) => string,
+  formatOf: (suffix: string) => ColumnDef['format'],
 ): ColumnDef[] {
   const out: ColumnDef[] = [{ key: 'label', label: labelHeader, is_label: true }]
   ;(['end', 'prior'] as const).forEach((prefix, i) => {
@@ -162,7 +162,7 @@ function twoPeriodColumns(
   return out
 }
 
-const amountOrPercent = (suffix: string): string => (suffix === 'loss_rate' ? PCT : AMT)
+const amountOrPercent = (suffix: string): ColumnDef['format'] => (suffix === 'loss_rate' ? PCT : AMT)
 
 export function d6MainColumns(variant: D6DisclosureVariant): ColumnDef[] {
   return twoPeriodColumns('项  目', MAIN_GROUPS[variant], BOOK_SUBS, () => AMT)

@@ -33,6 +33,7 @@ import {
   type G4DisclosureVariant,
 } from './g4NoteSectionMap'
 import { isPlaceholderStageDetail } from './g4ListedStageDisclosure'
+import { roundCents } from '@/utils/decimal'
 
 const AMOUNT = 'amount' as const
 const PERCENT = 'percent' as const
@@ -160,10 +161,10 @@ export function buildG4MainRows(
       end_gross: endGross,
       end_provision: endProv,
       // 账面价值优先取底稿派生值（组件已有公式列），缺失时按 余额−减值 兜底
-      end_net: r.endingBookValue != null ? num(r.endingBookValue) : Number((endGross - endProv).toFixed(2)),
+      end_net: r.endingBookValue != null ? num(r.endingBookValue) : roundCents(endGross - endProv),
       prior_gross: priorGross,
       prior_provision: priorProv,
-      prior_net: r.priorBookValue != null ? num(r.priorBookValue) : Number((priorGross - priorProv).toFixed(2)),
+      prior_net: r.priorBookValue != null ? num(r.priorBookValue) : roundCents(priorGross - priorProv),
       ...mainRowType(label),
     }
   })
@@ -177,7 +178,7 @@ function stageDetailRow(d: G4StageDetailLike): Record<string, unknown> {
     gross,
     loss_rate: ratio(provision, gross),
     provision,
-    net: Number((gross - provision).toFixed(2)),
+    net: roundCents(gross - provision),
     reason: txt(d.reason),
     row_type: 'data',
   }
@@ -219,7 +220,7 @@ function methodGroupRows(
       gross,
       loss_rate: ratio(provision, gross),
       provision,
-      net: Number((gross - provision).toFixed(2)),
+      net: roundCents(gross - provision),
       reason: '',
       row_type: 'data',
     },
@@ -250,7 +251,7 @@ export function buildG4StageRows(block: G4StageBlockLike): Record<string, unknow
       gross,
       loss_rate: ratio(provision, gross),
       provision,
-      net: Number((gross - provision).toFixed(2)),
+      net: roundCents(gross - provision),
       reason: '',
       is_total: true,
       row_type: 'total',

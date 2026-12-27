@@ -371,7 +371,7 @@ provide(G3SaveItemsKey, async (items: ChecklistResponse[]) => {
 
 /** 经 eventBus 订阅（crossWpEventBridge 已桥接 window ↔ mitt） */
 function handleAdjudicated(d: {
-  accountCode: string
+  accountCode?: string
   auditedAmount?: number
   adjudicatedAmount?: number
 }): void {

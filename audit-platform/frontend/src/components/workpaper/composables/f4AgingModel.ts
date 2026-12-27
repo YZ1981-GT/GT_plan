@@ -93,7 +93,8 @@ function toNum(val: unknown): number {
  * F4 旧扁平字段名（段 key → 字段名），仅 3 年段 4 档有一一对应字段。
  * 用于 nested 缺该段键时的 legacy 回退读取，以及兼容层派生。
  */
-const LEGACY_FLAT_FIELD: Record<F4AgingPeriod, Record<string, string>> = {
+type LegacySegKey = 'within1' | 'y1to2' | 'y2to3' | 'over3'
+const LEGACY_FLAT_FIELD = {
   current: {
     within1: 'unadjustedAgingLt1',
     y1to2: 'unadjustedAging1to2',
@@ -106,7 +107,10 @@ const LEGACY_FLAT_FIELD: Record<F4AgingPeriod, Record<string, string>> = {
     y2to3: 'auditedAging2to3',
     over3: 'auditedAgingGt3',
   },
-}
+} as const satisfies Record<F4AgingPeriod, Record<LegacySegKey, string>>
+
+/** 某期间的 4 个旧扁平字段名（current → unadjustedAging*，audited → auditedAging*） */
+export type F4LegacyFlatKey<P extends F4AgingPeriod> = (typeof LEGACY_FLAT_FIELD)[P][LegacySegKey]
 
 /**
  * 读某行某期间某段金额：**nested 优先**，nested 缺该键时回退 legacy 扁平字段（Property 2）。
@@ -116,7 +120,8 @@ export function f4AgingValue(row: any, period: F4AgingPeriod, segKey: string): n
   if (nested && typeof nested === 'object' && nested[segKey] !== undefined) {
     return toNum(nested[segKey])
   }
-  const flatKey = LEGACY_FLAT_FIELD[period][segKey]
+  const fields: Readonly<Record<string, string>> = LEGACY_FLAT_FIELD[period]
+  const flatKey = fields[segKey]
   return flatKey ? toNum(row?.[flatKey]) : 0
 }
 
@@ -151,11 +156,11 @@ export function aggregateAgingBySegments(
  * - `Gt3` = 所有 `dayFrom >= 1096` 段之和（3 年段下恰等于 over3，故 3 年段逐字节不变；
  *   5 年段/自定义下为「3 年以上」的汇总投影，仅兼容用，不作为权威值）。
  */
-export function projectLegacyFlatAging(
+export function projectLegacyFlatAging<P extends F4AgingPeriod>(
   row: any,
-  period: F4AgingPeriod,
+  period: P,
   segments: readonly AgingSegment[],
-): Record<string, number> {
+): Record<F4LegacyFlatKey<P>, number> {
   const fields = LEGACY_FLAT_FIELD[period]
   const out: Record<string, number> = {
     [fields.within1]: 0,
@@ -177,7 +182,8 @@ export function projectLegacyFlatAging(
       else out[fields.within1] += value
     }
   }
-  return out
+  // 4 个键在初始化时已逐一写入（值为 fields 的 4 个字段名）
+  return out as Record<F4LegacyFlatKey<P>, number>
 }
 
 /** 为给定段集合创建全零 nested 账龄对象 */

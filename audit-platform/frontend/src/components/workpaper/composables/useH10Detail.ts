@@ -241,11 +241,11 @@ export function useH10Detail(opts: {
     persist()
   }
 
-  const tabOptions = [
+  const tabOptions: { label: string; value: H10DetailTab }[] = [
     { label: '基础信息', value: 'basic' },
     { label: '处置计算', value: 'disposal' },
     { label: '审计证据', value: 'evidence' },
-  ] as const
+  ]
 
   function reloadFromStore(): void {
     rows.value = parseRows(opts.allResponses.value.get(ITEM_ID_ROWS)?.remark)

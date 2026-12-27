@@ -125,6 +125,9 @@ export function createEmptyDerivativeRow(partial?: Partial<G1SoeDerivativeRow>):
   }
 }
 
+/** G1AdjudicationRow 的 classKey / assetKey 声明为 string，按字符串比对字面量集合 */
+const includesKey = (list: readonly string[], key: string): boolean => list.includes(key)
+
 export function sumCarryingAmounts(
   adjRows: G1AdjudicationRow[],
   classes: G1AdjClass[],
@@ -135,7 +138,7 @@ export function sumCarryingAmounts(
   for (const r of adjRows) {
     if (r.section !== 'carrying' || r.kind !== 'leaf') continue
     if (!r.classKey || !r.assetKey) continue
-    if (!classes.includes(r.classKey) || !assets.includes(r.assetKey)) continue
+    if (!includesKey(classes, r.classKey) || !includesKey(assets, r.assetKey)) continue
     endAmount += r.closingAudited
     priorAmount += r.openingAudited
   }

@@ -12,7 +12,7 @@
  *  6. 异步隔离 —— 切项目/年度/章节、关闭/卸载后，迟到回执不改当前状态、提示或事件
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, nextTick, reactive } from 'vue'
 
 // ─── ResizeObserver polyfill（Element Plus 部分组件在 jsdom 下需要） ────────────
@@ -113,12 +113,14 @@ const ElDialogStub = defineComponent({
 
 const STUBS = { ElDialog: ElDialogStub, FormulaRefPicker: true } as const
 
-function mountDialog(extraProps: Record<string, any> = {}): VueWrapper {
+function mountDialog(extraProps: Record<string, any> = {}) {
   return mount(NoteFormulaDialog, {
     props: { modelValue: false, currentNote: NOTE, projectId: PROJECT_ID, year: YEAR, ...extraProps },
     global: { plugins: [ElementPlus], stubs: STUBS },
   })
 }
+/** 带组件 props 类型的包装器：裸 VueWrapper 的 props(key) 键类型是 never */
+type DialogWrapper = ReturnType<typeof mountDialog>
 
 function resetTransportMocks() {
   for (const mock of [mockGet, mockPut, mockPost, mockValidate, mockResolve, mockRefresh,
@@ -130,7 +132,7 @@ function resetTransportMocks() {
 }
 
 /** 打开弹窗（modelValue false→true）→ 触发 loadFormulas（watch） */
-async function openDialog(wrapper: VueWrapper) {
+async function openDialog(wrapper: DialogWrapper) {
   await wrapper.setProps({ modelValue: true })
   await flushPromises()
   await nextTick()
@@ -775,7 +777,7 @@ function listing(label: string, token = label) {
 function dialogUrl(props: Record<string, any>, suffix = 'formulas') {
   return `/api/disclosure-notes/${props.projectId}/${props.year}/${props.currentNote.note_section}/${suffix}`
 }
-async function changeDialog(wrapper: VueWrapper, props: Record<string, any>) {
+async function changeDialog(wrapper: DialogWrapper, props: Record<string, any>) {
   await wrapper.setProps(props)
   if ('modelValue' in props) await wrapper.setProps({ modelValue: true })
   await flushPromises()

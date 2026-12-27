@@ -23,6 +23,7 @@ import {
   applyH85TermsToDepRows,
   type H85TermOption,
 } from './useH8LeaseTerm'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -186,7 +187,7 @@ function appendRemark(...parts: Array<string | undefined>): string {
 }
 
 function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundCents(n + Number.EPSILON)
 }
 
 /** 解析有效折旧年限（年）：优先 usefulLife；兼容旧 usefulLifeMonths / leaseTermMonths */

@@ -90,6 +90,7 @@ describe('附注编辑器只用这一份加载口径', () => {
     expect(src).toMatch(/import\s*\{\s*renderNoteTextToHtml\s*\}\s*from\s*'@\/utils\/noteTextMarkdown'/)
     expect(src).not.toMatch(/from\s*'marked'/)
     expect(src).not.toMatch(/function\s+renderNoteTextToHtml\b/)
-    expect(src).toContain('renderNoteTextToHtml(currentNote.value.text_content)')
+    // 缓存 Map.get 的类型含 undefined，加载处用可选链（类型清零 spec frontend-type-debt-zero）
+    expect(src).toMatch(/renderNoteTextToHtml\(currentNote\.value\??\.text_content\)/)
   })
 })

@@ -38,7 +38,8 @@ const valueArb = fc.oneof(
   fc.constant(null),
   fc.constant(''),
   fc.integer(),
-  fc.double({ noNaN: true, noInfinity: true }),
+  // fast-check 没有 noInfinity 约束（原写法被静默忽略）；排除 ±Infinity 的正确约束是 noDefaultInfinity
+  fc.double({ noNaN: true, noDefaultInfinity: true }),
   fc.string({ unit: 'grapheme', maxLength: 8 }),
 )
 

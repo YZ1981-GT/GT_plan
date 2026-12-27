@@ -47,6 +47,7 @@ import {
   type H1SoeFullyDepRow,
   type H1SoeLayer,
 } from './h1SoeDisclosureModel'
+import { roundCents } from '@/utils/decimal'
 
 /**
  * 金额容差：1 分。委托平台共用常量（`shared/disclosureConsistency.ts`），
@@ -85,7 +86,7 @@ export interface H1ConsistencySummary {
 }
 
 function round2(v: number): number {
-  return Math.round(num(v) * 100) / 100
+  return roundCents(num(v))
 }
 
 /** 相等类勾稽：|left − right| ≤ 容差 → ok */

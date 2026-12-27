@@ -53,7 +53,8 @@ describe('N2 国企：期末审定数', () => {
 
   it('勾稽不对缺应交 / 已交的行报错', () => {
     const t = soeTables(new Map())
-    expect(t.checks.value.filter((c) => c.status === 'fail')).toEqual([])
+    // 勾稽结果的级别字段是 level（无 status 字段；原先按 status 过滤恒为空，断言从没起作用）
+    expect(t.checks.value.filter((c) => c.level === 'error')).toEqual([])
   })
 })
 

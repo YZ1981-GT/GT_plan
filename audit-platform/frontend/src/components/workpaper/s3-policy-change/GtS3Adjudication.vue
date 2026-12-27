@@ -99,11 +99,10 @@
  */
 import { ref, inject, defineAsyncComponent } from 'vue'
 import { fmtAmount } from '@/utils/formatters'
-import { eventBus } from '@/utils/eventBus'
 
 const GtIndexChip = defineAsyncComponent(() => import('../GtIndexChip.vue'))
 
-const props = defineProps<{
+defineProps<{
   wpId: string
   projectId: string
   isReadonly: boolean
@@ -130,7 +129,8 @@ function cellClassName({ column }: any): string {
 }
 
 function handleSave() {
-  eventBus.emit('WORKPAPER_SAVED', { wpId: props.wpId, wpCode: 'S3', sheetName: '审定表' })
+  // TODO: 保存审定表数据。原来发的前端事件 'WORKPAPER_SAVED' 没有登记、也没有任何订阅方（后端同名事件只在
+  // POST /api/workpapers/{id}/save 里发），点保存从来不落库；与本目录其他页签一样待接入保存。
 }
 
 function handleReview() {

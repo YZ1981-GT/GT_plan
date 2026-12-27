@@ -154,7 +154,7 @@ describe('Property 22: Note Index Additive Non-Regression (Req 17.1, 17.3)', () 
               // 变成噪音（本轮正是如此）。故改为：三个承重字段逐值相等 + indexRef
               // 可剥离；新增字段允许存在，但下方 (4b) 要求它们必须是**已登记**的，
               // 防"什么都能加"退化成无约束。
-              const { indexRef: _d, ...bare } = node as Record<string, unknown>
+              const { indexRef: _d, ...bare } = node
               expect(bare.id).toBe(note!.id)
               expect(bare.label).toBe(note!.section_title)
               expect(bare.data).toEqual(note)

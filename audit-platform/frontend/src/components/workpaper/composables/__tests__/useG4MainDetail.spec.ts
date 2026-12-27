@@ -21,6 +21,7 @@ import {
   calcEndingBalance,
   parseNum,
 } from '@/composables/useG4MainFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ═══ 辅助：模拟G4-2公式链（与useG4MainDetail.ts中的enrich逻辑一致） ═══
 
@@ -384,14 +385,14 @@ describe('G4-4利息测算 — 合计 vs G4-1差异比对 (Req 7.11)', () => {
     return groups.reduce((sum, g) => {
       const amortizedCost = calcAmortizedCost(g.openingBalance, g.openingImpairment)
       const interest = calcEffectiveInterest(amortizedCost, g.effectiveRate, g.days)
-      return sum + Math.round(interest * 100) / 100
+      return sum + roundCents(interest)
     }, 0)
   }
 
   it('差异=0时判断为可接受', () => {
     const total = 495000.00
     const g4_1Adjusted = 495000.00
-    const variance = Math.round((total - g4_1Adjusted) * 100) / 100
+    const variance = roundCents(total - g4_1Adjusted)
 
     expect(variance).toBe(0)
     expect(Math.abs(variance) <= VARIANCE_THRESHOLD).toBe(true)
@@ -400,7 +401,7 @@ describe('G4-4利息测算 — 合计 vs G4-1差异比对 (Req 7.11)', () => {
   it('差异在0.01以内时判断为可接受', () => {
     const total = 495000.005
     const g4_1Adjusted = 495000.00
-    const variance = Math.round((total - g4_1Adjusted) * 100) / 100
+    const variance = roundCents(total - g4_1Adjusted)
 
     expect(Math.abs(variance) <= VARIANCE_THRESHOLD).toBe(true)
   })
@@ -408,7 +409,7 @@ describe('G4-4利息测算 — 合计 vs G4-1差异比对 (Req 7.11)', () => {
   it('差异超过0.01时判断为不可接受（需红色高亮）', () => {
     const total = 495100.00
     const g4_1Adjusted = 495000.00
-    const variance = Math.round((total - g4_1Adjusted) * 100) / 100
+    const variance = roundCents(total - g4_1Adjusted)
 
     expect(variance).toBe(100)
     expect(Math.abs(variance) > VARIANCE_THRESHOLD).toBe(true)
@@ -431,7 +432,7 @@ describe('G4-4利息测算 — 合计 vs G4-1差异比对 (Req 7.11)', () => {
 
     // 若G4-1审定数一致
     const g4_1Adjusted = 514800
-    const variance = Math.round((total - g4_1Adjusted) * 100) / 100
+    const variance = roundCents(total - g4_1Adjusted)
     expect(Math.abs(variance) <= VARIANCE_THRESHOLD).toBe(true)
   })
 
@@ -449,7 +450,7 @@ describe('G4-4利息测算 — 合计 vs G4-1差异比对 (Req 7.11)', () => {
 
     // G4-1审定数存在差异（假设企业少确认了5000元利息）
     const g4_1Adjusted = 958000
-    const variance = Math.round((total - g4_1Adjusted) * 100) / 100
+    const variance = roundCents(total - g4_1Adjusted)
     expect(variance).toBe(5000)
     expect(Math.abs(variance) > VARIANCE_THRESHOLD).toBe(true)
   })
@@ -457,7 +458,7 @@ describe('G4-4利息测算 — 合计 vs G4-1差异比对 (Req 7.11)', () => {
   it('负差异（审定数大于测算合计）同样触发高亮', () => {
     const total = 200000
     const g4_1Adjusted = 200500  // 审定数大于测算合计
-    const variance = Math.round((total - g4_1Adjusted) * 100) / 100
+    const variance = roundCents(total - g4_1Adjusted)
 
     expect(variance).toBe(-500)
     expect(Math.abs(variance) > VARIANCE_THRESHOLD).toBe(true)

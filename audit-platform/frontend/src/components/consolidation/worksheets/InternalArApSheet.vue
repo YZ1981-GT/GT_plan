@@ -211,6 +211,7 @@ import { useExcelIO } from '@/composables/useExcelIO'
 import { useTableToolbar } from '@/composables/useTableToolbar'
 import { useConsolSubjectSource } from '../composables/useConsolSubjectSource'
 import { arapPreviewLines, restoreArApRows, savedAgingLength } from '../composables/elimSourceGroups'
+import { roundCents } from '@/utils/decimal'
 
 interface CompanyCol { name: string; code?: string; ratio: number }
 interface AgingSegment { name: string; startMonth: number; endMonth: number; impairmentRate: number }
@@ -392,7 +393,7 @@ function runReconcile() {
     }
 
     // 差异 = 本方 - 对方
-    const diff = Math.round((localTotal - remoteTotal) * 100) / 100
+    const diff = roundCents(localTotal - remoteTotal)
     if (Math.abs(diff) < 0.01) {
       row._reconcileStatus = 'matched'
       matched++
@@ -405,7 +406,7 @@ function runReconcile() {
     // 检查坏账差异
     const localImpTotal = sumArr(row.localImpairments)
     const remoteImpTotal = sumArr(row.remoteImpairments)
-    row._impairmentDiff = Math.round((localImpTotal - remoteImpTotal) * 100) / 100
+    row._impairmentDiff = roundCents(localImpTotal - remoteImpTotal)
   }
 
   reconcileStats.total = rows.filter(r => r.localCompany || r.remoteCompany).length

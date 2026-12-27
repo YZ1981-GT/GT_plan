@@ -258,7 +258,7 @@ const emit = defineEmits<{
   back: []
 }>()
 
-interface UnitConfirmationInput {
+export interface UnitConfirmationInput {
   source_amount_unit: 'yuan' | 'qian' | 'wan'
   source_unit_confirmed: true
   unit_evidence_digest: string

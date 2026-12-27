@@ -345,7 +345,7 @@ export function useI3CrossSheet(allResponses: Ref<Map<string, any>>): {
     for (const row of detailRows.value) {
       const original = _getNum(row.costAudited ?? row.goodwillOriginal)
       const accImp = _getNum(row.impAudited ?? row.accImpairmentEnd ?? (row as any).accImpairment)
-      const netRaw = row.goodwillNetValue ?? row.netValueEnd
+      const netRaw: unknown = row.goodwillNetValue ?? row.netValueEnd  // 存档值可能是空串
       const netVal = netRaw != null && netRaw !== '' ? _getNum(netRaw) : (original - accImp)
       const curImp = _getNum(row.impIncrease ?? row.currentImpairment)
 

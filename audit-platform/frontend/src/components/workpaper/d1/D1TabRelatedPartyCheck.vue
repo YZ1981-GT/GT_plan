@@ -48,7 +48,6 @@ const props = defineProps<{
   wpId: string
   projectId: string
   isReadonly: boolean
-  displayPrefs: any
   sheetName?: string
 }>()
 

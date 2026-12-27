@@ -556,8 +556,12 @@ function handleRedirectNavigation() {
 /** render-config sheets + 科目级 HTML 虚拟页（如 F1-CONF） */
 const augmentedSheets = computed(() => {
   const sheets = [...(renderConfig.value?.sheets ?? [])]
+  // 根级组件类型不在 render-config 契约里（RenderConfigResponse extra=forbid）；沿用旧读取，取不到即为空
+  const cfg = renderConfig.value
   const rootCt = String(
-    renderConfig.value?.component_type ?? renderConfig.value?.componentType ?? '',
+    (cfg && 'component_type' in cfg ? cfg.component_type : undefined)
+      ?? (cfg && 'componentType' in cfg ? cfg.componentType : undefined)
+      ?? '',
   )
   const wpCode = String(renderConfig.value?.wp_code ?? '')
   const isF1Prepayment =
@@ -1309,7 +1313,8 @@ async function onRowNameAlignmentRefresh() {
         row_label: String(r.row_label ?? r.row_key),
         account_prefixes: Array.isArray(r.account_prefixes) ? r.account_prefixes : [],
       })),
-      dataset_id: renderConfig.value?.dataset_id ?? null,
+      // dataset_id 不在 render-config 契约里；沿用旧读取，取不到传 null
+      dataset_id: (renderConfig.value && 'dataset_id' in renderConfig.value ? renderConfig.value.dataset_id : undefined) ?? null,
     })
     const data = resp.data?.data ?? resp.data ?? {}
     const wireRows = Array.isArray(data.rows) ? data.rows : []

@@ -318,9 +318,9 @@ export function useF5MonthlyDetail(options: UseF5MonthlyDetailOptions) {
   )
 
   /** 持久化时附带 m1..m12，便于导入导出宽表与 months 数组互转 */
-  function toPersistRows(): Array<StoredMonthlyRow & Record<string, number | string>> {
+  function toPersistRows(): Array<StoredMonthlyRow & { [month: `m${number}`]: number }> {
     return storedRows.value.map((r) => {
-      const flat: StoredMonthlyRow & Record<string, number | string> = { ...r, months: [...r.months] }
+      const flat: StoredMonthlyRow & { [month: `m${number}`]: number } = { ...r, months: [...r.months] }
       for (let i = 0; i < 12; i++) flat[`m${i + 1}`] = r.months[i] || 0
       return flat
     })

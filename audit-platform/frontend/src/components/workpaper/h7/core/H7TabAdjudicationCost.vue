@@ -268,6 +268,7 @@ import { useH7AdjudicationCost } from '../../composables/useH7AdjudicationCost'
 import { useAdjudicationBringIn } from '../../composables/useAdjudicationBringIn'
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import WpAmountInput from '../../shared/WpAmountInput.vue'
+import { roundCents } from '@/utils/decimal'
 
 const projectStore = useProjectStore()
 
@@ -336,7 +337,7 @@ const {
     const target = rowKey === 'orig' ? origRow : rowKey === 'dep' ? depRow : rowKey === 'imp' ? impRow : null
     if (!target) return
     const live = num(target.value.aje)
-    target.value.aje = Math.round((live + value) * 100) / 100
+    target.value.aje = roundCents(live + value)
     if (rowKey === 'orig') void persist('H7-1-cost-orig', origRow.value)
     else if (rowKey === 'dep') void persist('H7-1-cost-dep', depRow.value)
     else void persist('H7-1-cost-imp', impRow.value)

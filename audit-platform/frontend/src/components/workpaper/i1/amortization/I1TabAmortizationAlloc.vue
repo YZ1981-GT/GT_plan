@@ -288,7 +288,7 @@
               :loading="pushingExpense"
               :disabled="isReadonly || !projectId"
               data-testid="i1-9-push-expense"
-              @click="handlePushToExpense"
+              @click="handlePushToExpense()"
             >
               回写 D5/K8/K9/I6
             </el-button>

@@ -36,7 +36,8 @@ import type { ChecklistResponse } from './useF1FormData'
 
 export type G13CrossVerification = 'consistent' | 'inconsistent' | 'pending'
 
-export interface G13DetailRow {
+// type 别名（非 interface）：须可赋给 mergeG13SourceSeeds 的 G13MergeTargetRow（带字符串索引签名）
+export type G13DetailRow = {
   rowId: string
   seq: number
   instrumentName: string

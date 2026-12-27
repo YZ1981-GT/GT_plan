@@ -339,7 +339,7 @@ async function handleImportFile(e: Event) {
     const ws = wb.getWorksheet('组成部分明细')
     if (!ws) { ElMessage.error('格式不符：缺少"组成部分明细"工作表'); return }
     const rows: any[] = []
-    ws.eachRow((row, idx) => { if (idx > 1) rows.push(row.values) })
+    ws.eachRow((row: { values: unknown }, idx: number) => { if (idx > 1) rows.push(row.values) })
     if (rows.length === 0) { ElMessage.warning('无数据可导入'); return }
     // Check conflicts
     const existingNames = new Set(components.value.map(c => c.name))

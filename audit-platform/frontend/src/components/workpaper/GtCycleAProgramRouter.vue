@@ -7,6 +7,7 @@ import {
   extractCycleProcedureSheetCode,
   getCycleProcedureSheetConfig,
 } from './composables/cycleProcedureSheets'
+import type { AProgramHtmlData } from './GtAProgramConsole.vue'
 
 const GtAProgramConsole = defineAsyncComponent(() => import('./GtAProgramConsole.vue'))
 const CycleStandaloneProcedureShell = defineAsyncComponent(
@@ -18,7 +19,8 @@ const props = defineProps<{
   projectId?: string
   sheetName: string
   schema?: Record<string, unknown>
-  htmlData?: Record<string, unknown>
+  /** render-config 的程序表 html_data（两个分支都原样转交；循环程序表壳按 any 收） */
+  htmlData?: AProgramHtmlData
   readonly?: boolean
 }>()
 

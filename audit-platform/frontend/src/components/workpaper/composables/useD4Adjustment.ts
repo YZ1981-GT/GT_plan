@@ -197,6 +197,7 @@ export function useD4Adjustment(options: UseD4BaseOptions) {
         amount: Math.max(row.debitAmount, row.creditAmount),
         accountCode: row.accountName,
         description: row.description,
+        timestamp: Date.now(),
       }
       eventBus.emit('adjustment:created', payload)
     }

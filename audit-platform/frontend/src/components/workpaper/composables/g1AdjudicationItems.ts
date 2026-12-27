@@ -6,6 +6,7 @@
  */
 
 import { G1_GROSS_FALLBACK_STANDARD } from './g1AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 export const G1_ACCOUNT_CODE = G1_GROSS_FALLBACK_STANDARD
 
@@ -249,7 +250,7 @@ export function allocateG1WritebackAcrossRows(
 
   // 若未把净额分完，余数留在默认行，避免丢失
   const allocated = allocations.reduce((s, a) => s + (Number(a.amount) || 0), 0)
-  const residual = Math.round((net - allocated) * 100) / 100
+  const residual = roundCents(net - allocated)
   if (Math.abs(residual) >= 0.01) {
     const prev = next[defaultKey] ?? {}
     next = {

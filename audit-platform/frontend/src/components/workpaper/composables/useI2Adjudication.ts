@@ -23,6 +23,7 @@ import {
   readText,
 } from './i2AdjudicationModel'
 import type { I2TbData } from './useI2FormData'
+import { roundCents } from '@/utils/decimal'
 
 export type { I2AdjudicationRow as AdjudicationRow, I2AdjudicationSummary }
 export { formatChangeRate }
@@ -107,12 +108,12 @@ export function useI2Adjudication(params: {
     const tbAudited = Math.abs(tbData.value.audited1717) > 0.005
       ? tbData.value.audited1717
       : (tbData.value.unadjusted1717 + tbData.value.aje1717 + tbData.value.rje1717)
-    return Math.round((summary.value.endAudited - tbAudited) * 100) / 100
+    return roundCents(summary.value.endAudited - tbAudited)
   })
 
   const diffRow = computed(() => emptyI2AdjudicationRow({
     projectName: '差异',
-    endUnadj: Math.round((summary.value.endUnadj - (tbData.value.unadjusted1717 || 0)) * 100) / 100,
+    endUnadj: roundCents(summary.value.endUnadj - (tbData.value.unadjusted1717 || 0)),
     endAdj: 0,
     beginUnadj: 0,
   }))

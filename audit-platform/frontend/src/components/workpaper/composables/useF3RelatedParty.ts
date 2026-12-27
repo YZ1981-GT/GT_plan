@@ -12,6 +12,7 @@ import {
   type F3RowIdentityMintStats,
 } from './f3RowIdentity'
 import type { UseF3BaseOptions } from './useF3Adjudication'
+import { roundCents } from '@/utils/decimal'
 
 export const F3_RELATED_RELATIONSHIPS = [
   '实际控制人',
@@ -55,7 +56,7 @@ function generateRowId(): string {
 }
 
 function round2(value: number): number {
-  return Math.round(value * 100) / 100
+  return roundCents(value)
 }
 
 export function emptyRelatedPartyRow(seq: number): F3RelatedPartyNoteRow {

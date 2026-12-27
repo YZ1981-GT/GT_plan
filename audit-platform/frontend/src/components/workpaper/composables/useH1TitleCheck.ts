@@ -315,8 +315,11 @@ type DisclosureRestrictedRow = {
   description?: string
 }
 
+/** 权属底稿生成的受限行：各字段都有值 */
+type DisclosureRestrictedSourceRow = Required<DisclosureRestrictedRow>
+
 /** 抵押车辆 → 附注「受限资产」动态行 */
-export function mapMortgagedVehiclesToDisclosureRows(rows: VehicleRow[]): DisclosureRestrictedRow[] {
+export function mapMortgagedVehiclesToDisclosureRows(rows: VehicleRow[]): DisclosureRestrictedSourceRow[] {
   return rows
     .filter((r) => r.isMortgaged === 'Y')
     .map((r, i) => {
@@ -338,7 +341,7 @@ export function mapMortgagedVehiclesToDisclosureRows(rows: VehicleRow[]): Disclo
 }
 
 /** 抵押房屋 → 附注「受限资产」动态行 */
-export function mapMortgagedBuildingsToDisclosureRows(rows: BuildingRow[]): DisclosureRestrictedRow[] {
+export function mapMortgagedBuildingsToDisclosureRows(rows: BuildingRow[]): DisclosureRestrictedSourceRow[] {
   return rows
     .filter((r) => r.isMortgaged === 'Y')
     .map((r, i) => {
@@ -363,11 +366,14 @@ export function mapMortgagedBuildingsToDisclosureRows(rows: BuildingRow[]): Disc
 /**
  * 将权属底稿抵押行合并进附注受限子节：按来源标记替换，保留其他来源行。
  */
-export function mergeRestrictedDisclosureRows(
-  existing: DisclosureRestrictedRow[],
-  fromSource: DisclosureRestrictedRow[],
+export function mergeRestrictedDisclosureRows<
+  E extends DisclosureRestrictedRow,
+  S extends DisclosureRestrictedRow,
+>(
+  existing: E[],
+  fromSource: S[],
   sourceTag: string,
-) {
+): (E | S)[] {
   const kept = (existing || []).filter((r) => !(r.remark || '').includes(sourceTag))
   return [...kept, ...fromSource]
 }

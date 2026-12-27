@@ -242,7 +242,7 @@ function statusTag(status: string) {
           <div class="impact-node">
             <span class="impact-type">{{ node.target_type }}</span>
             <span class="impact-id">{{ node.target_id }}</span>
-            <el-tag size="small" :type="node.distance === 1 ? '' : 'warning'">
+            <el-tag size="small" :type="(node.distance === 1 ? '' : 'warning') || undefined">
               {{ node.distance === 1 ? '直接' : `传递(${node.distance}层)` }}
             </el-tag>
           </div>

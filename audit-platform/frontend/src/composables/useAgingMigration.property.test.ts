@@ -87,11 +87,13 @@ describe('useAgingMigration — Property 8: D2 legacy flat-to-nested migration p
     fc.assert(
       fc.property(legacyD2FlatRowArb, (raw) => {
         const migrated = migrateD2FlatToNested(raw)
+        // fc.record 展开 Object.fromEntries 时丢了索引签名；扁平字段按字符串键读
+        const rawFields: Record<string, unknown> = raw
 
         // Each flat field's value lands at nested[period][segmentKey]
         for (const [flatKey, mapping] of Object.entries(D2_FLAT_TO_SEGMENT)) {
           const field = PERIOD_FIELD[mapping.period]
-          expect(migrated[field][mapping.segmentKey]).toBe(raw[flatKey])
+          expect(migrated[field][mapping.segmentKey]).toBe(rawFields[flatKey])
         }
       }),
     )

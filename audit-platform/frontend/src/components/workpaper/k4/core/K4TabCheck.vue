@@ -272,7 +272,7 @@
               <el-option label="无实质影响" value="immaterial" />
             </el-select>
             <el-tag v-else-if="row.disposalDecision" size="small" :type="row.disposalDecision === 'adjust' ? 'danger' : 'info'">
-              {{ { adjust: '需调整', not_adjust: '不调整', investigate: '追查中', immaterial: '无影响' }[row.disposalDecision] || row.disposalDecision }}
+              {{ disposalLabel(row.disposalDecision) }}
             </el-tag>
             <span v-else class="muted">待决策</span>
           </template>
@@ -482,6 +482,14 @@ const preciseCheckedCredit = computed(() =>
 const adjustNeededCount = computed(() =>
   abnormalRows.value.filter((r: any) => r.disposalDecision === 'adjust').length
 )
+
+const DISPOSAL_LABELS: Record<string, string> = {
+  adjust: '需调整', not_adjust: '不调整', investigate: '追查中', immaterial: '无影响',
+}
+/** 处理决策只读标签；未知值原样显示 */
+function disposalLabel(decision: string): string {
+  return DISPOSAL_LABELS[decision] || decision
+}
 
 onMounted(() => load())
 

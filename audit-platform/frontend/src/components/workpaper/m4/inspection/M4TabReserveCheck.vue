@@ -279,9 +279,9 @@
           <span class="checklist-text">{{ item.item }}</span>
           <el-radio-group
             v-if="!isReadonly"
-            :model-value="item.passed"
+            :model-value="item.passed ?? undefined"
             size="small"
-            @change="(val: boolean | null) => check.updateChecklistItem(idx, 'passed', val)"
+            @change="(val: string | number | boolean | undefined) => check.updateChecklistItem(idx, 'passed', val as boolean)"
           >
             <el-radio-button :value="true">通过</el-radio-button>
             <el-radio-button :value="false">不通过</el-radio-button>

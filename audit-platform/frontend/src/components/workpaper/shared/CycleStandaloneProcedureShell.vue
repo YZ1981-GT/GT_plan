@@ -54,7 +54,7 @@ const cycleStandaloneProcedureShellEntrySync = useEntrySyncReadiness({
       <el-segmented
         v-if="cycleStandaloneProcedureShellEntrySync.presentation.value.showModeSwitch"
         :model-value="dualMode.currentMode.value"
-        :options="dualMode.modeOptions"
+        :options="dualMode.modeOptions.value"
         size="small"
         @change="dualMode.onModeChange"
       />

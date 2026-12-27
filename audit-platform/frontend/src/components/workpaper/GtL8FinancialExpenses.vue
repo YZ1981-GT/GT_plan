@@ -45,7 +45,7 @@
         :wp-id="props.wpId"
         sheet-name="L8A"
         :schema="{ columns: [], rows: [] }"
-        :html-data="{ programs: [], schema: { columns: [], rows: [] } }"
+        :html-data="{ programs: [], trim_decisions: [] }"
         :readonly="isReadonly"
       />
       <!-- L8-1 审定表（损益类！取发生额） -->
@@ -117,7 +117,7 @@
       <GtOnlyOfficeSheet
         v-else
         :wp-id="props.wpId"
-        :sheet-name="props.sheetName"
+        :sheet-name="props.sheetName ?? ''"
         style="height: 100%; min-height: 600px"
       />
     </template>

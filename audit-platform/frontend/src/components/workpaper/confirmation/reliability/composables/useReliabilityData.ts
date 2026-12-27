@@ -17,6 +17,7 @@ import type {
   ReliabilityConclusion,
   ReliabilityPayload,
 } from '../reliabilityTypes'
+import { roundCents } from '@/utils/decimal'
 
 // ─── ID 生成工具 ─────────────────────────────────────────────────────────────
 
@@ -208,7 +209,7 @@ export function useReliabilityData(props: UseReliabilityDataProps): UseReliabili
     return {
       total_count: total,
       verified_count: verified,
-      verified_rate: total > 0 ? Math.round((verified / total) * 10000) / 100 : 0,
+      verified_rate: total > 0 ? roundCents((verified / total) * 100) : 0,
       reliable_count: reliable,
       partial_count: partial,
       unreliable_count: unreliable,

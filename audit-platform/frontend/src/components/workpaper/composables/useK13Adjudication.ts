@@ -24,6 +24,7 @@ import {
   calcYoYChange,
   calcSubtotal,
 } from './useK13FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -304,8 +305,8 @@ export function useK13Adjudication(params: UseK13AdjudicationParams) {
     const k13_3RjeTotal = parseNum(rjeItem?.remark ?? rjeItem?.conclusion ?? 0)
     const tableAjeTotal = totalRow.value.aje
     const tableRjeTotal = totalRow.value.rje
-    const ajeDiff = parseFloat((k13_3AjeTotal - tableAjeTotal).toFixed(2))
-    const rjeDiff = parseFloat((k13_3RjeTotal - tableRjeTotal).toFixed(2))
+    const ajeDiff = roundCents(k13_3AjeTotal - tableAjeTotal)
+    const rjeDiff = roundCents(k13_3RjeTotal - tableRjeTotal)
     const isBalanced = Math.abs(ajeDiff) < 0.01 && Math.abs(rjeDiff) < 0.01
     return { k13_3AjeTotal, k13_3RjeTotal, tableAjeTotal, tableRjeTotal, ajeDiff, rjeDiff, hasK13_3, isBalanced }
   })

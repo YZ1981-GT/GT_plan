@@ -9,6 +9,7 @@
 import { withRowMeta } from './shared/voucherCheckFill'
 import { calcSubtotal } from './useH8FormulaEngine'
 import { calcTerminationGainLoss } from './useH8CAS21Engine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Options ─────────────────────────────────────────────────────────────────
 
@@ -194,13 +195,13 @@ export function normalizeReductionMethod(raw: string): ReductionMethod {
  * 对齐致同公式 M = J − K − L
  */
 export function calcRouNetValue(row: Pick<H8DisposalCheckRow, 'rouCost' | 'accDepreciation' | 'impairmentProvision'>): number {
-  return Math.round((_num(row.rouCost) - _num(row.accDepreciation) - _num(row.impairmentProvision)) * 100) / 100
+  return roundCents(_num(row.rouCost) - _num(row.accDepreciation) - _num(row.impairmentProvision))
 }
 
 /** 检查比例：总体≤0 时返回 0，避免 #DIV/0! */
 export function calcCoverageRate(checkedAmount: number, population: number): number {
   if (population <= 0) return 0
-  return Math.min(100, Math.round((checkedAmount / population) * 10000) / 100)
+  return Math.min(100, roundCents((checkedAmount / population) * 100))
 }
 
 export function createEmptySamplingParams(): H8DisposalSamplingParams {
@@ -370,7 +371,7 @@ export function sumLinkedRouDecrease(
 ): LinkedRouDecrease {
   const credit = _num(costCreditTotal)
   if (credit > 0) {
-    return { amount: Math.round(credit * 100) / 100, terminatedCount: 0, source: 'H8-1' }
+    return { amount: roundCents(credit), terminatedCount: 0, source: 'H8-1' }
   }
   let amount = 0
   let terminatedCount = 0
@@ -380,7 +381,7 @@ export function sumLinkedRouDecrease(
     terminatedCount += 1
     amount += _num(r.initialAmount ?? r.rouCost ?? r.h9InitialAmount)
   }
-  amount = Math.round(amount * 100) / 100
+  amount = roundCents(amount)
   return {
     amount,
     terminatedCount,

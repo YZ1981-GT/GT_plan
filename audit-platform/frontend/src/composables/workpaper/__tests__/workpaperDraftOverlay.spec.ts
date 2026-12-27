@@ -184,7 +184,7 @@ describe('访问器注册表 — 按 wpId 查找，注销只删自己那条', ()
 
   it('按 wpId 精确匹配，不串到别的底稿', () => {
     const a = makeAccessor()
-    const b = makeAccessor({ wpId: () => OTHER_WP_ID, content: '别处的内容' })
+    const b = makeAccessor({ wpId: () => OTHER_WP_ID, currentDraftContent: () => '别处的内容' })
     registerWorkpaperDraftAccessor(a)
     registerWorkpaperDraftAccessor(b)
     expect(workpaperDraftAccessorOf(WP_ID)).toBe(a)

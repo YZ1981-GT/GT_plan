@@ -12,7 +12,7 @@
           <span class="section-title">营业外收入披露明细（上市公司）</span>
           <div class="section-actions">
             <el-button size="small" type="success" :disabled="isReadonly" @click="syncToDisclosureNotes">同步到附注</el-button>
-            <el-button size="small" type="primary" link @click="applyAutoFill">
+            <el-button size="small" type="primary" link @click="applyAutoFill()">
               <el-icon><Refresh /></el-icon>从审定表取数
             </el-button>
             <el-button size="small" type="primary" link @click="generateAI('disclosure-listed')">

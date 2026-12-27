@@ -94,7 +94,7 @@
           <span class="question-seq">{{ item.seq }}.</span>
           <span class="question-text">{{ item.label }}</span>
           <el-radio-group
-            :model-value="item.answer"
+            :model-value="item.answer ?? undefined"
             :disabled="isReadonly"
             size="small"
             @update:model-value="(v: boolean | string | number | undefined) => dc.setBAnswer(item.id, v as boolean | null)"
@@ -140,7 +140,7 @@
             <span class="question-seq">{{ item.seq }}.</span>
             <span class="question-text">{{ item.question }}</span>
             <el-radio-group
-              :model-value="item.answer"
+              :model-value="item.answer ?? undefined"
               :disabled="isReadonly"
               size="small"
               @update:model-value="(v: boolean | string | number | undefined) => dc.setCAnswer(item.id, v as boolean | null)"
@@ -242,11 +242,12 @@
 
     <el-collapse v-if="wpId && projectId && !isReadonly" class="sampling-collapse">
       <el-collapse-item :title="`⚡ 自动抽凭（科目 ${samplingAccountCode}，与 G1-13 同源引擎）`" name="sampling">
-        <GtVoucherSamplingEngine
+        <GtVoucherSamplingEngine hide-idle-table
           :account-code="samplingAccountCode"
           default-method="random"
           :workpaper-id="wpId"
           :project-id="projectId"
+          :year="projectAuditYear"
           @filled="onSamplingFilled"
           @undo-request="dc.onUndoRequest"
         />
@@ -256,7 +257,7 @@
       <!-- 阶段 / 来源 / 配对（共享回填函数写的行元数据） -->
       <el-table-column label="来源" width="150">
         <template #default="{ row }">
-          <VoucherRowMetaCell :row="row" :locked="dc.isVoucherRowLocked(row)" :project-id="projectId" />
+          <VoucherRowMetaCell :row="row" :locked="dc.isVoucherRowLocked(row)" :project-id="projectId" :year="projectAuditYear" />
         </template>
       </el-table-column>
       <el-table-column label="日期" width="120">
@@ -426,6 +427,7 @@ import WpAmountInput from '../../shared/WpAmountInput.vue'
 import { ref, toRef, computed, inject, watch, onMounted, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { useProjectAuditYear } from '@/composables/useProjectAuditYear'
 import { useG1DerivativeCheck } from '../../composables/useG1DerivativeCheck'
 import type { ChecklistResponse } from '../../composables/useF1FormData'
 import type { SampledVoucher } from '../../composables/useSamplingAlgorithms'
@@ -462,6 +464,9 @@ const props = defineProps<{
 const emit = defineEmits<{ imported: [] }>()
 const wpId = computed(() => props.wpId ?? '')
 const projectId = computed(() => props.projectId ?? '')
+// 抽凭引擎必需的审计年度（与 G1-13 同口径取项目审计年度；没填为 null，引擎提示补填）
+const { auditYear: projectAuditYear, ensureAuditYear } = useProjectAuditYear(() => props.projectId ?? '')
+void ensureAuditYear()
 /** 合同识别附件挂到本表页（表页级证据），上传按钮旁的小眼睛读取（spec attachment-inline-preview） */
 const G1_14_EVIDENCE_SHEET = 'G1-14'
 const rowEv = useRowEvidence(() => props.wpId, () => props.projectId)

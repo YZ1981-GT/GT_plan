@@ -16,6 +16,7 @@ import type {
   NonSecuritiesDiffPayload,
   NonSecuritiesDiffMetrics,
 } from '../nonSecuritiesDiffTypes'
+import { roundCents } from '@/utils/decimal'
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
@@ -28,7 +29,7 @@ function toNum(v: unknown): number {
 
 /** 精确两位小数（避浮点漂移） */
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 /**

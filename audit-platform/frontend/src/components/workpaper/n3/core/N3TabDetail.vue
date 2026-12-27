@@ -343,6 +343,7 @@ import { MagicStick, ChatDotSquare, ArrowDown } from '@element-plus/icons-vue'
 import { useN3FormData } from '../../composables/useN3FormData'
 import { useN3Detail } from '../../composables/useN3Detail'
 import { useN3ImportExport } from '../../composables/useN3ImportExport'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -450,7 +451,7 @@ const crossValidationDiff = computed(() => {
   if (!adjItem?.conclusion) return 0
   let adjTotal = 0
   try { adjTotal = JSON.parse(adjItem.conclusion) } catch { adjTotal = Number(adjItem.conclusion) || 0 }
-  return Math.round((summary.value.endDtlTotal - adjTotal) * 100) / 100
+  return roundCents(summary.value.endDtlTotal - adjTotal)
 })
 
 // ─── 行样式：转回行灰色/特殊项琥珀色 ───────────────────────────────────────

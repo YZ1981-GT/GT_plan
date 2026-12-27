@@ -102,9 +102,10 @@ function useInspectionSheet<T extends PurchaseInboundRow | MaterialUsageRow>(
   const metaKey = `${sheetCode}-meta`
   const coverageKey = `${sheetCode}-coverage-book`
 
+  // 泛型行：ref<T[]> 的 value 是 UnwrapRefSimple<T>[]，与 T[] 混写时无法赋回；按 Vue 泛型 ref 惯例声明为 Ref<T[]>
   const rows = ref<T[]>([
     (kind === 'purchase' ? emptyPurchaseInboundRow(1) : emptyMaterialUsageRow(1)) as T,
-  ])
+  ]) as Ref<T[]>
   const bookTotal = ref(0)
   const bookByCategory = ref<Record<string, number>>({})
   const auditNote = ref('')

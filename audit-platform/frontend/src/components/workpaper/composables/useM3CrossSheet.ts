@@ -8,7 +8,6 @@
  * 职责：
  * 1. adjudicationVsDetail — M3-1审定表期末合计 vs M3-2明细表期末金额合计 勾稽校验
  * 2. cancellationToM2M4 — 注销冲减联动：注销金额拆分冲减实收资本(M2)+资本公积(M4)
- * 3. publishCancellationDeduction — EventBus 发布 'm3:cancellation-deduction' 到M2/M4
  *
  * 联动方向：
  *   M3-1审定表期末合计 ↔ M3-2明细表期末金额合计 双向勾稽
@@ -19,9 +18,9 @@
  *
  * ADR-2: 注销时冲减实收资本（按面值）和资本公积（差额），差额不足冲减盈余公积/未分配利润。
  */
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
-import { eventBus } from '@/utils/eventBus'
+import { computed, type ComputedRef, type Ref } from 'vue'
 import type { ChecklistResponse } from './useM3FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -53,22 +52,6 @@ export interface CancellationToM2M4Result {
     deductReserve: number
     diff: number
   }>
-}
-
-/** EventBus 'm3:cancellation-deduction' 载荷 */
-export interface M3CancellationDeductionPayload {
-  wpCode: string
-  totalCancellationAmount: number
-  deductCapitalTotal: number
-  deductReserveTotal: number
-  remainingDiff: number
-  byBatch: Array<{
-    batchName: string
-    cancelAmount: number
-    deductCapital: number
-    deductReserve: number
-  }>
-  timestamp: number
 }
 
 /** 跨底稿引用定义 */
@@ -129,9 +112,6 @@ function safeParseRows<T>(jsonStr: string | null | undefined): T[] {
  * @source 未平差额 > 0.01 提示冲减盈余公积/未分配利润（hasRemainingDiff）
  */
 export function useM3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>>) {
-  // ─── 上次发布的注销冲减值（用于变化检测，仅变化时发布） ──────────────────────
-  const _lastPublishedCancellation = ref<number | null>(null)
-
   // ─── 1. adjudicationVsDetail — 审定表M3-1合计 vs 明细表M3-2合计 ─────────
 
   /**
@@ -171,7 +151,7 @@ export function useM3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       }
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -224,7 +204,7 @@ export function useM3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       const cancelAmount = parseNum(row.cancelAmount)
       const deductCapital = parseNum(row.deductCapital)
       const deductReserve = parseNum(row.deductReserve)
-      const diff = parseFloat((cancelAmount - deductCapital - deductReserve).toFixed(2))
+      const diff = roundCents(cancelAmount - deductCapital - deductReserve)
 
       totalCancellationAmount += cancelAmount
       deductCapitalTotal += deductCapital
@@ -244,56 +224,16 @@ export function useM3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     )
 
     return {
-      totalCancellationAmount: parseFloat(totalCancellationAmount.toFixed(2)),
-      deductCapitalTotal: parseFloat(deductCapitalTotal.toFixed(2)),
-      deductReserveTotal: parseFloat(deductReserveTotal.toFixed(2)),
+      totalCancellationAmount: roundCents(totalCancellationAmount),
+      deductCapitalTotal: roundCents(deductCapitalTotal),
+      deductReserveTotal: roundCents(deductReserveTotal),
       remainingDiff,
       hasRemainingDiff: Math.abs(remainingDiff) > REMAINING_DIFF_THRESHOLD,
       byBatch,
     }
   })
 
-  // ─── 3. publishCancellationDeduction — EventBus 发布 ───────────────────
-
-  /**
-   * 发布 'm3:cancellation-deduction' 事件到 EventBus。
-   * 仅在值变化时发布（避免重复广播）。
-   *
-   * M2实收资本 订阅此事件：核对注销冲减面值部分是否与减资一致。
-   * M4资本公积 订阅此事件：核对注销冲减差额部分是否入账。
-   *
-   * ADR-2: 注销冲减顺序——实收资本（面值）→资本公积→盈余公积→未分配利润
-   */
-  function publishCancellationDeduction(): void {
-    const result = cancellationToM2M4.value
-    const currentTotal = result.totalCancellationAmount
-
-    // 仅在值变化时发布
-    if (_lastPublishedCancellation.value === currentTotal) return
-    _lastPublishedCancellation.value = currentTotal
-
-    // 无注销业务时不发布
-    if (currentTotal === 0) return
-
-    const payload: M3CancellationDeductionPayload = {
-      wpCode: 'M3',
-      totalCancellationAmount: result.totalCancellationAmount,
-      deductCapitalTotal: result.deductCapitalTotal,
-      deductReserveTotal: result.deductReserveTotal,
-      remainingDiff: result.remainingDiff,
-      byBatch: result.byBatch.map((b) => ({
-        batchName: b.batchName,
-        cancelAmount: b.cancelAmount,
-        deductCapital: b.deductCapital,
-        deductReserve: b.deductReserve,
-      })),
-      timestamp: Date.now(),
-    }
-
-    eventBus.emit('m3:cancellation-deduction', payload)
-  }
-
-  // ─── 4. 跨底稿引用定义 ────────────────────────────────────────────────────
+  // ─── 3. 跨底稿引用定义 ────────────────────────────────────────────────────
 
   /** M3 库存股 cross_wp_references（注销冲减→M2/M4） */
   const crossWpReferences: CrossWpReference[] = [
@@ -316,7 +256,6 @@ export function useM3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     adjudicationVsDetail,
     // 注销冲减→M2/M4联动
     cancellationToM2M4,
-    publishCancellationDeduction,
     // 跨底稿引用
     crossWpReferences,
   }

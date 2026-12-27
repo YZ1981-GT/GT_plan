@@ -23,6 +23,7 @@ import {
   type H8LeaseTermRecord,
   resolveEffectiveLeaseTermMonths,
 } from './useH8LeaseTerm'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -92,11 +93,11 @@ export interface H813SyncFromH85Result {
 
 function _calcExpected(monthlyRent: number, accrualMonths: number): number {
   if (!monthlyRent && !accrualMonths) return 0
-  return Math.round(monthlyRent * accrualMonths * 100) / 100
+  return roundCents(monthlyRent * accrualMonths)
 }
 
 function _deriveAnnualRental(monthlyRent: number, annualRental: number): number {
-  if (monthlyRent > 0) return Math.round(monthlyRent * 12 * 100) / 100
+  if (monthlyRent > 0) return roundCents(monthlyRent * 12)
   return annualRental
 }
 
@@ -145,7 +146,7 @@ export function useH8SimplifiedCheck(params: {
     row.isLowValue = isLowValueLease(row.newAssetValue)
     row.simplifiedType = _deriveSimplifiedType(row.isShortTerm, row.isLowValue)
     row.expectedExpense = _calcExpected(row.monthlyRent, row.accrualMonths)
-    row.difference = Math.round((row.expectedExpense - row.bookExpense) * 100) / 100
+    row.difference = roundCents(row.expectedExpense - row.bookExpense)
     // 兼容旧「费用确认」：若未单独维护则同步应计租金
     if (!row.expenseAmount || row.expenseAmount === 0) {
       row.expenseAmount = row.expectedExpense
@@ -164,7 +165,7 @@ export function useH8SimplifiedCheck(params: {
     // 旧数据仅有年租金时，回推月租金便于重算
     const derivedMonthly = monthlyRent > 0
       ? monthlyRent
-      : (annualRental > 0 ? Math.round((annualRental / 12) * 100) / 100 : 0)
+      : (annualRental > 0 ? roundCents(annualRental / 12) : 0)
     const derivedAccrual = accrualMonths > 0 ? accrualMonths : (derivedMonthly > 0 ? Math.min(leaseMonths || 12, 12) : 0)
 
     const row: H8SimplifiedCheckRow = {
@@ -245,7 +246,7 @@ export function useH8SimplifiedCheck(params: {
 
   /** 差异合计 */
   const totalDifference = computed(() =>
-    Math.round((totalExpectedExpense.value - totalBookExpense.value) * 100) / 100,
+    roundCents(totalExpectedExpense.value - totalBookExpense.value),
   )
 
   const h85TermOptions = computed(() => listLeaseTermsFromH85Raw(_getJson(H85_RECORDS_KEY)))
@@ -349,7 +350,7 @@ export function useH8SimplifiedCheck(params: {
       case 'annualRental':
         row.annualRental = numVal
         if (!row.monthlyRent && numVal > 0) {
-          row.monthlyRent = Math.round((numVal / 12) * 100) / 100
+          row.monthlyRent = roundCents(numVal / 12)
         }
         break
       case 'newAssetValue': row.newAssetValue = numVal; break

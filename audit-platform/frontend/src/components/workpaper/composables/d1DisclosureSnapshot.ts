@@ -137,6 +137,7 @@ export function buildD1BadDebtDisplayRows(d: D1DisclosureApi, period: 'end' | 'p
 export function d1ListedMovementRow(d: D1DisclosureApi) {
   return d.movementRows.value[0] ?? {
     rowId: 'mv-total',
+    label: '合计',
     priorBalance: 0,
     provision: 0,
     reversal: 0,

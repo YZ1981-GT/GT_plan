@@ -180,7 +180,10 @@ describe('real FormulaManagerDialog page context', () => {
     await flushPromises()
 
     expect(state(w).activeCategory).toBe('all')
-    expect(state(w).filteredRows).toHaveLength(4)
+    // 筛选已清空；「全部」默认只隐藏只读说明（12-26 起），其余 3 行都在
+    expect(state(w).hideReadonlyNotes).toBe(true)
+    expect(state(w).readonlyNoteCount).toBe(1)
+    expect(state(w).filteredRows).toHaveLength(4 - 1)
     w.unmount()
   })
 

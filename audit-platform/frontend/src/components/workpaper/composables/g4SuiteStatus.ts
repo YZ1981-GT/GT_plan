@@ -87,12 +87,24 @@ function g48VarianceGate(map: Map<string, ChecklistResponse>): boolean | null {
   })
 }
 
+interface G412ReversalRowLike {
+  reversalAmount?: unknown
+  accumulatedProvision?: unknown
+  isReasonable?: unknown
+}
+
+interface G412WriteOffRowLike {
+  isReasonable?: unknown
+  isRelatedParty?: unknown
+  reasonAnalysis?: unknown
+}
+
 function g412Gate(map: Map<string, ChecklistResponse>): boolean | null {
   const data = parseCanonicalJson<any>(map.get(G4_ITEM_IDS.G4_12_ROWS))
-  const reversals = Array.isArray(data?.reversals)
+  const reversals: G412ReversalRowLike[] = Array.isArray(data?.reversals)
     ? data.reversals
     : parseCanonicalArray(map.get(G4_ITEM_IDS.G4_12_REVERSALS))
-  const writeOffs = Array.isArray(data?.writeOffs)
+  const writeOffs: G412WriteOffRowLike[] = Array.isArray(data?.writeOffs)
     ? data.writeOffs
     : parseCanonicalArray(map.get(G4_ITEM_IDS.G4_12_WRITEOFFS))
   if (!reversals.length && !writeOffs.length) return null

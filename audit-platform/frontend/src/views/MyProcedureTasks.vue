@@ -201,14 +201,15 @@ const WORKFLOW_LABELS: Record<string, string> = {
 
 function cycleName(c: string) { return CYCLE_NAMES[c] || `${c} 循环` }
 
-function statusTagType(status: string): string {
+// 其余状态不给 type（el-tag 把空值按 primary 处理，与原先返回 '' 的显示一致）
+function statusTagType(status: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' | undefined {
   switch (status) {
     case 'reviewed': return 'success'
     case 'submitted': return 'warning'
     case 'changes_requested': return 'danger'
     case 'cancelled': return 'info'
     case 'in_progress': return 'primary'
-    default: return ''
+    default: return undefined
   }
 }
 
@@ -236,8 +237,9 @@ const groupedTasks = computed(() => {
 })
 
 // 依 my_role + workflow_status 决定可用状态动作（调用 transition API，非 updateProcedureTrim）
-function rowActions(row: ProcedureRowTaskItem): { key: string; label: string; type: string }[] {
-  const acts: { key: string; label: string; type: string }[] = []
+type RowActionType = 'primary' | 'warning' | 'success' | 'danger'
+function rowActions(row: ProcedureRowTaskItem): { key: string; label: string; type: RowActionType }[] {
+  const acts: { key: string; label: string; type: RowActionType }[] = []
   if (row.applicability_status !== 'execute') return acts
   if (row.my_role === 'assignee') {
     if (row.workflow_status === 'assigned') acts.push({ key: 'acknowledge', label: '确认接收', type: 'primary' })

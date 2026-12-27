@@ -78,6 +78,15 @@ export function resolveCategoryEnd(m: H8SoeMoveAmounts, movementNa: boolean): nu
   return num(m.begin) + num(m.increase) - num(m.decrease)
 }
 
+/**
+ * 「校对附注」本页比对值：附注八、26 首个合计行是「一、账面原值合计」，其首列是期初（opening_balance），
+ * 故取本页原值层期初合计，同行同列比对。无原值层返回 0。
+ */
+export function h8SoeNoteCheckLocalTotal(layers: H8SoeLayerBlock[]): number {
+  const cost = layers.find((l) => l.layer === 'cost')
+  return cost ? layerTotal(cost).begin : 0
+}
+
 export function layerTotal(block: H8SoeLayerBlock): H8SoeMoveAmounts {
   const meta = H8_SOE_LAYER_META[block.layer]
   const begin = block.categories.reduce((s, c) => s + num(c.begin), 0)

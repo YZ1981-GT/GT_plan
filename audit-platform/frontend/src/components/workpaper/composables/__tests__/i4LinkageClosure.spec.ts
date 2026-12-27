@@ -36,7 +36,8 @@ describe('i4LinkageClosure', () => {
     const rows = seedI4AdjudicationFromDetail(detail)
     expect(rows.length).toBeGreaterThanOrEqual(1)
     expect(rows[0].projectName).toBe('装修A')
-    expect(Number(rows[0].beginBalance ?? rows[0].unadjOpening)).toBeGreaterThan(0)
+    // 审定行模型的期初恒为数值（seed 已把明细的 unadjOpening 等别名归一到 beginBalance）
+    expect(Number(rows[0].beginBalance)).toBeGreaterThan(0)
   })
 
   it('I4-3 AJE 净额写入审定行', () => {
@@ -86,7 +87,8 @@ describe('i4LinkageClosure', () => {
     const amort = [{ name: '装修A', projectName: '装修A', yearTotal: 24 }]
     const next = applyAmortFromI46(base, amort as any)
     const row = next.find((r) => (r.projectName || '').includes('装修')) || next[0]
-    expect(_num(row.amortization ?? row.auditedAmortization)).toBeGreaterThan(0)
+    // 审定行模型的摊销恒为数值（无 auditedAmortization 字段，那是明细行的别名）
+    expect(_num(row.amortization)).toBeGreaterThan(0)
   })
 
   it('I4-5 核对× → I4-3 分录推送去重', () => {

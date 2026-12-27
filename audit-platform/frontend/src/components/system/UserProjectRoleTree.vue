@@ -371,13 +371,13 @@ function projectStatusLabel(v: string): string {
   return PROJECT_STATUS_LABELS[v] ?? v
 }
 
-function roleTagType(v: string): string {
+function roleTagType(v: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
   if (v === 'admin') return 'danger'
   if (v === 'partner') return 'warning'
   return 'info'
 }
 
-function levelTagType(v: string): string {
+function levelTagType(v: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
   if (v === 'edit') return 'warning'
   if (v === 'review') return 'primary'
   return 'info'

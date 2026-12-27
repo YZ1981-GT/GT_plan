@@ -19,6 +19,7 @@
  * Requirements: 2.7, 3.5
  */
 import { computed, type ComputedRef, type Ref } from 'vue'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -337,7 +338,7 @@ export function useH4CrossSheet(allResponses: Ref<Map<string, any>>) {
       disc_addition_total: additionTotal.value,
       disc_disposal_total: disposalTotal.value,
       disc_significant_count: sigCount,
-      disc_significant_change: Math.round(sigChange * 100) / 100,
+      disc_significant_change: roundCents(sigChange),
     }
   })
 

@@ -2,6 +2,7 @@
  * i5ConsistencyModel — I5 其他非流动资产跨表编制校验 / 建议顺序
  */
 import { reconcileI5DisclosureVsAdj } from './wpDisclosureAdjReconcile'
+import { roundCents } from '@/utils/decimal'
 
 function _safeParseArray(raw: unknown): any[] {
   if (Array.isArray(raw)) return raw
@@ -31,7 +32,7 @@ function _num(v: unknown): number {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 export type I5ConsistencyLevel = 'ok' | 'warn' | 'error' | 'info'
@@ -176,7 +177,7 @@ export function buildI5ConsistencyDashboard(map: Map<string, any> | undefined | 
   const threshold = _num(sampleMeta?.coverageThreshold) || 20
   if (i54Rows.length && pop > 0) {
     const checked = i54Rows.reduce((s: number, r: any) => s + _num(r.debitAmount), 0)
-    const rate = Math.round((checked / pop) * 10000) / 100
+    const rate = roundCents((checked / pop) * 100)
     const note = _readText(map.get('I5-4-audit-note'))
     if (rate < threshold && !note.trim()) {
       items.push({

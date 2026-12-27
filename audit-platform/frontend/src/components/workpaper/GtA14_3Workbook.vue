@@ -2,7 +2,12 @@
 /** A14-3 IT 缺陷 workbook Tab 容器 */
 import { ref, watch } from 'vue'
 import { api } from '@/services/apiProxy'
-import GtDForm from './GtDForm/GtDForm.vue'
+import GtDForm, { type DFormData, type DFormSchema } from './GtDForm/GtDForm.vue'
+
+// 宿主没给 schema / htmlData 时原来直接传 undefined；子表单对缺省与空对象一样处理（`?.` / `?? {}`）。
+// 用固定空对象满足必填类型，且不会因每次渲染换新对象触发子表单 watch 重置。
+const EMPTY_DFORM_SCHEMA: DFormSchema = {}
+const EMPTY_DFORM_DATA: DFormData = {}
 
 const props = defineProps<{
   wpId: string
@@ -58,8 +63,8 @@ async function onDFormSave(data: Record<string, any>) {
           :wp-id="wpId"
           :sheet-name="t.id"
           form-type="d-form-table"
-          :schema="schema"
-          :html-data="htmlData"
+          :schema="schema ?? EMPTY_DFORM_SCHEMA"
+          :html-data="htmlData ?? EMPTY_DFORM_DATA"
           :readonly="readonly"
           @save="onDFormSave"
         />

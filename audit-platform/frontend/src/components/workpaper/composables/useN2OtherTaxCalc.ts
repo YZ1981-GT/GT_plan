@@ -39,6 +39,7 @@ import {
   type StableRowKey,
 } from './shared/stableRowIdentity'
 import { payloadJson } from './shared/checklistPayload'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -157,7 +158,7 @@ function parseNum(v: any): number {
 }
 
 function round2(v: number): number {
-  return parseFloat((Number.isFinite(v) ? v : 0).toFixed(2))
+  return roundCents(Number.isFinite(v) ? v : 0)
 }
 
 // ─── Composable ──────────────────────────────────────────────────────────────

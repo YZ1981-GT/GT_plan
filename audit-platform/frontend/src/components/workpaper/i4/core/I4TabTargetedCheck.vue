@@ -111,7 +111,7 @@
       class="check-alert"
       :title="specificAmountCheck.message"
     >
-      <div class="expand-btns" v-if="!isReadonly && specificAmountCheck.severity !== 'ok'">
+      <div class="expand-btns" v-if="!isReadonly">
         <el-button
           size="small"
           type="primary"

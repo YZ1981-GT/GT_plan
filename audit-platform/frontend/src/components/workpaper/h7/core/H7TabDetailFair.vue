@@ -152,6 +152,7 @@ import GtIndexChip from '../../GtIndexChip.vue'
 import CycleImportExportDropdown from '../../shared/CycleImportExportDropdown.vue'
 import { useH7DetailFair } from '../../composables/useH7DetailFair'
 import { trackHPendingWrite } from '../../sync/hPendingWrites'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   wpId: string
@@ -215,7 +216,7 @@ const crossDiff = computed(() => {
   try {
     const adj = JSON.parse(adjRaw)
     const audited = num(adj.unadjusted) + num(adj.aje)
-    return Number((totalFvEnd.value - audited).toFixed(2))
+    return roundCents(totalFvEnd.value - audited)
   } catch { return 0 }
 })
 

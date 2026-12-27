@@ -1150,7 +1150,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type TabPaneName } from 'element-plus'
 import { ArrowDown } from '@element-plus/icons-vue'
 import {
   getProcedures, initProcedures,
@@ -1408,7 +1408,8 @@ const b50Accounts = ref<{ account?: unknown; cells?: unknown }[] | null>(null)
 
 async function loadB50Status() {
   try {
-    b50Accounts.value = await fetchB50RiskRows(projectId.value)
+    // 端点返回 { fs_risks, assertion_risks, accounts }，完成度只看 accounts（原先存整个对象 ⇒ 恒判「未开始」）
+    b50Accounts.value = (await fetchB50RiskRows(projectId.value)).accounts
   } catch {
     b50Accounts.value = null
   }
@@ -3876,7 +3877,7 @@ async function runDelegateApply() {
 }
 
 // 循环 Tab 切换前脏检查（有未保存粗裁修改时确认）
-async function onCycleBeforeLeave(_activeName: string, oldActiveName: string): Promise<boolean> {
+async function onCycleBeforeLeave(_activeName: TabPaneName, oldActiveName: TabPaneName): Promise<boolean> {
   if (!oldActiveName || !isDirty.value) return true
   try {
     await ElMessageBox.confirm(

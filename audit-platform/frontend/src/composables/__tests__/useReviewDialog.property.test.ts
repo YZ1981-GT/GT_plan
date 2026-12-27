@@ -418,7 +418,8 @@ describe('useReviewDialog — Property 12: item_id 格式合规', () => {
     // **Validates: Requirements 6.2**
     fc.assert(
       fc.property(
-        fc.stringMatching(/^[A-Za-z0-9-]+$/, { minLength: 1, maxLength: 10 }),
+        // 正则的 `+` 已保证至少 1 个字符（stringMatching 没有 minLength 约束，原写法被忽略）
+        fc.stringMatching(/^[A-Za-z0-9-]+$/, { maxLength: 10 }),
         fc.integer({ min: 1000000000000, max: 9999999999999 }), // 13-digit timestamp
         (wpCode, timestamp) => {
           const itemId = generateItemId(wpCode, timestamp)

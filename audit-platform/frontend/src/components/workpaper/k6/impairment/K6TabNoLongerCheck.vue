@@ -574,7 +574,7 @@ async function handleAiGenerate(): Promise<void> {
       prompt: '根据CAS42第22条不再满足持有待售条件检查结果，生成审计结论（包括：是否及时终止分类、孰低计量是否恰当、调整差额是否正确计入当期损益、可收回金额确定方法是否合理）',
       existingContent: auditConclusion.value,
     })
-    const text = resp?.data?.content || resp?.data?.text || resp?.content || ''
+    const text = resp?.data?.content || resp?.data?.text || ''
     if (text) {
       auditConclusion.value = text
       saveConclusion()
@@ -708,6 +708,7 @@ function pushDiffToK6_3(): void {
     ajeTotal: totalDiff,
     rjeTotal: 0,
     projectId: props.projectId,
+    timestamp: Date.now(),
   })
 
   ElMessage.success(`已生成建议AJE（差额 ${fmtAmt(totalDiff)} 元）并通知K6-3，请在K6-3确认`)

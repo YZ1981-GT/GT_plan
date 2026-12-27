@@ -180,7 +180,7 @@ describe('useBulkTabImportExport — 导出错误单一出口', () => {
     // 全量加会让其它请求的错误彻底无提示
     mockHttpPost.mockResolvedValue({ data: { data: { ok: true } } })
     const api = useBulkTabImportExport(ref('proj-1'))
-    await api.rollback('task-1').catch(() => {})
+    await api.rollback('task-1', []).catch(() => {})
     for (const call of mockHttpPost.mock.calls) {
       expect(call[2]?._silent).not.toBe(true)
     }

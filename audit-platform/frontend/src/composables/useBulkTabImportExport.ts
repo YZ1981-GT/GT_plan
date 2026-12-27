@@ -25,7 +25,7 @@
  */
 import { ref, computed, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import http from '@/utils/http'
+import http, { type GtRequestConfig } from '@/utils/http'
 import { newUuid } from '@/utils/uuid'
 import { createSSE, type SSEConnection } from '@/utils/sse'
 
@@ -235,20 +235,21 @@ export function useBulkTabImportExport(projectId: Ref<string>) {
     downloadProgress.value = 0
     try {
       const paths = buildPaths(projectId.value)
+      const config: GtRequestConfig = {
+        responseType: 'blob',
+        // 错误提示单一出口（Req 8.6）：不与全局拦截器重复弹、5xx 不自动重跑
+        _silent: true,
+        timeout: 300000,  // 5 min timeout for large exports
+        onDownloadProgress: (evt: any) => {
+          if (evt.total) {
+            downloadProgress.value = Math.round((evt.loaded / evt.total) * 100)
+          }
+        },
+      }
       const response = await http.post(
         paths.exportTemplates,
         { cycles: cycles || null, password: password || null },
-        {
-          responseType: 'blob',
-          // 错误提示单一出口（Req 8.6）：不与全局拦截器重复弹、5xx 不自动重跑
-          _silent: true,
-          timeout: 300000,  // 5 min timeout for large exports
-          onDownloadProgress: (evt: any) => {
-            if (evt.total) {
-              downloadProgress.value = Math.round((evt.loaded / evt.total) * 100)
-            }
-          },
-        },
+        config,
       )
       const contentDisposition = response.headers?.['content-disposition'] as string | undefined
       const filename = parseFilename(contentDisposition, '底稿批量模板.zip')
@@ -286,6 +287,17 @@ export function useBulkTabImportExport(projectId: Ref<string>) {
     downloadProgress.value = 0
     try {
       const paths = buildPaths(projectId.value)
+      const config: GtRequestConfig = {
+        responseType: 'blob',
+        // 错误提示单一出口（Req 8.6）：不与全局拦截器重复弹、5xx 不自动重跑
+        _silent: true,
+        timeout: 300000,  // 5 min timeout for large exports
+        onDownloadProgress: (evt: any) => {
+          if (evt.total) {
+            downloadProgress.value = Math.round((evt.loaded / evt.total) * 100)
+          }
+        },
+      }
       const response = await http.post(
         paths.exportData,
         {
@@ -294,17 +306,7 @@ export function useBulkTabImportExport(projectId: Ref<string>) {
           incremental: incremental ?? false,
           password: password || null,
         },
-        {
-          responseType: 'blob',
-          // 错误提示单一出口（Req 8.6）：不与全局拦截器重复弹、5xx 不自动重跑
-          _silent: true,
-          timeout: 300000,  // 5 min timeout for large exports
-          onDownloadProgress: (evt: any) => {
-            if (evt.total) {
-              downloadProgress.value = Math.round((evt.loaded / evt.total) * 100)
-            }
-          },
-        },
+        config,
       )
       const contentDisposition = response.headers?.['content-disposition'] as string | undefined
       const filename = parseFilename(contentDisposition, '底稿批量数据.zip')

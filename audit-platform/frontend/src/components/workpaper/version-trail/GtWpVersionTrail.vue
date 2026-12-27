@@ -182,7 +182,13 @@ defineExpose({ openDrawer, drawerVisible })
     <!-- 版本对比区域 -->
     <div v-if="versions.length >= 2" class="vt-compare-bar">
       <span class="vt-compare-label">版本对比：</span>
-      <el-radio-group v-model="compareVersionA" size="small" class="vt-radio-group">
+      <!-- 未选时 ref 为 null，el-radio-group 不收 null；转 undefined 后选中判断相同 -->
+      <el-radio-group
+        :model-value="compareVersionA ?? undefined"
+        size="small"
+        class="vt-radio-group"
+        @update:model-value="(v: string | number | boolean | undefined) => { compareVersionA = v as string }"
+      >
         <el-radio
           v-for="v in versions"
           :key="'a-' + v.id"
@@ -192,7 +198,12 @@ defineExpose({ openDrawer, drawerVisible })
         </el-radio>
       </el-radio-group>
       <span class="vt-compare-vs">VS</span>
-      <el-radio-group v-model="compareVersionB" size="small" class="vt-radio-group">
+      <el-radio-group
+        :model-value="compareVersionB ?? undefined"
+        size="small"
+        class="vt-radio-group"
+        @update:model-value="(v: string | number | boolean | undefined) => { compareVersionB = v as string }"
+      >
         <el-radio
           v-for="v in versions"
           :key="'b-' + v.id"

@@ -25,6 +25,7 @@ import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { publishGCycleSourceFv, sumFvFromChecklistRemark } from './gCycleSourceFv'
+import { roundCents } from '@/utils/decimal'
 
 export interface G8AdjudicationRow {
   rowKey: string
@@ -230,7 +231,7 @@ export function useG8Adjudication(opts: {
         const qty = parseNum(r.closingAuditedQty)
         const price = parseNum(r.closingAuditedPrice)
         const fv = parseNum(r.closingAuditedFV)
-        return fv || (qty && price ? Math.round(qty * price * 100) / 100 : 0)
+        return fv || (qty && price ? roundCents(qty * price) : 0)
       }))
     } catch {
       return null

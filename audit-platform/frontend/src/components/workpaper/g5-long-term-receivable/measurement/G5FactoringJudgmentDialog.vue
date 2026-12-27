@@ -70,7 +70,7 @@ watch(() => [props.modelValue, props.row?.id], ([open]) => {
   if (open) hydrate(props.row)
 })
 
-function judgmentTagType(j: StepJudgment): string {
+function judgmentTagType(j: StepJudgment): 'success' | 'danger' | 'info' {
   if (j === '符合') return 'success'
   if (j === '不符合') return 'danger'
   if (j === '不适用') return 'info'

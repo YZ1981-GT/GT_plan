@@ -39,7 +39,7 @@ const arbAssertion = fc.constantFrom<Assertion>(...ASSERTIONS)
 const arbRiskLayer = fc.constantFrom<RiskLayer>('inherent', 'control', 'combined')
 
 /** Generate a valid account name (non-empty, no special chars that break item_id) */
-const arbAccountName = fc.constantFrom(
+const arbAccountName = fc.constantFrom<string>(
   '应收账款', '货币资金', '存货', '固定资产', '投资收益',
   '应付账款', '预收款项', '长期借款', '无形资产', '在建工程',
 )

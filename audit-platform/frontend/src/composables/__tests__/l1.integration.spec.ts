@@ -16,6 +16,7 @@ import { eventBus } from '@/utils/eventBus'
 import { useL1CrossSheet } from '../useL1CrossSheet'
 import { calcInterest, calcOverdueDays, calcOverdueInterest } from '../useL1InterestEngine'
 import { calcCreditDiff } from '../useL1FormulaEngine'
+import { createEmptyDetailRow } from '../useL1FormData'
 import type {
   AdjudicationState,
   DetailRow,
@@ -49,8 +50,8 @@ function createAdjudicationState(endTotal: number): AdjudicationState {
 
 function createDetailRows(totalEndBalance: number): DetailRow[] {
   return [
-    { bank: '工商银行', contractNo: 'ICBC-2024-001', loanType: '信用', amount: 6000000, rate: 0.045, startDate: '2024-03-01', endDate: '2024-09-30', purpose: '流动资金', guarantee: '', beginning: 5000000, creditAmount: 2000000, debitAmount: 1000000, endBalance: 6000000, currency: 'CNY' },
-    { bank: '建设银行', contractNo: 'CCB-2024-002', loanType: '抵押', amount: 3500000, rate: 0.038, startDate: '2024-06-15', endDate: '2025-06-14', purpose: '设备采购', guarantee: '厂房抵押', beginning: 3000000, creditAmount: 1000000, debitAmount: 500000, endBalance: totalEndBalance - 6000000, currency: 'CNY' },
+    { ...createEmptyDetailRow(), bank: '工商银行', contractNo: 'ICBC-2024-001', loanType: '信用', amount: 6000000, rate: 0.045, startDate: '2024-03-01', endDate: '2024-09-30', purpose: '流动资金', guarantee: '', beginning: 5000000, creditAmount: 2000000, debitAmount: 1000000, endBalance: 6000000, currency: 'CNY' },
+    { ...createEmptyDetailRow(), bank: '建设银行', contractNo: 'CCB-2024-002', loanType: '抵押', amount: 3500000, rate: 0.038, startDate: '2024-06-15', endDate: '2025-06-14', purpose: '设备采购', guarantee: '厂房抵押', beginning: 3000000, creditAmount: 1000000, debitAmount: 500000, endBalance: totalEndBalance - 6000000, currency: 'CNY' },
   ]
 }
 

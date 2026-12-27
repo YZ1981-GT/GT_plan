@@ -1012,6 +1012,7 @@ import {
 import { G7_IMPAIRMENT_UPDATED_EVENT } from '../impairment/g7ImpairmentTestModel'
 import http from '@/utils/http'
 import { extractG7AiText } from '../../composables/g7AiText'
+import { roundCents } from '@/utils/decimal'
 
 // ═══ Props ═══════════════════════════════════════════════════════════════════
 
@@ -1176,28 +1177,16 @@ function recalcRow(row: EquityMethodCalcRow): void {
     row.equityShare,
     row.dividendDistributed,
   )
-  row.ociDifference = Math.round(
-    (parseNum(row.confirmedOci) - parseNum(row.ociShare)) * 100,
-  ) / 100
-  row.otherEquityDifference = Math.round(
-    (parseNum(row.confirmedOtherEquity) - parseNum(row.otherEquityShare)) * 100,
-  ) / 100
+  row.ociDifference = roundCents(parseNum(row.confirmedOci) - parseNum(row.ociShare))
+  row.otherEquityDifference = roundCents(parseNum(row.confirmedOtherEquity) - parseNum(row.otherEquityShare))
 
-  row.costClosing = Math.round(
-    (parseNum(row.costOpening) + parseNum(row.costChange)) * 100,
-  ) / 100
-  row.pnlAdjClosing = Math.round(
-    (parseNum(row.pnlAdjOpening) + parseNum(row.pnlAdjChange)) * 100,
-  ) / 100
+  row.costClosing = roundCents(parseNum(row.costOpening) + parseNum(row.costChange))
+  row.pnlAdjClosing = roundCents(parseNum(row.pnlAdjOpening) + parseNum(row.pnlAdjChange))
   // OCI/其他权益本期增减取测算份额
   row.ociBalChange = row.ociShare
   row.otherEqBalChange = row.otherEquityShare
-  row.ociBalClosing = Math.round(
-    (parseNum(row.ociBalOpening) + parseNum(row.ociBalChange)) * 100,
-  ) / 100
-  row.otherEqBalClosing = Math.round(
-    (parseNum(row.otherEqBalOpening) + parseNum(row.otherEqBalChange)) * 100,
-  ) / 100
+  row.ociBalClosing = roundCents(parseNum(row.ociBalOpening) + parseNum(row.ociBalChange))
+  row.otherEqBalClosing = roundCents(parseNum(row.otherEqBalOpening) + parseNum(row.otherEqBalChange))
 
   row.lteiBookBalance = calcLteiBookBalance(
     row.costClosing,
@@ -1265,7 +1254,7 @@ function isOverMateriality(amount: number): boolean {
 }
 
 function suggestedPnlAdjChange(row: EquityMethodCalcRow): number {
-  return Math.round((parseNum(row.equityShare) - parseNum(row.dividendDistributed)) * 100) / 100
+  return roundCents(parseNum(row.equityShare) - parseNum(row.dividendDistributed))
 }
 
 const allRows = computed(() => groups.flatMap(g => g.rows))
@@ -1317,7 +1306,7 @@ function replaceNetAssetAdjustments(list: NetAssetAdjustment[]): void {
 }
 
 function replaceGoodwillFvDetails(list: GoodwillFvDetailLine[]): void {
-  goodwillFvDetails.splice(0, goodwillFvDetails.length, ...list.map((d) => ({
+  goodwillFvDetails.splice(0, goodwillFvDetails.length, ...list.map((d): GoodwillFvDetailLine => ({
     id: d.id || `gwf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     investeeName: String(d.investeeName || ''),
     investeeId: String(d.investeeId || '') || undefined,
@@ -1979,12 +1968,12 @@ function fmtPercent(v: unknown): string {
   return String(v ?? '')
 }
 
-function conclusionTagType(c: string): '' | 'success' | 'warning' | 'danger' {
+function conclusionTagType(c: string): 'primary' | 'success' | 'warning' | 'danger' {
   switch (c) {
     case '无差异': return 'success'
     case '差异可接受': return 'warning'
     case '差异需调整': return 'danger'
-    default: return ''
+    default: return 'primary'
   }
 }
 

@@ -29,6 +29,7 @@ import { calcAdjustedAmount, calcSubtotal, parseNum } from './useG10FormulaEngin
 import { enrichG10DetailRow, type G10DetailRow } from './useG10Detail'
 import type { ChecklistResponse } from './useF1FormData'
 import { G10_ITEM_IDS } from './g10StorageContract'
+import { roundCents } from '@/utils/decimal'
 
 export { G10_ADJ_ROWS_KEY }
 
@@ -285,8 +286,8 @@ export async function fetchG10AuxLiabilitySeeds(
       const closing = parseNum(r.closing_balance ?? r.closingBalance ?? r.ending_balance)
       const prev = merged.get(key)
       if (prev) {
-        prev.openingBalance = Math.round((prev.openingBalance + opening) * 100) / 100
-        prev.closingBalance = Math.round((prev.closingBalance + closing) * 100) / 100
+        prev.openingBalance = roundCents(prev.openingBalance + opening)
+        prev.closingBalance = roundCents(prev.closingBalance + closing)
       } else {
         merged.set(key, {
           liabilityName: name,
@@ -316,7 +317,7 @@ export function seedG10DetailRowFromAux(
   seq: number,
   existing?: G10DetailRow,
 ): G10DetailRow {
-  const plug = Math.round((seed.closingBalance - seed.openingBalance) * 100) / 100
+  const plug = roundCents(seed.closingBalance - seed.openingBalance)
   // 🔴 C-7：`currentDecrease` 已移除（模板 H 是净额列「增加+/减少—」）⇒ 判「是否已有变动」
   //    只看模板的三个变动分量 H/I/J。
   const hasMovement = existing && (

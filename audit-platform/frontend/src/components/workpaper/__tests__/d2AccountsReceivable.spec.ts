@@ -690,7 +690,7 @@ describe('9.17 Amendment 测试', () => {
   })
 
   it('empty reason rejected', () => {
-    const reason = ''
+    const reason: string = ''
     const shouldReject = !reason || !reason.trim()
     expect(shouldReject).toBe(true)
   })

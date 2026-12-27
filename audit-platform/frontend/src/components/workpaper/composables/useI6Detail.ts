@@ -47,6 +47,7 @@ import {
 } from './i6AdjustmentModel'
 import { mergeI63LinesSkippingExisting } from './i6AdjDraftHelpers'
 import { I6_GROSS_FALLBACK_STANDARD } from './i6AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -348,14 +349,14 @@ export function allocateTbNetToDetailRows(
   const allocated = new Array<number>(rows.length).fill(0)
 
   if (rows.length === 1) {
-    allocated[0] = Math.round(tbNet * 100) / 100
+    allocated[0] = roundCents(tbNet)
   } else if (totalPrior > 0.005) {
     let remain = tbNet
     for (let i = 0; i < rows.length; i++) {
       const isLast = i === rows.length - 1
       const amt = isLast
-        ? Math.round(remain * 100) / 100
-        : Math.round((tbNet * priorBases[i] / totalPrior) * 100) / 100
+        ? roundCents(remain)
+        : roundCents(tbNet * priorBases[i] / totalPrior)
       allocated[i] = amt
       remain -= amt
     }
@@ -364,7 +365,7 @@ export function allocateTbNetToDetailRows(
     let remain = tbNet
     for (let i = 0; i < rows.length; i++) {
       const isLast = i === rows.length - 1
-      const amt = isLast ? Math.round(remain * 100) / 100 : Math.round(avg * 100) / 100
+      const amt = isLast ? roundCents(remain) : roundCents(avg)
       allocated[i] = amt
       remain -= amt
     }

@@ -363,8 +363,11 @@ describe('d2NoteSectionMap', () => {
       expect(p.columns[key].map((c) => c.label), key).toEqual(['账 龄', '应收账款', '比例（%）', '坏账准备'])
       expect(p.columns[key].map((c) => c.group), key).toEqual([undefined, '账面余额', '账面余额', undefined])
     }
-    expect(p.sub_table_data[endKey][0]).toEqual({ label: '1年以内（含1年）', end_amount: 600, end_ratio: 75, end_provision: 60 })
-    expect(p.sub_table_data[priorKey][0]).toEqual({
+    // sub_table_data 值类型为 unknown；组合分表的值是行对象数组
+    const endRows = p.sub_table_data[endKey] as Record<string, unknown>[]
+    const priorRows = p.sub_table_data[priorKey] as Record<string, unknown>[]
+    expect(endRows[0]).toEqual({ label: '1年以内（含1年）', end_amount: 600, end_ratio: 75, end_provision: 60 })
+    expect(priorRows[0]).toEqual({
       label: '1年以内（含1年）', prior_amount: 400, prior_ratio: 66.67, prior_provision: 40,
     })
   })

@@ -667,7 +667,7 @@ const coverageTagType = computed(() => {
   return 'success'
 })
 
-function methodTagType(method: string): '' | 'success' | 'warning' | 'danger' | 'info' {
+function methodTagType(method: string): 'success' | 'warning' | 'danger' | 'info' {
   switch (method) {
     case '领用出库': return 'success'
     case '退货': return 'warning'

@@ -225,7 +225,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     # ── F4-8 应付账款检查 ──
     "f4-8.check-ratio": [
         ("÷ 账面发生额 × 100%",
-         "ratio: bookAmount > 0 ? Math.round((checkedAmount / bookAmount) * 10000) / 100 : 0,", None),
+         "ratio: bookAmount > 0 ? roundCents((checkedAmount / bookAmount) * 100) : 0,", None),
         ("Σ 本区检查金额", "const debitTotal = computed(() => calcSubtotal(debitRows.value.map((r) => r.amount)))",
          ("debitTotal", _VOUCHER)),
     ],
@@ -233,7 +233,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     "f4-8.evidence-match": [("|银行回单金额 − 凭证金额| > 0.01", "Math.abs(row.bankAmount - row.amount) > TOLERANCE", None)],
     # ── F4-9 供应商融资检查 ──
     "f4-9.financing-difference": [("融资金额 − 本期采购金额",
-                                   "return Math.round((financingAmount - purchaseAmount) * 100) / 100", None)],
+                                   "return roundCents(financingAmount - purchaseAmount)", None)],
     "f4-9.group-subtotal": [
         ("Σ 融资金额", "const financingAmount = calcSubtotal(list.map((r) => r.financingAmount))", None),
         ("差异 = 融资合计 − 采购合计", "difference: calcF4FinancingDifference(totalFinancing, totalPurchase),", None),

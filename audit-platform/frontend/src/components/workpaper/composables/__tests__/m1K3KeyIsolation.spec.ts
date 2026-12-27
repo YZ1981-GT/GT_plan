@@ -13,7 +13,7 @@ describe('M1 vs K3 键隔离', () => {
   it('M1 上市键逐字对应模板 dividend 族（不侵入 summary/interest/nature）', () => {
     const m1Keys = new Set(Object.values(M1_LISTED_SUBTABLES))
     const k3DividendKeys = new Set([K3_LISTED_SUBTABLE.dividend, K3_LISTED_SUBTABLE.dividendOverdue])
-    const k3NonDividendKeys = new Set([
+    const k3NonDividendKeys = new Set<string>([
       K3_LISTED_SUBTABLE.summary,
       K3_LISTED_SUBTABLE.interest,
     ])
@@ -32,7 +32,7 @@ describe('M1 vs K3 键隔离', () => {
   it('M1 国企键逐字对应模板 dividend 族', () => {
     const m1Keys = new Set(Object.values(M1_SOE_SUBTABLES))
     const k3DividendKeys = new Set([K3_SOE_SUBTABLE.dividend])
-    const k3NonDividendKeys = new Set([
+    const k3NonDividendKeys = new Set<string>([
       K3_SOE_SUBTABLE.summary,
       K3_SOE_SUBTABLE.interest,
     ])

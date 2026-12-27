@@ -7,6 +7,7 @@ import {
   mapSummaryToAlternativeCompany,
 } from '../importFromSummary'
 import type { SummaryRow } from '../importFromSummary'
+import { roundCents } from '@/utils/decimal'
 
 function row(partial: Partial<SummaryRow>): SummaryRow {
   return partial as SummaryRow
@@ -61,7 +62,7 @@ describe('importFromSummary filters', () => {
       if (Number.isFinite(diff) && diff !== 0) return true
       const sent = Number(r.sent_amount) || 0
       const reply = Number(r.reply_amount) || 0
-      return Math.round((sent - reply) * 100) / 100 !== 0
+      return roundCents(sent - reply) !== 0
     })
     expect(filtered).toHaveLength(2)
   })

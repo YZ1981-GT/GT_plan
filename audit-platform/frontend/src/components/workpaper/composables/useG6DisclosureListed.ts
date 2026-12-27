@@ -46,6 +46,7 @@ import {
   type G6WriteoffRow,
 } from './g6ListedDisclosureRows'
 import type { ChecklistResponse } from './useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 export const G6_LISTED_ROWS_ITEM = 'G6-disclosure-listed-rows'
 export const G6_LISTED_STAGES_ITEM = 'G6-disclosure-listed-stages'
@@ -324,7 +325,7 @@ export function useG6DisclosureListed(opts: {
       detail: string,
       cmp: 'eq' | 'gte' = 'eq',
     ) => {
-      const diff = Number((left - right).toFixed(2))
+      const diff = roundCents(left - right)
       out.push({
         code,
         label,

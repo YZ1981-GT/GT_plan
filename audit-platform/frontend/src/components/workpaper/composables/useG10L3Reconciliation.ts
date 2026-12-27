@@ -89,7 +89,10 @@ function emptyRow(name: string, seq: number, rowId?: string): G10L3Row {
   return enrichG10L3Row({ rowId: rowId ?? genId(), seq, liabilityName: name })
 }
 
-function toPersistable(rows: G10L3Row[]) {
+/** 落库形态：不含派生列（closingBalance / variance 读取时由 enrichG10L3Row 现算） */
+type G10L3PersistedRow = Omit<G10L3Row, 'closingBalance' | 'variance'>
+
+function toPersistable(rows: G10L3Row[]): G10L3PersistedRow[] {
   return rows.map((r, i) => {
     const enriched = enrichG10L3Row({ ...r, seq: i + 1 })
     return {
@@ -226,7 +229,8 @@ export function useG10L3Reconciliation(opts: {
     const byName = new Map(rows.value.map((r) => [matchG10LiabilityKey(r.liabilityName), r]))
     let added = 0
     let filled = 0
-    const next: G10L3Row[] = toPersistable(rows.value)
+    // 既有行为持久化形态（无 closingBalance / variance 派生列），新增 / 补填行为 enrich 后形态；末尾统一 enrich
+    const next: Array<G10L3PersistedRow | G10L3Row> = toPersistable(rows.value)
 
     for (const src of incoming) {
       const name = src.liabilityName.trim()
@@ -244,7 +248,7 @@ export function useG10L3Reconciliation(opts: {
       const cur = next[idx]
       const merged = enrichG10L3Row({ ...cur })
       let changed = false
-      const numericKeys: (keyof G10L3Row)[] = [
+      const numericKeys: (keyof G10L3PersistedRow)[] = [
         'openingBalance', 'currentNew', 'currentTerminated', 'transferIntoL3', 'transferOutOfL3',
         'fairValueChange', 'interestExpense', 'otherChanges', 'reportedClosing',
       ]

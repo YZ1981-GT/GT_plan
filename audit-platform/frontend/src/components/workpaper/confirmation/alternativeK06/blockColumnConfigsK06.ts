@@ -90,7 +90,8 @@ const BLOCK4_COLUMNS: BlockColumnDef[] = [
   { field: 'reconcileDate', label: '对账单日期', width: 110, type: 'date', group: '往来对账' },
   { field: 'otherBalance', label: '对方余额', width: 110, type: 'number', render: 'amount', group: '往来对账', align: 'right' },
   { field: 'selfBalance', label: '本方余额', width: 110, type: 'number', render: 'amount', group: '往来对账', align: 'right' },
-  { field: 'reconcileDiff', label: '对账差异', width: 110, type: 'number', render: 'amount', group: '往来对账', align: 'right', formula: true },
+  // 原写 formula: true（BlockColumnDef 无此键、CheckBlock 不读）⇒ 现为手填列，不自动算「本方 − 对方」
+  { field: 'reconcileDiff', label: '对账差异', width: 110, type: 'number', render: 'amount', group: '往来对账', align: 'right' },
   { field: 'agreementNo', label: '往来协议编号', width: 120, type: 'text', group: '协议证据' },
   { field: 'signDate', label: '签订日期', width: 100, type: 'date', group: '协议证据' },
   { field: 'ref_index', label: '索引号', width: 90, type: 'text' },

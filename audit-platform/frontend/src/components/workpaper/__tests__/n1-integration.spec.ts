@@ -575,11 +575,13 @@ describe('集成测试 — EventBus: deferred-tax:asset-updated (Req 7.2)', () =
       received.push(payload)
     })
 
-    // 模拟 N1 递延税资产更新事件
+    // 模拟 N1 递延税资产更新事件（载荷按 Events['deferred-tax:asset-updated'] 契约：
+    // 期末审定数 auditedAmount、本期变动 periodChange / change = 期末 13,000,000 − 期初 10,000,000）
     eventBus.emit('deferred-tax:asset-updated', {
       wpCode: 'N1',
-      endBalance: 13_000_000,
-      beginBalance: 10_000_000,
+      accountCode: '1811',
+      auditedAmount: 13_000_000,
+      periodChange: 3_000_000,
       change: 3_000_000,
       timestamp: Date.now(),
     })
@@ -587,8 +589,9 @@ describe('集成测试 — EventBus: deferred-tax:asset-updated (Req 7.2)', () =
     expect(received.length).toBe(1)
     expect(received[0]).toMatchObject({
       wpCode: 'N1',
-      endBalance: 13_000_000,
-      beginBalance: 10_000_000,
+      accountCode: '1811',
+      auditedAmount: 13_000_000,
+      periodChange: 3_000_000,
       change: 3_000_000,
     })
     expect(received[0].timestamp).toBeGreaterThan(0)
@@ -605,8 +608,9 @@ describe('集成测试 — EventBus: deferred-tax:asset-updated (Req 7.2)', () =
 
     eventBus.emit('deferred-tax:asset-updated', {
       wpCode: 'N1',
-      endBalance: 8_000_000,
-      beginBalance: 5_000_000,
+      accountCode: '1811',
+      auditedAmount: 8_000_000,
+      periodChange: 3_000_000,
       change: 3_000_000,
       timestamp: Date.now(),
     })

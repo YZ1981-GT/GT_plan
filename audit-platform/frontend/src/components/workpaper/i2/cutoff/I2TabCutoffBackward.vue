@@ -370,6 +370,7 @@ const currentYear = computed<number | null>(() => props.year ?? null)
 const { suggestedThreshold, fetchHint } = useCutoffMaterialityHint(toRef(props, 'projectId'))
 const { exportData, importData, isExporting } = useI2ImportExport({
   wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
   onImported: () => emit('save'),
 })
 const cutoffPanelDefaults = computed(() => ({

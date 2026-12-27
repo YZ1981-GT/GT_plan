@@ -19,6 +19,7 @@
 import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { calcAssetEndBalance, calcSubtotal } from './useI5FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -204,7 +205,7 @@ function _str(v: unknown): string {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 function generateRowId(): string {
@@ -282,6 +283,13 @@ export function subtractI5Roll(a: I5RollAmounts, b: I5RollAmounts): I5RollAmount
 
 export function getI5NetRoll(row: I5DetailRow): I5RollAmounts {
   return subtractI5Roll(row.gross, row.impairment)
+}
+
+/** 浏览模式「审定期末」列：减值准备区段（2）显示减值审定期末，其余区段显示净值（原值 − 减值）。 */
+export function i5BrowseAuditedEnding(row: I5DetailRow, section: I5DetailSection): number {
+  const gross = Number(row.gross?.auditedEnding ?? 0)
+  const imp = Number(row.impairment?.auditedEnding ?? 0)
+  return section === 2 ? imp : gross - imp
 }
 
 /** 回写旧字段别名（I5-1 / CrossSheet 读净值审定） */

@@ -508,7 +508,8 @@ interface AggregateRow {
   field: string
   alias: string
 }
-interface QueryResult {
+// type 别名（而非 interface）：带隐式索引签名，可直接交给 evidence.setFromExecuteResult(Record<string, unknown>)
+type QueryResult = {
   rows: Record<string, any>[]
   // 后端可能返回 ColumnMeta[]（含 addr_id/drillable）或 legacy string[]，统一由 normalizeColumns 归一
   columns: Array<string | Record<string, any>>
@@ -865,7 +866,7 @@ async function runQuery() {
     result.value = resp
     if (resp.count_token) countToken.value = resp.count_token
     sqlPreview.value = resp.sql
-    evidence.setFromExecuteResult(resp as Record<string, unknown>)
+    evidence.setFromExecuteResult(resp)
     void validateRefs()
   } catch (e: any) {
     if (generation !== queryGeneration) return

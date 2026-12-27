@@ -27,6 +27,7 @@ import {
   rowQualityStatus,
   toNum,
 } from '../composables/useWealthListData'
+import { roundCents } from '@/utils/decimal'
 
 // 源模板 R5 逐字（openpyxl 读值：A5..K5）
 const SOURCE_HEADERS_A5_K5 = [
@@ -263,9 +264,7 @@ describe('Property: 指标恒不产生 NaN / Infinity（PBT）', () => {
         ),
         (raw) => {
           const m = buildWealthListMetrics(raw as WealthProductRow[])
-          const expected = Math.round(
-            raw.filter((r) => r.restricted === '是').reduce((s, r) => s + r.net_value, 0) * 100,
-          ) / 100
+          const expected = roundCents(raw.filter((r) => r.restricted === '是').reduce((s, r) => s + r.net_value, 0))
           expect(m.restricted_amount).toBeCloseTo(expected, 2)
         },
       ),

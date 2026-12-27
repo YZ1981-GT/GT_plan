@@ -14,6 +14,7 @@
 import { ref, computed } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { parseNum } from '@/composables/useG5FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 export type G5BadDebtCategory = 'individual' | 'portfolio'
 export type G5BadDebtRowKind = 'section_header' | 'leaf' | 'subtotal' | 'total'
@@ -75,7 +76,7 @@ const uid = (prefix: string) =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
 function round2(n: number): number {
-  return Math.round((Number(n) || 0) * 100) / 100
+  return roundCents(Number(n) || 0)
 }
 
 export function computeMovement(leaf: Pick<

@@ -118,7 +118,7 @@ export function sumOverheadAnnual(data: OverheadMatrixData): number {
   return enrichOverheadMatrix(data).rows.find((r) => r.key === 'total')?.total ?? 0
 }
 
-const LABEL_TO_KEY = new Map(OVERHEAD_ITEM_DEFS.map((d) => [d.label, d.key]))
+const LABEL_TO_KEY = new Map<string, OverheadItemKey>(OVERHEAD_ITEM_DEFS.map((d) => [d.label, d.key]))
 
 export function migrateToOverheadMatrix(legacy: unknown): OverheadMatrixData | null {
   if (!legacy) return null

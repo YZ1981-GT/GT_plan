@@ -36,7 +36,8 @@ interface AuditFieldSource {
   label: string
   sourceSheet: string
   sourceType: string
-  tagType: '' | 'success' | 'warning' | 'info' | 'danger'
+  // el-tag 把空类型按 primary 渲染，原来写 '' 的条目改写 primary，显示不变
+  tagType: 'primary' | 'success' | 'warning' | 'info' | 'danger'
 }
 
 const props = defineProps<{
@@ -53,7 +54,7 @@ const D1_FIELDS: AuditFieldSource[] = [
   { fieldId: 'period_end_balance', label: '期末余额', sourceSheet: '应收票据明细表D1-2', sourceType: '明细表汇总', tagType: 'success' },
   { fieldId: 'bad_debt_provision', label: '坏账准备', sourceSheet: '坏账准备明细表D1-4', sourceType: '坏账计算', tagType: 'warning' },
   { fieldId: 'discount_endorsed', label: '贴现/背书', sourceSheet: '应收票据贴现背书明细表D1-8', sourceType: '明细表', tagType: 'info' },
-  { fieldId: 'pledged_amount', label: '质押金额', sourceSheet: '应收票据质押检查表D1-12', sourceType: '检查程序', tagType: '' },
+  { fieldId: 'pledged_amount', label: '质押金额', sourceSheet: '应收票据质押检查表D1-12', sourceType: '检查程序', tagType: 'primary' },
 ]
 
 // D2 审定表关键字段来源

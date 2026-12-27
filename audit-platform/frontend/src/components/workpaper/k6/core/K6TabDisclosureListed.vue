@@ -445,7 +445,7 @@ async function handleAiGenerate(): Promise<void> {
       prompt: '根据持有待售资产/负债披露数据，生成上市公司附注披露说明（CAS42第30条：非流动资产或处置组描述、预计处置方式和时间安排、已确认减值损失金额、报告期间处置组营业利润或亏损）',
       existingContent: disposalNarrative.value,
     })
-    const text = resp?.data?.content || resp?.data?.text || resp?.content || ''
+    const text = resp?.data?.content || resp?.data?.text || ''
     if (text) {
       disposalNarrative.value = text
       handleNarrativeSave()

@@ -205,7 +205,7 @@ describe('D6 载荷', () => {
   })
 
   it('废弃表名与当前表名无交集', () => {
-    const current = new Set(Object.values(D6_LISTED_SUBTABLE))
+    const current = new Set<string>(Object.values(D6_LISTED_SUBTABLE))
     for (const n of D6_OBSOLETE_TABLE_NAMES.listed) expect(current.has(n)).toBe(false)
   })
 

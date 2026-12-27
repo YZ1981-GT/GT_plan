@@ -20,6 +20,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useL3FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -139,7 +140,7 @@ export function useL3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       detailTotal += parseNum(row.endBalance)
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) <= MATCH_THRESHOLD,
@@ -184,7 +185,7 @@ export function useL3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       detailTotal += parseNum(row.endBalance)
     }
 
-    const diff = parseFloat((creditTotal - detailTotal).toFixed(2))
+    const diff = roundCents(creditTotal - detailTotal)
     return {
       diff,
       isConsistent: Math.abs(diff) <= MATCH_THRESHOLD,
@@ -233,8 +234,8 @@ export function useL3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     }
 
     return {
-      totalInterest: parseFloat(totalInterest.toFixed(2)),
-      financialExpenseInterest: parseFloat(financialExpenseInterest.toFixed(2)),
+      totalInterest: roundCents(totalInterest),
+      financialExpenseInterest: roundCents(financialExpenseInterest),
       byContract,
     }
   })
@@ -268,7 +269,7 @@ export function useL3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     for (const row of detailRows) {
       total += parseNum(row.currentPortion)
     }
-    return parseFloat(total.toFixed(2))
+    return roundCents(total)
   })
 
   // ─── 5. publishInterestCalculated — EventBus 发布 ──────────────────────

@@ -15,6 +15,7 @@ import { ref, computed, type Ref, type ComputedRef } from 'vue'
 import { parseNum } from './useD2FormulaEngine'
 import { calcAuditedAmount, calcSubtotal } from './useK1FormulaEngine'
 import { buildK1ProvisionMovementRows, migrateK1MovementRows } from './k1StageMovementRows'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -102,7 +103,7 @@ function uid(prefix: string): string {
 }
 
 function round2(n: number): number {
-  return Math.round(parseNum(n) * 100) / 100
+  return roundCents(parseNum(n))
 }
 
 /**

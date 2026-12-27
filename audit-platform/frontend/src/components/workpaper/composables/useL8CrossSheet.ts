@@ -25,6 +25,7 @@ import { computed, ref, onScopeDispose, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import { aggregateInterest, calcInterestDiff } from './useL8InterestEngine'
 import type { ChecklistResponse } from './useL8FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -203,7 +204,7 @@ export function useL8CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       }
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -252,7 +253,7 @@ export function useL8CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
 
     const diff = calcInterestDiff(estimated, booked)
     return {
-      diff: parseFloat(diff.toFixed(2)),
+      diff: roundCents(diff),
       isConsistent: Math.abs(diff) < INTEREST_CONSISTENCY_THRESHOLD,
     }
   })

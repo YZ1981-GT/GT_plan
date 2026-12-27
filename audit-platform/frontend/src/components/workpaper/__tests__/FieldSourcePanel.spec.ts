@@ -104,8 +104,9 @@ describe('FieldSourcePanel — 来源展示', () => {
     })
 
     const tag = wrapper.find('.el-tag-stub')
-    // default type is empty string (maps to GT purple via scoped CSS)
-    expect(tag.attributes('data-type')).toBe('')
+    // Element Plus 默认 type 即 primary（'' 不是合法值、开发态会告警）；GT 紫由 scoped 覆盖样式提供，
+    // 该覆盖对非 success/warning/info/danger 的 el-tag 生效，primary 显示与原先一致
+    expect(tag.attributes('data-type')).toBe('primary')
   })
 
   it('展示编辑权限和确认策略', () => {

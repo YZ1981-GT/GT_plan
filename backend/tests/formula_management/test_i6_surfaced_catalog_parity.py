@@ -107,7 +107,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     # ── I6-4 针对性检查 ──
     "i6-4.summarize-i6-targeted": [
         ("检查合计(样本) ÷ 本期审定合计(总体)",
-         "coverageRate = Math.round((checkedDebitTotal / periodDebitTotal) * 10000) / 100", None),
+         "coverageRate = roundCents((checkedDebitTotal / periodDebitTotal) * 100)", None),
     ],
     # ── 附注 ──
     "note.build-i6-disclosure-reconcile-view": [

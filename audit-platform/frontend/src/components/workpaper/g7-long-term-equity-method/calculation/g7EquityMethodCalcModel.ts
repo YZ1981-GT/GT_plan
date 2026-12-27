@@ -9,6 +9,7 @@ import {
   G7_PROVISION_ACCOUNT_NAME,
   G7_PROVISION_FALLBACK_STANDARD,
 } from '../../composables/g7AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 /** 分位容差：忽略浮点噪声；重要性未设置时亦作默认阈值 */
 export const G714_PENNY_THRESHOLD = 0.005
@@ -85,9 +86,7 @@ function rf(begin = 0, increase = 0, decrease = 0): EquityRollforward {
 }
 
 export function rollforwardEnd(item: EquityRollforward): number {
-  return Math.round(
-    (parseNum(item.begin) + parseNum(item.increase) - parseNum(item.decrease)) * 100,
-  ) / 100
+  return roundCents(parseNum(item.begin) + parseNum(item.increase) - parseNum(item.decrease))
 }
 
 export function createNetAssetAdjustment(
@@ -119,17 +118,13 @@ export function createNetAssetAdjustment(
 export function calcParentEquityTotal(adj: NetAssetAdjustment, phase: 'begin' | 'end'): number {
   const pick = (item: EquityRollforward) =>
     phase === 'begin' ? parseNum(item.begin) : rollforwardEnd(item)
-  return Math.round(
-    (
-      pick(adj.shareCapital)
+  return roundCents(pick(adj.shareCapital)
       + pick(adj.capitalReserve)
       - pick(adj.treasuryStock)
       + pick(adj.oci)
       + pick(adj.surplusReserve)
       + pick(adj.specialReserve)
-      + pick(adj.retainedEarnings)
-    ) * 100,
-  ) / 100
+      + pick(adj.retainedEarnings))
 }
 
 /** 调整后所有者权益合计（FV/其他调整 − 内部交易；不含少数股东权益，权益法默认归母口径） */
@@ -137,21 +132,17 @@ export function calcAdjustedEquityTotal(adj: NetAssetAdjustment, phase: 'begin' 
   const pick = (item: EquityRollforward) =>
     phase === 'begin' ? parseNum(item.begin) : rollforwardEnd(item)
   const parent = calcParentEquityTotal(adj, phase)
-  return Math.round(
-    (
-      parent
+  return roundCents(parent
       + pick(adj.fvDiffAtAcquisition)
       + pick(adj.otherProfitAdj)
       + pick(adj.openingFvDiffCumulative)
-      - pick(adj.unrealizedInternalElim)
-    ) * 100,
-  ) / 100
+      - pick(adj.unrealizedInternalElim))
 }
 
 /** 本公司应享有的调整后所有者权益（→ 回写经审计净资产×比例前的净资产基数） */
 export function calcShareOfAdjustedEquity(adj: NetAssetAdjustment): number {
   const equity = calcAdjustedEquityTotal(adj, 'end')
-  return Math.round(equity * parseNum(adj.ownershipRatio) * 100) / 100
+  return roundCents(equity * parseNum(adj.ownershipRatio))
 }
 
 /** 将第3部分期末调整后净资产回写到测算行的经审计净资产 */
@@ -212,7 +203,7 @@ export function normalizeOwnershipRatio(raw: unknown): number {
 
 /** 导出用：小数比例 → 百分数展示值 */
 export function ownershipRatioToPercent(ratio: unknown): number {
-  return Math.round(normalizeOwnershipRatio(ratio) * 10000) / 100
+  return roundCents(normalizeOwnershipRatio(ratio) * 100)
 }
 
 export type UnexplainedNature = EquityMethodCalcRow['unexplainedNature']

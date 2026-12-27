@@ -30,6 +30,7 @@ import {
   calcAmortWithImpairment,
   calcAmortWithImpairmentTest,
 } from './useI1AmortizationEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -179,7 +180,7 @@ const I1_ALLOC_TOTALS_KEY = 'I1-9-alloc-totals'
 const RECONCILE_TOLERANCE = 0.01
 
 function _round2(n: number): number {
-  return Math.round((n || 0) * 100) / 100
+  return roundCents(n || 0)
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -303,7 +304,7 @@ export function useI1Amortization(
     const periodAmortization = monthlyAmort.reduce((sum, v) => sum + v, 0)
     const usefulLifeMonths = _getNum(raw.usefulLifeMonths)
     const usefulLifeYears = _getNum(raw.usefulLifeYears)
-      || (usefulLifeMonths > 0 ? Math.round((usefulLifeMonths / 12) * 100) / 100 : 0)
+      || (usefulLifeMonths > 0 ? roundCents(usefulLifeMonths / 12) : 0)
 
     return {
       rowId: raw.rowId ?? _genRowId(),
@@ -560,7 +561,7 @@ export function useI1Amortization(
   }
 
   function round2Local(n: number): number {
-    return Math.round((n || 0) * 100) / 100
+    return roundCents(n || 0)
   }
 
   /**
@@ -716,14 +717,14 @@ export function useI1Amortization(
         existing.salvage = param.cost * param.salvageRate
         existing.usefulLifeMonths = param.usefulLifeMonths
         existing.usefulLifeYears = param.usefulLifeMonths > 0
-          ? Math.round((param.usefulLifeMonths / 12) * 100) / 100
+          ? roundCents(param.usefulLifeMonths / 12)
           : existing.usefulLifeYears
         existing.accAmortBegin = param.accAmortBegin
         existing.bookAccAmortEnd = param.accAmortEnd ?? param.accAmortBegin
         if (param.acquisitionDate) existing.startDate = param.acquisitionDate
         if (param.amortProvision != null && param.amortProvision > 0) {
           existing.bookPeriodAmort = param.amortProvision
-          existing.bookMonthly = Math.round((param.amortProvision / 12) * 100) / 100
+          existing.bookMonthly = roundCents(param.amortProvision / 12)
         }
         if (amortBranch.value === 'withImpair') {
           existing.impairment = param.impairmentEnd
@@ -736,13 +737,13 @@ export function useI1Amortization(
         // 创建新行
         const salvage = param.cost * param.salvageRate
         const usefulLifeYears = param.usefulLifeMonths > 0
-          ? Math.round((param.usefulLifeMonths / 12) * 100) / 100
+          ? roundCents(param.usefulLifeMonths / 12)
           : 0
         const bookPeriodAmort = param.amortProvision != null && param.amortProvision > 0
           ? param.amortProvision
           : 0
         const bookMonthly = bookPeriodAmort > 0
-          ? Math.round((bookPeriodAmort / 12) * 100) / 100
+          ? roundCents(bookPeriodAmort / 12)
           : 0
         const row: I1AmortizationRow = {
           rowId: param.rowId || _genRowId(),
@@ -846,7 +847,7 @@ export function useI1Amortization(
       if (!hit) continue
       row.usefulLifeMonths = hit.usefulLifeMonths
       row.usefulLifeYears = hit.usefulLifeMonths > 0
-        ? Math.round((hit.usefulLifeMonths / 12) * 100) / 100
+        ? roundCents(hit.usefulLifeMonths / 12)
         : 0
       row.remainingMonths = Math.max(0, hit.usefulLifeMonths - (row.usedMonths || 0))
       updated++
@@ -921,7 +922,7 @@ export function useI1Amortization(
       bookAccAmortEnd: params.accAmortBegin ?? 0,
       impairment: params.impairment ?? 0,
       startDate: params.startDate ?? '',
-      usefulLifeYears: usefulLifeMonths > 0 ? Math.round((usefulLifeMonths / 12) * 100) / 100 : 0,
+      usefulLifeYears: usefulLifeMonths > 0 ? roundCents(usefulLifeMonths / 12) : 0,
       bookMonthly: params.bookMonthly ?? (bookPeriodAmort > 0 ? bookPeriodAmort / 12 : 0),
       bookPeriodAmort,
       impairmentDate: params.impairmentDate ?? '',

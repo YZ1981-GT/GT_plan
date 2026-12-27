@@ -4,7 +4,7 @@ import type { useCellSelection } from '@/composables/useCellSelection'
 import type { usePenetrate } from '@/composables/usePenetrate'
 import type { useCellComments } from '@/composables/useCellComments'
 import { useReportDrilldown, type LineCompositionData } from './useReportDrilldown'
-import { useReportTrace, type TraceLocation } from './useReportTrace'
+import { useReportTrace, type TraceLocation, type UseReportTraceReturn } from './useReportTrace'
 import { useReportContextMenu } from './useReportContextMenu'
 
 // ─── Re-export sub-composable types for consumers ───────────────────────────
@@ -61,7 +61,7 @@ export interface UseReportCellActionsReturn {
   // Cell trace (lineage)
   rvTraceDialogVisible: Ref<boolean>
   rvTraceLoading: Ref<boolean>
-  rvTraceResult: Ref<{ upstream: any[]; downstream: any[] } | null>
+  rvTraceResult: UseReportTraceReturn['rvTraceResult']
   onRvCtxCellTrace: () => Promise<void>
   onRvTraceLocate: (node: any) => void
 

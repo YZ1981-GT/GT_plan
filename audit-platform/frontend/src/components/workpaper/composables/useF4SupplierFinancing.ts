@@ -10,6 +10,7 @@ import { registerPendingFlusher } from '@/components/workpaper/sync/pendingWrite
 import { calcSubtotal, parseNum } from './useF4AccPayFormulaEngine'
 import { migrateF4DetailRows } from './useF4Detail'
 import { readRowJson, type ChecklistResponse } from './useF4FormData'
+import { roundCents } from '@/utils/decimal'
 
 export const F4_FINANCING_STATUS_OPTIONS = [
   '未放款',
@@ -175,7 +176,7 @@ export function isBlankF4FinancingRow(row: StoredFinancingRow): boolean {
  * @source 逐行、供应商小计与合计同式（calcF4FinancingDifference）
  */
 export function calcF4FinancingDifference(financingAmount: number, purchaseAmount: number): number {
-  return Math.round((financingAmount - purchaseAmount) * 100) / 100
+  return roundCents(financingAmount - purchaseAmount)
 }
 
 /**
@@ -342,7 +343,7 @@ export function extractF4FinancingSupplierCandidates(
       const existing = map.get(name)
       const purchase = parseNum(row.currentCredit)
       if (existing) {
-        existing.purchaseAmount = Math.round((existing.purchaseAmount + purchase) * 100) / 100
+        existing.purchaseAmount = roundCents(existing.purchaseAmount + purchase)
         existing.sourceRowId = `${existing.sourceRowId}|${row.rowId}`
       } else {
         map.set(name, {
@@ -422,10 +423,10 @@ export function buildF4FinancingDisplayRows(rows: FinancingRow[]): FinancingDisp
       key: 'grand-total',
       groupId: '',
       supplierName: '合计',
-      financingAmount: Math.round(totalFinancing * 100) / 100,
-      purchaseAmount: Math.round(totalPurchase * 100) / 100,
+      financingAmount: roundCents(totalFinancing),
+      purchaseAmount: roundCents(totalPurchase),
       difference: calcF4FinancingDifference(totalFinancing, totalPurchase),
-      loanBalance: Math.round(totalLoan * 100) / 100,
+      loanBalance: roundCents(totalLoan),
       rowCount: rows.length,
     })
   }

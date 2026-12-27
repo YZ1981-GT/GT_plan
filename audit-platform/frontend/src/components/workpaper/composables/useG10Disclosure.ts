@@ -608,7 +608,7 @@ export function useG10Disclosure(opts: {
   function publishNoteUpdate(): void {
     try {
       const sections = G10_NOTE_SECTION[opts.variant]
-      const sectionIds = [sections.trading]
+      const sectionIds: string[] = [sections.trading]
       if (opts.variant === 'listed') {
         const hasDeriv = listedStore.value.derivativeRows.some(
           (r) => Math.abs(r.currentAmount) > 0.005 || Math.abs(r.priorAmount) > 0.005,

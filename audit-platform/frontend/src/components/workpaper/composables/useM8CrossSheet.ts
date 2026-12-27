@@ -23,6 +23,7 @@
  *   用于弥补尚未识别的可能性损失的权益类准备。非金融企业不适用。
  */
 import { computed, type ComputedRef, type Ref } from 'vue'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -108,7 +109,7 @@ export function useM8CrossSheet(
       }
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,

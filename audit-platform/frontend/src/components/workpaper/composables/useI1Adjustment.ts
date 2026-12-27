@@ -475,7 +475,6 @@ export function useI1Adjustment(params: {
     }
     try {
       eventBus.emit('adjustment:created', {
-        wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(nets.costAje),
         accountCode: '1701',

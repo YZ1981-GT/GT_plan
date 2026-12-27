@@ -350,7 +350,7 @@ const auditYear = computed(() => {
     return Math.trunc(Number(props.year))
   }
   const raw = runtime?.year?.value ?? null
-  if (raw == null || raw === '') return null
+  if (raw == null) return null
   const n = Number(raw)
   return Number.isFinite(n) && n >= 1900 ? Math.trunc(n) : null
 })

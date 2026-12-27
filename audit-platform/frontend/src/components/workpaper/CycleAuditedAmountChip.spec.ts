@@ -70,7 +70,7 @@ describe('CycleAuditedAmountChip — S34/S35 外部 chip 只读联动', () => {
   ])('悬停 $cycleCode 外部 chip 请求 registry resolver 并显示只读审定值', async ({ cycleCode, value, projectId }) => {
     const wrapper = mountChip({ cycleCode, value, projectId, year: 2025 })
 
-    expect(wrapper.get('[data-testid="cycle-popover"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="cycle-popover"]').exists()).toBe(true)
     await wrapper.get('[data-testid="cycle-popover"]').trigger('mouseenter')
     await flushPromises()
 

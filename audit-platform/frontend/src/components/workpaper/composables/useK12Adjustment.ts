@@ -24,6 +24,7 @@ import { eventBus } from '@/utils/eventBus'
 import { calcSubtotal } from './useK12FormulaEngine'
 import type { useK12FormData } from './useK12FormData'
 import { newRowIdentity } from './shared/rowIdentity'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -175,9 +176,9 @@ export function useK12Adjustment(formData: ReturnType<typeof useK12FormData>) {
   })
 
   function _calcBalance(items: K12AdjustmentEntry[]): K12BalanceStatus {
-    const totalDebit = parseFloat(calcSubtotal(items.map(e => e.debitAmount)).toFixed(2))
-    const totalCredit = parseFloat(calcSubtotal(items.map(e => e.creditAmount)).toFixed(2))
-    const diff = parseFloat((totalDebit - totalCredit).toFixed(2))
+    const totalDebit = roundCents(calcSubtotal(items.map(e => e.debitAmount)))
+    const totalCredit = roundCents(calcSubtotal(items.map(e => e.creditAmount)))
+    const diff = roundCents(totalDebit - totalCredit)
     return {
       totalDebit,
       totalCredit,

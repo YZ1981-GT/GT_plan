@@ -53,7 +53,7 @@
 
         <!-- 版本选择器：推荐版本置顶 -->
         <div class="gt-wp-word-editor__version-select">
-          <el-radio-group v-model="selectedVersion" size="small" @change="onVersionChange">
+          <el-radio-group v-model="selectedVersion" size="small" @change="(v: string | number | boolean | undefined) => onVersionChange(v as string)">
             <el-radio-button
               v-for="v in sortedMainVersions"
               :key="v.code"

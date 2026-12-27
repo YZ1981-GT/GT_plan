@@ -22,6 +22,7 @@ import path from 'node:path'
 import {
   NON_AMOUNT_NUMBER_COLUMNS,
   isNonAmountNumberColumn,
+  type BlockKey,
 } from '../alternativeD05/blockColumnAmountRegistry'
 
 function findRepoRoot(): string {
@@ -114,7 +115,20 @@ function stripComments(src: string): string {
   return out
 }
 
-type Col = { file: string; block: string; field: string; hasRender: boolean }
+/** 'shared' = 共享列数组 VOUCHER_COLS；登记表只登记 block1~4，'shared' 列恒不在册 */
+type Col = { file: string; block: BlockKey | 'shared'; field: string; hasRender: boolean }
+
+const BLOCK_BY_DIGIT: Record<string, BlockKey> = {
+  '1': 'block1',
+  '2': 'block2',
+  '3': 'block3',
+  '4': 'block4',
+}
+
+/** 列是否在非金额登记表内（'shared' 列不在登记表的键空间里，直接判否） */
+function isRegisteredNonAmount(c: Col): boolean {
+  return c.block !== 'shared' && isNonAmountNumberColumn(c.file, c.block, c.field)
+}
 
 /**
  * 从一个配置文件抽出全部 `type:'number'` 列。
@@ -128,11 +142,11 @@ function extractNumberCols(file: string, absPath: string): Col[] {
   const src = stripComments(fs.readFileSync(absPath, 'utf-8'))
   const lines = src.split('\n')
   const out: Col[] = []
-  let block: string | null = null
+  let block: Col['block'] | null = null
   for (const line of lines) {
     const b = /^const BLOCK([1-4])_COLUMNS:\s*BlockColumnDef\[\]\s*=\s*\[/.exec(line)
     if (b) {
-      block = `block${b[1]}`
+      block = BLOCK_BY_DIGIT[b[1]]
       continue
     }
     if (/^const VOUCHER_COLS:\s*BlockColumnDef\[\]\s*=\s*\[/.test(line)) {
@@ -237,7 +251,7 @@ describe('自检：抽取非空且数量锚定（正则失效必须打红而非�
 describe("Property 9: 每个 number 列的金额语义已表态（Validates 4.6, 4.7, 4.8）", () => {
   it('每列要么标 render:amount，要么在非金额登记表内（不许沉默）', () => {
     const untyped = ALL_COLS.filter(
-      (c) => !c.hasRender && !isNonAmountNumberColumn(c.file, c.block, c.field),
+      (c) => !c.hasRender && !isRegisteredNonAmount(c),
     ).map((c) => `${c.file}/${c.block}.${c.field}`)
     expect(
       untyped,
@@ -247,16 +261,14 @@ describe("Property 9: 每个 number 列的金额语义已表态（Validates 4.6,
 
   it('两侧无交集（标了 render 的不得同时登记为非金额）', () => {
     const both = ALL_COLS.filter(
-      (c) => c.hasRender && isNonAmountNumberColumn(c.file, c.block, c.field),
+      (c) => c.hasRender && isRegisteredNonAmount(c),
     ).map((c) => `${c.file}/${c.block}.${c.field}`)
     expect(both, `以下列两侧同时声明，语义矛盾：\n${both.join('\n')}`).toEqual([])
   })
 
   it('两侧数量之和等于总列数（76 金额 + 17 非金额 = 93）', () => {
     const amount = ALL_COLS.filter((c) => c.hasRender).length
-    const nonAmount = ALL_COLS.filter((c) =>
-      isNonAmountNumberColumn(c.file, c.block, c.field),
-    ).length
+    const nonAmount = ALL_COLS.filter((c) => isRegisteredNonAmount(c)).length
     expect(amount).toBe(76)
     expect(nonAmount).toBe(17)
     expect(amount + nonAmount).toBe(ALL_COLS.length)

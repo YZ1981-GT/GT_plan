@@ -215,13 +215,13 @@
         "L2-2"
       ],
       "order": 60,
-      "name": "本期计提 → L8 联动",
-      "formula": "Σ 各行本期计提 + 按来源分类",
+      "name": "本期计提合计",
+      "formula": "Σ 各行本期计提",
       "category": "取数",
-      "source": "明细本期计提变化时发布事件，供财务费用表 L8 汇总利息支出",
+      "source": "明细合计行的本期计提列（subtotalRow）",
       "template_ref": null,
       "expand": null,
-      "symbol": null,
+      "symbol": "subtotalRow",
       "owner": "useL2Detail",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useL2Detail.ts"
     },

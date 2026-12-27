@@ -146,7 +146,8 @@ onMounted(async () => {
       const matData = await getMateriality(props.projectId, year)
       if (matData?.performance_materiality) {
         data.materialityConfig.value = {
-          performance_materiality: matData.performance_materiality,
+          // 接口按 Decimal 序列化成字符串；配置里是数值（原样存字符串会让金额输入框收到 String、落库也成字符串）
+          performance_materiality: Number(matData.performance_materiality),
           source: 'auto',
           is_overridden: false,
         }

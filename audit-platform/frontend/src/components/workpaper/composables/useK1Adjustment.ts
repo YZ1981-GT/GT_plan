@@ -584,22 +584,7 @@ export function useK1Adjustment(params: {
       badDebtRjeNet.value,
     )
     publishAdjustment()
-    const k11 = onSyncToK11?.()
-    if (k11?.applied) {
-      try {
-        eventBus.emit('k1:adj-sync-k11', {
-          wpCode: WP_CODE,
-          message: k11.message,
-          receivableAjeNet: receivableAjeNet.value,
-          receivableRjeNet: receivableRjeNet.value,
-          badDebtAjeNet: badDebtAjeNet.value,
-          badDebtRjeNet: badDebtRjeNet.value,
-        })
-      } catch {
-        /* silent */
-      }
-    }
-    return k11
+    return onSyncToK11?.()
   }
 
   /**

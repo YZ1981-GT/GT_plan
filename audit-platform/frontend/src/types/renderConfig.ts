@@ -15,6 +15,9 @@ export interface SheetRenderConfigWire {
   /** 后端裁决的 canonical sheet code；无法可靠映射时为 null。 */
   sheet_code?: string | null
   sheet_code_reason?: string | null
+  /** 后端 `guidance_render_identity.annotate_sheet_canonical_identity` 标注的稳定 uid（无则为 null）。 */
+  sheet_uid?: string | null
+  sheet_uid_null_reason?: string | null
   whole_workbook?: boolean
   componentType: WpComponentType
   schema: Record<string, any> | null

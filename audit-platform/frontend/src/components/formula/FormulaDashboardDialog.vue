@@ -178,7 +178,7 @@ const props = defineProps<{
   /** 公式分类标签函数 */
   categoryLabel: (cat: string) => string
   /** 公式分类 tag 类型函数 */
-  categoryTagType: (cat: string) => string
+  categoryTagType: (cat: string) => '' | 'success' | 'warning' | 'info' | 'danger' | 'primary'
   /** 格式化数值函数 */
   fmt: (v: number) => string
   /** 项目 ID（有值时 PushCoverageCard 展示推送概要和状态分布） */

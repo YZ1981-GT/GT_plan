@@ -530,13 +530,11 @@ describe('E1 受限表序号端到端（Property 28 落库口径）', () => {
 
     // 该映射必须由 existingRows（`existing`）填充，而不是从聚合结果派生
     const mapName = idExpr![1]
-    expect(body).toMatch(
+    expect(body, `${mapName} 必须被 set 填充，否则恒为空 = 等价于没修`).toMatch(
       new RegExp(`${mapName}\\.set\\(`),
-      `${mapName} 必须被 set 填充，否则恒为空 = 等价于没修`,
     )
-    expect(body).toMatch(
+    expect(body, `${mapName} 必须遍历 existing 填充（从 agg 派生拿不到历史 id）`).toMatch(
       new RegExp(`for\\s*\\(\\s*const\\s+\\w+\\s+of\\s+existing\\s*\\)[\\s\\S]{0,200}${mapName}\\.set\\(`),
-      `${mapName} 必须遍历 existing 填充（从 agg 派生拿不到历史 id）`,
     )
   })
 })

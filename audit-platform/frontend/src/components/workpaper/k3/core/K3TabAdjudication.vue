@@ -362,6 +362,7 @@ import { useAuditContext } from '@/composables/useAuditContext'
 import { useAdjudicationBringIn } from '../../composables/useAdjudicationBringIn'
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import http from '@/utils/http'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   wpId: string
@@ -441,7 +442,7 @@ const agingDisplayRows = computed((): K3AdjRow[] => {
 // ─── 交叉验证: 按性质合计 vs 按账龄合计 ─────────────────────────────────────
 
 const crossDiff = computed(() => {
-  return Math.round((natureSubtotal.value.audited - agingSubtotal.value.audited) * 100) / 100
+  return roundCents(natureSubtotal.value.audited - agingSubtotal.value.audited)
 })
 
 // ─── 审定合计持久化（供跨sheet: K3-2勾稽告警/useK3CrossSheet消费） ──────────

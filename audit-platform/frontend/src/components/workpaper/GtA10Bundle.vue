@@ -11,9 +11,15 @@ import { ref, computed, watch, onMounted, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { getWpIndex, type WpIndexItem } from '@/services/workpaperApi'
 import GtAProgramConsole from './GtAProgramConsole.vue'
+import type { DFormData, DFormSchema } from './GtDForm/GtDForm.vue'
 
 const WorkpaperWordEditor = defineAsyncComponent(() => import('./WorkpaperWordEditor.vue'))
 const GtDForm = defineAsyncComponent(() => import('./GtDForm/GtDForm.vue'))
+
+// A10-2 原来不传 schema / htmlData；子表单对缺省与空对象一样处理（`?.` / `?? {}`）。
+// 用固定空对象满足必填类型，且不会因每次渲染换新对象触发子表单 watch 重置。
+const EMPTY_DFORM_SCHEMA: DFormSchema = {}
+const EMPTY_DFORM_DATA: DFormData = {}
 
 // ─── Props ───
 const props = defineProps<{
@@ -97,9 +103,11 @@ onMounted(async () => {
         :name="t.id"
         lazy
       >
+        <!-- 页名留空 ⇒ 程序表由服务端按底稿编码定位，数据按 render-config 自加载 -->
         <GtAProgramConsole
           v-if="t.id === 'program'"
           :wp-id="wpId"
+          sheet-name=""
           :embedded="true"
           :readonly="readonly"
         />
@@ -111,7 +119,10 @@ onMounted(async () => {
         <GtDForm
           v-else-if="t.wpCode === 'A10-2'"
           :wp-id="wpIdMap[t.wpCode]"
+          sheet-name=""
           form-type="d-form-confirmation"
+          :schema="EMPTY_DFORM_SCHEMA"
+          :html-data="EMPTY_DFORM_DATA"
           :readonly="readonly"
         />
       </el-tab-pane>

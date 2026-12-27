@@ -18,6 +18,7 @@ import {
   type Resolvable,
 } from './useAdjudicationAdjustmentPull'
 import type { AdjudicationAllocation } from '@/components/adjustment/AdjudicationBringInDialog.vue'
+import { roundCents } from '@/utils/decimal'
 
 interface AdjudicationRowLike {
   rowKey: string
@@ -96,8 +97,8 @@ export function useAdjudicationBringIn(opts: UseAdjudicationBringInOptions) {
     for (const a of payload.allocations) {
       const row = rowsNow.find((r) => r.rowKey === a.rowKey)
       if (!row) continue
-      if (a.aje) opts.updateCell(a.rowKey, 'aje', Math.round((row.aje + a.aje) * 100) / 100)
-      if (a.rje) opts.updateCell(a.rowKey, 'rje', Math.round((row.rje + a.rje) * 100) / 100)
+      if (a.aje) opts.updateCell(a.rowKey, 'aje', roundCents(row.aje + a.aje))
+      if (a.rje) opts.updateCell(a.rowKey, 'rje', roundCents(row.rje + a.rje))
     }
     // 带入后发 substantive:adjudicated → 披露表 applyAutoFill 自动取新审定数 → 附注联动
     eventBus.emit('substantive:adjudicated' as any, {

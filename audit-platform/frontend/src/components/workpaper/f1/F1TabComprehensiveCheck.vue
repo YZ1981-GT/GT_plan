@@ -139,7 +139,7 @@
 
   <el-collapse id="f1-7-sampling" class="sampling-engine-collapse" style="margin-bottom: 12px">
     <el-collapse-item :title="`自动抽凭（科目 ${samplingAccountCode} 预付账款 · 样本按借贷方向自动分配）`" name="auto-sampling">
-      <GtVoucherSamplingEngine
+      <GtVoucherSamplingEngine hide-idle-table
         :account-code="samplingAccountCode"
         default-method="mus"
         :workpaper-id="wpId"
@@ -684,6 +684,7 @@ import {
   type F1DebitCheckRow,
   type F1CreditCheckRow,
   type F1VoucherSection,
+  type F1DetailSampleSource,
 } from '../composables/useF1ComprehensiveCheck'
 import { useF1AiGenerate } from '../composables/useF1AiGenerate'
 import { useF1ImportExport, type F1ImportSheet } from '../composables/useWorkpaperImportExport'
@@ -726,7 +727,7 @@ import WpCommitInput from '../shared/WpCommitInput.vue'
 
 // ─── 科目映射码注入（provide/inject，与 D/E 循环同模式）────────────────────────
 // GtF1.vue provide('tbSourceCodes', ...) → 本组件 inject → f1QueryCodes(src) 三层降级
-const tbSourceCodes = inject<Ref<TbSourceCodes | null>>('tbSourceCodes', null)
+const tbSourceCodes = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
 
 /** 抽凭 account-code（逗号拼接，引擎侧会 split(',')） */
 const samplingAccountCode = computed(() =>
@@ -981,7 +982,7 @@ function doImportPrioritySamples() {
     return
   }
   try {
-    const rows = JSON.parse(detResp.remark) as Array<Record<string, any>>
+    const rows = JSON.parse(detResp.remark) as F1DetailSampleSource[]
     const n = importPrioritySamples(rows)
     if (n > 0) ElMessage.success(`已从 F1-2 带入 ${n} 户重点样本（关联方/超1年/大额）至借方核查`)
     else ElMessage.info('无新增重点样本（可能已带入或明细无符合条件户）')

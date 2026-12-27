@@ -80,8 +80,12 @@ describe('auto-trigger gating (shouldRetry logic)', () => {
 
 describe('rejection handling: gate rejection vs other failures', () => {
   it('distinguishes 403 as gate rejection', () => {
-    const err = { response: { status: 403, data: { message: 'EQCR\u53ea\u8bfb' } } }
-    const isCancelled = err?.__CANCEL__ || (err as any)?.message === 'note-edit-readonly'
+    const err: {
+      __CANCEL__?: boolean
+      message?: string
+      response: { status: number; data: { message: string } }
+    } = { response: { status: 403, data: { message: 'EQCR\u53ea\u8bfb' } } }
+    const isCancelled = err?.__CANCEL__ || err?.message === 'note-edit-readonly'
     const isGateReject = err?.response?.status === 403 || err?.response?.status === 423
     expect(isCancelled).toBe(false)
     expect(isGateReject).toBe(true)

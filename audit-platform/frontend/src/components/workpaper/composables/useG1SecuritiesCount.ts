@@ -11,6 +11,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { parseNum, calcCountDiff, calcSubtotal } from './useG1TraFinFormulaEngine'
 import type { ChecklistResponse } from './useF1FormData'
 import { G1_ITEM_IDS } from './g1StorageContract'
+import { roundCents } from '@/utils/decimal'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -130,7 +131,7 @@ export function buildCountNarrative(h: G1SecuritiesCountHeader): string {
  * @source 有价证券监盘金额 = 面值 × 数量（calcCountTotal）
  */
 export function calcCountTotal(faceValue: number, quantity: number): number {
-  return Math.round(parseNum(faceValue) * parseNum(quantity) * 100) / 100
+  return roundCents(parseNum(faceValue) * parseNum(quantity))
 }
 
 function emptyRow(id: string, seq: number): G1SecuritiesCountRow {

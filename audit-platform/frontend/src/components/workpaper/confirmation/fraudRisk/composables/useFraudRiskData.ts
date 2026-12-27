@@ -18,6 +18,7 @@ import type {
   FraudRiskPayload,
 } from '../fraudRiskTypes'
 import { PRESET_FRAUD_ITEMS } from '../fraudRiskPresets'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 工具函数 ────────────────────────────────────────────────────────────────
 
@@ -26,7 +27,7 @@ function generateRowId(): string {
 }
 
 function precise2(val: number): number {
-  return Math.round(val * 100) / 100
+  return roundCents(val)
 }
 
 // ─── Props / Return 接口 ─────────────────────────────────────────────────────
@@ -227,7 +228,7 @@ export function useFraudRiskData(props: UseFraudRiskDataProps): UseFraudRiskData
     const existCount = existItems.length
     const withMeasure = existItems.filter((i) => !!i.countermeasure?.trim()).length
     const withoutMeasure = existCount - withMeasure
-    const evaluated = items.value.filter((i) => i.is_exist && i.is_exist !== '').length
+    const evaluated = items.value.filter((i) => !!i.is_exist).length
     const completionRate = total > 0 ? precise2((evaluated / total) * 100) : 0
 
     return {

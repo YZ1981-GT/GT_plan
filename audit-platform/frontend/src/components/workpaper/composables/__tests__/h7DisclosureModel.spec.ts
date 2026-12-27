@@ -33,7 +33,7 @@ import {
   type H7SoeIndustryBlock,
 } from '../h7SoeDisclosureModel'
 
-const rowOf = (rows: readonly { key: string }[], key: string) =>
+const rowOf = <R extends { key: string }>(rows: readonly R[], key: string): R =>
   rows.find((r) => r.key === key)!
 
 function costWith(values: Record<string, number>, col = 'crop_1'): MovementCellMap {

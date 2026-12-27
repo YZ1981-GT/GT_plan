@@ -199,10 +199,11 @@ const props = withDefaults(defineProps<{
   showDialog: boolean
   dialogTitle: string
   form: { label: string; left_ref: string; operator: string; right_ref: string; description: string; tolerance?: number | string | null; severity?: 'blocking' | 'warning' | 'info' }
-  projectId: string
+  /** 只转交审核历史 / 规则目录（两者都按可缺省处理）；公式管理器在无项目上下文时传 undefined */
+  projectId?: string
   /** 审计年度；项目没填为 null / 未传 ⇒ 审核历史不加载 */
   year?: number | null
-  layerTagType: (layer: string) => string
+  layerTagType: (layer: string) => 'primary' | 'success' | 'warning' | 'info' | 'danger'
   layerLabel: (layer: string) => string
   /** 当前节点该显示的内置勾稽产出；null = 本节点与内置勾稽无关（formulaIssueHint.issueRunForNode） */
   issueRun?: FormulaIssueRun | null

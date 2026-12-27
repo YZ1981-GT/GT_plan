@@ -13,6 +13,7 @@ import {
   emptyPeerRow,
   emptyReasonableness,
   I2_POLICY_DEFAULT_CONCLUSION,
+  type I2PolicyProcessItem,
 } from '../i2PolicyCheckModel'
 
 describe('i2PolicyCheckModel', () => {
@@ -68,9 +69,9 @@ describe('i2PolicyCheckModel', () => {
 
   it('完成度闸门：填齐后达标', () => {
     const cas = emptyCasItems().map((i) => ({ ...i, conclusion: '是' as const }))
-    const process = emptyProcessItems().map((i, idx) => ({
+    const process = emptyProcessItems().map((i, idx): I2PolicyProcessItem => ({
       ...i,
-      status: (idx < 4 ? '是' : '不适用') as const,
+      status: idx < 4 ? '是' : '不适用',
     }))
     const result = evaluateI2PolicyCompleteness({
       interview: emptyInterview({

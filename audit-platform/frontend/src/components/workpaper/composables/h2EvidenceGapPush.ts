@@ -86,7 +86,7 @@ export function evaluateAdditionEvidenceGaps(row: H2AdditionEvidenceGapRow): str
   for (const [field, label] of Object.entries(ADDITION_EVIDENCE_FIELDS)) {
     const f = field as AdditionEvidenceField
     if (!isEvidenceApplicable(method, f)) continue
-    const val = String((row as Record<string, unknown>)[field] ?? '').trim()
+    const val = String(row[f] ?? '').trim()
     if (!val || val.toUpperCase() === 'N/A') gaps.push(`缺少${label}`)
   }
   if (!_confirmed(row.approvalDoc)) gaps.push('审批文件未确认')

@@ -28,6 +28,7 @@ import {
   remapAgingDataWithAggregation,
 } from './g5AgingScheme'
 import type { ChecklistResponse } from './useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 类型 ────────────────────────────────────────────────────────────────────
 
@@ -129,7 +130,7 @@ function uid(prefix: string): string {
 }
 
 function round2(n: number): number {
-  return Math.round(parseNum(n) * 100) / 100
+  return roundCents(parseNum(n))
 }
 
 function calcExpected(balance: number, rate: number): number {

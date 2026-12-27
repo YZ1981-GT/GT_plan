@@ -141,7 +141,7 @@ const dis = useG14Disclosure({
   variant: 'listed',
   allResponses: toRef(props, 'allResponses'),
   wpId: toRef(props, 'wpId'),
-  projectId: toRef(props, 'projectId'),
+  projectId: computed(() => props.projectId ?? ''),
   isReadonly: computed(() => props.isReadonly),
   debouncedSave: props.debouncedSave,
 })

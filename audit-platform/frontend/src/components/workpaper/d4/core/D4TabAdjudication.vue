@@ -142,6 +142,7 @@ const {
   auditNote,
   auditConclusion,
   updateCell,
+  renameRow,
   restoreDerivedValue,
   addProductRow,
   removeProductRow,
@@ -428,7 +429,7 @@ const aiTip = computed(() => aiAvailable.value ? 'AI 辅助生成' : 'AI 服务�
               :model-value="row.label || ''"
               size="small"
               placeholder="产品名称"
-              @change="(val: string) => updateCell(row.rowKey, 'label', val)"
+              @change="(val: string) => renameRow(row.rowKey, val)"
             />
             <span v-else :class="{ 'font-bold': row.rowKey.includes('subtotal') }">{{ row.label || '(未命名)' }}</span>
           </template>

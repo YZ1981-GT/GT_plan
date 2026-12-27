@@ -232,6 +232,7 @@ import { ElMessage } from 'element-plus'
 import { useL8FormData } from '../../composables/useL8FormData'
 import {
   useL8CutoffTest,
+  collectIndexedCutoffRows,
   type L8CutoffTestRow,
   type L8CutoffSection,
 } from '../../composables/useL8CutoffTest'
@@ -391,6 +392,10 @@ function _restoreData() {
   if (rd?.remark) reportDate.value = rd.remark
   const conc = formData.allResponses.value.get('L8-5-conclusion')
   if (conc?.remark) cutoffConclusion.value = conc.remark
+  const pre = collectIndexedCutoffRows(formData.allResponses.value, 'L8-5-pre-period-row-')
+  const post = collectIndexedCutoffRows(formData.allResponses.value, 'L8-5-post-period-row-')
+  if (pre.length) prePeriodRows.value = pre
+  if (post.length) postPeriodRows.value = post
 }
 </script>
 

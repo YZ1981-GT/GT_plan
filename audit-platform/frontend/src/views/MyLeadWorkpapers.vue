@@ -116,7 +116,7 @@ function fileStatusLabel(s: string | null): string {
   if (!s) return '—'
   return FILE_STATUS_LABELS[s] || s
 }
-function fileStatusType(s: string | null): string {
+function fileStatusType(s: string | null): 'success' | 'warning' | 'info' | 'primary' {
   switch (s) {
     case 'reviewed': case 'approved': case 'review_passed': return 'success'
     case 'pending_review': return 'warning'

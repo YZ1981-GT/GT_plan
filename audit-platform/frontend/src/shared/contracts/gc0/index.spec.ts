@@ -164,7 +164,7 @@ describe('G-C0 frontend bindings — Req 1.4 handoff phase discipline', () => {
     expect(isCandidateHandoff(cand)).toBe(true)
     expect(isFinalizedHandoff(cand)).toBe(false)
     // Candidate MUST NOT require `finalizationId`.
-    // @ts-expect-error — deliberately probing the type boundary.
+    // deliberately probing the type boundary: the key is only a runtime string here.
     const forbidden = 'finalizationId' as keyof CustomGuidanceHandoff
     expect(forbidden in ({} as Record<string, unknown>)).toBe(false)
   })

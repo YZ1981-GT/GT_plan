@@ -204,7 +204,8 @@ function sanitizeProduct(r: Record<string, unknown>): CostAllocationProduct {
 export function migrateAllocationSheet(legacy: unknown): CostAllocationSheet | null {
   if (!legacy) return null
   if (typeof legacy === 'object' && !Array.isArray(legacy) && 'products' in legacy) {
-    const obj = legacy as Partial<CostAllocationSheet> & { products?: unknown }
+    // products 来自持久化 JSON，形态未知（sanitizeProduct 逐行清洗），故从 Partial 中剔除后声明为 unknown
+    const obj = legacy as Omit<Partial<CostAllocationSheet>, 'products'> & { products?: unknown }
     const base = defaultAllocationSheet()
     return {
       sampleMonth: String(obj.sampleMonth ?? ''),

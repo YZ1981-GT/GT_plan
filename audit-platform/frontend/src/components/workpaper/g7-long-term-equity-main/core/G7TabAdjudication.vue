@@ -574,6 +574,7 @@ import {
   type SeedOptions,
 } from '../../composables/g7FourTableSeed'
 import { api } from '@/services/apiProxy'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   htmlData: Record<string, any> | null
@@ -729,7 +730,7 @@ function calcGroupSubtotal(rows: AdjRow[]): AdjRow {
   const closeAJE = sum('closingAJE')
   const closeRJE = sum('closingRJE')
   const closeAdj = calcAdjustedAmount(closeUnadj, closeAJE, closeRJE)
-  const change = Math.round((closeAdj - openAdj) * 100) / 100
+  const change = roundCents(closeAdj - openAdj)
   return {
     id: 'subtotal', item: '小计',
     controlType: '',
@@ -757,7 +758,7 @@ const investmentTotalRow = computed(() => {
   const assoc = calcGroupSubtotal(groups.find(g => g.id === 'associate')?.rows ?? [])
   const openAdj = sub.openingAdjusted + jv.openingAdjusted + assoc.openingAdjusted
   const closeAdj = sub.closingAdjusted + jv.closingAdjusted + assoc.closingAdjusted
-  const change = Math.round((closeAdj - openAdj) * 100) / 100
+  const change = roundCents(closeAdj - openAdj)
   return {
     id: 'investment-total', item: '投资合计',
     controlType: '' as const,
@@ -784,7 +785,7 @@ const netValueRow = computed(() => {
   const impair = calcGroupSubtotal(groups.find(g => g.id === 'impairment')?.rows ?? [])
   const openAdj = total.openingAdjusted - impair.openingAdjusted
   const closeAdj = total.closingAdjusted - impair.closingAdjusted
-  const change = Math.round((closeAdj - openAdj) * 100) / 100
+  const change = roundCents(closeAdj - openAdj)
   return {
     id: 'net-value', item: '长期股权投资净值',
     controlType: '' as const,
@@ -799,7 +800,7 @@ const netValueRow = computed(() => {
   }
 })
 
-const tbNet = computed(() => Math.round((tbGross.value - tbImpairment.value) * 100) / 100)
+const tbNet = computed(() => roundCents(tbGross.value - tbImpairment.value))
 
 // 账套分类合计（render 注入 tb_leaf_categories；灰度关闭为 null → 隐藏核对卡片）
 interface G7LeafCategories {
@@ -813,7 +814,7 @@ const leafCategories = computed<G7LeafCategories | null>(() => {
 /** 分类合计 vs 审定表未审期末（阈值/口径与 TB 核对一致：0.01、分位四舍五入） */
 const categoryReconcile = computed(() => {
   const lc = leafCategories.value
-  const round2 = (n: number) => Math.round(n * 100) / 100
+  const round2 = (n: number) => roundCents(n)
   const grossLeaf = lc ? round2(lc.cost + lc.profit_loss + lc.oci + lc.other_equity) : 0
   const grossAdj = round2(investmentTotalRow.value.closingUnadjusted)
   const impairSub = calcGroupSubtotal(groups.find(g => g.id === 'impairment')?.rows ?? [])
@@ -825,14 +826,14 @@ const categoryReconcile = computed(() => {
   }
 })
 const varianceGross = computed(() =>
-  Math.round((investmentTotalRow.value.closingAdjusted - tbGross.value) * 100) / 100,
+  roundCents(investmentTotalRow.value.closingAdjusted - tbGross.value),
 )
 const varianceImpairment = computed(() => {
   const impair = calcGroupSubtotal(groups.find(g => g.id === 'impairment')?.rows ?? [])
-  return Math.round((impair.closingAdjusted - tbImpairment.value) * 100) / 100
+  return roundCents(impair.closingAdjusted - tbImpairment.value)
 })
 const varianceNet = computed(() =>
-  Math.round((netValueRow.value.closingAdjusted - tbNet.value) * 100) / 100,
+  roundCents(netValueRow.value.closingAdjusted - tbNet.value),
 )
 
 const missingReasonCount = computed(() => {
@@ -882,8 +883,8 @@ async function loadG714Diff(): Promise<void> {
       const audited = row ? Number(row.closingAdjusted || 0) : 0
       out.push({
         investeeName: s.investeeName,
-        auditedClosing: Math.round(audited * 100) / 100,
-        g714Closing: Math.round(s.closingAmount * 100) / 100,
+        auditedClosing: roundCents(audited),
+        g714Closing: roundCents(s.closingAmount),
         variance: calcClosingReconVariance(s.closingAmount, audited),
         matched: !!row,
       })
@@ -1088,7 +1089,7 @@ function recalcRow(row: AdjRow): void {
   row.closingAdjusted = calcAdjustedAmount(
     parseNum(row.closingUnadjusted), parseNum(row.closingAJE), parseNum(row.closingRJE),
   )
-  row.changeAmount = Math.round((row.closingAdjusted - row.openingAdjusted) * 100) / 100
+  row.changeAmount = roundCents(row.closingAdjusted - row.openingAdjusted)
   row.changeRate = calcChangeRate(row.openingAdjusted, row.closingAdjusted)
 }
 
@@ -1168,7 +1169,7 @@ function detailAdjRow(
     closingAJE: closingAje,
     closingRJE: closingRje,
     closingAdjusted,
-    changeAmount: Math.round((closingAdjusted - openingAdjusted) * 100) / 100,
+    changeAmount: roundCents(closingAdjusted - openingAdjusted),
     changeRate: calcChangeRate(openingAdjusted, closingAdjusted),
     varianceNote: previous?.varianceNote || '',
     _isSubtotal: false,

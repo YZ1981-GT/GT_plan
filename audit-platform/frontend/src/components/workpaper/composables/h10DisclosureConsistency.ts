@@ -9,12 +9,13 @@
  */
 import { eqCheck, type WpCheckResult } from './shared/disclosureConsistency'
 import type { H10DisclosureRow, H10TrialDetailRow } from './useH10Disclosure'
+import { roundCents } from '@/utils/decimal'
 
 export function buildH10RowChecks(rows: readonly H10DisclosureRow[]): WpCheckResult[] {
   const checks: WpCheckResult[] = []
   for (const row of rows) {
     if (row.rowKey.startsWith('__')) continue
-    const derived = Math.round((row.currentAmount - row.priorAmount) * 100) / 100
+    const derived = roundCents(row.currentAmount - row.priorAmount)
     checks.push(
       eqCheck(
         `「${row.label}」本期变动金额`,
@@ -35,5 +36,5 @@ export function buildH10RowChecks(rows: readonly H10DisclosureRow[]): WpCheckRes
 export function trialDetailNetTotal(rows: readonly H10TrialDetailRow[]): number {
   const income = rows.reduce((s, r) => s + (Number(r.currentIncome) || 0), 0)
   const cost = rows.reduce((s, r) => s + (Number(r.currentCost) || 0), 0)
-  return Math.round((income - cost) * 100) / 100
+  return roundCents(income - cost)
 }

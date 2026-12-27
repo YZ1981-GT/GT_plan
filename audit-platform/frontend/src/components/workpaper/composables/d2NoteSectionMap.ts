@@ -46,6 +46,7 @@ import {
   dataTableNames,
   type TableNamespaceSpec,
 } from './disclosureSyncedTables'
+import { roundCents } from '@/utils/decimal'
 
 export type D2DisclosureVariant = 'listed' | 'soe'
 
@@ -518,7 +519,7 @@ function roundAmountColumns(sub: Record<string, unknown>, columns: Record<string
     for (const row of rows as Record<string, unknown>[]) {
       for (const k of keys) {
         const v = row?.[k]
-        if (typeof v === 'number' && Number.isFinite(v)) row[k] = Math.round(v * 100) / 100
+        if (typeof v === 'number' && Number.isFinite(v)) row[k] = roundCents(v)
       }
     }
   }

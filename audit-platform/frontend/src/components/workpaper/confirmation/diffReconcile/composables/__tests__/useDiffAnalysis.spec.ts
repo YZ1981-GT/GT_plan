@@ -6,9 +6,10 @@ import { describe, it, expect } from 'vitest'
 import { ref } from 'vue'
 import { useDiffAnalysis } from '../useDiffAnalysis'
 import type { DiffReconcileRow } from '../../diffReconcileTypes'
+import { roundCents } from '@/utils/decimal'
 
 function computeDifference(row: DiffReconcileRow): number {
-  return Math.round(((row.sent_amount ?? 0) - (row.reply_amount ?? 0)) * 100) / 100
+  return roundCents((row.sent_amount ?? 0) - (row.reply_amount ?? 0))
 }
 
 describe('useDiffAnalysis', () => {

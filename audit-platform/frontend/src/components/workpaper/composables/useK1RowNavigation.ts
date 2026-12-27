@@ -47,10 +47,10 @@ const SHEET_LABEL: Record<K1NavSheet, string> = {
 }
 
 /** 按 rowId / 名称模糊匹配目标行（通用） */
-export function resolveK1NamedFocusRow(
-  rows: Array<{ id: string }>,
+export function resolveK1NamedFocusRow<R extends { id: string }>(
+  rows: R[],
   focus: Pick<K1RowFocusTarget, 'rowId' | 'counterparty'>,
-  nameOf: (row: { id: string }) => string,
+  nameOf: (row: R) => string,
 ): { rowId: string; counterparty: string } | null {
   if (focus.rowId) {
     const byId = rows.find((r) => r.id === focus.rowId)
@@ -70,7 +70,7 @@ export function resolveK1DetailFocusRow(
   rows: Array<{ id: string; counterparty: string }>,
   focus: K1RowFocusTarget,
 ): { rowId: string; counterparty: string } | null {
-  return resolveK1NamedFocusRow(rows, focus, (r) => (r as { counterparty: string }).counterparty)
+  return resolveK1NamedFocusRow(rows, focus, (r) => r.counterparty)
 }
 
 /** K1-1 组合行 label → rowKey */

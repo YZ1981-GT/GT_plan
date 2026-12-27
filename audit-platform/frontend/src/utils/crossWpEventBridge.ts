@@ -39,6 +39,8 @@ export const BRIDGED_EVENTS: ReadonlySet<string> = new Set<string>([
   'disposal:source-updated',
   // C6 控制测试完成 → H1A 前置状态
   'control:c6-completed',
+  // C2~C15 循环整体结论（useCControlTestData 走 eventBus）→ D1 / H2 前置状态（订阅方历史上听 window）
+  'control:test-concluded',
   // 减值计提（F2/H1/H3/H8/I1 → K11 资产减值损失）——历史 producer/consumer 均走 window，
   // 纳入桥接后 eventBus 侧消费者亦可订阅，统一双通道。
   'impairment:calculated',

@@ -408,7 +408,7 @@ function titleTagType(title: string): '' | 'success' | 'warning' | 'danger' | 'i
   return 'info'
 }
 
-function roleTagType(role: string): '' | 'success' | 'warning' | 'danger' | 'info' {
+function roleTagType(role: string): 'success' | 'warning' | 'danger' | 'info' {
   if (role === 'signing_partner' || role === '签字合伙人') return 'danger'
   if (role === 'manager' || role === '项目经理') return 'warning'
   if (role === 'qc') return 'info'

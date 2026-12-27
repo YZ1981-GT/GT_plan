@@ -221,18 +221,19 @@ function getCheckRowClass({ row }: { row: CheckItem }): string {
   return ''
 }
 
-function getCategoryType(category: string): string {
-  const map: Record<string, string> = {
+// 「企业资质」与未知类别返回 undefined：el-tag 按默认 primary 渲染，与原来传 '' 显示相同
+function getCategoryType(category: string): 'primary' | 'success' | 'warning' | 'danger' | 'info' | undefined {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'danger' | 'info' | undefined> = {
     '知识产权': 'primary',
     '科技人员': 'success',
     '研发费用': 'warning',
     '高新收入': 'danger',
     '技术领域': 'info',
-    '企业资质': '',
+    '企业资质': undefined,
     '创新能力': 'primary',
     '有效期': 'info',
   }
-  return map[category] || ''
+  return map[category]
 }
 
 // ─── 初始化 ──────────────────────────────────────────────────────────────────

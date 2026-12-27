@@ -241,7 +241,7 @@ describe('GtA81OtherInfoRepresentation.vue', () => {
     it('textarea never visible when consistency is Y or null', () => {
       fc.assert(
         fc.property(
-          fc.constantFrom('Y', null),
+          fc.constantFrom<'Y' | 'N' | null>('Y', null),
           (consistency) => {
             const visible = consistency === 'N'
             expect(visible).toBe(false)

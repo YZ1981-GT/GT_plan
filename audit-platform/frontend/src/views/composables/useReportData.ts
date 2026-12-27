@@ -13,6 +13,7 @@ import { handleApiError } from '@/utils/errorHandler'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import { getReportBalancePresentation, type ReportBalanceResult } from '@/services/reportCheckPresentation'
 import { useReportRequestFence, type ReportRequest } from './useReportRequestFence'
+import { roundCents } from '@/utils/decimal'
 
 /**
  * 附注里有内容的章节编号（报表行「附注」列标就绪用；best-effort）。
@@ -329,7 +330,7 @@ export function useReportData(options: UseReportDataOptions): UseReportDataRetur
               const uAmt = parseFloat(u?.current_period_amount || '0')
               const aAmt = parseFloat(r.current_period_amount || '0')
               return { ...r, unadjusted_amount: uAmt, audited_amount: aAmt,
-                adjustment: Math.round((aAmt - uAmt) * 100) / 100 }
+                adjustment: roundCents(aAmt - uAmt) }
             })
             rows.value = audited
           }

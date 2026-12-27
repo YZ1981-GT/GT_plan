@@ -30,7 +30,7 @@
     <!-- ─── 多公司 Master-Detail el-tabs ───────────────────────── -->
     <div class="company-tabs-wrapper">
       <el-tabs
-        v-model="selectedCompanyId"
+        v-model="activeTabName"
         type="card"
         closable
         @tab-remove="handleRemoveCompany"
@@ -314,7 +314,7 @@
 
 <script setup lang="ts">
 import { ref, computed, inject, watch, defineAsyncComponent } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type TabPaneName } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import type { AlternativeCompany, BlockType, CheckRow } from '../alternativeD05/alternativeD05Types'
 import AlternativeRowEvidence from '../alternativeD05/AlternativeRowEvidence.vue'
@@ -351,6 +351,14 @@ const data = useAlternativeL05Data({
 
 const selectedCompanyId = data.selectedCompanyId
 const balanceSummary = data.balanceSummary
+
+/** el-tabs 的 modelValue 不收 null：未选中时给 undefined（两者都不激活任何页签；页签名即公司 id） */
+const activeTabName = computed<TabPaneName | undefined>({
+  get: () => selectedCompanyId.value ?? undefined,
+  set: (name) => {
+    selectedCompanyId.value = name == null ? null : String(name)
+  },
+})
 
 const currentCompany = computed<AlternativeCompany | undefined>(() => {
   if (!selectedCompanyId.value) return data.companies.value[0]

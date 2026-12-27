@@ -14,6 +14,7 @@ import {
   COLUMN_HEADERS,
 } from '../useD2VcImportExport'
 import type { VoucherCheckRow } from '../useD2VoucherCheckEnhanced'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Generators ──────────────────────────────────────────────────────────────
 
@@ -31,8 +32,8 @@ function arbVoucherCheckRow(idSuffix: number): fc.Arbitrary<VoucherCheckRow> {
     businessContent: fc.string({ minLength: 0, maxLength: 30 }).map((s) => s.replace(/[\r\n\t]/g, '')),
     counterpartAccount: fc.constantFrom('6001', '6401', '1001', '2202', ''),
     counterpartDetail: fc.constantFrom('主营业务收入', '管理费用-办公费', '银行存款-工行', ''),
-    debitAmount: fc.oneof(fc.constant(0), fc.double({ min: 0, max: 9999999.99, noNaN: true, noDefaultInfinity: true }).map((v) => Math.round(v * 100) / 100)),
-    creditAmount: fc.oneof(fc.constant(0), fc.double({ min: 0, max: 9999999.99, noNaN: true, noDefaultInfinity: true }).map((v) => Math.round(v * 100) / 100)),
+    debitAmount: fc.oneof(fc.constant(0), fc.double({ min: 0, max: 9999999.99, noNaN: true, noDefaultInfinity: true }).map((v) => roundCents(v))),
+    creditAmount: fc.oneof(fc.constant(0), fc.double({ min: 0, max: 9999999.99, noNaN: true, noDefaultInfinity: true }).map((v) => roundCents(v))),
     supportingDoc: fc.constantFrom('', '发票#001', '合同附件.pdf'),
     check1: fc.constantFrom('', '一致', '不一致', '无法判定'),
     check2: fc.constantFrom('', '一致', '不一致', '无法判定'),

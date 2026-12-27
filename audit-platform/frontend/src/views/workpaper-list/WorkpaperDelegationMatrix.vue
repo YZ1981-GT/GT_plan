@@ -118,7 +118,8 @@ function onOpenAssign(payload: { wp_ids: string[] }) {
   assignVisible.value = true
 }
 
-async function onAssigned() {
+// 箭头函数（不提升）：沿用上方 `if (!ctx) throw` 的非空收窄
+const onAssigned = async () => {
   // 委派完成 → 刷新矩阵数据
   await ctx.fetchWpIndex()
 }

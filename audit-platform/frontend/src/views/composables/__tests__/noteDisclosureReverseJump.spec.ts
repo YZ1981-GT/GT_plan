@@ -167,8 +167,9 @@ describe('reverse map ↔ forward jump 一致性（single source of truth）', (
     ]
     for (const [wp, pred] of checks) {
       const entry = DISCLOSURE_NOTE_SECTION_MAP[wp]
-      expect(pred(entry.listed), `${wp} listed ${entry.listed}`).toBe(true)
-      expect(pred(entry.soe), `${wp} soe ${entry.soe}`).toBe(true)
+      // 缺省章节按空串交给正向判定（判定函数本就把空值当 ''，结果为 false ⇒ 断言照旧打红）
+      expect(pred(entry.listed ?? ''), `${wp} listed ${entry.listed}`).toBe(true)
+      expect(pred(entry.soe ?? ''), `${wp} soe ${entry.soe}`).toBe(true)
     }
   })
 })

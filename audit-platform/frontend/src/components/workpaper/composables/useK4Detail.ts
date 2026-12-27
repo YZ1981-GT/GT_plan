@@ -303,6 +303,9 @@ export function useK4Detail(params: {
       auditedIncrease: 0,
       auditedDecrease: 0,
       auditedEnd: 0,
+      // 与读取时的归一化默认值一致（原先缺键，重载后同样是 0 / ''）
+      postPayment: 0,
+      postPaymentDate: '',
       increaseReason: '',
       voucherRef: '',
       checkConclusion: '',

@@ -18,6 +18,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import GtS32Bundle from '../GtS32Bundle.vue'
 import { S32_FRAUD_TABS } from '../S32_TAB_CONFIG'
+import type { WpIndexItem } from '@/services/workpaperApi'
 
 // ─── Mocks ───
 
@@ -58,12 +59,17 @@ vi.mock('@/services/apiProxy', () => ({
 
 // ─── Helpers ───
 
-/** Build mock wp_index items for first 6 S32 tabs */
-function buildMockWpIndexItems() {
+/** Build mock wp_index items for first 6 S32 tabs（组件只读 wp_code / wp_id，其余字段按接口补齐） */
+function buildMockWpIndexItems(): WpIndexItem[] {
   return S32_FRAUD_TABS.slice(0, 6).map((tab, idx) => ({
     id: `idx-${idx}`,
     wp_code: tab.wpCode,
     wp_id: `wp-${tab.wpCode.toLowerCase()}`,
+    wp_name: tab.label,
+    audit_cycle: 'S',
+    status: null,
+    assigned_to: null,
+    reviewer: null,
   }))
 }
 

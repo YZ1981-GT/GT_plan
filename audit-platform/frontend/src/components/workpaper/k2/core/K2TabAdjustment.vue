@@ -435,6 +435,7 @@ function handleSaveWriteback(): void {
       ajeTotal,
       rjeTotal,
       entryCount: entries.value.length,
+      timestamp: Date.now(),
     })
   } catch { /* silent */ }
 

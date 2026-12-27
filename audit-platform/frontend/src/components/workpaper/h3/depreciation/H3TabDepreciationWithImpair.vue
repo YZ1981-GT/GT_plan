@@ -327,7 +327,8 @@ const branch = ref<'noImpair' | 'withImpair'>('withImpair')
 const { getValue, setValue, saveImmediate } = useH3FormData({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
-  measurementModel: ref('cost') as any,
+  allResponses: toRef(props, 'allResponses'),
+  measurementModel: ref('cost'),
 })
 
 const {

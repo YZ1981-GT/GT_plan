@@ -14,6 +14,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { calcDisposalGain, parseNum } from '../../../composables/useG7SubFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 辅助函数：一揽子交易累计计算
@@ -47,7 +48,7 @@ function calcCumulativePrice(rows: Pick<G7DisposalPackageRow, 'transactionPrice'
   for (let i = 0; i <= index; i++) {
     sum += parseNum(rows[i]?.transactionPrice)
   }
-  return Math.round(sum * 100) / 100
+  return roundCents(sum)
 }
 
 /**
@@ -59,7 +60,7 @@ function calcCumulativeShareChange(rows: Pick<G7DisposalPackageRow, 'shareholdin
   for (let i = 0; i <= index; i++) {
     sum += parseNum(rows[i]?.shareholdingChange)
   }
-  return Math.round(sum * 100) / 100
+  return roundCents(sum)
 }
 
 /**

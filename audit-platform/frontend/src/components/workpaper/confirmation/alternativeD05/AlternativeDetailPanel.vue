@@ -331,7 +331,8 @@ function formatRatio(val: number | null): string {
   return `${val.toFixed(1)}%`
 }
 
-function formatAmount(val: number | undefined | null): string {
+/** 入参来自持久化 JSON（balanceField 是 BalanceSummary 任一键），prefs.fmt 本身接收 unknown 并兜底非数值 */
+function formatAmount(val: unknown): string {
   if (val == null) return '—'
   return prefs.fmt(val)
 }

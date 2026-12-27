@@ -990,6 +990,7 @@ import {
   type RefreshContext,
   type RefreshPartStatus,
 } from '@/components/consolidation/composables/useConsolRefreshTracking'
+import { roundCents } from '@/utils/decimal'
 
 const refreshAllLoading = ref(false)
 let refreshSubmitSequence = 0
@@ -1456,7 +1457,7 @@ function drillDownSummary({ columns, data }: any) {
       sums.push(fmtAmt(total))
     } else if (col.property === 'ratio') {
       const total = data.reduce((s: number, r: any) => s + (Number(r.ratio) || 0), 0)
-      sums.push(`${Math.round(total * 100) / 100}%`)
+      sums.push(`${roundCents(total)}%`)
     } else {
       sums.push('')
     }

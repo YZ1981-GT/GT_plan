@@ -142,7 +142,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     "l6-3.current-balance": [
         ("Σ 借方调整金额 = Σ 贷方调整金额", "ajeBalance.value : rjeBalance.value", None),
         ("Σ 借方调整金额 = Σ 贷方调整金额",
-         "const diff = parseFloat((totalDebit - totalCredit).toFixed(2))",
+         "const diff = roundCents(totalDebit - totalCredit)",
          ("_calcBalance", "audit-platform/frontend/src/components/workpaper/composables/useL6Adjustment.ts")),
     ],
     # ── L6-4 检查表 ──

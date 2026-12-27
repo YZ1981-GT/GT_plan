@@ -372,6 +372,7 @@ import { pullExpenseLedgerMonthly } from '../../composables/expenseLedgerMonthly
 import { useAdjustmentDetailPropagation } from '../../composables/useAdjustmentDetailPropagation'
 import AdjustmentBringInDialog, { type BringInPayload } from '@/components/adjustment/AdjustmentBringInDialog.vue'
 import { useAuditContext } from '@/composables/useAuditContext'
+import { roundCents } from '@/utils/decimal'
 
 const GtIndexChip = defineAsyncComponent(() => import('../../GtIndexChip.vue'))
 
@@ -693,8 +694,8 @@ function handlePushRecalcToK83(): void {
       reportItem: '销售费用',
       accountName: '销售费用',
       noteItem: '',
-      debitAmount: d.diff > 0 ? Number(d.diff.toFixed(2)) : 0,
-      creditAmount: d.diff < 0 ? Number((-d.diff).toFixed(2)) : 0,
+      debitAmount: d.diff > 0 ? roundCents(d.diff) : 0,
+      creditAmount: d.diff < 0 ? roundCents(-d.diff) : 0,
       indexRef: 'K8-2',
       remark: d.diffReason || '费用测算差异',
     })

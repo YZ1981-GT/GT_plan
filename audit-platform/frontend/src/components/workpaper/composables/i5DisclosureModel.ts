@@ -8,6 +8,7 @@
  * - 附注模块同步口径：上市写「期末余额/上年年末余额」= 账面价值；国企写「期末余额/期初余额」
  */
 import { I5_DEFAULT_DISCLOSURE_CATEGORIES } from './i5NoteSectionMap'
+import { roundCents } from '@/utils/decimal'
 
 export interface I5DisclosureRow {
   rowId: string
@@ -59,7 +60,7 @@ function _num(v: unknown): number {
 }
 
 function _round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundCents(n + Number.EPSILON)
 }
 
 export function calcI5EndBookValue(row: Pick<I5DisclosureRow, 'endGross' | 'endImpairment'>): number {
@@ -238,7 +239,7 @@ export function aggregateI5DetailForDisclosure(detailRows: any[]): I5DisclosureR
 
   if (!map.size) return defaultI5DisclosureRows()
 
-  const order = new Map(I5_DEFAULT_DISCLOSURE_CATEGORIES.map((c, i) => [c, i]))
+  const order = new Map<string, number>(I5_DEFAULT_DISCLOSURE_CATEGORIES.map((c, i) => [c, i]))
   return [...map.values()].sort((a, b) => {
     const ia = order.has(a.item) ? order.get(a.item)! : 999
     const ib = order.has(b.item) ? order.get(b.item)! : 999

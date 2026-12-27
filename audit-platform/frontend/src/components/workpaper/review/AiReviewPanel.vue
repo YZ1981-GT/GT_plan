@@ -9,6 +9,7 @@
  * 支持批量复核、单底稿展开、Excel 导出。
  */
 import { computed, ref } from 'vue'
+import type { CollapseModelValue } from 'element-plus'
 import { useReviewPanel, type ReviewFinding, type SheetReviewCard } from './useReviewPanel'
 import { parseFindingLocation } from './findingLocation'
 import { usePermissionMatrix } from '@/composables/usePermissionMatrix'
@@ -94,7 +95,7 @@ const progressPercent = computed(() => {
 })
 
 /** 通过/未通过 badge 类型 */
-function getPassBadgeType(status: string): string {
+function getPassBadgeType(status: string): 'success' | 'danger' | 'warning' | 'info' {
   switch (status) {
     case 'pass': return 'success'
     case 'fail':
@@ -122,7 +123,7 @@ function getPassBadgeText(status: string): string {
 }
 
 /** 风险等级 tag 类型 */
-function getRiskTagType(level: string): string {
+function getRiskTagType(level: string): 'danger' | 'warning' | 'info' {
   switch (level) {
     case 'high': return 'danger'
     case 'medium': return 'warning'
@@ -151,7 +152,7 @@ function getPromptSourceLabel(source?: string): string {
   }
 }
 
-function getPromptSourceTagType(source?: string): string {
+function getPromptSourceTagType(source?: string): 'success' | 'warning' | 'info' {
   switch (source) {
     case 'sheet': return 'success'
     case 'subject': return 'warning'
@@ -234,7 +235,12 @@ function getPromptSourceTagType(source?: string): string {
 
     <!-- 底稿卡片列表 -->
     <div v-if="filteredSheets.length > 0" class="review-panel__sheets">
-      <el-collapse v-model="expandedSheet" accordion>
+      <!-- 未展开时 expandedSheet 为 null，el-collapse 不收 null；转 undefined 后展开判断相同 -->
+      <el-collapse
+        :model-value="expandedSheet ?? undefined"
+        accordion
+        @update:model-value="(v: CollapseModelValue) => { expandedSheet = v as string }"
+      >
         <el-collapse-item
           v-for="sheet in filteredSheets"
           :key="sheet.sheetName"

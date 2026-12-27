@@ -45,7 +45,6 @@ const props = defineProps<{
   wpId: string
   projectId: string
   isReadonly: boolean
-  displayPrefs: any
   sheetName?: string
   /**
    * entry 级「OnlyOffice 会话进行中 / 同步在途」（需求 5.7 · P17 第三写入方定序）。

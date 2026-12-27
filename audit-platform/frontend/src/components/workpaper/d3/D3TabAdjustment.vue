@@ -3,7 +3,7 @@
   <!-- 工具栏 -->
   <div class="adj-toolbar">
     <el-button size="small" type="primary" :disabled="isReadonly" @click="addRow">+ 新增调整分录</el-button>
-    <el-button size="small" :disabled="isReadonly || selectedRowIds.length === 0" @click="pushToA13">
+    <el-button size="small" :disabled="isReadonly || selectedRowIds.length === 0" @click="pushToA13(selectedRowIds)">
       推送至A13（{{ selectedRowIds.length }}条）
     </el-button>
     <el-button

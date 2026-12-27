@@ -28,6 +28,7 @@ import {
   resolveG5CurrentStandard,
   type G5DisclosureVariant,
 } from './g5NoteSectionMap'
+import { roundCents } from '@/utils/decimal'
 
 const AMOUNT = 'amount' as const
 const PERCENT = 'percent' as const
@@ -272,10 +273,10 @@ export function buildG5NatureRows(
       row_key: txt(r.rowKey) || undefined,
       end_gross: endGross,
       end_provision: endProv,
-      end_net: Number((endGross - endProv).toFixed(2)),
+      end_net: roundCents(endGross - endProv),
       prior_gross: priorGross,
       prior_provision: priorProv,
-      prior_net: Number((priorGross - priorProv).toFixed(2)),
+      prior_net: roundCents(priorGross - priorProv),
       [rateLabelKey]: txt(r.endDiscountRate) || txt(r.priorDiscountRate),
       ...(isTotal ? { is_total: true } : {}),
       row_type: rowTypeOf(kind),
@@ -306,12 +307,12 @@ export function buildG5ProvisionRows(
       end_gross_pct: ratio(eg, totalEnd),
       end_provision_amount: ep,
       end_provision_rate: ratio(ep, eg),
-      end_net: Number((eg - ep).toFixed(2)),
+      end_net: roundCents(eg - ep),
       prior_gross_amount: pg,
       prior_gross_pct: ratio(pg, totalPrior),
       prior_provision_amount: pp,
       prior_provision_rate: ratio(pp, pg),
-      prior_net: Number((pg - pp).toFixed(2)),
+      prior_net: roundCents(pg - pp),
       ...(kind === 'total' ? { is_total: true } : {}),
       row_type: rowTypeOf(kind),
     }

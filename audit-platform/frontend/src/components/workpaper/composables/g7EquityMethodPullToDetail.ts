@@ -24,6 +24,7 @@ import {
   type G7DetailState,
   type G7EquityRow,
 } from './g7DetailModel'
+import { roundCents } from '@/utils/decimal'
 
 export interface G7EquityClosingRow {
   investeeName: string
@@ -84,12 +85,12 @@ export function buildEquityPullDiff(
   return src.map((s) => {
     const row = byName.get(normalizeInvesteeKey(s.investeeName))
     const current = row ? Number(row.closingAmount || 0) : 0
-    const incoming = Math.round(s.closingAmount * 100) / 100
+    const incoming = roundCents(s.closingAmount)
     return {
       investeeName: s.investeeName,
-      current: Math.round(current * 100) / 100,
+      current: roundCents(current),
       incoming,
-      diff: Math.round((current - incoming) * 100) / 100,
+      diff: roundCents(current - incoming),
       matched: !!row,
     }
   })

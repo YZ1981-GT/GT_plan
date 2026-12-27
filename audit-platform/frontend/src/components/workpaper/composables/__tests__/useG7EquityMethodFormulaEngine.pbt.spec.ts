@@ -28,6 +28,7 @@ import {
   calcEliminationAmount,
   calcImpairmentAmount,
 } from '../useG7EquityMethodFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ═══ Generators ═══
 const amountArb = () => fc.double({ noNaN: true, noDefaultInfinity: true, min: -1e6, max: 1e6 })
@@ -36,7 +37,7 @@ const directionArb = () => fc.constantFrom('downstream' as const, 'upstream' as 
 
 // ═══ Helper: independent round to 2 decimal places ═══
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ═══════════════════════════════════════════════════════════════════

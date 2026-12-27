@@ -15,6 +15,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { calcCreditDiff, calcSubtotal } from '@/composables/useL3FormulaEngine'
 import type { useL3FormData, ChecklistResponse } from '@/components/workpaper/composables/useL3FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -53,7 +54,7 @@ function toBackend(row: L3CreditCheckRow): Record<string, any> {
     usedCredit: row.usedLimit || 0,
     creditBalance: row.creditBalance || 0,
     bookBalance: row.bookBalance || 0,
-    difference: parseFloat(calcCreditDiff(row.creditBalance, row.bookBalance).toFixed(2)),
+    difference: roundCents(calcCreditDiff(row.creditBalance, row.bookBalance)),
     explanation: row.diffExplanation || '',
     checkDate: row.checkDate || '',
     remark: row.remark || '',
@@ -69,7 +70,7 @@ function fromBackend(o: any): L3CreditCheckRow {
     usedLimit: Number(o.usedCredit ?? o.usedLimit) || 0,
     creditBalance,
     bookBalance,
-    diff: parseFloat(calcCreditDiff(creditBalance, bookBalance).toFixed(2)),
+    diff: roundCents(calcCreditDiff(creditBalance, bookBalance)),
     diffExplanation: o.explanation ?? o.diffExplanation ?? '',
     checkDate: o.checkDate ?? '',
     remark: o.remark ?? '',
@@ -109,7 +110,7 @@ export function useL3CreditCheck(formData: ReturnType<typeof useL3FormData>) {
       const hasDiffWarning = Math.abs(computedDiff) > DIFF_THRESHOLD
       return {
         ...row,
-        computedDiff: parseFloat(computedDiff.toFixed(2)),
+        computedDiff: roundCents(computedDiff),
         hasDiffWarning,
         needsExplanation: hasDiffWarning && (!row.diffExplanation || !row.diffExplanation.trim()),
       }
@@ -118,17 +119,17 @@ export function useL3CreditCheck(formData: ReturnType<typeof useL3FormData>) {
 
   // ─── 合计 ────────────────────────────────────────────────────────────────
   const totalCreditBalance = computed(() =>
-    parseFloat(calcSubtotal(rows.value.map(r => r.creditBalance)).toFixed(2)))
+    roundCents(calcSubtotal(rows.value.map(r => r.creditBalance))))
   const totalBookBalance = computed(() =>
-    parseFloat(calcSubtotal(rows.value.map(r => r.bookBalance)).toFixed(2)))
+    roundCents(calcSubtotal(rows.value.map(r => r.bookBalance))))
   const totalDiff = computed(() =>
-    parseFloat((totalCreditBalance.value - totalBookBalance.value).toFixed(2)))
+    roundCents(totalCreditBalance.value - totalBookBalance.value))
   const warningCount = computed(() => computedRows.value.filter(r => r.hasDiffWarning).length)
   const pendingExplanationCount = computed(() => computedRows.value.filter(r => r.needsExplanation).length)
 
   // ─── 与 L3-2 交叉验证 ────────────────────────────────────────────────────
   function crossValidateWithDetail(detailTotalEndBalance: number): { diff: number; isConsistent: boolean } {
-    const diff = parseFloat((totalBookBalance.value - detailTotalEndBalance).toFixed(2))
+    const diff = roundCents(totalBookBalance.value - detailTotalEndBalance)
     return { diff, isConsistent: Math.abs(diff) <= DIFF_THRESHOLD }
   }
 

@@ -475,6 +475,7 @@ function handleSaveWriteback(): void {
       ajeTotal: aje,
       rjeTotal: rje,
       entryCount: entries.value.length,
+      timestamp: Date.now(),
     })
     // 显式推送错报至 A13（crossWpEventBridge 白名单事件）
     eventBus.emit('a13:push-misstatement' as any, {

@@ -198,7 +198,8 @@ function cell(si: number, ii: number) {
             </div>
           </template>
         </el-alert>
-        <GtAProgramConsole :wp-id="wpId" :embedded="true" :readonly="readonly" />
+        <!-- 页名留空 ⇒ 程序表由服务端按底稿编码定位，数据按 render-config 自加载 -->
+        <GtAProgramConsole :wp-id="wpId" sheet-name="" :embedded="true" :readonly="readonly" />
       </el-tab-pane>
 
       <!-- 2. 管理层关联方清单 -->

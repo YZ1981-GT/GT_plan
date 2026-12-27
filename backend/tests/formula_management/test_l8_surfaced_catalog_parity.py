@@ -162,7 +162,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     # ── L8-3 调整分录（借贷平衡在 _calcBalance 同型内联）──
     "l8-3.use-l8-adjustment": [
-        ("Σ 借方金额 = Σ 贷方金额", "const diff = parseFloat((totalDebit - totalCredit).toFixed(2))",
+        ("Σ 借方金额 = Σ 贷方金额", "const diff = roundCents(totalDebit - totalCredit)",
          ("_calcBalance", "audit-platform/frontend/src/components/workpaper/composables/useL8Adjustment.ts")),
     ],
     # ── L8-4 利息测算 ──

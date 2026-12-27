@@ -179,7 +179,7 @@
             >
               🤖 AI 辅助
             </el-button>
-            <el-button size="small" :disabled="readonly" @click="emit('review', s.key)">
+            <el-button size="small" @click="emit('review', s.key)">
               💬 复核
             </el-button>
           </div>
@@ -213,7 +213,7 @@
             >
               🤖 AI 辅助
             </el-button>
-            <el-button size="small" :disabled="readonly" @click="emit('review', 'conclusion')">
+            <el-button size="small" @click="emit('review', 'conclusion')">
               💬 复核
             </el-button>
           </div>

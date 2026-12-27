@@ -11,6 +11,7 @@ import {
   parseDepDate,
   type StraightLineTestResult,
 } from './useH1DepreciationEngine'
+import { roundCents } from '@/utils/decimal'
 
 export const H1_12_ENGINE_VERSION = 'H1-12-engine/2.0.0'
 
@@ -212,9 +213,9 @@ export function checkBeginAccumulatedDep(input: {
     const asOf = pb ? new Date(pb.getFullYear(), pb.getMonth(), pb.getDate() - 1) : null
     monthsBegin = calcMonthsDepreciated(input.startDate, asOf, lifeMonths)
   }
-  const calcAccDepBegin = Math.round(monthly * monthsBegin * 100) / 100
+  const calcAccDepBegin = roundCents(monthly * monthsBegin)
   const book = input.bookAccDepBegin || 0
-  const diff = Math.round((book - calcAccDepBegin) * 100) / 100
+  const diff = roundCents(book - calcAccDepBegin)
   const tol = input.tolerance ?? 0.01
   const ok = Math.abs(diff) <= tol
   return {
@@ -575,5 +576,5 @@ export function parseH14ImpairmentRows(remark: string | null | undefined): Impai
 
 function round2(n: number): number {
   if (!Number.isFinite(n)) return 0
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }

@@ -35,18 +35,18 @@
       >
         <!-- Header: source → target -->
         <div class="gt-trace-card__header">
-          <el-tag size="small" :type="getSourceTagType(contract.source_type)">
+          <el-tag size="small" :type="getSourceTagType(contract.source_type) || undefined">
             {{ getTypeLabel(contract.source_type) }}
           </el-tag>
           <span class="gt-trace-card__arrow">→</span>
-          <el-tag size="small" :type="getSourceTagType(contract.target_type)">
+          <el-tag size="small" :type="getSourceTagType(contract.target_type) || undefined">
             {{ getTypeLabel(contract.target_type) }}
           </el-tag>
           <!-- Status badge -->
           <el-tag
             v-if="contract.status !== 'current'"
             size="small"
-            :type="getStatusTagType(contract.status)"
+            :type="getStatusTagType(contract.status) || undefined"
             class="gt-trace-card__status"
             effect="dark"
           >

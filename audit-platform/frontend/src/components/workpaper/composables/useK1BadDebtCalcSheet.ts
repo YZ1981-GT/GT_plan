@@ -10,7 +10,7 @@
  */
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import type { AgingPreset } from '@/composables/useAgingConfig'
+import type { AgingPreset, AgingSegment } from '@/composables/useAgingConfig'
 import { parseNum } from '@/composables/useG5FormulaEngine'
 import {
   syncGroupRows,
@@ -21,6 +21,7 @@ import {
   type G5CreditPreset,
 } from './useG5ImpairmentCalc'
 import { validateCustomAgingLabels } from './g5AgingScheme'
+import { roundCents } from '@/utils/decimal'
 
 export type K1CalcLineRow = G5EclLineRow
 export type K1CalcGroup = G5EclGroup
@@ -48,7 +49,7 @@ function uid(prefix: string): string {
 }
 
 function round2(n: number): number {
-  return Math.round(parseNum(n) * 100) / 100
+  return roundCents(parseNum(n))
 }
 
 /**
@@ -127,13 +128,13 @@ function createGroup(name: string, segs: Array<{ key: string; label: string }>):
 function resolveCreditSegments(
   preset: K1CreditPreset,
   customLabels: string[] = [],
-): Array<{ key: string; label: string }> {
+): AgingSegment[] {
   if (preset === 'CUSTOM' && customLabels.length >= 2) {
     return customLabels
       .map((l) => l.trim())
       .filter(Boolean)
       .slice(0, 10)
-      .map((label, i) => ({ key: `custom-${i}`, label, dayFrom: 0, dayTo: null } as any))
+      .map((label, i): AgingSegment => ({ key: `custom-${i}`, label, dayFrom: 0, dayTo: null }))
   }
   return G5_CREDIT_TERM_SEGMENTS.map((s) => ({ ...s }))
 }
@@ -202,7 +203,10 @@ function migrateV1Tables(data: Record<string, any>): Partial<K1BadDebtCalcPayloa
       segmentKey: r.segmentKey || (segs ? matchSegmentKey(label, segs) : ''),
       auditedBalance: parseNum(r.balance ?? r.auditedBalance),
       lossRate: parseNum(r.rate ?? r.lossRate),
+      // 占位：recalcLine 按余额 × 损失率重算 expectedProvision / difference
+      expectedProvision: 0,
       bookProvision: parseNum(r.bookProvision),
+      difference: 0,
       basis: String(r.basis || ''),
       indexRef: String(r.indexNo ?? r.indexRef ?? ''),
     })

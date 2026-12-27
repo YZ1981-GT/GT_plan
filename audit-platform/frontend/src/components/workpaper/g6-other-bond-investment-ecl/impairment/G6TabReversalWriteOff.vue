@@ -471,6 +471,7 @@ import {
 } from '../../composables/g6CrossHelpers'
 import GtIndexChip from '../../GtIndexChip.vue'
 import G6EclImportExportDropdown from '../G6EclImportExportDropdown.vue'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   htmlData: Record<string, any> | null
@@ -619,7 +620,7 @@ async function loadG612Rows(): Promise<any[]> {
 async function refreshG12ReversalTotal(): Promise<void> {
   const rows = await loadG612Rows()
   const total = rows.reduce((s: number, r: any) => s + (Number(r?.currentReversal) || 0), 0)
-  rw.setG12ReversalTotal(Math.round(total * 100) / 100)
+  rw.setG12ReversalTotal(roundCents(total))
 }
 
 async function pullFromG612(): Promise<void> {

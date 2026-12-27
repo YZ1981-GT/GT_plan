@@ -34,6 +34,7 @@ import {
   type FinanceLeaseAmortPeriod,
 } from './useH1FormulaEngine'
 import type { H1FinanceLeaseG5Seed } from './h1FinanceLeaseG5Pull'
+import { roundCents } from '@/utils/decimal'
 
 export type { FinanceLeaseAmortPeriod }
 
@@ -905,9 +906,9 @@ export function useH1LeaseCheck(
       row.endBalance = last?.netBalance ?? 0
     } else {
       row.amortSchedule = []
-      row.periodInterest = Math.round(row.presentValue * (row.allocRate / 100) * 100) / 100
-      row.principalRecovery = Math.round((row.annualRent - row.periodInterest) * 100) / 100
-      row.endBalance = Math.round((row.presentValue - row.principalRecovery) * 100) / 100
+      row.periodInterest = roundCents(row.presentValue * (row.allocRate / 100))
+      row.principalRecovery = roundCents(row.annualRent - row.periodInterest)
+      row.endBalance = roundCents(row.presentValue - row.principalRecovery)
     }
   }
 

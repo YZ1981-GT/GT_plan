@@ -32,9 +32,20 @@ export function useD4ReviewThreads(wpId: Ref<string>) {
     return activeThreads.value[sectionId] ?? null
   }
 
+  function getRowDot(prefix: string, rowKey: string): 'blue' | 'red' | null {
+    const needle = `${prefix}-${rowKey}-`
+    let best: 'blue' | 'red' | null = null
+    for (const [sid, dot] of Object.entries(activeThreads.value)) {
+      if (!sid.startsWith(needle)) continue
+      if (dot === 'red') return 'red'
+      best = dot
+    }
+    return best
+  }
+
   onMounted(() => { void loadActiveThreads() })
 
-  return { activeThreads, getThreadDot, reload: loadActiveThreads }
+  return { activeThreads, getThreadDot, getRowDot, reload: loadActiveThreads }
 }
 
 export default useD4ReviewThreads

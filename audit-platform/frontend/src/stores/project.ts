@@ -10,7 +10,8 @@
  * - currentProjectContext: 统一暴露所有项目上下文字段
  * - loadProjectContext(projectId): 加载完整项目上下文
  * - resetProjectScopedState(reason): 项目切换时清空旧状态
- * - setCurrentYear(year, opts): 年度切换 + 缓存清理 + SSE 重建
+ * - setCurrentYear(year, opts): 年度切换 + 清年度相关状态 + 发 year:changed
+ *   （项目事件流 SSE 按项目建连，由 ThreeColumnLayout 监听路由 projectId 重建，年度切换不重连）
  *
  * 用法：
  * ```ts
@@ -263,9 +264,6 @@ export const useProjectStore = defineStore('project', () => {
 
     // 发布项目切换事件，通知所有订阅方清理
     eventBus.emit('project:reset', { reason, projectId: projectId.value })
-
-    // 停止旧 SSE 订阅（P0-3.3）
-    eventBus.emit('sse:disconnect', { reason })
   }
 
   // ─── 切换年度（R8-S1-04：切换时 emit eventBus 通知订阅视图） ───
@@ -281,31 +279,22 @@ export const useProjectStore = defineStore('project', () => {
     }
   }
 
-  // ─── P0-3.1: setCurrentYear() — 年度切换协议（含缓存清理 + SSE 重建） ───
+  // ─── P0-3.1: setCurrentYear() — 年度切换协议（清年度相关状态 + 发 year:changed） ───
   function setCurrentYear(y: number, options?: { reload?: boolean }) {
     const prev = year.value
     year.value = y
     if (projectId.value) yearStatus.value = 'ready'
 
     if (prev !== y && projectId.value) {
-      // P0-3.2: 清理底稿、试算表、报表、附注、合并相关缓存
+      // P0-3.2: 清年度相关状态；底稿、试算表、报表、附注、合并等页面订阅 year:changed 各自重取
       auditYear.value = y
       projectStatus.value = '' // 触发重新加载
 
-      // P0-3.3: 停止旧年度 SSE / stale 订阅并重建
-      eventBus.emit('sse:disconnect', { reason: 'year-change' })
-
-      // 发布年度切换事件，通知订阅视图
+      // 发布年度切换事件，通知订阅视图（项目事件流按项目建连，年度切换不重连）
       eventBus.emit('year:changed', {
         projectId: projectId.value,
         year: y,
         previousYear: prev ?? undefined, // 年度原先未定（null）时不带
-      })
-
-      // 触发 SSE 重连
-      eventBus.emit('sse:reconnect', {
-        projectId: projectId.value,
-        year: y,
       })
     }
   }

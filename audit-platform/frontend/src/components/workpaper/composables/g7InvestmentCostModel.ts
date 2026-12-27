@@ -14,13 +14,14 @@ import {
   type SuggestedAdjustmentLine,
 } from '../g7-long-term-equity-method/calculation/g7EquityMethodCalcModel'
 import { G7_GROSS_FALLBACK_STANDARD } from './g7AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 export type InvestmentCostRowLike = Partial<InvestmentCostTestRow> & {
   investeeName?: string
   investmentRatio?: number
 }
 
-const ROUND2 = (n: number) => Math.round(n * 100) / 100
+const ROUND2 = (n: number) => roundCents(n)
 const PENNY = 0.005
 
 /** 兼容扁平数组 / {rows} / {data|items} */

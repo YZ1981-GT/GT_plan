@@ -17,6 +17,7 @@ import {
   type H2DetailSourceRow,
   type ListedProjectRow,
 } from './h2ListedDisclosureModel'
+import { roundCents } from '@/utils/decimal'
 
 export const H2_SOE_ITEM = {
   summary: 'H2-soe-summary',
@@ -137,7 +138,7 @@ export function soeProjectSubtotal(rows: SoeProjectRow[]) {
     interestCapCurrent,
     budget,
     accumulatedInput,
-    cumInputPct: budget > 0 ? Math.round((accumulatedInput / budget) * 10000) / 100 : 0,
+    cumInputPct: budget > 0 ? roundCents((accumulatedInput / budget) * 100) : 0,
   }
 }
 

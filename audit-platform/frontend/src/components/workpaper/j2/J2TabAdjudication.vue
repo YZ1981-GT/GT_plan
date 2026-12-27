@@ -27,6 +27,7 @@ import WpFourTableSourcePanel from '../shared/WpFourTableSourcePanel.vue'
 import WpAmountInput from '../shared/WpAmountInput.vue'
 import type { TbSourceCodes } from '../composables/shared/tbSourceCodes'
 import { j2AccountCode, j2GrossQueryCodes } from '../composables/jAccountScope'
+import { roundCents } from '@/utils/decimal'
 
 interface RespItem { item_id: string; conclusion: string | null; remark: string | null }
 
@@ -439,7 +440,7 @@ const {
   updateCell: (rowKey: string, _field: any, value: number) => {
     const row = mainRows.find((r) => r.key === rowKey)
     if (!row) return
-    row.endAje = Math.round((n(row.endAje) + value) * 100) / 100
+    row.endAje = roundCents(n(row.endAje) + value)
     scheduleSave()
   },
   totalAudited: () => mainTotal.value.endAudited,

@@ -37,6 +37,7 @@
  */
 
 import type { ConfirmationRow } from '../confirmation/confirmationTypes'
+import { roundCents } from '@/utils/decimal'
 
 /** 收敛锚点（裁决门 D = D-2）—— 矩阵类副本的统一标识 */
 export const CONVERGENCE_TARGET = 'confirmation-summary-matrix-convergence'
@@ -178,7 +179,7 @@ export function sumByCategory(
 }
 
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 function manualKey(category: string, metric: G0MetricKey): string {

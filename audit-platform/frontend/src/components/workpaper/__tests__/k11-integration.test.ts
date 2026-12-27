@@ -284,7 +284,7 @@ describe('useK11Adjudication — 附注取数键 audited-by-category（修复死
 
     const byCatCall = saveSpy.mock.calls.find((c: any[]) => c[0] === 'K11-1-audited-by-category')
     expect(byCatCall).toBeDefined()
-    const payload = byCatCall[1] as Record<string, any>
+    const payload = byCatCall![1] as Record<string, any>
     expect(payload[expectedKey]).toBeDefined()
     expect(payload[expectedKey].currentProvision).toBe(5000)
   })

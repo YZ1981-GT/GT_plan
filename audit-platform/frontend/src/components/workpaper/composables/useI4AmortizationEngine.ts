@@ -5,8 +5,9 @@
  * Requirements: 6.4-6.5
  */
 
+import { roundCents } from '@/utils/decimal'
 function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundCents(n + Number.EPSILON)
 }
 
 function round4(n: number): number {

@@ -29,6 +29,7 @@
  */
 import { defineColumns, type ColumnDef } from './disclosureColumnDefs'
 import type { TableNamespaceSpec } from './disclosureSyncedTables'
+import { roundCents } from '@/utils/decimal'
 
 export type N1DisclosureVariant = 'listed' | 'soe'
 
@@ -404,7 +405,7 @@ function sumNullable(vals: readonly NullableAmount[]): NullableAmount {
     has = true
     total += v
   }
-  return has ? Math.round(total * 100) / 100 : null
+  return has ? roundCents(total) : null
 }
 
 /**

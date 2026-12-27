@@ -56,6 +56,8 @@ _SUPPORTED_SECTIONS = {
     "bm-audit-conclusion",
     "adj-note",
     "adj-conclusion",
+    # D1-16「AI · 审计过程」按钮（D1TabWriteoffCheck.generateAuditProceduresWithAI）
+    "writeoff-audit-procedures",
 }
 
 _SYSTEM_PROMPT = """你是一位资深注册会计师（CPA），正在协助编制审计底稿 D1《应收票据》。
@@ -77,6 +79,13 @@ _SECTION_PROMPTS: dict[str, str] = {
     "ecl-audit-conclusion": "请生成D1-15坏账准备测算表的审计结论，对计提充分性给出明确意见。",
     "writeoff-audit-note": "请生成D1-16转回/核销检查的审计说明，包括笔数金额、与D1-4核对及异常关注。",
     "writeoff-audit-conclusion": "请生成D1-16转回/核销检查的审计结论，明确转回/核销是否合理。",
+    "writeoff-audit-procedures": (
+        "请生成D1-16转回/核销检查的「审计过程」记录。"
+        "按编号列出已执行/拟执行的程序，覆盖：转回/核销明细与D1-4坏账准备明细表核对、"
+        "核销审批文件及履行的核销程序检查、转回依据（收回凭证/原计提依据）检查、"
+        "关联交易产生的转回/核销识别、转回超原计提与核销超本期计提的复核及异常跟进。"
+        "语言简洁，可直接填入「二、审计过程」文本框。"
+    ),
     "memo-audit-note": "请生成D1-7备查簿核对的审计说明，涵盖票据完整性、与明细账核对及贴现背书统计。",
     "memo-audit-conclusion": "请生成D1-7备查簿核对的审计结论。",
     "sampling-audit-note": "请生成D1-13一般检查表的审计说明，涵盖抽样方法、凭证核对结果及期后事项。",

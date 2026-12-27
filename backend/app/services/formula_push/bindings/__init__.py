@@ -253,6 +253,11 @@ def supported_wp_codes() -> tuple[str, ...]:
     return tuple(sorted(_REGISTRY))
 
 
+def registry_token() -> tuple[tuple[str, str | BindingFactory], ...]:
+    """注册表内容快照：注册 / 撤销 / 删除 binding 后即变，供按注册表缓存的调用方判断失效。"""
+    return tuple((code, _REGISTRY[code]) for code in sorted(_REGISTRY))
+
+
 def watched_prefixes() -> dict[str, tuple[str, ...]]:
     return {code: get_binding(code).account_prefixes for code in supported_wp_codes()}
 

@@ -134,7 +134,7 @@
  * 取数规则: 本期发生额（从tb_ledger），与H10/I6/N5同款
  * sheetName 分发到 N4 专属子组件（N4-1~N4-3），N4A走程序表，O2A走 OnlyOffice 兜底
  * 集成：useWorkpaperVersionToolbar(autoSnapshot on save) + provide('openReviewDialog')
- * EventBus：substantive:adjudicated(6403) / expense:taxes-surcharges-updated → A类利润表
+ * EventBus：substantive:adjudicated(6403)；审定数经 publish-to-tb 写 6403（A类利润表「税金及附加」行）
  *
  * Requirements: 1.1, 1.2, 1.3, 1.6, 1.7, 1.8, 1.9, 1.11
  */

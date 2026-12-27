@@ -37,6 +37,7 @@ import {
   type D3AdjudicationModel,
   type D3ModelRow,
 } from './d3AdjudicationModel'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -320,7 +321,7 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     const tb = trialBalanceAmountPrior.value
     const agingSubtotal = sections.value[1]?.subtotalRow
     if (tb === null || !agingSubtotal) return null
-    return Math.round((agingSubtotal.priorAudited - tb) * 100) / 100
+    return roundCents(agingSubtotal.priorAudited - tb)
   })
 
   /** trialBalanceDiff = 账龄合计 currentAudited - trialBalanceAmount */

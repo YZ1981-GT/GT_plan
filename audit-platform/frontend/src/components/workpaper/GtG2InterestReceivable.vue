@@ -355,21 +355,6 @@ const ooSheetName = computed(
   () => dualMode.resolveOoSheetName() || props.sheetName || '应收利息实质性程序表G2A',
 )
 
-// 🔴 2026-09-30 迁移：手写的 renderMode/renderModeOptions/switchRenderMode/syncSwitching（~50 行）
-//    替换为共享 `useGRenderModeSwitch`。G2 是 foundation canary，交付时该 composable 还不存在；
-//    其余 14 个宿主已全部用它。13 份同构代码只有一份 = 改一处全修、漏一处全漏。
-const {
-  renderMode,
-  modeOptions: renderModeOptions,
-  switching: syncSwitching,
-  switchRenderMode,
-} = useGRenderModeSwitch({
-  bridge: syncBridge,
-  legacy: dualMode,
-  isManagedSheet: isG2SyncManagedSheet,
-  editorHostRef: syncEditorHostRef,
-})
-
 /**
  * 同步能力单源（spec task 3.5 / AC 1.4）：开关可见性来自 entry 级三层事实
  * （静态裁决 + 运行时 readiness + 真实验收），不再由宿主的 `isHtmlSheet` 独自决定。
@@ -433,6 +418,23 @@ const syncOoDescriptor = computed(() => syncBridge.descriptor.value)
 // 🔴 `WP_BRIDGE_IN_FLIGHT_STATES` 是 `readonly WorkpaperSyncBridgeState[]`（不是 Set）
 //    ⇒ 用 `.includes`。桥内部自己也是 `.includes`（useWorkpaperSyncBridge.ts:1320）。
 const syncBusy = computed(() => WP_BRIDGE_IN_FLIGHT_STATES.includes(syncBridge.state.value))
+
+// 🔴 2026-09-30 迁移：手写的 renderMode/renderModeOptions/switchRenderMode/syncSwitching（~50 行）
+//    替换为共享 `useGRenderModeSwitch`。G2 是 foundation canary，交付时该 composable 还不存在；
+//    其余 14 个宿主已全部用它。13 份同构代码只有一份 = 改一处全修、漏一处全漏。
+// 必须放在 syncBridge / isG2SyncManagedSheet / syncEditorHostRef 声明之后：放在前面时 setup 报
+// 「Cannot access 'syncBridge' before initialization」，整张 G2 底稿打开即「页面渲染出错」。
+const {
+  renderMode,
+  modeOptions: renderModeOptions,
+  switching: syncSwitching,
+  switchRenderMode,
+} = useGRenderModeSwitch({
+  bridge: syncBridge,
+  legacy: dualMode,
+  isManagedSheet: isG2SyncManagedSheet,
+  editorHostRef: syncEditorHostRef,
+})
 
 useWorkpaperEntryInjections({
   onJumpToSection: (sheetLabel) => emit('jump-to-section', sheetLabel),

@@ -12,6 +12,7 @@ import {
   evaluateCapitalization,
   CAS6_CONDITION_NAMES,
 } from './useI2CapitalizationEngine'
+import { roundCents } from '@/utils/decimal'
 
 export type I2Yn = 'Y' | 'N' | ''
 
@@ -226,9 +227,9 @@ export function summarizeI2Capitalization(rows: I2CapitalizationProjectRow[]): I
     metCount,
     notMetCount,
     pendingCount,
-    totalResearch: Math.round(totalResearch * 100) / 100,
-    totalDevelopment: Math.round(totalDevelopment * 100) / 100,
-    totalRecognizedIa: Math.round(totalRecognizedIa * 100) / 100,
+    totalResearch: roundCents(totalResearch),
+    totalDevelopment: roundCents(totalDevelopment),
+    totalRecognizedIa: roundCents(totalRecognizedIa),
     ledgerInconsistentCount,
   }
 }

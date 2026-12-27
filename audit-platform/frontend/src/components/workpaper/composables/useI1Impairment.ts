@@ -32,6 +32,7 @@ import {
   type I1DcfCalcResult,
   type I113SyncCheck,
 } from './i1RecoverableModel'
+import { roundCents } from '@/utils/decimal'
 
 export type { I1FairValueDisposal, I1WaccParams, I113SyncCheck }
 export { DCF_FORECAST_YEARS, buildI1ConclusionDraft, validateWaccParams }
@@ -1720,7 +1721,7 @@ export function useI1Impairment(
         k11Reconcile.value = { ...empty, message: 'K11 未取到无形资产减值金额', source }
         return k11Reconcile.value
       }
-      const diff = Math.round((i12Supplement - k11Amount) * 100) / 100
+      const diff = roundCents(i12Supplement - k11Amount)
       const isMatch = Math.abs(diff) < 0.01
       k11Reconcile.value = {
         i12Supplement,

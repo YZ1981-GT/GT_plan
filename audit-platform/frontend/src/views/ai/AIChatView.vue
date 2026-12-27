@@ -13,7 +13,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import PlatformAiChatPanel from '@/components/ai/PlatformAiChatPanel.vue'

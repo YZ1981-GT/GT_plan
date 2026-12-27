@@ -24,6 +24,7 @@ export type D4ImportableSheet =
   | 'D4-1'
   | 'D4-2'
   | 'D4-3'
+  | 'D4-4'
   | 'D4-13'
   | 'D4-6'
   | 'D4-7'

@@ -23,6 +23,7 @@
 import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import { api } from '@/services/apiProxy'
 import { isRequestCancelled } from '@/utils/http'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 类型定义（与后端 consol_tree_service.to_dict_v2 输出对齐，camelCase）─────────
 
@@ -210,7 +211,7 @@ export function consolMethodLabel(method: string | null | undefined): string {
 export function formatShareholding(pct: number | null | undefined): string {
   if (pct == null || Number.isNaN(pct)) return ''
   // 去掉无意义的小数尾零：100.00 → 100，66.70 → 66.7
-  const rounded = Math.round(pct * 100) / 100
+  const rounded = roundCents(pct)
   return `${rounded}%`
 }
 

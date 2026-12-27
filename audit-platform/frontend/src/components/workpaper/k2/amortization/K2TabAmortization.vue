@@ -712,6 +712,7 @@ function handlePushSuggestedAJE(): void {
       source: 'K2-5-amort-variance',
       suggestedEntries: ajeItems,
       totalVariance: subtotals.value.variance,
+      timestamp: Date.now(),
     })
     ElMessage.success(`已推送 ${ajeItems.length} 笔建议AJE至K2-3`)
   } catch {

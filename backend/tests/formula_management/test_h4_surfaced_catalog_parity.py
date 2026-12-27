@@ -161,7 +161,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
         ('已检查金额 ÷ 本期增加合计 × 100%', 'if (population <= 0) return 0', None),
     ],
     'h4-4.invoice-diff': [
-        ('|账面金额 − 发票金额| > 阈值', 'return Math.round((_num(row.amount) - _num(row.invoiceAmount)) * 100) / 100', None),
+        ('|账面金额 − 发票金额| > 阈值', 'return roundCents(_num(row.amount) - _num(row.invoiceAmount))', None),
     ],
     'h4-4.increase-reconcile': [
         ('样本增加合计 − H4-2 借方发生', 'rows: H4AdditionCheckRow[],', None),

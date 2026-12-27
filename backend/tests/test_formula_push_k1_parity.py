@@ -4,7 +4,7 @@
 - audited = unadj + aje + rje
 - 合计 = Σ r0~r3
 - 净值 = 原值合计 − 坏账合计
-- 舍入 Math.round(n*100)/100 = round(n*100)/100
+- 舍入 = 前端 roundCents（按分 half-up，后端 ``_decimal_helpers.round_cents``；共用样例见 tests/services/test_round_cents.py）
 
 夹具 = 参数化用例，覆盖正常值、零值、负值、舍入边界。
 变异：改舍入或聚合即红。
@@ -25,11 +25,11 @@ from app.services.formula_push.bindings.k1_calc import (
 
 
 @pytest.mark.parametrize("n, expected", [
-    (1.005, 1.0),      # Python round(100.5)/100 = 1.0（banker's rounding；JS Math.round = 1.01）
-    (1.015, 1.01),     # 1.015*100 = 101.4999... → round = 101 → /100 = 1.01（IEEE 754 精度）
+    (1.005, 1.01),     # 十进制半分进位；旧 round(n*100)/100 / Math.round(n*100)/100 因 1.005*100=100.49999… 得 1.0
+    (1.015, 1.02),     # 同上，旧写法 1.01
     (1.004, 1.0),
     (0.0, 0.0),
-    (-1.005, -1.0),
+    (-1.005, -1.01),   # 远离 0
     (123.456, 123.46),
 ])
 def test_round2_matches_js(n, expected):
@@ -73,10 +73,10 @@ CASES = [
             "K1-1-receivable-r0-unadj": "1.005", "K1-1-receivable-r0-aje": "0", "K1-1-receivable-r0-rje": "0",
             "K1-1-receivable-r1-unadj": "2.015", "K1-1-receivable-r1-aje": "0", "K1-1-receivable-r1-rje": "0",
         },
-        # r0: 1.005*100=100.5 → round=100 → 1.0；r1: 2.015*100=201.5 → round=202 → 2.02；合计 3.02
-        "receivable": 3.02,
+        # r0: 1.005 → 1.01；r1: 2.015 → 2.02（按十进制半分进位）；合计 3.03
+        "receivable": 3.03,
         "baddebt": 0.0,
-        "net": 3.02,
+        "net": 3.03,
     },
     {
         "name": "四个组合行都有值",

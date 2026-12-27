@@ -7,7 +7,6 @@
  * - P0-2.5: 项目切换后旧 projectId 相关 state 清空
  * - P0-3.1: setCurrentYear(year, { reload: true }) 年度切换协议
  * - P0-3.2: 年度切换时清理缓存
- * - P0-3.3: 停止旧年度 SSE 订阅并重建
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
@@ -117,17 +116,6 @@ describe('project store - P0-2 ProjectContext facade', () => {
         projectId: 'proj-1',
       })
     })
-
-    it('should emit sse:disconnect event', () => {
-      const store = useProjectStore()
-      store.projectId = 'proj-1'
-
-      store.resetProjectScopedState('route-change')
-
-      expect(emitSpy).toHaveBeenCalledWith('sse:disconnect', {
-        reason: 'route-change',
-      })
-    })
   })
 
   describe('P0-2.5: 项目切换后旧 projectId 相关 state 清空', () => {
@@ -221,33 +209,6 @@ describe('project store - P0-3 年度切换协议', () => {
 
       store.setCurrentYear(2025)
       expect(store.projectStatus).toBe('')
-    })
-  })
-
-  describe('P0-3.3: 停止旧年度 SSE / stale 订阅并重建', () => {
-    it('should emit sse:disconnect on year change', () => {
-      const store = useProjectStore()
-      store.projectId = 'proj-1'
-      store.year = 2024
-
-      store.setCurrentYear(2025)
-
-      expect(emitSpy).toHaveBeenCalledWith('sse:disconnect', {
-        reason: 'year-change',
-      })
-    })
-
-    it('should emit sse:reconnect with new year', () => {
-      const store = useProjectStore()
-      store.projectId = 'proj-1'
-      store.year = 2024
-
-      store.setCurrentYear(2025)
-
-      expect(emitSpy).toHaveBeenCalledWith('sse:reconnect', {
-        projectId: 'proj-1',
-        year: 2025,
-      })
     })
   })
 

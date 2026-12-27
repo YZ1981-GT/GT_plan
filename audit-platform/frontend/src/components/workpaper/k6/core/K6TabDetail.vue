@@ -201,7 +201,7 @@
             value-format="YYYY-MM-DD"
             placeholder="选择日期"
             style="width: 100%"
-            @change="(v) => handleCellChange(row.rowId, 'recognitionDate', v ?? '')"
+            @change="(v: string | null) => handleCellChange(row.rowId, 'recognitionDate', v ?? '')"
           />
           <span v-else>{{ row.recognitionDate || '-' }}</span>
         </template>
@@ -216,7 +216,7 @@
             value-format="YYYY-MM-DD"
             placeholder="选择日期"
             style="width: 100%"
-            @change="(v) => handleCellChange(row.rowId, 'expectedSaleDate', v ?? '')"
+            @change="(v: string | null) => handleCellChange(row.rowId, 'expectedSaleDate', v ?? '')"
           />
           <span v-else>{{ row.expectedSaleDate || '-' }}</span>
         </template>
@@ -575,7 +575,7 @@ async function handleAiGenerate() {
       prompt: '根据持有待售明细表数据，生成明细分析说明（处置组构成、异常项分析、与审定表勾稽情况）',
       existingContent: analysisNote.value,
     })
-    const text = resp?.data?.content || resp?.data?.text || resp?.content || ''
+    const text = resp?.data?.content || resp?.data?.text || ''
     if (text) {
       analysisNote.value = text
       saveAnalysisNote()

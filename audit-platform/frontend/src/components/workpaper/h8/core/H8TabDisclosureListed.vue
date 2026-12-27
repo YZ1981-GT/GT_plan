@@ -225,6 +225,7 @@ import { buildH8ListedSyncPayloads } from '../../composables/h8DisclosureSyncPay
 import { H8_NOTE_SECTION } from '../../composables/h8NoteSectionMap'
 import { useAuditContext } from '@/composables/useAuditContext'
 import { handleDisclosureSyncError } from '../../composables/disclosureSyncError'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   wpId: string
@@ -409,7 +410,7 @@ async function checkNoteConsistency(silent = false) {
     }
     // 本页合计（变动表期末账面价值总计）
     const localTotal = totalOf(movementRowDefs.find((r) => r.key === 'book_end')!)
-    const diff = Math.round((localTotal - noteTotal) * 100) / 100
+    const diff = roundCents(localTotal - noteTotal)
     if (Math.abs(diff) <= 1) {
       noteCheckState.value = 'ok'
       noteCheckMessage.value = `与附注「${noteSectionId}」核对一致`

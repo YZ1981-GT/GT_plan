@@ -1,7 +1,7 @@
 """资产负债类审定表族的纯计算函数（无 IO / ORM / async）。
 
 泛化 ``k1_calc`` 的 ``_row_audited`` 模式，支持任意 ``wp_code / prefix / row_keys``。
-审定合计 = Σ(unadj + aje + rje) 按组合行，舍入 ``Math.round(n*100)/100``。
+审定合计 = Σ(unadj + aje + rje) 按组合行，舍入 = 前端 ``roundCents``（``_decimal_helpers.round_cents``）。
 
 spec: formula-push-balance-adj-batch-c · design §一 · 需求 C1, C3
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from app.services._decimal_helpers import round_cents
 
 
 def _num(entries: Mapping[str, Any], item_id: str) -> float:
@@ -23,8 +24,8 @@ def _num(entries: Mapping[str, Any], item_id: str) -> float:
 
 
 def _round2(n: float) -> float:
-    """``Math.round(n*100)/100`` —— JS 精度范围内与 Python ``round(n, 2)`` 等价。"""
-    return round(n * 100) / 100
+    """前端 ``roundCents(n)``（原写法 ``round(n * 100) / 100`` 是银行家舍入，0.125 → 0.12 与页面不一致）。"""
+    return round_cents(n)
 
 
 def row_audited(

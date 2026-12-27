@@ -226,40 +226,6 @@ export function useM3TreasuryCheck(formData: ReturnType<typeof useM3FormData>) {
     debouncedSave('M3-M3-5-conclusion', { remark: text })
   }
 
-  // ─── 7. 注销冲减发布 EventBus（M2/M4联动） ────────────────────────────
-
-  /** 上次发布的注销金额（变化检测，仅变化时发布） */
-  let _lastPublishedCancelTotal: number | null = null
-
-  /**
-   * 发布 'm3:cancellation-deduction' 事件到 EventBus。
-   * M2实收资本 / M4资本公积 订阅此事件核对注销冲减是否入账。
-   * 仅在注销金额合计变化时发布（避免重复广播）。
-   */
-  function publishCancellationDeduction(): void {
-    const currentTotal = cancelTotal.value
-    if (_lastPublishedCancelTotal === currentTotal) return
-    _lastPublishedCancelTotal = currentTotal
-    // 无注销业务时不发布
-    if (currentTotal === 0) return
-
-    const rows = computedCancelRows.value
-    eventBus.emit('m3:cancellation-deduction', {
-      wpCode: 'M3',
-      totalCancellationAmount: currentTotal,
-      deductCapitalTotal: calcSubtotal(rows.map(r => r.deductCapital)),
-      deductReserveTotal: calcSubtotal(rows.map(r => r.deductReserve)),
-      remainingDiff: calcSubtotal(rows.map(r => r.diff)),
-      byBatch: rows.map(r => ({
-        batchName: r.batchName,
-        cancelAmount: r.cancelAmount,
-        deductCapital: r.deductCapital,
-        deductReserve: r.deductReserve,
-      })),
-      timestamp: Date.now(),
-    } as any)
-  }
-
   // ─── 8. 保存逻辑 ──────────────────────────────────────────────────────
 
   function _saveRepurchaseRows(): void {
@@ -433,9 +399,6 @@ export function useM3TreasuryCheck(formData: ReturnType<typeof useM3FormData>) {
     addCancelRow,
     removeCancelRow,
     updateCancelRow,
-
-    // 注销冲减发布（M2/M4联动）
-    publishCancellationDeduction,
 
     // 清单+结论
     updateChecklistItem,

@@ -69,13 +69,14 @@ const emit = defineEmits<{
   'update-status': [programCode: string, update: ProgramStatusUpdate]
 }>()
 
-function statusTagType(status: string): '' | 'success' | 'warning' | 'info' | 'danger' {
+// el-tag 把空类型按 primary 渲染（`type || 'primary'`），默认分支直接写 primary，显示不变
+function statusTagType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
   switch (status) {
     case 'completed': return 'success'
     case 'in_progress': return 'warning'
     case 'not_started': return 'info'
     case 'not_applicable': return 'info'
-    default: return ''
+    default: return 'primary'
   }
 }
 

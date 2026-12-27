@@ -498,6 +498,7 @@ import { MagicStick, ArrowDown } from '@element-plus/icons-vue'
 import http from '@/utils/http'
 import { parseResponseValue } from '../composables/useSExpertPersist'
 import { useAuthStore } from '@/stores/auth'
+import { reviewUserOf } from '@/composables/useReviewDialog'
 import { fmtAmount } from '@/utils/formatters'
 import {
   calcRevenueDeduction,
@@ -544,11 +545,7 @@ const autoDataError = ref('')
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
 const authStore = useAuthStore()
-const currentUser = computed(() => ({
-  id: authStore.userId || '',
-  name: authStore.user?.full_name || authStore.username || '',
-  role: (authStore.user?.role || '审计助理') as any,
-}))
+const currentUser = computed(() => reviewUserOf(authStore.user, ''))
 
 // ─── 双模式（HTML/OnlyOffice） ───────────────────────────────────────────────
 

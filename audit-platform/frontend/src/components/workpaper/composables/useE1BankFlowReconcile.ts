@@ -9,7 +9,7 @@
  */
 import { newUuid } from '@/utils/uuid'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { UseE1BaseOptions, ChecklistItem } from './useE1Adjudication'
+import type { UseE1BaseOptions, ChecklistResponse } from './useE1Adjudication'
 import { parseNum } from './useE1FormulaEngine'
 import { useVoucherCheckFill, withRowMeta, type PreparedItem } from './shared/voucherCheckFill'
 
@@ -547,7 +547,7 @@ export function useE1BankFlowReconcile(options: UseE1BaseOptions) {
 
   function persist(): Promise<void> {
     // 年审阶段预审日记账行按读入版本写回（防绕过）
-    const item: ChecklistItem = {
+    const item: ChecklistResponse = {
       item_id: E1_BANK_FLOW_PACK_KEY,
       conclusion: null,
       remark: JSON.stringify({ ...pack.value, journalLines: voucherFill.guardPersist(pack.value.journalLines) }),

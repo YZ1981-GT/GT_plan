@@ -27,6 +27,7 @@ import {
 import { deriveDisclosureDetailRows, deriveDisclosureLossRows } from './useN1DisclosureSource'
 import type { useN1FormData } from './useN1FormData'
 import type { useN1CrossSheet } from './useN1CrossSheet'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -278,7 +279,7 @@ export function useN1Adjudication(options: UseN1AdjudicationOptions) {
   }> = computed(() => {
     const tbEndBalance = parseNum(formData.tbSeed.value?.endBalance)
     const auditedEndTotal = totals.value.endAudited
-    const diff = parseFloat((auditedEndTotal - tbEndBalance).toFixed(2))
+    const diff = roundCents(auditedEndTotal - tbEndBalance)
     return {
       tbEndBalance,
       auditedEndTotal,
@@ -320,8 +321,8 @@ export function useN1Adjudication(options: UseN1AdjudicationOptions) {
     rows.value.forEach((row, i) => {
       const touched = beginByCat.has(row.category) || endByCat.has(row.category)
       if (!touched) return
-      row.beginUnadjusted = parseFloat((beginByCat.get(row.category) ?? 0).toFixed(2))
-      row.endUnadjusted = parseFloat((endByCat.get(row.category) ?? 0).toFixed(2))
+      row.beginUnadjusted = roundCents(beginByCat.get(row.category) ?? 0)
+      row.endUnadjusted = roundCents(endByCat.get(row.category) ?? 0)
       _persistRow(i)
     })
     _syncTotals()
@@ -345,8 +346,8 @@ export function useN1Adjudication(options: UseN1AdjudicationOptions) {
     rows.value.forEach((row, i) => {
       const src = prefill[row.category]
       if (!src) return
-      row.beginUnadjusted = parseFloat((Number(src.opening) || 0).toFixed(2))
-      row.endUnadjusted = parseFloat((Number(src.closing) || 0).toFixed(2))
+      row.beginUnadjusted = roundCents(Number(src.opening) || 0)
+      row.endUnadjusted = roundCents(Number(src.closing) || 0)
       _persistRow(i)
       touched++
     })
@@ -386,7 +387,7 @@ export function useN1Adjudication(options: UseN1AdjudicationOptions) {
         const taxRate = Number(row.taxRate) || 0.25
         total += recognized * taxRate
       }
-      recognizable = parseFloat(total.toFixed(2))
+      recognizable = roundCents(total)
     } else {
       // 回退旧键（legacy 兼容）
       const lossRows = deriveDisclosureLossRows(allResponses.value, auditYear)

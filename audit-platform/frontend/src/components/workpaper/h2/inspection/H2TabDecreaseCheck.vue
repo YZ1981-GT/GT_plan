@@ -637,6 +637,7 @@ import {
   listAttachedVouchers,
 } from '../../composables/useAttachedVouchers'
 import WpCommitInput from '../../shared/WpCommitInput.vue'
+import { roundCents } from '@/utils/decimal'
 
 // 科目映射码：优先从上层 provide 注入的 tb_source_codes 取映射后的真实码，未注入时退兜底码
 const _injectedTbSrc = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
@@ -676,7 +677,7 @@ const coverageTagType = computed(() => {
   if (!pop) return 'info'
   if (rate < 20) return 'warning'
   if (rate >= 50) return 'success'
-  return ''
+  return undefined
 })
 
 const populationDrift = computed(() => {
@@ -727,7 +728,7 @@ function acceptanceDiffOf(row: { acceptanceAmount?: number; transferToFaAmount?:
   const acc = Number(row.acceptanceAmount) || 0
   const fa = Number(row.transferToFaAmount) || 0
   if (acc <= 0 || fa <= 0) return 0
-  return Math.round((acc - fa) * 100) / 100
+  return roundCents(acc - fa)
 }
 
 function flagTip(rowId: string): string {

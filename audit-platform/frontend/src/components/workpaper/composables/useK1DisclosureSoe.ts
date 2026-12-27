@@ -51,6 +51,7 @@ import {
 } from './k1NoteSectionMap'
 import type { K1StageMovementRow } from './useK1BadDebt'
 import { handleDisclosureSyncError } from './disclosureSyncError'
+import { roundCents } from '@/utils/decimal'
 
 function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -151,7 +152,7 @@ export function useK1DisclosureSoe(opts: {
    */
   const provisionTieOut = computed(() => {
     const agingProv = payload.value.agingRows.find((r) => r.kind === 'provision')?.endAmount ?? 0
-    const diff = Math.round((agingProv - eclClosingTotal.value) * 100) / 100
+    const diff = roundCents(agingProv - eclClosingTotal.value)
     return { agingProvision: agingProv, eclClosing: eclClosingTotal.value, diff, matched: Math.abs(diff) < 0.01 }
   })
 
@@ -309,7 +310,7 @@ export function useK1DisclosureSoe(opts: {
     payload.value.individualDetailRows = payload.value.individualDetailRows.map((r) => {
       if (r.rowId !== rowId) return r
       const next = { ...r, [field]: value, autoFilled: false }
-      next.eclRate = next.balance > 0 ? Math.round((next.provision / next.balance) * 10000) / 100 : null
+      next.eclRate = next.balance > 0 ? roundCents((next.provision / next.balance) * 100) : null
       return next
     })
     persistPayload()
@@ -385,7 +386,7 @@ export function useK1DisclosureSoe(opts: {
     const base = subtotal || fallback || 1
     payload.value.top5Rows = payload.value.top5Rows.map((r) => ({
       ...r,
-      proportionPct: Math.round((r.endBalance / base) * 10000) / 100,
+      proportionPct: roundCents((r.endBalance / base) * 100),
     }))
   }
 

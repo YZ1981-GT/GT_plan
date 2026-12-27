@@ -26,6 +26,7 @@
  */
 import { computed, type ComputedRef, type Ref } from 'vue'
 import { calcClassificationConsistency } from './useM10ClassificationEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -139,7 +140,7 @@ export function useM10CrossSheet(allResponses: Ref<Map<string, ChecklistResponse
       }
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,

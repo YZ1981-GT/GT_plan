@@ -24,6 +24,7 @@
 import { computed, type ComputedRef, type Ref } from 'vue'
 import { parseNum } from './useN1FormulaEngine'
 import type { ChecklistResponse } from './useN1FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -134,7 +135,7 @@ export function useN1CrossSheet(
     const detailResp = allResponses.value.get('N1-2-total-deferred-tax-asset')
     const detailTotal = parseNum(detailResp?.remark)
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < FLOAT_TOLERANCE,
@@ -165,7 +166,7 @@ export function useN1CrossSheet(
     const calcResp = allResponses.value.get('N1-4-total-deferred-tax-asset')
     const calcTotal = parseNum(calcResp?.remark)
 
-    const diff = parseFloat((adjTotal - calcTotal).toFixed(2))
+    const diff = roundCents(adjTotal - calcTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < FLOAT_TOLERANCE,
@@ -255,7 +256,7 @@ export function useN1CrossSheet(
     const beginResp = allResponses.value.get('N1-1-total-begin')
     const beginBalance = parseNum(beginResp?.remark)
 
-    const change = parseFloat((endBalance - beginBalance).toFixed(2))
+    const change = roundCents(endBalance - beginBalance)
     return { change }
   })
 
@@ -279,8 +280,8 @@ export function useN1CrossSheet(
     const adjustmentRje = parseNum(rjeResp?.conclusion ?? rjeResp?.remark)
 
     const t = adjudicationTotals?.() ?? { endAje: 0, endRje: 0 }
-    const ajeDiff = parseFloat((t.endAje - adjustmentAje).toFixed(2))
-    const rjeDiff = parseFloat((t.endRje - adjustmentRje).toFixed(2))
+    const ajeDiff = roundCents(t.endAje - adjustmentAje)
+    const rjeDiff = roundCents(t.endRje - adjustmentRje)
 
     return {
       adjustmentAje,

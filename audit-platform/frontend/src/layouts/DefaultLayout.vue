@@ -138,6 +138,7 @@ import { useProjectStore } from '@/stores/project'
 import { getGlobalReviewInbox } from '@/services/pmApi'
 import { eventBus } from '@/utils/eventBus'
 import { parseAuditYear, yearQuery } from '@/utils/resolveAuditYear'
+import { noteNavigationAction, projectSwitchTarget } from '@/layouts/defaultLayoutNavigation'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import { routeViewKey } from '@/utils/routeViewKey'
 
@@ -367,32 +368,13 @@ function onViewChange(mode: 'three' | 'four') {
   fourCol.value = mode === 'four'
 }
 
-// ─── Task 3.4: tabToRoute 辅助函数 ─────────────────────────────────────────
-function tabToRoute(tab: string): string {
-  const map: Record<string, string> = {
-    reports: 'financial-reports',
-    notes: 'disclosure-notes',
-    workpapers: 'workpapers',
-    trial_balance: 'trial-balance',
-  }
-  return map[tab] || 'disclosure-notes'
-}
-
-// ─── Task 3.2: handleProjectSwitch ──────────────────────────────────────────
+// ─── Task 3.2: handleProjectSwitch（路由计算在 defaultLayoutNavigation.ts，属性测试测的是同一份）──
 async function handleProjectSwitch(item: { project_id: string; year?: number }) {
-  const targetId = item.project_id
-  if (targetId === route.params.projectId) return  // 同项目不操作
-
-  const activeTab = activeCatalog.value
-  const subRoute = tabToRoute(activeTab)
-
+  // 年度只认目录项自带的（目标项目的审计年度）；没有就不带，由项目 store 按目标项目取
+  const target = projectSwitchTarget(item, route.params.projectId, activeCatalog.value)
+  if (!target) return  // 同项目不操作
   try {
-    // 年度只认目录项自带的（目标项目的审计年度）；没有就不带，由项目 store 按目标项目取。
-    // 原先回退到 projectStore.year ⇒ 把当前项目的年度带给了目标项目
-    await router.push({
-      path: `/projects/${targetId}/${subRoute}`,
-      query: yearQuery(item.year),
-    })
+    await router.push(target)
   } catch (err: any) {
     ElMessage.error('项目切换失败：' + (err.message || '未知错误'))
   }
@@ -400,19 +382,10 @@ async function handleProjectSwitch(item: { project_id: string; year?: number }) 
 
 // ─── Task 3.3: handleNoteNavigation ─────────────────────────────────────────
 function handleNoteNavigation(item: { code: string }) {
-  const pid = route.params.projectId as string
-  const isOnNotesPage = route.name === 'DisclosureNotes'
-
-  if (isOnNotesPage) {
-    // 已在附注编辑器页面，通过 eventBus 通知 DisclosureEditor 直接导航
-    eventBus.emit('catalog:note-select', { noteSection: item.code })
-  } else {
-    // 不在附注页面，路由导航并附带 section query
-    router.push({
-      path: `/projects/${pid}/disclosure-notes`,
-      query: { ...route.query, section: item.code }
-    })
-  }
+  const action = noteNavigationAction(item.code, route)
+  // 已在附注编辑器页面 ⇒ eventBus 通知 DisclosureEditor 直接导航；否则路由导航并附带 section
+  if (action.type === 'eventBus') eventBus.emit('catalog:note-select', action.payload)
+  else router.push({ path: action.path, query: action.query })
 }
 
 // ─── Task 3.1: onCatalogSelect 按 type 分发 ────────────────────────────────

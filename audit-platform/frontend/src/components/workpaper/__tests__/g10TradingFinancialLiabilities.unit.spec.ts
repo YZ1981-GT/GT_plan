@@ -193,9 +193,10 @@ describe('G10-5/6 — Level3 与 L3 调节', () => {
 })
 
 describe('G10-7 — 异常检测与借贷', () => {
-  it('任一核对✗ → isAbnormal', () => {
+  it('任一核对✗ → isAbnormal；其余缺省仍是未测', () => {
     const row = enrichG10VoucherRow({ id: 'v1', check3Accounting: false }, 1)
     expect(row.isAbnormal).toBe(true)
+    expect(row.check1OriginalComplete).toBeNull()
     const ok = recalcG10VoucherAbnormal({
       ...row,
       check1OriginalComplete: true,
@@ -206,6 +207,13 @@ describe('G10-7 — 异常检测与借贷', () => {
       check6FairValueCorrect: true,
     })
     expect(ok.isAbnormal).toBe(false)
+  })
+
+  it('缺省核对是未测，不算异常', () => {
+    const row = enrichG10VoucherRow({ id: 'v0' }, 1)
+    expect(row.check1OriginalComplete).toBeNull()
+    expect(row.check6FairValueCorrect).toBeNull()
+    expect(row.isAbnormal).toBe(false)
   })
 
   it('金额类异常识别与 G10-3 推送', async () => {

@@ -6,6 +6,7 @@
 import { readK14AdjustmentNets, type K14AdjustmentNets } from './useK1Adjustment'
 import { calcSubtotal } from './useK1FormulaEngine'
 import { K1_PORTFOLIO_COUNT } from './k1AdjudicationModel'
+import { roundCents } from '@/utils/decimal'
 
 export type K14WritebackScope = 'all' | 'receivable' | 'baddebt'
 
@@ -26,7 +27,7 @@ function num(map: Map<string, any>, itemId: string): number {
 }
 
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 function allocateScalar(

@@ -14,6 +14,7 @@ from typing import Any
 
 from app.services.formula_hub import linkage_d1 as m
 from app.services.formula_push.js_compat import parse_num
+from app.services._decimal_helpers import round_cents
 
 CUST_ITEM = "D1-cust-rows"
 INVENTORY_ITEM = "D1-inventory-rows"
@@ -51,10 +52,8 @@ def cross_num(value: Any) -> float:
 
 
 def _cents(value: float) -> float:
-    """``Math.round(x * 100) / 100``（按分取整，与 ``checkRow.diff`` 同式）。"""
-    import math
-
-    return math.floor(value * 100 + 0.5) / 100
+    """``roundCents(x)``（按分取整，与 ``checkRow.diff`` 同式，见 :func:`round_cents`）。"""
+    return round_cents(value)
 
 
 # ── D1-3 按客户明细（useD1DetailCustomer.recalcRow） ───────────────────────────────

@@ -23,6 +23,7 @@ import {
   calcAdditionalProvision,
 } from './useK6ImpairmentEngine'
 import { calcSubtotal } from './useK6FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -285,7 +286,7 @@ export function useK6GroupImpairment(params: UseK6GroupImpairmentParams) {
   const reconciliation: ComputedRef<{ measurement: number; allocated: number; diff: number; isBalanced: boolean }> = computed(() => {
     const measurement = measurementSubtotals.value.impairmentProvision
     const allocated = allocatedTotal.value
-    const diff = Math.round((measurement - allocated) * 100) / 100
+    const diff = roundCents(measurement - allocated)
     return { measurement, allocated, diff, isBalanced: Math.abs(diff) < 0.01 }
   })
 
@@ -382,6 +383,9 @@ export function useK6GroupImpairment(params: UseK6GroupImpairmentParams) {
       allocationRatio: 0,
       allocatedImpairment: 0,
       bookAfterImpairment: 0,
+      // 与读取时的归一化默认值一致（未录下限 = 0 ⇒ recalcAll 不校验，belowFloor 恒 false）
+      impairmentFloor: 0,
+      belowFloor: false,
       conclusion: '',
       remark: '',
     }

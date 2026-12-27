@@ -405,7 +405,7 @@ async function aiOpinionNote() {
   finally { aiBusy.value = '' }
 }
 
-function riskTagType(v: string): string {
+function riskTagType(v: string): 'danger' | 'warning' | 'success' {
   return v === 'high' ? 'danger' : v === 'medium' ? 'warning' : 'success'
 }
 function riskLabel(v: string): string {

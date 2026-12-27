@@ -284,6 +284,7 @@ import { api } from '@/services/apiProxy'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { checkPersonnel, type AuthorizedPerson, type JeControlSample } from '@/composables/useC23ControlData'
 import { useWpAiSuggest } from '@/composables/useWpAiSuggest'
+import type { C23PersonField } from './c23/C23PersonnelSheet.vue'
 
 defineOptions({ name: 'GtC23JournalControl' })
 
@@ -407,7 +408,7 @@ function c23StepRowClass(stepIdx: number): Record<string, boolean> {
   return { 'c23-step-done': s === 'done', 'c23-step-wip': s === 'wip' }
 }
 
-function c23ConclusionType(conclusion: string): string {
+function c23ConclusionType(conclusion: string): 'success' | 'danger' | 'warning' {
   if (conclusion === '有效') return 'success'
   if (conclusion === '无效') return 'danger'
   return 'warning'
@@ -662,14 +663,15 @@ function onRemovePerson(index: number) {
   runPersonnelCheck()
 }
 
-function onUpdatePerson(index: number, field: 'name' | 'role' | 'note', value: string) {
+function onUpdatePerson(index: number, field: C23PersonField, value: string) {
   if (isReadonly.value) return
   persons.value[index][field] = value
   debounceSave()
   if (field === 'name') runPersonnelCheck()
 }
 
-function onUpdateSample(index: number, field: keyof SampleRow, value: string) {
+// C23SampleSheet 按 string 发字段名（含 OCR 映射来的字段），这里按同一宽度收
+function onUpdateSample(index: number, field: string, value: string) {
   if (isReadonly.value) return
   ;(samples.value[index] as any)[field] = value
   debounceSave()

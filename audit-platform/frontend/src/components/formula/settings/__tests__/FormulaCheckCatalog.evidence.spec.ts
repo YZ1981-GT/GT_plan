@@ -69,7 +69,8 @@ describe('来源历史的缺失与失败不伪装成通过', () => {
     const text = w.get('[data-testid="fcc-history-report_builtin"]').text()
     expect(text).toContain(label)
     expect(text).not.toContain('历史摘要通过')
-    if (patch.last_run?.counts.alien) expect(text).toContain('未识别状态（alien）：1')
+    const counts: Record<string, number> = patch.last_run?.counts ?? {}
+    if (counts.alien) expect(text).toContain('未识别状态（alien）：1')
   })
 
   it.each([

@@ -147,7 +147,7 @@ import { api } from '@/services/apiProxy'
 import apiPaths from '@/services/apiPaths'
 import { handleApiError } from '@/utils/errorHandler'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
-import GtCustomGridSheet from '@/components/workpaper/custom/GtCustomGridSheet.vue'
+import GtCustomGridSheet, { type CustomGridHtmlData } from '@/components/workpaper/custom/GtCustomGridSheet.vue'
 import GtOnlyOfficeSheet from '@/components/workpaper/GtOnlyOfficeSheet.vue'
 import FormulaEditDialog from '@/components/formula/FormulaEditDialog.vue'
 import { wpFormulaSaveNotice, type WpFormulaSaveReceipt } from '@/composables/formula/wpFormulaSaveNotice'
@@ -192,10 +192,12 @@ const MODE_OPTIONS = [
 
 // ─── 投影本地覆盖 ─────────────────────────────────────────────────────────────
 // 切回 HTML 时从 xlsx 重投影拿到的最新网格；未刷新过则用 props 下发的投影。
-const refreshedGrid = ref<Record<string, unknown> | null>(null)
+// 两个来源：重投影端点（按 Record 收）与格编辑保存回传（GtCustomGridSheet 的 CustomGridHtmlData）
+type GridProjection = CustomGridHtmlData | Record<string, unknown>
+const refreshedGrid = ref<GridProjection | null>(null)
 const refreshing = ref(false)
 
-const effectiveHtmlData = computed<Record<string, unknown> | undefined>(
+const effectiveHtmlData = computed<GridProjection | undefined>(
   () => refreshedGrid.value ?? props.htmlData
 )
 
@@ -232,7 +234,7 @@ function onOoFallback() {
 }
 
 /** 格编辑保存成功后，端点已回传重投影后的网格，直接采用（省一次请求） */
-function onCellsSaved(grid: Record<string, unknown>) {
+function onCellsSaved(grid: CustomGridHtmlData) {
   if (grid) refreshedGrid.value = grid
 }
 

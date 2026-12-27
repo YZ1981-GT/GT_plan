@@ -60,7 +60,7 @@ interface BarProps {
 function mountBar(props: BarProps): VueWrapper {
   for (const key of Object.keys(props)) EXERCISED_PROPS.add(key)
   const wrapper = mount(WorkpaperSyncStatusBar, {
-    props: props as unknown as Record<string, unknown>,
+    props,
     global: { plugins: [ElementPlus] },
     attachTo: document.body,
   })

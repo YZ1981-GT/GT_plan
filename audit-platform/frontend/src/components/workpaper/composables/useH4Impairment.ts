@@ -15,6 +15,7 @@ import {
   calcPeriodImpairmentAdjustment,
 } from './useH4FormulaEngine'
 import { ITEM_H47_STOCKTAKE_CONCERNS } from './h4StocktakeCheckModel'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -150,7 +151,7 @@ export function buildH47ImpairmentAjePair(opts: {
   amount: number
   seqStart: number
 }): Array<Record<string, any>> {
-  const amt = Math.round((Number(opts.amount) || 0) * 100) / 100
+  const amt = roundCents(Number(opts.amount) || 0)
   const name = (opts.materialName || '工程物资').trim() || '工程物资'
   const desc = `补提工程物资减值准备-${name}`
   const baseId = `h47-aje-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
@@ -757,11 +758,11 @@ export function useH4Impairment(options: {
     for (const category of cats) {
       const h47Required = h47ByCat.get(category) || 0
       const h41End = h41ByCat.get(category) || 0
-      const diff = Math.round((h47Required - h41End) * 100) / 100
+      const diff = roundCents(h47Required - h41End)
       totalDiff += diff
       lines.push({ category, h47Required, h41End, diff })
     }
-    totalDiff = Math.round(totalDiff * 100) / 100
+    totalDiff = roundCents(totalDiff)
     const isMatch = Math.abs(totalDiff) < 0.01 && lines.every(l => Math.abs(l.diff) < 0.01)
     const hasH41 = h41ByCat.size > 0
     const hasH47 = calcRows.value.length > 0

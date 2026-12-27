@@ -82,7 +82,11 @@ function onFactorChange(idx: number, val: boolean) {
 }
 
 // ─── 版本链 + 双模式 + 复核对话 ───────────────────────────────────────────────
-const { versionTrailRef, openVersionHistory, scheduleAutoSnapshot } = useWorkpaperVersionToolbar(wpIdRef)
+// 参数是 { wpId, projectId } 对象；原来直接传 wpIdRef，解构出的两个字段都是 undefined，自动快照每次都在 try 里静默失败
+const { versionTrailRef, openVersionHistory, scheduleAutoSnapshot } = useWorkpaperVersionToolbar({
+  wpId: wpIdRef,
+  projectId: projectIdRef,
+})
 
 const dualMode = useWorkpaperEntryDualMode({
   reloadAllResponses: async () => { await loadAll() },
@@ -273,7 +277,7 @@ const b22CEntrySync = useEntrySyncReadiness({
 <template>
   <div class="gt-b22c-design-effectiveness" v-loading="loading">
     <!-- 版本历史 -->
-    <GtWpVersionTrail ref="versionTrailRef" :wp-id="wpId" />
+    <GtWpVersionTrail ref="versionTrailRef" :workpaper-id="props.wpId" :project-id="props.projectId" />
 
     <!-- 双模式工具栏（参照 D4：健康检查拉取成功才允许切 OnlyOffice） -->
     <div class="b22-mode-toolbar">
@@ -482,7 +486,7 @@ const b22CEntrySync = useEntrySyncReadiness({
         <div class="summary-row">
           <span class="summary-label">汇总来看，所识别出的缺陷是否表明存在值得关注的缺陷：</span>
           <el-radio-group
-            :model-value="block.sectionSignificant"
+            :model-value="block.sectionSignificant ?? undefined"
             :disabled="readonly"
             @change="(v: string | number | boolean | undefined) => onSectionSignificantChange(block.key, v === true)"
           >

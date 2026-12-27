@@ -14,6 +14,7 @@
  */
 import { fetchTrialBalanceRows, tbNumber, tbRowsUnder, tbSumUnder, type TrialBalanceRow } from '@/services/trialBalanceRows'
 import { M_CYCLE_ACCOUNT } from './mCycleAccountScope'
+import { roundCents } from '@/utils/decimal'
 
 /** 科目码只取自 mCycleAccountScope（守卫 mCycleAccountCodes.spec.ts） */
 export const M6_ACCOUNT = M_CYCLE_ACCOUNT.M6.code
@@ -40,7 +41,7 @@ export interface M6TbFigures {
   rollforwardGap: number
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100
+const round2 = (n: number) => roundCents(n)
 const num = (v: unknown) => tbNumber(v) ?? 0
 
 /** 纯计算：试算表行 → M6 取数结果（单测直接调） */

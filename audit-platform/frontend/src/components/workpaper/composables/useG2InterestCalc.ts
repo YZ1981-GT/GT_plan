@@ -19,6 +19,7 @@ import {
 import { extractAdjAmounts } from './g2SoeDisclosureRows'
 import type { ChecklistResponse } from './useF1FormData'
 import { G2_ITEM_IDS } from './g2StorageContract'
+import { roundCents } from '@/utils/decimal'
 
 /** 存储行（不含公式计算字段） */
 export interface StoredInterestCalcRow {
@@ -120,7 +121,7 @@ export function buildG21CalcCrossRefNote(input: {
   variance: number
 }): string {
   const adj = input.adjGrossEnd
-  const diff = adj == null ? null : Math.round((input.maturedFor1132 - adj) * 100) / 100
+  const diff = adj == null ? null : roundCents(input.maturedFor1132 - adj)
   const lines = [
     G21_CALC_CROSS_REF_START,
     `计入1132的已到期可收取⑤：${fmtAmt(input.maturedFor1132)}`,
@@ -385,7 +386,7 @@ export function useG2InterestCalc(options: UseG2InterestCalcOptions) {
         detailRowCount: 0,
       }
     }
-    const diff = Math.round((calcAccruedTotal - total) * 100) / 100
+    const diff = roundCents(calcAccruedTotal - total)
     return {
       detailAccruedTotal: total,
       calcAccruedTotal,
@@ -424,7 +425,7 @@ export function useG2InterestCalc(options: UseG2InterestCalcOptions) {
         hasAdjData: false,
       }
     }
-    const diff = Math.round((maturedFor1132 - adj.grossEnd) * 100) / 100
+    const diff = roundCents(maturedFor1132 - adj.grossEnd)
     return {
       maturedFor1132,
       adjGrossEnd: adj.grossEnd,

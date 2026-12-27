@@ -5,12 +5,14 @@ import { ref, onMounted, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/utils/http'
 
+/** 与后端 `_d5_ai_generate._SUPPORTED_SECTIONS` 一致（未登记的 section 端点返回 400） */
 export type D5AiSection =
-  | 'adj-change-analysis'
+  | 'adj-explanation'
   | 'adj-conclusion'
-  | 'analysis-note'
   | 'detail-change'
-  | 'fair-value-note'
+  | 'detail-conclusion'
+  | 'fv-rate-analysis'
+  | 'fv-conclusion'
 
 export interface D5AiGenerateParams {
   section: D5AiSection

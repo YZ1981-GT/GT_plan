@@ -50,6 +50,7 @@ import {
 } from './useK0FormulaEngine'
 import { createAlternativeConfirmationData } from '../../coordination/createAlternativeConfirmationData'
 import http from '@/utils/http'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -138,7 +139,7 @@ export function getSumFieldsK05(blockType: string): string[] {
 
 /** 精确小数（避免浮点漂移，balanceSummary 旁挂复用） */
 function precise(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ─── Composable（工厂适配器） ────────────────────────────────────────────────
@@ -216,11 +217,13 @@ export default function useAlternativeK05Data(
   async function importFromSummary(): Promise<number> {
     loading.value = true
     try {
-      const res = await http.get<K01UnrepliedEntity[]>(
+      // 拦截器解包后是数组；保留对未解包信封 { data: [...] } 的兼容（测试按此形态 mock）
+      const res = await http.get<K01UnrepliedEntity[] | { data?: K01UnrepliedEntity[] }>(
         `/api/workpapers/${props.wpId}/k0/unreplied-entities`,
         { params: { sheet: 'K0-5' } },
       )
-      const entities: K01UnrepliedEntity[] = res.data?.data ?? res.data ?? []
+      const body = res.data
+      const entities: K01UnrepliedEntity[] = (Array.isArray(body) ? body : body?.data) ?? []
       if (!entities.length) return 0
 
       const existingIndexes = new Set(

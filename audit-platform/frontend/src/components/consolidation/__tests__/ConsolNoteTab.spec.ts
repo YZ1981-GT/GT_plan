@@ -231,7 +231,7 @@ describe('CP05 late response and save boundaries', () => {
   })
 
   it.each([
-    { year: 2026 }, { projectId: 'next-project' }, { currentEntity: { nodeKey: 'H:consol', code: 'H' } },
+    { year: 2026 }, { projectId: 'next-project' }, { currentEntity: { nodeKey: 'H:consol', code: 'H', name: '' } },
   ])('scope change %j aborts old reads, closes dialogs and keeps writes disabled until reload', async (change) => {
     const w = await loaded(), s = state(w), pending = deferred()
     s.showFillResultDialog = true; s.showNoteBreakdownDialog = true
@@ -972,7 +972,7 @@ describe('CP05 equivalent props and shared dirty decision', () => {
   it('batched variant and equivalent node props produce exactly one dirty confirmation', async () => {
     const w = await loaded(), decision = deferred(); markDirty(w)
     confirm.mockReturnValue(decision.promise)
-    await w.setProps({ standard: 'listed', currentEntity: { nodeKey: 'G:consol', code: 'G' } })
+    await w.setProps({ standard: 'listed', currentEntity: { nodeKey: 'G:consol', code: 'G', name: '' } })
     expect(confirm).toHaveBeenCalledTimes(1)
     decision.resolve('confirm'); await flushPromises()
     expect(exposed(w).loadedNoteContext.variant).toBe('listed')
@@ -1103,7 +1103,7 @@ describe('勾稽校验按当前节点读取（R7.5）', () => {
     })
     const w = await loaded()
     // 切节点：组件清空当前章节、取消飞行中的请求（这里的模拟接口不理会取消，晚到照样返回）
-    await w.setProps({ currentEntity: { nodeKey: 'A:subsidiary', code: 'A' } })
+    await w.setProps({ currentEntity: { nodeKey: 'A:subsidiary', code: 'A', name: '' } })
     await flushPromises()
     expect(first?.aborted).toBe(true)
     if (outcome === 'resolve') pending.resolve({ results: [{ check_id: 'OLD', status: 'fail', description: '旧节点' }] })

@@ -17,6 +17,7 @@ import {
   seedH4SoeMaterialsFromAdjudication,
   type H4SoeSummaryRow,
 } from './h4SoeDisclosureModel'
+import { roundCents } from '@/utils/decimal'
 
 function safeParseRows<T>(jsonStr: string | null | undefined): T[] {
   if (!jsonStr) return []
@@ -81,11 +82,11 @@ export function summarizeH41Sections(allResponses: Map<string, any>): {
   const netAudited = getNum(allResponses, 'H4-1-adjudicated-total')
     || (originalEnd - impairEnd)
   return {
-    originalEnd: Math.round(originalEnd * 100) / 100,
-    originalBegin: Math.round(originalBegin * 100) / 100,
-    impairEnd: Math.round(impairEnd * 100) / 100,
-    impairBegin: Math.round(impairBegin * 100) / 100,
-    netAudited: Math.round(netAudited * 100) / 100,
+    originalEnd: roundCents(originalEnd),
+    originalBegin: roundCents(originalBegin),
+    impairEnd: roundCents(impairEnd),
+    impairBegin: roundCents(impairBegin),
+    netAudited: roundCents(netAudited),
   }
 }
 

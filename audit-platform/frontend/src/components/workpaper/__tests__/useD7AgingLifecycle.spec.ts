@@ -201,7 +201,10 @@ describe('Property 6: 长期挂账筛选 + 账龄 label（importFromD72）', () 
     )
     longTerm = mounted.result
     wrapper = mounted.wrapper
-    expect(longTerm.overOneYearKeys.value.sort()).toEqual([...overKeys].sort())
+    // 🔴 先复制再排序：原地 .sort() 会改掉 computed 缓存的数组，后面 importFromD72 按字母序
+    //    （over3 在前）取「首个最大段」，并列时 label 与按账龄顺序的期望不符（反例 a=c / b=c 并列）
+    expect([...longTerm.overOneYearKeys.value].sort()).toEqual([...overKeys].sort())
+    expect(longTerm.overOneYearKeys.value).toEqual(overKeys)
   })
 
   afterAll(() => {
@@ -259,7 +262,14 @@ describe('Property 6: 长期挂账筛选 + 账龄 label（importFromD72）', () 
           }
         },
       ),
-      { numRuns: 100 },
+      {
+        numRuns: 100,
+        // 超1年段并列最大：取账龄顺序靠前的段
+        examples: [
+          [[{ w: 0, a: 999999.0625, b: 0, c: 999999.0625 }]],
+          [[{ w: 0, a: 0, b: 999998.5, c: 999998.5 }]],
+        ],
+      },
     )
   })
 })

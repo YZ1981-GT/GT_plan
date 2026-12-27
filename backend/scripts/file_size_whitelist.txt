@@ -927,7 +927,7 @@ backend/tests/test_cycle_linkage_handlers_integration.py  1205
 #   鏈 Task 13 鏀归€?inline writeback 鏀硅蛋 publish-to-tb + 鍙戝竷鎸夐挳)鍑€鍑?5 琛?1596->1591)锛?
 #   闈炰粠闆堕€犺秴闄愩€俠aseline 鍙栧綋鍓嶇湡瀹炶鏁?1591锛岄棬绂佺户缁嫤鑶ㄨ儉銆傛媶鍒嗘柟鍚戯細鎶?I1-1 搴斾粯鑱屽伐钖叕
 #   瀹″畾琛ㄧ殑澶氱鐩綊闆?AI 鐢熸垚/鎶湶鍖哄悇鎶戒即鐢熸ā鍧楋紝灞炵嫭绔嬬槮韬换鍔°€?
-audit-platform/frontend/src/components/workpaper/i1/core/I1TabAdjudication.vue  1591
+audit-platform/frontend/src/components/workpaper/i1/core/I1TabAdjudication.vue  1592
 
 # spec: tb-writeback-explicit-publish-gate锛圱ask 1/M0 琛ラ綈 ORM锛?026锛?
 #   audit_platform_models.py 鈥斺€?鏀瑰姩鍓嶅嵆 1367 琛屽凡杩滆秴 800 涓婇檺锛堝钩鍙版牳蹇?ORM 鑱氬悎鏂囦欢锛?
@@ -1409,7 +1409,7 @@ backend/app/services/ledger_import/pipeline.py 973
 #     鎶婂悎骞堕檮娉ㄩ噸鏂版眹鎬绘敼璧?durable job锛氭柊澧?PlatformJobProgress 宓屽叆銆乣reaggregateJobId`銆乣onReaggregateCompleted`/`onReaggregateFailed`
 #     涓庡悓姝?`handlePlatformJobRetry`锛?368 鈫?2513銆傛媶鍒嗘柟鍚戯細浼佷笟鏍戜晶鏍忥紙鎼滅储 / 鏀惰捣 / 鏍峰紡锛夋娊鎴愮嫭绔嬬粍浠讹紱鍐嶆妸鑰愪箙浠诲姟鎻愪氦 / 瀹屾垚 / 澶辫触
 #     鎺ョ嚎鎸繘 `useConsolReaggregateJob.ts` composable锛岄〉闈㈠彧鐣欐ā鏉夸笌浜嬩欢缁戝畾銆?
-audit-platform/frontend/src/views/ConsolidationIndex.vue 2513
+audit-platform/frontend/src/views/ConsolidationIndex.vue 2514
 backend/tests/test_module_cell_resolver.py 115
 audit-platform/frontend/src/views/DisclosureEditor.vue 3281
 #   ConsolWorksheetTabs.vue 鈥斺€?2026-10-23 鍚屼笂锛氬悎骞跺伐浣滃簳绋挎柊澧炲彧璇汇€屽垎褰曟眹鎬昏〃銆嶉〉绛撅紙D-1锛岃 /api/consolidation/worksheet/entry-summary锛夛紝

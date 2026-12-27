@@ -353,8 +353,14 @@ describe('Requirements 2.5-2.7: 裁剪页徽标与跳转', () => {
     // 🔴 只断言 ref 声明形态**抓不住** catch 分支里退化成 `[]`（变异检验 M7 实测 GREEN）。
     // 空数组会让 resolveB50Completeness 返回 not_started ⇒ 请求失败被谎报成「B50 未开始」，
     // 而审计师据此以为"去填 B50 就能用风险维度"，实际是接口坏了。故必须断言 catch 分支置 null。
-    const load = fnBody(src, 'loadB50Status')
+    const load = fnBody(src, /function\s+loadB50Status\b/)
     expect(load, '未找到 loadB50Status 函数体').not.toBe('')
+    // 🔴 端点 /api/b60/b50-risk-rows 返回 { fs_risks, assertion_risks, accounts }：只能把 accounts 交给
+    // normalizeFromReader。存整个对象时 normalizeFromReader 见非数组返回 []，徽标恒为「未开始」（2026-12-26 修）。
+    expect(
+      /b50Accounts\.value\s*=\s*\(\s*await\s+fetchB50RiskRows\([^)]*\)\s*\)\.accounts/.test(load),
+      'loadB50Status 未取响应的 accounts 字段（存整个响应对象会让完成度恒判「未开始」）',
+    ).toBe(true)
     const catchBlock = load.slice(load.indexOf('catch'))
     expect(catchBlock, 'loadB50Status 无 catch 分支').toContain('catch')
     expect(
@@ -390,7 +396,7 @@ describe('取数路径收敛', () => {
 
   it('commonApi 的取数函数走 apiPaths 访问器', () => {
     const src = stripComments(read(path.join(FE, 'services', 'commonApi.ts')))
-    const body = fnBody(src, 'fetchB50RiskRows')
+    const body = fnBody(src, /function\s+fetchB50RiskRows\b/)
     expect(body, '未找到 fetchB50RiskRows 的函数体').not.toBe('')
     expect(body).toContain('b50RiskRows')
     expect(/['"]\/api\/b60/.test(body), 'commonApi 里硬编码了 URL').toBe(false)
@@ -411,7 +417,7 @@ describe('取数路径收敛', () => {
       '  return x',
       '}',
     ].join('\n')
-    const body = fnBody(fixture, 'demoFn')
+    const body = fnBody(fixture, /function\s+demoFn\b/)
     expect(body).toContain('P_risk.marker()')
     // 反向：朴素实现（取第一个 `{`）会截到类型字面量，拿不到 marker
     const naiveStart = fixture.indexOf('{', fixture.indexOf('demoFn'))

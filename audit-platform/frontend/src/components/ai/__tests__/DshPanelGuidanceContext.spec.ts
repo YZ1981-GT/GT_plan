@@ -105,7 +105,8 @@ describe('DshPanel — 消费当前底稿 guidance context', () => {
 
   it('同 project/wp 时展示版本化状态并把当前 sheet 交给统一 AI 宿主', async () => {
     const store = useGuidancePanelStore()
-    store.$patch({ wpContext: context(), guidanceData: response(), aiEnabled: true })
+    // 函数式 $patch：对象式的 _DeepPartial 推不动 provenance 上 unknown 索引签名（pinia 类型限制）
+    store.$patch((s) => { s.wpContext = context(); s.guidanceData = response(); s.aiEnabled = true })
 
     const wrapper = mountPanel()
     await flushPromises()
@@ -120,10 +121,10 @@ describe('DshPanel — 消费当前底稿 guidance context', () => {
 
   it('宿主不匹配或整册语义时 fail-closed，不伪造 sheetName', async () => {
     const store = useGuidancePanelStore()
-    store.$patch({
-      wpContext: context({ projectId: '33333333-3333-3333-3333-333333333333' }),
-      guidanceData: response(),
-      aiEnabled: true,
+    store.$patch((s) => {
+      s.wpContext = context({ projectId: '33333333-3333-3333-3333-333333333333' })
+      s.guidanceData = response()
+      s.aiEnabled = true
     })
     const mismatch = mountPanel()
     await flushPromises()
@@ -131,10 +132,10 @@ describe('DshPanel — 消费当前底稿 guidance context', () => {
     expect(mismatch.find('.dsh-panel-guidance-context').exists()).toBe(false)
     mismatch.unmount()
 
-    store.$patch({
-      wpContext: context({ sheetCode: null, sheetName: '', host: 'onlyoffice', wholeWorkbook: true }),
-      guidanceData: response(),
-      aiEnabled: true,
+    store.$patch((s) => {
+      s.wpContext = context({ sheetCode: null, sheetName: '', host: 'onlyoffice', wholeWorkbook: true })
+      s.guidanceData = response()
+      s.aiEnabled = true
     })
     const whole = mountPanel()
     await flushPromises()

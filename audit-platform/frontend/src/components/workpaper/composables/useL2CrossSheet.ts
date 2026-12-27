@@ -19,6 +19,7 @@
 import { computed, ref, onScopeDispose, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useL2FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ export function useL2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       detailTotal += parseNum(row.audited != null ? row.audited : row.endBalance)
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) <= MATCH_THRESHOLD,
@@ -189,7 +190,7 @@ export function useL2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       bookedTotal += parseNum(row.accrued)
     }
 
-    const diff = parseFloat((estimatedTotal - bookedTotal).toFixed(2))
+    const diff = roundCents(estimatedTotal - bookedTotal)
     return {
       diff,
       isConsistent: Math.abs(diff) <= ACCRUAL_CONSISTENCY_THRESHOLD,

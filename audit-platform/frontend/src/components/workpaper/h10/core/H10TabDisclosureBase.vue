@@ -22,7 +22,7 @@
       </div>
     </div>
 
-    <WpDisclosureConsistencyPanel :results="consistencyChecks" :project-id="projectId" />
+    <WpDisclosureConsistencyPanel :results="consistencyChecks" :project-id="projectId ?? ''" />
 
     <details class="guidance-details" open>
       <summary>📋 编制提示</summary>
@@ -215,6 +215,7 @@ import { api } from '@/services/apiProxy'
 import GtReviewTrigger from '../../GtReviewTrigger.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
 import { handleDisclosureSyncError } from '../../composables/disclosureSyncError'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   variant: 'listed' | 'soe'
@@ -297,7 +298,7 @@ async function syncToNotes(): Promise<void> {
       lastSyncedNonRecurring.value = {
         current,
         nonRecurring,
-        diff: Math.round((current - nonRecurring) * 100) / 100,
+        diff: roundCents(current - nonRecurring),
       }
     }
     ElMessage.success(`已同步 ${rows} 行到附注「${noteSectionLabel}」`)

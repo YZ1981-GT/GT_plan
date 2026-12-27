@@ -17,6 +17,7 @@ import { describe, it, expect } from 'vitest'
 import { ref } from 'vue'
 import { useDiffChecklistData } from '../useDiffChecklistData'
 import type { DiffChecklistCompany, SubTableRow } from '../../diffChecklistTypes'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 测试桩 ───────────────────────────────────────────────────────────────────
 
@@ -75,7 +76,7 @@ function finiteNum(v: unknown): number {
 // ─── 随机数生成 ───────────────────────────────────────────────────────────────
 
 function randomAmount(): number {
-  return Math.round((Math.random() * 2_000_000 - 1_000_000) * 100) / 100
+  return roundCents(Math.random() * 2_000_000 - 1_000_000)
 }
 
 function randomAmounts(count: number): number[] {

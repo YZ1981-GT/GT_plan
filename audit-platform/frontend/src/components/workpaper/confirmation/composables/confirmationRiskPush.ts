@@ -36,6 +36,7 @@
 
 import type { FraudRiskRow } from '../fraudRisk/fraudRiskTypes'
 import type { DiffReconcileRow } from '../diffReconcile/diffReconcileTypes'
+import { roundCents } from '@/utils/decimal'
 
 // ─── B50 风险因素推送 ─────────────────────────────────────────────────────────
 
@@ -144,7 +145,7 @@ const DIFF_TYPE_TEXT: Readonly<Record<string, string>> = Object.freeze({
 export function pickMisstatementAmount(row: Pick<DiffReconcileRow, 'difference'>): number {
   const raw = Number(row?.difference)
   if (!Number.isFinite(raw)) return 0
-  return Math.round(Math.abs(raw) * 100) / 100
+  return roundCents(Math.abs(raw))
 }
 
 /** 单行 → 错报描述 */

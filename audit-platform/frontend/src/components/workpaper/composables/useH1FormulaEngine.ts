@@ -4,6 +4,7 @@
  * Spec: .kiro/specs/h1-fixed-assets/
  */
 
+import { roundCents } from '@/utils/decimal'
 /**
  * 审定数 = 未审数 + AJE调整 + RJE重分类
  *
@@ -481,7 +482,7 @@ export function solveLeaseImplicitRatePct(opts: {
   for (let i = 0; i < 40; i++) {
     const y = f(rate)
     if (Math.abs(y) < 0.01) {
-      return Math.round(rate * 10000) / 100 // 百分数，保留 2 位小数对应 4 位利率精度的百分数×100→2位
+      return roundCents(rate * 100) // 百分数，保留 2 位小数对应 4 位利率精度的百分数×100→2位
     }
     const y2 = f(rate + 1e-6)
     const dy = (y2 - y) / 1e-6
@@ -491,7 +492,7 @@ export function solveLeaseImplicitRatePct(opts: {
     rate = next
   }
   if (Math.abs(f(rate)) < 1) {
-    return Math.round(rate * 10000) / 100
+    return roundCents(rate * 100)
   }
 
   // 二分兜底：利率 0% ~ 200%
@@ -502,12 +503,12 @@ export function solveLeaseImplicitRatePct(opts: {
     const mid = (lo + hi) / 2
     const fm = f(mid)
     if (Math.abs(fm) < 0.01) {
-      return Math.round(mid * 10000) / 100
+      return roundCents(mid * 100)
     }
     if (f(lo) * fm <= 0) hi = mid
     else lo = mid
   }
-  return Math.round(((lo + hi) / 2) * 10000) / 100
+  return roundCents(((lo + hi) / 2) * 100)
 }
 
 /**
@@ -541,10 +542,10 @@ export function buildFinanceLeaseAmortization(opts: {
   let balance = Number(opts.openingNetInvestment) || 0
   const rows: FinanceLeaseAmortPeriod[] = []
   for (let i = 0; i < n; i++) {
-    const financeIncome = Math.round(balance * rate * 100) / 100
+    const financeIncome = roundCents(balance * rate)
     const cashIn = i === n - 1 ? rent + residual : rent
-    const netDecrease = Math.round((cashIn - financeIncome) * 100) / 100
-    const netBalance = Math.round((balance - netDecrease) * 100) / 100
+    const netDecrease = roundCents(cashIn - financeIncome)
+    const netBalance = roundCents(balance - netDecrease)
     rows.push({
       periodNo: i + 1,
       date: startYear != null ? `${startYear + i}-12-31` : '',

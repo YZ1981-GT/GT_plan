@@ -603,7 +603,7 @@
                         <GtGridCell
                           :editable="editMode && !row.is_total"
                           :value="getCellValue(row, headerIdx - 1)"
-                          :kind="disclosureMeasureKind(headerIdx) === 'text' ? 'text' : 'number'"
+                          :kind="disclosureIsTextColumn(headerIdx) ? 'text' : 'number'"
                         >
                           <template #display>
                             <span v-if="editMode && !row.is_total" class="gt-cell-editable"
@@ -623,7 +623,7 @@
                             </span>
                           </template>
                           <ElInput
-                            v-if="disclosureMeasureKind(headerIdx) === 'text'"
+                            v-if="disclosureIsTextColumn(headerIdx)"
                             :model-value="String(getCellValue(row, headerIdx - 1) ?? '')"
                             size="small" style="width: 100%; height: 22px"
                             :aria-label="`${label || '列'} 行${$index + 1} 编辑`"
@@ -2054,7 +2054,7 @@ const { activeTableTab, currentNoteTables, activeTableData, activeTableColumns, 
   useNoteTableProjection({ currentNote, projectSubTablesClient, deriveLegacyTableHeaders })
 
 const {
-  measureKind: disclosureMeasureKind,
+  measureKind: disclosureMeasureKind, isTextColumn: disclosureIsTextColumn,
   ratioScale: disclosureRatioScale,
   columnKey: disclosureColumnKey,
   fixedPageKey: disclosureFixedPageKey,
@@ -2774,7 +2774,7 @@ async function fetchDetail(noteSection: string, bypassCache = false) {
   // markdown 残留归一为 HTML（幂等），喂给 NoteRichTextEditor(v-model=textContent) 与 legacy editor。
   // legacy editor 不渲染、只给 AI 续写 / 改写用（StarterKit 无表格）：TipTap 3 的 setContent 默认触发 onUpdate，
   // 会把拍平表格后的 HTML 写回 textContent（第 22 组）⇒ 加载 / 恢复草稿一律 emitUpdate: false
-  textContent.value = renderNoteTextToHtml(currentNote.value.text_content)
+  textContent.value = renderNoteTextToHtml(currentNote.value?.text_content)
   placeholderDismissed.value = false // P0-3：切换章节重置占位文本提示
   deTextAfterExpanded.value = false  // 切换章节重置表格后文字折叠
   if (editor.value) {

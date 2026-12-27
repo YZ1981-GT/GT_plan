@@ -19,6 +19,7 @@
  * Requirements: 7.1, 4.2, 4.3, 4.4, 5.2, 5.3, 5.5, 5.6, 5.7, 6.2, 6.3, 6.6
  */
 
+import { roundCents } from '@/utils/decimal'
 // ═══ parseNum: 安全数值转换（null/undefined/NaN/空串/'  '/'abc' → 0）═══
 
 /**
@@ -54,7 +55,7 @@ export function parseNum(v: unknown): number {
  * @source （calcInvestmentCost）
  */
 export function calcInvestmentCost(consideration: number, directCosts: number): number {
-  return Math.round((parseNum(consideration) + parseNum(directCosts)) * 100) / 100
+  return roundCents(parseNum(consideration) + parseNum(directCosts))
 }
 
 // ═══ P2: 享有可辨认净资产公允价值份额 = 净资产FV × 持股比例 ═══
@@ -74,7 +75,7 @@ export function calcInvestmentCost(consideration: number, directCosts: number): 
  * @source （calcShareOfNetAssets）
  */
 export function calcShareOfNetAssets(netAssetFV: number, ratio: number): number {
-  return Math.round((parseNum(netAssetFV) * parseNum(ratio)) * 100) / 100
+  return roundCents(parseNum(netAssetFV) * parseNum(ratio))
 }
 
 // ═══ P3: 商誉/营业外收入 = 初始成本 - 享有份额 ═══
@@ -95,7 +96,7 @@ export function calcShareOfNetAssets(netAssetFV: number, ratio: number): number 
  * @source 正=商誉/负=营业外收入（calcGoodwill）
  */
 export function calcGoodwill(initialCost: number, shareOfNetAssets: number): number {
-  return Math.round((parseNum(initialCost) - parseNum(shareOfNetAssets)) * 100) / 100
+  return roundCents(parseNum(initialCost) - parseNum(shareOfNetAssets))
 }
 
 // ═══ P4: 调整后净利润 = 报告净利润 - 内部交易 - FV折旧 + 政策调整 + 其他 ═══
@@ -121,13 +122,11 @@ export function calcAdjustedNetProfit(
   policyAdj: number,
   other: number
 ): number {
-  return Math.round((
-    parseNum(reported)
+  return roundCents(parseNum(reported)
     - parseNum(internalTrans)
     - parseNum(fvDepreciation)
     + parseNum(policyAdj)
-    + parseNum(other)
-  ) * 100) / 100
+    + parseNum(other))
 }
 
 // ═══ P5: 持股比例份额 = 值 × 持股比例（通用乘法）═══
@@ -148,7 +147,7 @@ export function calcAdjustedNetProfit(
  * @source 投资收益 / 其他综合收益 / 其他权益份额通用乘法（calcEquityShare）
  */
 export function calcEquityShare(value: number, ratio: number): number {
-  return Math.round((parseNum(value) * parseNum(ratio)) * 100) / 100
+  return roundCents(parseNum(value) * parseNum(ratio))
 }
 
 // ═══ P6: 权益法余额递推 = 期初 + 投资收益 + OCI + 其他权益 - 股利 ═══
@@ -174,12 +173,11 @@ export function calcEquityMethodBalance(
   equityChange: number,
   dividend: number
 ): number {
-  return Math.round((parseNum(opening)
+  return roundCents(parseNum(opening)
     + parseNum(income)
     + parseNum(oci)
     + parseNum(equityChange)
-    - parseNum(dividend)
-  ) * 100) / 100
+    - parseNum(dividend))
 }
 
 /**
@@ -193,9 +191,7 @@ export function calcIncomeDifference(
   equityShare: number,
   dividend: number,
 ): number {
-  return Math.round(
-    (parseNum(confirmedIncome) - parseNum(equityShare) + parseNum(dividend)) * 100,
-  ) / 100
+  return roundCents(parseNum(confirmedIncome) - parseNum(equityShare) + parseNum(dividend))
 }
 
 /**
@@ -217,14 +213,10 @@ export function calcLteiBookBalance(
   ociClosing: number,
   otherEquityClosing: number,
 ): number {
-  return Math.round(
-    (
-      parseNum(costClosing)
+  return roundCents(parseNum(costClosing)
       + parseNum(pnlAdjClosing)
       + parseNum(ociClosing)
-      + parseNum(otherEquityClosing)
-    ) * 100,
-  ) / 100
+      + parseNum(otherEquityClosing))
 }
 
 /**
@@ -245,8 +237,8 @@ export function calcNetAssetShareVariance(
   auditedNetAssets: number,
   ratio: number,
 ): number {
-  const share = Math.round(parseNum(auditedNetAssets) * parseNum(ratio) * 100) / 100
-  return Math.round((parseNum(bookBalance) - share) * 100) / 100
+  const share = roundCents(parseNum(auditedNetAssets) * parseNum(ratio))
+  return roundCents(parseNum(bookBalance) - share)
 }
 
 /**
@@ -259,14 +251,10 @@ export function calcUnexplainedVariance(
   cumulativeFvAdj: number,
   impairment: number,
 ): number {
-  return Math.round(
-    (
-      parseNum(netAssetShareVariance)
+  return roundCents(parseNum(netAssetShareVariance)
       - parseNum(goodwill)
       - parseNum(cumulativeFvAdj)
-      + parseNum(impairment)
-    ) * 100,
-  ) / 100
+      + parseNum(impairment))
 }
 
 /**
@@ -280,15 +268,11 @@ export function calcOpeningReconVariance(
   otherEqBalOpening: number,
   g72OpeningTotal: number,
 ): number {
-  return Math.round(
-    (
-      parseNum(costOpening)
+  return roundCents(parseNum(costOpening)
       + parseNum(pnlAdjOpening)
       + parseNum(ociBalOpening)
       + parseNum(otherEqBalOpening)
-      - parseNum(g72OpeningTotal)
-    ) * 100,
-  ) / 100
+      - parseNum(g72OpeningTotal))
 }
 
 /**
@@ -308,9 +292,7 @@ export function calcClosingReconVariance(
   lteiBookBalance: number,
   g72ClosingTotal: number,
 ): number {
-  return Math.round(
-    (parseNum(lteiBookBalance) - parseNum(g72ClosingTotal)) * 100,
-  ) / 100
+  return roundCents(parseNum(lteiBookBalance) - parseNum(g72ClosingTotal))
 }
 
 // ═══ P7（未实现利润）: 交易金额 × 毛利率 ═══
@@ -330,7 +312,7 @@ export function calcClosingReconVariance(
  * @source （calcUnrealizedProfit）
  */
 export function calcUnrealizedProfit(transactionAmount: number, grossMargin: number): number {
-  return Math.round((parseNum(transactionAmount) * parseNum(grossMargin)) * 100) / 100
+  return roundCents(parseNum(transactionAmount) * parseNum(grossMargin))
 }
 
 // ═══ P8（应抵销金额）: 顺流=全额 / 逆流=×比例 ═══
@@ -358,9 +340,9 @@ export function calcEliminationAmount(
 ): number {
   const profit = parseNum(unrealizedProfit)
   if (direction === 'downstream') {
-    return Math.round(profit * 100) / 100
+    return roundCents(profit)
   }
-  return Math.round((profit * parseNum(ratio)) * 100) / 100
+  return roundCents(profit * parseNum(ratio))
 }
 
 // ═══ P9（可收回金额 / 减值金额）CAS8 ═══
@@ -383,9 +365,7 @@ export function calcRecoverableAmount(
   fairValueLessDisposal: number,
   valueInUse: number,
 ): number {
-  return Math.round(
-    Math.max(parseNum(fairValueLessDisposal), parseNum(valueInUse)) * 100,
-  ) / 100
+  return roundCents(Math.max(parseNum(fairValueLessDisposal), parseNum(valueInUse)))
 }
 
 /**
@@ -405,5 +385,5 @@ export function calcRecoverableAmount(
  */
 export function calcImpairmentAmount(bookValue: number, recoverableAmount: number): number {
   const diff = parseNum(bookValue) - parseNum(recoverableAmount)
-  return Math.round(Math.max(0, diff) * 100) / 100
+  return roundCents(Math.max(0, diff))
 }

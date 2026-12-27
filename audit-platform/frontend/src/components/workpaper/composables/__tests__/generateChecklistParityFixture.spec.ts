@@ -15,6 +15,7 @@ import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { calcDiscountDays, calcDiscountInterest, calcInterestDifference } from '../useD1FormulaEngine'
 import { calculateShouldProvision, calculateDifference } from '../useD1EclCalc'
+import { roundCents } from '@/utils/decimal'
 
 /** Walk up from process.cwd() to find the repo root (dual sentinel) */
 function findRepoRoot(): string {
@@ -183,7 +184,7 @@ describe('generateChecklistParityFixture', () => {
     // 第三位小数可观测：6177.162772... 的第三位是 2？不——6177.1627 第三位小数是 2。
     // 实际断言：round2 与全精度值必须有可检出差异（|v − round(v,2)| > 1e-6），且 round2 本身不整。
     const i6 = d1InterestOutput['parity-i6-round3']!.calculatedInterest
-    expect(Math.abs(i6 - Math.round(i6 * 100) / 100)).toBeGreaterThan(1e-6)
+    expect(Math.abs(i6 - roundCents(i6))).toBeGreaterThan(1e-6)
 
     // ECL zero balance → shouldProvision=0
     expect(d1EclPortfolioOutput['parity-ec-zero']!.shouldProvision).toBe(0)

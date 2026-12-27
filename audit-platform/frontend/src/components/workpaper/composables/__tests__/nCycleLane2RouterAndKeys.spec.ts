@@ -144,6 +144,9 @@ describe('N1-5 leadRows 运行时契约（真浏览器缺陷回归）', () => {
       ? [['N1-5-lead-rows', { conclusion: JSON.stringify(leadPayload) }]]
       : []
     return useN1LossCheck({
+      // 选项里声明了 wpId / projectId 但 useN1LossCheck 内部不读
+      wpId: ref(''),
+      projectId: ref(''),
       allResponses: ref(new Map(entries)) as any,
       formData: {
         debouncedSave: vi.fn(),

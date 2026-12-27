@@ -191,7 +191,7 @@ const depositTotal = computed(() => subtotalRow.value.depositAmount)
  * @source 按已填票据统计已函证张数与未函证的银行承兑汇票张数（confirmSummary）
  */
 const confirmSummary = computed(() => {
-  const filled = filteredRows.value.filter((r) => r.ticketNo || r.faceValue)
+  const filled = filteredRows.value.filter((r) => r.ticketNo)
   const confirmed = filled.filter((r) => r.isConfirmed === '是').length
   const bankUnconfirmed = filled.filter(
     (r) => (r.noteType || '').includes('银行') && r.isConfirmed !== '是',

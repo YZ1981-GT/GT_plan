@@ -15,7 +15,7 @@
  */
 import { ref, computed, watch, toRef, onMounted, provide } from 'vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type CheckboxGroupValueType } from 'element-plus'
 import { exportMultiSheetData } from '@/composables/useExcelIO'
 import { useB22AFormData, type ChecklistItem } from './composables/useB22AFormData'
 import {
@@ -446,7 +446,8 @@ function handleMoConclusionChange(index: number, val: string) {
   setMoConclusion(index, val as Conclusion)
   emitDeficiencyChange()
 }
-function handleMoMethodChange(index: number, vals: string[]) {
+// el-checkbox-group 回传 (string | number)[]；勾选项都来自 UNDERSTANDING_METHODS
+function handleMoMethodChange(index: number, vals: CheckboxGroupValueType) {
   if (isReadonly.value) return
   setMoMethods(index, vals as UnderstandingMethod[])
 }
@@ -477,7 +478,11 @@ const {
 
 // ─── 版本链（Task P1-9） ─────────────────────────────────────────────────────
 
-const { versionTrailRef, openVersionHistory, scheduleAutoSnapshot } = useWorkpaperVersionToolbar(wpIdRef)
+// 参数是 { wpId, projectId } 对象；原来直接传 wpIdRef，解构出的两个字段都是 undefined，自动快照每次都在 try 里静默失败
+const { versionTrailRef, openVersionHistory, scheduleAutoSnapshot } = useWorkpaperVersionToolbar({
+  wpId: wpIdRef,
+  projectId: toRef(props, 'projectId'),
+})
 
 // ─── 双模式（B22A canary 真双向，spec: b-cycle-sync-foundation-and-first-canary Task 19）───
 // 🔴 从 legacy useWorkpaperEntryDualMode 迁移到 useB22ASyncMode（仿 D4 useD4SyncMode 范式）
@@ -580,7 +585,7 @@ function handleConclusionChange(tab: TabNumber, index: number, value: string, su
   emitConclusionChange()
 }
 
-function handleMethodChange(tab: TabNumber, index: number, values: string[], subPanel?: ITSubPanel) {
+function handleMethodChange(tab: TabNumber, index: number, values: CheckboxGroupValueType, subPanel?: ITSubPanel) {
   if (isReadonly.value) return
   setUnderstandingMethod(tab, index, values as UnderstandingMethod[], subPanel)
 }
@@ -902,7 +907,7 @@ const b22AEntrySync = useEntrySyncReadiness({
     <div v-if="loading" class="loading-mask">加载中...</div>
 
     <!-- 版本历史 -->
-    <GtWpVersionTrail ref="versionTrailRef" :wp-id="wpId" />
+    <GtWpVersionTrail ref="versionTrailRef" :workpaper-id="props.wpId" :project-id="props.projectId" />
 
     <!-- 双模式工具栏（B22A canary 真双向 + legacy 降级） -->
     <div class="b22-mode-toolbar">
@@ -1102,7 +1107,7 @@ const b22AEntrySync = useEntrySyncReadiness({
                 <el-checkbox-group
                   :model-value="row.methods"
                   :disabled="isReadonly"
-                  @update:model-value="(v: string[]) => handleMethodChange(cosoTab.tab, row.index, v)"
+                  @update:model-value="(v: CheckboxGroupValueType) => handleMethodChange(cosoTab.tab, row.index, v)"
                 >
                   <el-checkbox v-for="m in UNDERSTANDING_METHODS" :key="m" :label="m" :value="m" />
                 </el-checkbox-group>
@@ -1496,7 +1501,7 @@ const b22AEntrySync = useEntrySyncReadiness({
                   <el-checkbox-group
                     :model-value="row.methods"
                     :disabled="isReadonly"
-                    @update:model-value="(v: string[]) => handleMoMethodChange(row.index, v)"
+                    @update:model-value="(v: CheckboxGroupValueType) => handleMoMethodChange(row.index, v)"
                   >
                     <el-checkbox v-for="m in UNDERSTANDING_METHODS" :key="m" :label="m" :value="m" />
                   </el-checkbox-group>
@@ -1537,7 +1542,7 @@ const b22AEntrySync = useEntrySyncReadiness({
             <div class="mo-key-judgment">
               <div class="mo-kj-row">
                 <label>{{ moRef.keyJudgment }}</label>
-                <el-radio-group :model-value="moKeyAnswer" :disabled="isReadonly" @update:model-value="(v: any) => handleMoKeyAnswerChange(String(v))">
+                <el-radio-group :model-value="moKeyAnswer ?? undefined" :disabled="isReadonly" @update:model-value="(v: any) => handleMoKeyAnswerChange(String(v))">
                   <el-radio value="是">是</el-radio>
                   <el-radio value="否">否</el-radio>
                 </el-radio-group>

@@ -26,6 +26,7 @@ import {
   type J1DisclosureRow,
 } from '@/composables/workpaper/j1/j1DisclosureRowModel'
 import { categoryForSummaryLabel } from '@/composables/workpaper/j1/useJ1DisclosureSections'
+import { roundCents } from '@/utils/decimal'
 
 /** 金额容差：1 分 */
 export const J1_AMOUNT_TOLERANCE = 0.01
@@ -79,7 +80,7 @@ const AMOUNT_KEYS: AmountKey[] = ['beginBalance', 'increase', 'decrease', 'endBa
 
 function round2(v: unknown): number {
   const n = Number(v)
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0
+  return Number.isFinite(n) ? roundCents(n) : 0
 }
 
 function eqCheck(args: {

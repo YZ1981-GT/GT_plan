@@ -47,7 +47,9 @@ describe('行数预算断言测试', () => {
   // 2026-10-26：能力快照抽到 useShellCapability.ts、前置横幅改按编码 getter（spec procedure-chain-hardening-and-java-contracts R1 / R9 / R10）⇒ 1362。
   // 2026-10-30：深链 ?cell= 改由 GtWpRenderer 的 initial-cell 处理，删掉 300ms 发事件块（spec wp-deeplink-cell-locate-closure）⇒ 1348。
   // 2026-10-30：Univer 分支深链改由 UniverEditorCore 的 initial-sheet / initial-cell 等工作簿就绪后定位，删掉 300ms 发事件块（spec wp-deeplink-locate-coverage-closure）⇒ 1341。
-  const SHELL_RATCHET = 1341
+  // 2026-12-26：shellLocation 宿主白名单改为一行（spec frontend-type-debt-zero）⇒ 1340。
+  // 2026-12-27：导入 / 回滚重载抽到 useEditorServerReload.ts，复核 provider 改用 useWorkpaperReviewProvide（同 spec 任务 21）⇒ 1307。
+  const SHELL_RATCHET = 1307
   test(`Shell (WorkpaperEditor.vue) ≤ ${SHELL_RATCHET} 行（棘轮；目标仍是 1000）`, () => {
     const lines = countLines(files.Shell)
     expect(

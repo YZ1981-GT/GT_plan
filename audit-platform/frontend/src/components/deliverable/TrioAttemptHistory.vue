@@ -17,7 +17,7 @@
         <div class="trio-attempt-history__item">
           <div class="trio-attempt-history__header">
             <span class="trio-attempt-history__no">第 {{ attempt.attempt_no }} 次尝试</span>
-            <el-tag :type="statusTagType(attempt.status)" size="small">
+            <el-tag :type="statusTagType(attempt.status) || undefined" size="small">
               {{ statusLabel(attempt.status) }}
             </el-tag>
           </div>

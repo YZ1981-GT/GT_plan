@@ -24,6 +24,7 @@
  */
 import { computed, ref, onScopeDispose, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -176,7 +177,7 @@ export function useM7CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       }
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -204,7 +205,7 @@ export function useM7CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
    * @sheet M7-4
    * @id m7-4.capital-exp-to-h1
    * @order 40
-   * @source 订阅固定资产转固确认事件核对资本化支出，容差 1 元；差异发布联动事件回写专项储备（capitalExpToH1）
+   * @source 订阅固定资产转固确认事件核对资本化支出，容差 1 元（capitalExpToH1）
    */
   const capitalExpToH1: ComputedRef<CapitalExpToH1Result> = computed(() => {
     // M7-2 资本化支出合计
@@ -223,7 +224,7 @@ export function useM7CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     // H1已确认的转固金额
     const h1Amount = _h1ConfirmedAmount.value
 
-    const diff = parseFloat((capitalExpTotal - h1Amount).toFixed(2))
+    const diff = roundCents(capitalExpTotal - h1Amount)
     return {
       capitalExpTotal,
       h1ConfirmedAmount: h1Amount,
@@ -232,26 +233,7 @@ export function useM7CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     }
   })
 
-  // ─── 3. M7→H1 发布：资本化支出金额通知 ────────────────────────────────────
-
-  /**
-   * 发布M7资本化支出金额 → H1固定资产核对
-   *
-   * ADR-3: 专项储备资本性支出形成固定资产，H1应确认对应金额。
-   * 事件名: 'm7:capital-exp-to-h1'
-   * 载荷: { wpCode, capitalExpAmount, items, timestamp }
-   */
-  function publishCapitalExpToH1(capitalExpAmount: number, items?: string[]): void {
-    const payload = {
-      wpCode: 'M7',
-      capitalExpAmount,
-      items: items ?? [],
-      timestamp: Date.now(),
-    }
-    eventBus.emit('m7:capital-exp-to-h1', payload)
-  }
-
-  // ─── 4. 跨底稿引用定义 ────────────────────────────────────────────────────
+  // ─── 3. 跨底稿引用定义 ────────────────────────────────────────────────────
 
   /** M7 专项储备 cross_wp_references（资本化支出→H1固定资产） */
   const crossWpReferences: CrossWpReference[] = [
@@ -267,7 +249,7 @@ export function useM7CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     },
   ]
 
-  // ─── 5. Cleanup — 组件卸载时取消 EventBus 订阅 ─────────────────────────────
+  // ─── 4. Cleanup — 组件卸载时取消 EventBus 订阅 ─────────────────────────────
 
   onScopeDispose(() => {
     eventBus.off('h1:fixed-asset-confirmed' as any, _onH1FixedAssetConfirmed)
@@ -280,8 +262,6 @@ export function useM7CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     adjudicationVsDetail,
     // H1资本化联动
     capitalExpToH1,
-    // M7→H1 发布
-    publishCapitalExpToH1,
     // 跨底稿引用
     crossWpReferences,
     // 内部状态（供调试/测试）

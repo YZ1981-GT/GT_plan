@@ -24,7 +24,7 @@ import {
 } from '../d2DisclosureDerive'
 import { useD2DisclosureNote } from '../useD2DisclosureNote'
 import { clearAgingConfigCache, PRESET_SEGMENTS } from '@/composables/useAgingConfig'
-import type { ChecklistResponse } from '../useD2FormData'
+import type { ChecklistItem, ChecklistResponse } from '../useD2FormData'
 
 const BAD_DEBT = [
   { rowId: 'b0', label: '按单项计提坏账准备', isSubRow: false, currentAudited: 300, priorAudited: 200 },
@@ -57,7 +57,7 @@ const RESPONSES: ChecklistResponse[] = [
   { item_id: 'D2-analysis-top10', remark: JSON.stringify(TOP10), conclusion: null },
 ] as ChecklistResponse[]
 
-function makeNote(extra: ChecklistResponse[] = [], opts: { save?: (id: string, v: any) => void } = {}) {
+function makeNote(extra: ChecklistResponse[] = [], opts: { save?: (items: ChecklistItem[]) => void } = {}) {
   const map = new Map<string, ChecklistResponse>([...RESPONSES, ...extra].map((r) => [r.item_id, r]))
   const scope = effectScope(true)
   const api = scope.run(() => useD2DisclosureNote({
@@ -173,7 +173,8 @@ describe('buildSnapshot — 用户没录入时按来源派生（R7）', () => {
 
   it('四张表都按底稿来源派生，且不落库（原先离屏推出去是空表）', async () => {
     const saved: string[] = []
-    const { api, stop } = makeNote([], { save: (id) => saved.push(id) })
+    // save 收到的是一批条目（不是单个 id）⇒ 记下每条的 item_id，下面的「没落库」断言才真生效
+    const { api, stop } = makeNote([], { save: (items) => { saved.push(...items.map((i) => i.item_id)) } })
     await nextTick()
     const snap = api.buildSnapshot()
     expect(snap.individualRows.map((r) => r.name)).toEqual(['甲公司', '乙公司'])

@@ -1,5 +1,5 @@
 import { computed, onMounted, ref } from 'vue'
-import http from '@/utils/http'
+import http, { type GtRequestConfig } from '@/utils/http'
 
 export interface DisclosureCapabilities {
   advanced_query: boolean
@@ -36,7 +36,8 @@ export function useDisclosureCapabilities(options: UseDisclosureCapabilitiesOpti
     loading.value = true
     error.value = null
     try {
-      const response = await http.get('/api/disclosure-notes/capabilities', { _silent: true })
+      const config: GtRequestConfig = { _silent: true }
+      const response = await http.get('/api/disclosure-notes/capabilities', config)
       const payload = response?.data?.data ?? response?.data ?? {}
       capabilities.value = {
         advanced_query: payload.advanced_query === true,

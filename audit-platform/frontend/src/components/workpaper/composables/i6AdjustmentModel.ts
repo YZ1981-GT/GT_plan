@@ -6,6 +6,7 @@
  */
 import type { I6AdjudicationRow } from './useI6Adjudication'
 import { I6_GROSS_FALLBACK_STANDARD } from './i6AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 /** 没传报表口径码时的研发费用科目口径 */
 const DEFAULT_I6_CODES: readonly string[] = [I6_GROSS_FALLBACK_STANDARD]
@@ -16,7 +17,7 @@ function _num(v: unknown): number {
 }
 
 function _round2(v: number): number {
-  return Math.round(v * 100) / 100
+  return roundCents(v)
 }
 
 function _str(v: unknown): string {

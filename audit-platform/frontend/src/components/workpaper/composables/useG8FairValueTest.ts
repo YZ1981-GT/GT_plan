@@ -356,7 +356,8 @@ export function useG8FairValueTest(opts: {
     opts.debouncedSave(ITEM_ID_ROWS, { remark: JSON.stringify(list) })
   }
 
-  function stripFormulaFields(row: G8FairValueEnrichedRow): G8FairValueRow {
+  /** 去掉现算列；入参可能已去过（合并中的行混有落库形态与 enrich 形态），故派生列可缺 */
+  function stripFormulaFields(row: G8FairValueRow & Partial<G8FairValueEnrichedRow>): G8FairValueRow {
     const { fairValueDiff, qtyImpact, priceImpact, ...rest } = row
     void fairValueDiff
     void qtyImpact

@@ -2,6 +2,7 @@
  * G8 其他权益工具投资 — 公式引擎（纯函数）
  * Spec: .kiro/specs/g8-other-equity-instruments/
  */
+import { roundCents } from '@/utils/decimal'
 export function parseNum(v: unknown): number {
   if (v === null || v === undefined || v === '') return 0
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0
@@ -79,7 +80,7 @@ export function calcOciCumulativeEnding(
  * @source 按明细行数量与单价现算（calcFairValueAmount）
  */
 export function calcFairValueAmount(qty: number, unitPrice: number): number {
-  return Math.round(parseNum(qty) * parseNum(unitPrice) * 100) / 100
+  return roundCents(parseNum(qty) * parseNum(unitPrice))
 }
 
 /**
@@ -94,7 +95,7 @@ export function calcFairValueAmount(qty: number, unitPrice: number): number {
  * @source 审定与未审公允价值的差额提示（calcFairValueDiff）
  */
 export function calcFairValueDiff(audited: number, unadjusted: number): number {
-  return Math.round((parseNum(audited) - parseNum(unadjusted)) * 100) / 100
+  return roundCents(parseNum(audited) - parseNum(unadjusted))
 }
 
 /**
@@ -113,9 +114,7 @@ export function calcFairValueQtyImpact(
   unadjQty: number,
   unadjPrice: number,
 ): number {
-  return Math.round(
-    (parseNum(auditedQty) - parseNum(unadjQty)) * parseNum(unadjPrice) * 100,
-  ) / 100
+  return roundCents((parseNum(auditedQty) - parseNum(unadjQty)) * parseNum(unadjPrice))
 }
 
 /**
@@ -134,9 +133,7 @@ export function calcFairValuePriceImpact(
   auditedPrice: number,
   unadjPrice: number,
 ): number {
-  return Math.round(
-    parseNum(auditedQty) * (parseNum(auditedPrice) - parseNum(unadjPrice)) * 100,
-  ) / 100
+  return roundCents(parseNum(auditedQty) * (parseNum(auditedPrice) - parseNum(unadjPrice)))
 }
 
 /**

@@ -197,7 +197,7 @@ function handleAI(section: string) {
 }
 function handleReview() { openReviewDialog?.() }
 
-function getFairnessTagType(level: L5FairnessLevel): string {
+function getFairnessTagType(level: L5FairnessLevel): 'success' | 'info' | 'danger' | 'warning' {
   switch (level) {
     case '公允': return 'success'
     case '基本公允': return 'info'

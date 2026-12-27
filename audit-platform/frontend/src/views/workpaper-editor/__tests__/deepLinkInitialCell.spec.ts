@@ -31,7 +31,8 @@ describe('WorkpaperEditor 深链 ?sheet= / ?cell=', () => {
 
   it('UniverEditorCore 同时收到 initial-sheet 与 initial-cell', () => {
     const tag = componentTag('UniverEditorCore')
-    expect(tag).toMatch(/:initial-sheet="initialSheetFromQuery"/)
+    // 服务端重载（导入 / 回滚）后回到重载前的 sheet，没重载过才用链接里的（useEditorServerReload.reloadSheet）
+    expect(tag).toMatch(/:initial-sheet="reloadSheet \?\? initialSheetFromQuery"/)
     expect(tag).toMatch(/:initial-cell="[^"]*route\.query\.cell[^"]*"/)
   })
 

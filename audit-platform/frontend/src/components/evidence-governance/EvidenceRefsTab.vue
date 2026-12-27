@@ -150,7 +150,7 @@ function truncate(h: string | null): string {
           :hollow="node.distance > 1"
         >
           <span class="mono">{{ node.target_type }}:{{ node.target_id }}</span>
-          <el-tag size="small" :type="node.distance === 1 ? '' : 'warning'" style="margin-left: 8px">
+          <el-tag size="small" :type="(node.distance === 1 ? '' : 'warning') || undefined" style="margin-left: 8px">
             {{ node.distance === 1 ? '直接' : `传递(${node.distance}层)` }}
           </el-tag>
         </el-timeline-item>

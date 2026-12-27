@@ -19,6 +19,7 @@ import {
   calcNetValue,
   calcSubtotal,
 } from './useH1FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -369,7 +370,7 @@ export function recalcDetailRow(row: DetailRow): void {
   row.netEndAud = calcNetValue(row.costEndAud, row.depEndAud, row.impairEndAud)
 
   if (row.annualDep > 0) {
-    row.monthlyDep = Math.round((row.annualDep / 12) * 100) / 100
+    row.monthlyDep = roundCents(row.annualDep / 12)
   }
 
   // 后向兼容同步

@@ -35,6 +35,7 @@ import {
 } from './useI1FormulaEngine'
 import { I1_DEFAULT_CATEGORIES as _I1_CATEGORY_SLOTS } from './i1CategoryScope'
 import { I1_AMORT_FALLBACK, I1_GROSS_FALLBACK_STANDARD, I1_IMPAIR_FALLBACK } from './i1AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -153,9 +154,9 @@ export function useI1Adjudication(
   allResponses: Ref<Map<string, ChecklistItem>>,
   options?: {
     tbData?: Ref<TbData>
-    crossSheetCostAudited?: Ref<number>
-    crossSheetAmortAudited?: Ref<number>
-    crossSheetImpairAudited?: Ref<number>
+    crossSheetCostAudited?: Ref<number | undefined>
+    crossSheetAmortAudited?: Ref<number | undefined>
+    crossSheetImpairAudited?: Ref<number | undefined>
     onSave?: (itemId: string, value: any) => void
     /** 三段科目码（见 I1SegmentAccountCodes）；审定表各段只有合计数，每段恰好一个码才能发布该段 */
     accountCodes?: Ref<I1SegmentAccountCodes> | ComputedRef<I1SegmentAccountCodes>
@@ -1101,7 +1102,7 @@ export function useI1Adjudication(
   }
 
   function _round2(n: number): number {
-    return Math.round((n || 0) * 100) / 100
+    return roundCents(n || 0)
   }
 
   /** 按未审权重分摊 AJE 或 RJE 到分类明细行 */

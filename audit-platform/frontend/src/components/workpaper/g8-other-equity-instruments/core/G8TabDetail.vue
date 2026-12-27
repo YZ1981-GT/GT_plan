@@ -411,6 +411,7 @@ import G8AuditTextCards from '../G8AuditTextCards.vue'
 import { useG8Detail, type G8DetailRow } from '../../composables/useG8Detail'
 import { jumpToG8Sheet } from '../../composables/g8CrossHelpers'
 import type { ChecklistResponse } from '../../composables/useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 /** 表头悬停显示完整列名（避免窄列截断） */
 function th(label: string) {
@@ -515,7 +516,7 @@ function fmt(n: number) {
 }
 
 function ratioPct(ratio: number) {
-  return Math.round(Number(ratio || 0) * 10000) / 100
+  return roundCents(Number(ratio || 0) * 100)
 }
 
 function pctToRatio(pct: number | undefined | null) {

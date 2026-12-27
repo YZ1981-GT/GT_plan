@@ -540,7 +540,7 @@ export function mapOcrToDimension(
   const group = DIMENSION_GROUPS.find(g => g.key === dimensionKey)
   if (!group) return {}
 
-  const validKeys = new Set(group.fields.map(f => f.key))
+  const validKeys = new Set<string>(group.fields.map(f => f.key))
   const result: Record<string, any> = {}
 
   for (const [key, val] of Object.entries(extractedFields)) {

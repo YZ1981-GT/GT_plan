@@ -34,6 +34,7 @@ import {
   buildF0SummaryMatrix,
 } from '../../confirmation/composables/f0SummaryAggregation'
 import type { ConfirmationRow } from '../../confirmation/confirmationTypes'
+import { roundCents } from '@/utils/decimal'
 
 // 🔴 本文件位于 src/components/workpaper/g0-confirmation/__tests__/ → 回退 6 级到仓库根
 //    （src → components → workpaper → g0-confirmation → __tests__ 共 5 段 + frontend/audit-platform）
@@ -78,7 +79,7 @@ describe('Property 4: 金额指标 = 按品种 SUMIF（对齐源模板）', () =
           { maxLength: 40 },
         ),
         (specs) => {
-          const rows = specs.map((s) => row(s.cat, Math.round(s.amt * 100) / 100))
+          const rows = specs.map((s) => row(s.cat, roundCents(s.amt)))
           const matrix = buildG0SummaryMatrix({ rows })
           const perCat = getG0MatrixRow(matrix, 'send_amount').reduce((a, c) => a + (c.value ?? 0), 0)
           const total = rows.reduce((a, r) => a + (r.amount ?? 0), 0)

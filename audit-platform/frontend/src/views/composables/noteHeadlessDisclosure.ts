@@ -115,8 +115,8 @@ export async function runHeadlessDisclosure(
   })
   const groupList = [...groups.values()]  // 每组内 idx 升序（entries 顺序）
 
-  const runGroup = async (groupIdx: number): Promise<void> => {
-    for (const idx of groupIdx) {
+  const runGroup = async (group: number[]): Promise<void> => {
+    for (const idx of group) {
       const [code, { sections, wpId }] = entries[idx]
       const load = PROVIDERS[code]
       const first = sections[0].section

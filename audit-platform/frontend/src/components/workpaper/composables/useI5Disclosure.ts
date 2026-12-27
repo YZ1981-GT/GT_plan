@@ -42,6 +42,7 @@ import {
   buildI5ListedSyncPayloads,
   buildI5SoeSyncPayloads,
 } from './i5DisclosureSyncPayload'
+import { roundCents } from '@/utils/decimal'
 
 export type { I5DisclosureVariant, I5DisclosureRow }
 
@@ -99,7 +100,7 @@ export function useI5Disclosure(
     if (!detail.length) return null
     const auto = aggregateI5DetailForDisclosure(detail)
     const autoTotal = summarizeI5Disclosure(auto).endBookValue
-    return Math.round((totals.value.endBookValue - autoTotal) * 100) / 100
+    return roundCents(totals.value.endBookValue - autoTotal)
   })
 
   /** 附注期末账面价值 vs I5-1 审定合计 */
@@ -109,7 +110,7 @@ export function useI5Disclosure(
     if (!adjRows.length) return null
     const adjTotal = adjRows.reduce((s: number, r: any) => s + Number(r.audited ?? r.审定 ?? 0), 0)
     if (!(Math.abs(adjTotal) > 0.005) && !(Math.abs(totals.value.endBookValue) > 0.005)) return null
-    return Math.round((totals.value.endBookValue - adjTotal) * 100) / 100
+    return roundCents(totals.value.endBookValue - adjTotal)
   })
 
   function _standards(): readonly string[] | null | undefined {

@@ -70,6 +70,9 @@ function descriptorFixture(
       contract: { type: 'sync_contract', sha256: DIGEST(6) },
     },
     documentType: 'xlsx',
+    // targetSheet 为 null ⇒ 不注入 sheet 定位，与补这两项之前的夹具行为一致。
+    targetSheet: null,
+    documentScope: 'single_sheet',
     mode: 'edit',
     onlyofficeConfig: { document: { key: 'dockey-1' } },
     replayed: false,
@@ -107,6 +110,9 @@ function snapshot(
     duplicateOfOperationId: null,
     errorCode: null,
     errorStage: null,
+    applicationErrorCode: null,
+    applicationErrorStage: null,
+    applicationErrorMessage: null,
     acceptedAt: null,
     applicationBoundAt: null,
     operationFinishedAt: null,
@@ -201,7 +207,8 @@ function readinessFixture() {
 
 interface Harness {
   bridge: ReturnType<typeof useWorkpaperSyncBridge>
-  api: { [K in keyof WorkpaperSyncApiSurface]: ReturnType<typeof vi.fn> }
+  // `-?`：harness 总会装上 readEntrySyncReadiness 替身（接口里它是可选的）。
+  api: { [K in keyof WorkpaperSyncApiSurface]-?: ReturnType<typeof vi.fn> }
   flushHtml: ReturnType<typeof vi.fn>
   reloadHtml: ReturnType<typeof vi.fn>
   storage: MemoryStorage

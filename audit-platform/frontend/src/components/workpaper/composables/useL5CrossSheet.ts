@@ -21,6 +21,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useL5FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -134,7 +135,7 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       detailTotal += parseNum(row.endBalance)
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -175,7 +176,7 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     const amortResp = allResponses.value.get('L5-L5-5-unamortized-total')
     const amortTotal = parseNum(amortResp?.remark)
 
-    const diff = parseFloat((unrecTotal - amortTotal).toFixed(2))
+    const diff = roundCents(unrecTotal - amortTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -202,7 +203,7 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     if (periodResp?.remark) {
       const direct = parseNum(periodResp.remark)
       if (direct !== 0) {
-        return { periodAmortization: parseFloat(direct.toFixed(2)) }
+        return { periodAmortization: roundCents(direct) }
       }
     }
 
@@ -218,7 +219,7 @@ export function useL5CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     }
 
     return {
-      periodAmortization: parseFloat(periodAmortization.toFixed(2)),
+      periodAmortization: roundCents(periodAmortization),
     }
   })
 

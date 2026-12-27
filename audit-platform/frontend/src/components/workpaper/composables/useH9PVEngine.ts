@@ -9,6 +9,7 @@
  * Requirements: 6.1-6.4
  */
 
+import { roundCents } from '@/utils/decimal'
 // ═══ 核心纯函数 ═══
 
 /**
@@ -215,11 +216,11 @@ export function buildAmortizationSchedule(
 
     schedule.push({
       period: i + 1,
-      openingBalance: Math.round(balance * 100) / 100,
-      interestExpense: Math.round(interest * 100) / 100,
-      payment: Math.round(payment * 100) / 100,
-      principalRepayment: Math.round(principal * 100) / 100,
-      closingBalance: Math.round(closing * 100) / 100,
+      openingBalance: roundCents(balance),
+      interestExpense: roundCents(interest),
+      payment: roundCents(payment),
+      principalRepayment: roundCents(principal),
+      closingBalance: roundCents(closing),
     })
 
     balance = closing
@@ -248,8 +249,8 @@ export function verifyAmortizationInterest(
   const diffRate = expectedInterest !== 0 ? Math.abs(diff) / expectedInterest : 0
 
   return {
-    expectedInterest: Math.round(expectedInterest * 100) / 100,
-    diff: Math.round(diff * 100) / 100,
+    expectedInterest: roundCents(expectedInterest),
+    diff: roundCents(diff),
     diffRate,
     // 容差：差异率<5% 或 差额<100元 视为合理（四舍五入/日期差异导致）
     isReasonable: diffRate < 0.05 || Math.abs(diff) < 100,

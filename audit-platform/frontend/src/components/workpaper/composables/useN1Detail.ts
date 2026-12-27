@@ -21,6 +21,7 @@ import { calcAuditedAmount, calcSubtotal, parseNum } from './useN1FormulaEngine'
 import { resolveDeductibleDiff } from './useN1DisclosureSource'
 import type { useN1FormData } from './useN1FormData'
 import type { N1AdjudicationCategory } from './useN1Adjudication'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ export const N1_DEFAULT_DETAIL_ITEMS: Array<{ itemName: string; category: string
 
 /** 一行原始录入 → 模板公式列；页面与跨语言公式对拍共用这一份实现。 */
 export function enrichN1DetailRow(row: N1DetailRow, seq: number): N1DetailComputed {
-  const beginDeferredTax = Math.round(calcDeferredTax(row.beginDiff, row.beginTaxRate) * 100) / 100
+  const beginDeferredTax = roundCents(calcDeferredTax(row.beginDiff, row.beginTaxRate))
   /**
    * @formula MAX(0, 计税基础 − 账面价值)
    * @name 可抵扣暂时性差异
@@ -171,11 +172,11 @@ export function enrichN1DetailRow(row: N1DetailRow, seq: number): N1DetailComput
    * @source 资产项：账面 < 计税基础时产生（deductibleDiff）
    */
   const deductibleDiff = resolveDeductibleDiff(row)
-  const endDeferredTax = Math.round(calcDeferredTax(deductibleDiff, row.endTaxRate) * 100) / 100
+  const endDeferredTax = roundCents(calcDeferredTax(deductibleDiff, row.endTaxRate))
   const endAudited = calcAuditedAmount(endDeferredTax, row.endAje, row.endRje)
   const beginAudited = calcAuditedAmount(beginDeferredTax, row.beginAje, row.beginRje)
   const rollForwardEnd = beginAudited + parseNum(row.recognized) - parseNum(row.reversed)
-  const rollForwardDiff = Math.round((endAudited - rollForwardEnd) * 100) / 100
+  const rollForwardDiff = roundCents(endAudited - rollForwardEnd)
   return {
     ...row,
     seq,
@@ -184,7 +185,7 @@ export function enrichN1DetailRow(row: N1DetailRow, seq: number): N1DetailComput
     beginAudited,
     endDeferredTax,
     endAudited,
-    rollForwardEnd: Math.round(rollForwardEnd * 100) / 100,
+    rollForwardEnd: roundCents(rollForwardEnd),
     rollForwardDiff,
     hasRollForwardDiff:
       (parseNum(row.recognized) !== 0 || parseNum(row.reversed) !== 0)

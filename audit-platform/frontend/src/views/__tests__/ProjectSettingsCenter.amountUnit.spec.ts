@@ -6,7 +6,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import ElementPlus from 'element-plus'
+import ElementPlus, { type ElButton } from 'element-plus'
+import type { ComponentPublicInstance } from 'vue'
 
 const state = vi.hoisted(() => ({
   canEdit: true,
@@ -84,7 +85,7 @@ describe('ProjectSettingsCenter 项目默认金额单位', () => {
     const wrapper = mountCenter()
     await flushPromises()
 
-    const select = wrapper.getComponent('[data-testid="project-amount-unit-select"]')
+    const select = wrapper.getComponent<ComponentPublicInstance>('[data-testid="project-amount-unit-select"]')
     select.vm.$emit('update:modelValue', 'wan')
     await wrapper.vm.$nextTick()
     await wrapper.get('[data-testid="project-amount-unit-save"]').trigger('click')
@@ -105,7 +106,7 @@ describe('ProjectSettingsCenter 项目默认金额单位', () => {
     const wrapper = mountCenter()
     await flushPromises()
 
-    expect(wrapper.getComponent('[data-testid="project-amount-unit-save"]').props('disabled')).toBe(true)
+    expect(wrapper.getComponent<typeof ElButton>('[data-testid="project-amount-unit-save"]').props('disabled')).toBe(true)
   })
 
   it('保存请求返回后若当前项目已变化，不写入新项目上下文', async () => {
@@ -114,7 +115,7 @@ describe('ProjectSettingsCenter 项目默认金额单位', () => {
     const wrapper = mountCenter()
     await flushPromises()
 
-    const select = wrapper.getComponent('[data-testid="project-amount-unit-select"]')
+    const select = wrapper.getComponent<ComponentPublicInstance>('[data-testid="project-amount-unit-select"]')
     select.vm.$emit('update:modelValue', 'wan')
     await wrapper.vm.$nextTick()
     const saving = wrapper.get('[data-testid="project-amount-unit-save"]').trigger('click')

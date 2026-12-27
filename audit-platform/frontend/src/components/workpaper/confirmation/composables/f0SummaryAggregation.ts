@@ -35,6 +35,7 @@
  */
 
 import type { ConfirmationRow } from '../confirmationTypes'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 品种常量 ─────────────────────────────────────────────────────────────────
 
@@ -221,7 +222,7 @@ export function detectAltOverlapRows(
 
 /** 两位小数归一（避免浮点漂移进矩阵与勾稽） */
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ─── 主函数 ───────────────────────────────────────────────────────────────────
@@ -483,5 +484,5 @@ export function computeAltTotalsFromCompanies(
   }
 
   // 精度归一（避免浮点漂移进矩阵）
-  return { total: Math.round(total * 100) / 100 }
+  return { total: roundCents(total) }
 }

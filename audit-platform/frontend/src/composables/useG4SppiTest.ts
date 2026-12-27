@@ -189,7 +189,7 @@ export const ANALYSIS_TYPE_OPTIONS: Array<{ value: AnalysisType; label: string }
   { value: 'linked_instrument', label: '合同挂钩工具' },
 ]
 
-export const SPPI_CONCLUSION_OPTIONS: Array<{ value: SPPIConclusionValue; label: string }> = [
+export const SPPI_CONCLUSION_OPTIONS: Array<{ value: NonNullable<SPPIConclusionValue>; label: string }> = [
   { value: 'PASS', label: '通过SPPI测试' },
   { value: 'FAIL', label: '通不过SPPI测试' },
   { value: 'FURTHER_ANALYSIS', label: '需进一步分析' },

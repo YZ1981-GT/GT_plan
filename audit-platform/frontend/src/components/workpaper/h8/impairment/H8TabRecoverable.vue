@@ -481,7 +481,7 @@
                   :model-value="state.assumptions.value.usePreTaxRate"
                   :disabled="isReadonly"
                   size="small"
-                  @change="(v: boolean | string | number) => state.updateAssumption('usePreTaxRate', v === true || v === 'true')"
+                  @change="(v: boolean | string | number | undefined) => state.updateAssumption('usePreTaxRate', v === true || v === 'true')"
                 >
                   <el-radio-button :value="true">税前(CAS8)</el-radio-button>
                   <el-radio-button :value="false">税后</el-radio-button>
@@ -674,13 +674,14 @@ import { useEntrySyncReadiness } from '../../sync/useEntrySyncReadiness'
  * 对齐 Excel「使用权资产减值准备测试表-可收回金额」：
  * 多资产组 + 公允净额 → DCF/WACC → MAX → 敏感性 → 回写 H8-10
  */
-import { ref, computed, inject, toRef, defineAsyncComponent } from 'vue'
+import { ref, computed, inject, toRef, defineAsyncComponent, type Component } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useH8Recoverable } from '../../composables/useH8Recoverable'
 import { useH8DualMode } from '../../composables/useH8DualMode'
 import GtIndexChip from '../../GtIndexChip.vue'
 
-const GtOnlyOfficeSheet = defineAsyncComponent(() =>
+// 加载失败时退回占位组件，故按宽类型 Component 声明
+const GtOnlyOfficeSheet = defineAsyncComponent((): Promise<Component | { default: Component }> =>
   import('../../GtOnlyOfficeSheet.vue').catch(() => ({ template: '<div>OO不可用</div>' })),
 )
 

@@ -44,7 +44,7 @@
         :wp-id="props.wpId"
         sheet-name="L4A"
         :schema="{ columns: [], rows: [] }"
-        :html-data="{ programs: [], schema: { columns: [], rows: [] } }"
+        :html-data="{ programs: [], trim_decisions: [] }"
         :readonly="isReadonly"
       />
       <!-- L4-1 审定表（负债类贷方+摊余成本） -->
@@ -155,7 +155,7 @@
       <GtOnlyOfficeSheet
         v-else
         :wp-id="props.wpId"
-        :sheet-name="props.sheetName"
+        :sheet-name="props.sheetName ?? ''"
         style="height: 100%; min-height: 600px"
       />
     </template>
@@ -313,8 +313,9 @@ const procedureDualMode = useCycleHtmlOoDualMode({
  * - 分期付息到期一次还本：期间付票面利息
  * L4-7与L4-8通过 provide/inject 同步分支状态。
  */
-const branchOptions = ['到期一次还本付息', '分期付息到期一次还本'] as const
-const bondBranch = ref<typeof branchOptions[number]>('分期付息到期一次还本')
+type BondBranch = '到期一次还本付息' | '分期付息到期一次还本'
+const branchOptions: BondBranch[] = ['到期一次还本付息', '分期付息到期一次还本']
+const bondBranch = ref<BondBranch>('分期付息到期一次还本')
 
 /** 仅当 L4-7/L4-8 时显示分支选择器 */
 const showBranchSelector = computed(() => {

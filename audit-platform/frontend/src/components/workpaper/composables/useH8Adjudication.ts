@@ -22,6 +22,7 @@ import {
 } from './useH8FormulaEngine'
 import { h8Scope } from './hCycleAccountScope'
 import type { TbSourceCodes } from './shared/tbSourceCodes'
+import { roundCents } from '@/utils/decimal'
 
 /** 使用权资产原值 / 累计折旧科目码（scope 单一真源） */
 const ROU_COST_CODE = h8Scope.def.slotFallbacks.gross[0]
@@ -133,7 +134,7 @@ const EMPTY_NOTES: H8QualitativeNotes = {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function _round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundCents(n + Number.EPSILON)
 }
 
 function _isSignificant(rate: number | null): boolean {

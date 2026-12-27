@@ -30,6 +30,7 @@ import { computed, ref, onScopeDispose, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import { calcLinkageDiff } from './useM6DistributionEngine'
 import type { ChecklistResponse } from './useM6FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -208,7 +209,7 @@ export function useM6CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     const detailResp = allResponses.value.get('M6-M6-2-retained-end')
     const detailEnd = parseNum(detailResp?.remark)
 
-    const diff = parseFloat(calcLinkageDiff(adjEnd, detailEnd).toFixed(2))
+    const diff = roundCents(calcLinkageDiff(adjEnd, detailEnd))
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -241,7 +242,7 @@ export function useM6CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     // M5实际计提
     const m5Amount = _m5AccrualConfirmed.value
 
-    const diff = parseFloat(calcLinkageDiff(m6Surplus, m5Amount).toFixed(2))
+    const diff = roundCents(calcLinkageDiff(m6Surplus, m5Amount))
     return {
       diff,
       isConsistent: Math.abs(diff) <= DIFF_THRESHOLD,
@@ -274,7 +275,7 @@ export function useM6CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     // M1实际宣告
     const m1Amount = _m1DeclaredConfirmed.value
 
-    const diff = parseFloat(calcLinkageDiff(m6Dividend, m1Amount).toFixed(2))
+    const diff = roundCents(calcLinkageDiff(m6Dividend, m1Amount))
     return {
       diff,
       isConsistent: Math.abs(diff) <= DIFF_THRESHOLD,

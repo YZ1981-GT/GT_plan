@@ -15,8 +15,15 @@
  */
 import { ref, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import http from '@/utils/http'
+import http, { type GtRequestConfig } from '@/utils/http'
 import { mergeVoucherRows, type VoucherCheckRow } from './useD2VoucherCheckEnhanced'
+
+/** 静默请求配置（失败原因由本模块自行解析提示）；每次调用新建对象，不共享可变配置 */
+const silentBlobConfig = (): GtRequestConfig => ({ responseType: 'blob', _silent: true })
+const silentMultipartConfig = (): GtRequestConfig => ({
+  headers: { 'Content-Type': 'multipart/form-data' },
+  _silent: true,
+})
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -302,7 +309,7 @@ export function useD2VcImportExport(options: UseD2VcImportExportOptions) {
       const res = await http.post(
         `/api/workpapers/${wpId.value}/d2/vc-export-template`,
         null,
-        { responseType: 'blob', _silent: true },
+        silentBlobConfig(),
       )
       const blob = new Blob([res.data], { type: XLSX_MIME })
       triggerBlobDownload(blob, 'D2-7_凭证检查表模板.xlsx')
@@ -329,7 +336,7 @@ export function useD2VcImportExport(options: UseD2VcImportExportOptions) {
           currentRows: serializeRowsToSheetData(currentRows.value),
           postRows: serializeRowsToSheetData(postRows.value),
         },
-        { responseType: 'blob', _silent: true },
+        silentBlobConfig(),
       )
       const blob = new Blob([res.data], { type: XLSX_MIME })
       triggerBlobDownload(blob, 'D2-7_凭证检查表数据.xlsx')
@@ -360,7 +367,7 @@ export function useD2VcImportExport(options: UseD2VcImportExportOptions) {
       const res = await http.post(
         `/api/workpapers/${wpId.value}/d2/vc-import-data`,
         formData,
-        { headers: { 'Content-Type': 'multipart/form-data' }, _silent: true },
+        silentMultipartConfig(),
       )
 
       // 后端返回解析后的 sheet 数据

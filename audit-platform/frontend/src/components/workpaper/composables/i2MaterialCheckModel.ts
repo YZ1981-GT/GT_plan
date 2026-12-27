@@ -3,6 +3,7 @@
  * 对齐源表：样本选取 → 账簿 vs 领料单双栏核对 → 检查比例（防 #DIV/0!）
  */
 
+import { roundCents } from '@/utils/decimal'
 export const I2_MATERIAL_DEFAULT_COVERAGE_THRESHOLD = 20
 
 export const I2_MATERIAL_TEST_CONTENT = [
@@ -157,7 +158,7 @@ export function normalizeI2MaterialRow(raw: any): I2MaterialCheckRow {
   const legacyAmount = _num(raw?.amount)
   const debitAmount = raw?.debitAmount != null
     ? _num(raw.debitAmount)
-    : (legacyAmount || Math.round(quantity * unitPrice * 100) / 100)
+    : (legacyAmount || roundCents(quantity * unitPrice))
 
   const row = emptyI2MaterialRow({
     rowId: _str(raw?.rowId) || undefined,
@@ -226,7 +227,7 @@ export function summarizeI2Material(
   periodTotal: number,
 ): I2MaterialSummary {
   const sampleCount = rows.length
-  const checkedTotal = Math.round(rows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
+  const checkedTotal = roundCents(rows.reduce((s, r) => s + _num(r.debitAmount), 0))
   const anomalyCount = rows.filter((r) => {
     const v = (r.isAbnormal || '').trim()
     return v !== '' && v !== '否'
@@ -237,7 +238,7 @@ export function summarizeI2Material(
 
   let coverageRate: number | null = null
   if (periodTotal > 0) {
-    coverageRate = Math.round((checkedTotal / periodTotal) * 10000) / 100
+    coverageRate = roundCents((checkedTotal / periodTotal) * 100)
   }
 
   return {
@@ -284,7 +285,7 @@ export function extractI27MaterialTotal(raw: unknown): number {
     if (direct || aux || fuel) return s + direct + aux + fuel
     return s
   }, 0)
-  return Math.round(sum * 100) / 100
+  return roundCents(sum)
 }
 
 export function formatCoverageLabel(rate: number | null): string {

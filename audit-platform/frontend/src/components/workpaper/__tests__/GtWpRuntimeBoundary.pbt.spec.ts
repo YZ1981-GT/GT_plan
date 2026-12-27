@@ -149,10 +149,7 @@ vi.mock('@/components/workpaper/htmlRendererRegistry', async (importOriginal) =>
 import GtWpRenderer from '../GtWpRenderer.vue'
 import GtWorkpaperShell from '../GtWorkpaperShell.vue'
 import GtWorkpaperRuntimeHosts from '../GtWorkpaperRuntimeHosts.vue'
-import {
-  HTML_RENDERER_REGISTRY,
-  type HtmlComponentType,
-} from '../htmlRendererRegistry'
+import { HTML_RENDERER_REGISTRY } from '../htmlRendererRegistry'
 import { useWorkpaperScaffold } from '../composables/useWorkpaperScaffold'
 const VersionHostStub = defineComponent({
   name: 'GtWpVersionTrail',
@@ -182,7 +179,8 @@ const commonStubs: Record<string, Component | boolean> = {
   ElTabs: true,
 }
 
-function mountingOptions(): MountingOptions<any> {
+// 只返回 global：整份 MountingOptions<any> 展开会把各组件自己的 props 类型冲成 any 并与 mount 重载冲突
+function mountingOptions(): { global: NonNullable<MountingOptions<unknown>['global']> } {
   return {
     global: {
       plugins: [createPinia()],
@@ -192,7 +190,8 @@ function mountingOptions(): MountingOptions<any> {
   }
 }
 
-function mountRenderer(componentType: HtmlComponentType, nestedShell = false) {
+// 注册表 entry.componentType 是 string；这里只把它写进 useWpRenderer 替身
+function mountRenderer(componentType: string, nestedShell = false) {
   runtimeSpies.componentType = componentType
   runtimeSpies.nestedShell = nestedShell
   return mount(GtWpRenderer, {

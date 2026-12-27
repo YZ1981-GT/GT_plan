@@ -21,6 +21,7 @@
 import { computed, ref, onScopeDispose, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useM1FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ export function useM1CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       }
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -196,7 +197,7 @@ export function useM1CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     // M6 利润分配-分配股利
     const m6Distributed = _m6ProfitDistributed.value
 
-    const diff = parseFloat((declaredTotal - m6Distributed).toFixed(2))
+    const diff = roundCents(declaredTotal - m6Distributed)
     return {
       diff,
       isConsistent: Math.abs(diff) < DECLARE_CONSISTENCY_THRESHOLD,

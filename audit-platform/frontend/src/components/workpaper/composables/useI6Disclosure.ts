@@ -29,6 +29,7 @@ import {
   buildI6ListedSyncPayloads,
   buildI6SoeSyncPayloads,
 } from './i6DisclosureSyncPayload'
+import { roundCents } from '@/utils/decimal'
 
 export type { I6DisclosureVariant, I6DisclosureRow, I6DisclosureReconcileView }
 
@@ -79,7 +80,7 @@ export function useI6Disclosure(
     if (!detail.length) return null
     const auto = aggregateI6DetailForDisclosure(detail)
     const autoTotal = summarizeI6Disclosure(auto).currentAmount
-    return Math.round((totals.value.currentAmount - autoTotal) * 100) / 100
+    return roundCents(totals.value.currentAmount - autoTotal)
   })
 
   const reconcileVsAdj = computed(() => {

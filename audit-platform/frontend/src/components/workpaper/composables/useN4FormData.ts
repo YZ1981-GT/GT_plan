@@ -358,9 +358,7 @@ export function useN4FormData(opts: {
    *
    * ⚠️ 6403 借方科目：审定发生额 = 借方发生 - 贷方发生（非期末余额！期末结转本年利润后为0）。
    *
-   * 成功后**保留**发布两条 EventBus 事件（design §3 联动，不得删除）：
-   *   1. 'substantive:adjudicated'（附注刷新）
-   *   2. 'expense:taxes-surcharges-updated'（供 A 类利润表勾稽）
+   * 成功后发布 EventBus 'substantive:adjudicated'（附注刷新）。审定数经 publish-to-tb 写 6403。
    *
    * @param auditedAmount 审定发生额（借方-贷方净额）
    *
@@ -394,16 +392,6 @@ export function useN4FormData(opts: {
         wpCode: 'N4',
         type: 'occurrence_amount', // 标识：发生额回写（损益类）
         amountType: 'period',
-        timestamp: Date.now(),
-      })
-
-      // EventBus publish 'expense:taxes-surcharges-updated'（供A类利润表勾稽，保留）
-      eventBus.emit('expense:taxes-surcharges-updated', {
-        accountCode: ACCOUNT_CODE_6403,
-        auditedAmount,
-        amount: auditedAmount,
-        details: [],
-        wpCode: 'N4',
         timestamp: Date.now(),
       })
 

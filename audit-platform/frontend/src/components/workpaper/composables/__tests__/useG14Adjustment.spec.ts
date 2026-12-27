@@ -125,12 +125,13 @@ describe('useG14Adjustment', () => {
 
   it('syncToDetail 按回写行分项回写 6702 账项净额', () => {
     const allResponses = ref(new Map())
-    let applied: Record<string, number> | null = null
+    // 用容器对象接回调结果：回调里给 let 变量赋值 TS 跟踪不到，会把它一直收窄成 null
+    const captured: { applied: Record<string, number> | null } = { applied: null }
     const adj = useG14Adjustment({
       allResponses,
       isReadonly: ref(false),
       debouncedSave: () => {},
-      applyAdjustmentToDetail: (byRow) => { applied = byRow },
+      applyAdjustmentToDetail: (byRow) => { captured.applied = byRow },
     })
 
     adj.addRow()
@@ -155,8 +156,8 @@ describe('useG14Adjustment', () => {
     })
     adj.syncToDetail()
 
-    expect(applied?.ar).toBe(5000)
-    expect(applied?.other).toBe(0)
+    expect(captured.applied?.ar).toBe(5000)
+    expect(captured.applied?.other).toBe(0)
   })
 
   it('从调整分录模块同步含 6702 的分录组', async () => {

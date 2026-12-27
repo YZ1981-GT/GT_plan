@@ -57,7 +57,7 @@ const CONCLUSION_OPTIONS = [
   '按继续涉入程度确认',
 ]
 
-function judgmentTagType(j: StepJudgment): string {
+function judgmentTagType(j: StepJudgment): 'success' | 'danger' | 'info' {
   if (j === '符合') return 'success'
   if (j === '不符合') return 'danger'
   if (j === '不适用') return 'info'
@@ -74,9 +74,10 @@ async function onAiJudge(): Promise<void> {
 }
 
 // ─── 知识库检索（el-autocomplete） ─────────────────────────────────────────
-async function queryKnowledge(q: string, cb: (items: any[]) => void): Promise<void> {
+// el-autocomplete 会 await 返回值并在是数组时调用 cb，等同于原先自己调 cb
+async function queryKnowledge(q: string): Promise<{ value: string; ref: KnowledgeRef }[]> {
   const results = await searchKnowledge(q)
-  cb(results.map(r => ({ value: r.name, ref: r })))
+  return results.map(r => ({ value: r.name, ref: r }))
 }
 function onKnowledgeSelect(item: any): void {
   if (item?.ref) addKnowledgeRef(activeStep.value, item.ref as KnowledgeRef)

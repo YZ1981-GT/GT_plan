@@ -445,7 +445,7 @@ const {
 
 async function genExplanation() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('adj-change-analysis', auditNotes.value.explanation, {
+  const text = await generateAndConfirm('adj-explanation', auditNotes.value.explanation, {
     task: '合同负债本期变动分析',
     trialBalanceDiff: trialBalanceDiff.value,
     crossValidationWarning: crossValidationWarning.value || '',
@@ -455,7 +455,7 @@ async function genExplanation() {
 
 async function genAgingExplanation() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('adj-aging-reason', auditNotes.value.agingExplanation, {
+  const text = await generateAndConfirm('adj-aging-explanation', auditNotes.value.agingExplanation, {
     task: '账龄超过1年合同负债原因分析',
   }, 'AI · 账龄分析')
   if (text) auditNotes.value.agingExplanation = text

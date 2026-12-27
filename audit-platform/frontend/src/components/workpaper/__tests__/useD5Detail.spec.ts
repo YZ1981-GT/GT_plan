@@ -61,6 +61,8 @@ describe('useD5Detail - Property-Based Tests', () => {
               endRje: N,
               endAudited: 0, // will be computed
               endOciImpairment: 0,
+              postRealized: 0,
+              eclStage: '',
               remark: '',
             }
 

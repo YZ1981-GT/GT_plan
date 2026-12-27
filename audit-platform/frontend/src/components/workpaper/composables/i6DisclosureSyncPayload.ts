@@ -50,7 +50,7 @@ function _hasAmount(row: I6DisclosureRow): boolean {
 }
 
 export function buildI6ExpenseSubTable(rows: I6DisclosureRow[]): Record<string, unknown>[] {
-  const dataRows = (rows || [])
+  const dataRows: Record<string, unknown>[] = (rows || [])
     .filter((r) => r.item !== '合计' && _hasAmount(r))
     .map((r) => ({
       label: r.item || '（未命名）',

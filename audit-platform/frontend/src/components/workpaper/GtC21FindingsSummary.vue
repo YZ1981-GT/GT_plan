@@ -13,8 +13,7 @@
  *    相关报表项目 / 对审计工作的影响 / 备注（Req 5.3）。补充持久化于 C22 父底稿
  *    checklist_responses，item_id = `C22.C21-1.{controlId}.{field}`（见 c21SummaryItemId）。
  *  - 每条缺陷行提供 GtIndexChip（prop `value`）跳回来源控制点子页（双向追溯，Req 5.4 / 12.3）。
- *  - 每条缺陷行提供 GtIndexChip 跳转 A14 缺陷评价底稿并带入摘要（Req 12.2）：
- *    controlId + defectNo + description 作为跳转上下文。
+ *  - 每条缺陷行提供 GtIndexChip 跳转 A14 缺陷评价底稿（Req 12.2；A14 预填缺陷摘要尚未接入）。
  *  - 缺陷回写保留来源控制点编号与子页索引（Req 12.3：双向追溯）。
  *  - 保留 Phase0 §5 第二张表「上年度/上次审计发现整改情况」（动态行，持久化）。
  *
@@ -23,7 +22,6 @@
  */
 import { ref, reactive, computed, watch, onMounted, onScopeDispose, defineAsyncComponent } from 'vue'
 import { api } from '@/services/apiProxy'
-import { eventBus } from '@/utils/eventBus'
 import {
   c21SummaryItemId,
   C21_CARRYOVER_ITEM_ID,
@@ -262,28 +260,10 @@ const findingRows = computed(() =>
     slot: ensureSlot(d.controlId),
     /** 跳回来源控制点子页（bundle 内 ?sheet= 路由，Req 5.4 双向追溯） */
     sourceRef: `sheet:${d.controlId}`,
-    /** 跳转 A14 缺陷评价底稿并带入摘要（Req 12.2：controlId + defectNo + description） */
+    /** 跳转 A14 缺陷评价底稿（GtIndexChip 自身完成路由跳转，Req 12.2） */
     a14Ref: `A14`,
   })),
 )
-
-/**
- * A14 缺陷评价跳转 + 带入缺陷摘要（Req 12.2）。
- * GtIndexChip 自身完成路由跳转到 A14；本处补发结构化缺陷上下文 payload，
- * 供 A14 缺陷评价底稿预填缺陷摘要。
- */
-function onDefectJumpToA14(defect: ItgcDefect): void {
-  eventBus.emit('c22:defect-to-a14', {
-    projectId: props.projectId,
-    wpId: props.wpId,
-    controlId: defect.controlId,
-    defectNo: defect.defectNo,
-    description: defect.description,
-    group: defect.group,
-    sheet: defect.sheet,
-    appSystem: defect.appSystem,
-  })
-}
 
 /** 类别（Phase0 §5：ITGC 一律「IT一般控制」；控制类型细分 = group） */
 function categoryLabel(): string {
@@ -307,7 +287,6 @@ defineExpose({
   saveFieldNow,
   saveFieldDebounced,
   onAssertionsChange,
-  onDefectJumpToA14,
   addCarryoverRow,
   removeCarryoverRow,
 })
@@ -322,7 +301,7 @@ defineExpose({
         <strong>C21-1 IT 审计发现汇总表</strong>：自动汇总各 IT 控制域子页「是否发现异常 = 是」的缺陷。
         请补充<strong>影响分析</strong>（风险及影响）、<strong>整改建议</strong>与<strong>财务报表认定</strong>。
         点击每条缺陷的<strong>来源控制点</strong>标签可跳回来源子页核对；
-        点击<strong>缺陷评价</strong>标签可跳转 A14 缺陷评价底稿并带入缺陷摘要。
+        点击<strong>缺陷评价</strong>标签可跳转 A14 缺陷评价底稿。
       </span>
     </div>
 
@@ -355,7 +334,6 @@ defineExpose({
             :value="row.a14Ref"
             :validate="true"
             :context-project-id="projectId"
-            @click="onDefectJumpToA14(row.defect)"
           />
           <el-tag size="small" effect="plain" type="info">{{ row.defect.group }}</el-tag>
           <el-tag size="small" effect="plain">{{ categoryLabel() }}</el-tag>

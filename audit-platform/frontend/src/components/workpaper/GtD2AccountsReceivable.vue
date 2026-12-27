@@ -269,6 +269,7 @@ import { useD2FormData, type ChecklistResponse } from './composables/useD2FormDa
 import { useD2CrossSheet } from './composables/useD2CrossSheet'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { useD2TabImportExport } from './composables/useD2TabImportExport'
+import { isD2ImportableSheet, type ImportableSheet } from './composables/useD2ImportExport'
 // 2026-09-10: DEC-10 解除后迁统一路径。`useD2SyncBridge` + `/d2-sync/*` 仍保留
 // 至 ONLYOFFICE_VERIFIED（DEC-08），但本宿主不再调用它们。
 import { useWorkpaperSyncBridge, WP_BRIDGE_IN_FLIGHT_STATES } from './sync/useWorkpaperSyncBridge'
@@ -671,10 +672,15 @@ onBeforeUnmount(() => {
 })
 
 // ─── 导入导出委托：宿主工具栏经 GtWpRenderer.activeComponentRef 调用 ─────────
+// 目录 / 程序表 / 附注 / 截止测试等页不在导入导出清单内 ⇒ 传 null，由 composable 提示「当前 sheet 不支持导入导出」，
+// 不再把页名原样发给后端换一个 400。
+const importableSheet = computed<ImportableSheet | null>(() =>
+  isD2ImportableSheet(currentSheet.value) ? currentSheet.value : null,
+)
 const d2Io = useD2TabImportExport(
   toRef(props, 'wpId') as Ref<string>,
   toRef(props, 'projectId') as Ref<string>,
-  currentSheet,
+  importableSheet,
 )
 
 function handleExportTemplate() { d2Io.onExportTemplate() }

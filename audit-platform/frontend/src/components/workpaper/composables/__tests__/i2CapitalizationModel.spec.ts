@@ -15,7 +15,7 @@ import {
   suggestCas6ConditionsFromText,
   CAS6_CONDITION_NAMES,
 } from '../i2CapitalizationModel'
-import { evaluateCapitalization, createEmptyCAS6Conditions } from '../useI2CapitalizationEngine'
+import { evaluateCapitalization, createEmptyCAS6Conditions, type CAS6Condition } from '../useI2CapitalizationEngine'
 
 describe('i2CapitalizationModel', () => {
   it('五条件命名对齐 CAS6（④资源支持 ⑤可靠计量）', () => {
@@ -24,7 +24,7 @@ describe('i2CapitalizationModel', () => {
   })
 
   it('须五条件全 yes 才可资本化', () => {
-    const conds = createEmptyCAS6Conditions().map((c) => ({ ...c, result: 'yes' as const }))
+    const conds = createEmptyCAS6Conditions().map((c): CAS6Condition => ({ ...c, result: 'yes' }))
     expect(evaluateCapitalization(conds).isMet).toBe(true)
 
     conds[3].result = 'na'

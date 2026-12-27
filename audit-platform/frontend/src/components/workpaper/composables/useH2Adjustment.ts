@@ -427,7 +427,6 @@ export function useH2Adjustment(options: {
     options.onPublishEvent?.('adjustment:created', payload)
     try {
       eventBus.emit('adjustment:created', {
-        wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(cipAjeNet.value),
         accountCode: '1604',

@@ -83,6 +83,14 @@ const TEST_METHOD = CONTROL_TEST_METHOD_OPTIONS
 const isDeficiency = computed(
   () => form.value.conclusion === '设计无效' || form.value.conclusion === '未实施',
 )
+
+/**
+ * el-radio-group 的 modelValue 不收 null（显示时换 undefined，两者都是未选），回传按宽类型声明；
+ * 单选项都来自 CONCLUSIONS，这里收窄回 Conclusion。
+ */
+function onConclusionPick(v: string | number | boolean | undefined): void {
+  form.value.conclusion = CONCLUSIONS.find((c) => c === v) ?? null
+}
 const onlyInquiry = computed(
   () => form.value.methods.length === 1 && form.value.methods[0] === '询问',
 )
@@ -251,7 +259,7 @@ function onSave() {
         <!-- ④ 设计有效性评价 -->
         <el-card shadow="never" class="dlg-card">
           <template #header><span class="dlg-card-t">④ 设计有效性评价</span></template>
-          <el-radio-group v-model="form.conclusion" :disabled="isReadonly">
+          <el-radio-group :model-value="form.conclusion ?? undefined" :disabled="isReadonly" @update:model-value="onConclusionPick">
             <el-radio-button v-for="c in CONCLUSIONS" :key="c" :value="c">{{ c }}</el-radio-button>
           </el-radio-group>
           <div v-if="isDeficiency" class="deficiency-flag">⚠ 该控制构成控制缺陷，将自动汇总至缺陷清单</div>

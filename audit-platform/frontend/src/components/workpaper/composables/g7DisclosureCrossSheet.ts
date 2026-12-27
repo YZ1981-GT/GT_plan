@@ -34,6 +34,7 @@ import {
   type G7PartialDisposalRow,
 } from '../g7-long-term-equity-subsidiary/subsequent/g7SubsequentModel'
 import type { G7DisclosureRow, G7DisclosureValue } from '../g7-long-term-equity-main/disclosure/g7ListedDisclosureModel'
+import { roundCents } from '@/utils/decimal'
 
 export const G7_1_ADJ_KEY = 'G7-1-adjudication-data'
 export const G7_2_ROWS_KEY = 'G7-2-rows'
@@ -412,7 +413,7 @@ export function applySoeImpairmentFromG717(
   if (!row) return false
   const opening = tests.reduce((s, t) => s + n(t.openingImpairment), 0)
   const increase = tests.reduce((s, t) => s + n(t.impairmentAmount), 0)
-  const closing = Math.round((opening + increase) * 100) / 100
+  const closing = roundCents(opening + increase)
   if (!force && opening === 0 && increase === 0) return false
   // G7-17 有测算结果时优先覆盖减值行（与「源键刷新」契约一致）
   const prefer = true
@@ -875,7 +876,7 @@ export function parseG712FormerSubsidiaries(raw: unknown): G7FormerSubsidiaryRow
   const toPercent = (v: number | null): number | null => {
     if (v == null || Number.isNaN(v)) return null
     // UI 存小数 0~1；披露附注一般用百分数
-    if (Math.abs(v) <= 1) return Math.round(v * 10000) / 100
+    if (Math.abs(v) <= 1) return roundCents(v * 100)
     return v
   }
   return list
@@ -887,12 +888,12 @@ export function parseG712FormerSubsidiaries(raw: unknown): G7FormerSubsidiaryRow
       if (remainingRatioRaw != null && remainingRatioRaw !== '') {
         const v = Number(remainingRatioRaw)
         if (Number.isFinite(v)) {
-          remainingShareholdingRatio = Math.abs(v) <= 1 ? Math.round(v * 10000) / 100 : Math.round(v * 100) / 100
+          remainingShareholdingRatio = Math.abs(v) <= 1 ? roundCents(v * 100) : roundCents(v)
         }
       }
       const residualBook = nullableMoney(row.residualBookValue ?? row.residual_book_value)
       const remeasurementGain = residualFv != null && residualBook != null
-        ? Math.round((residualFv - residualBook) * 100) / 100
+        ? roundCents(residualFv - residualBook)
         : nullableMoney(row.remeasurementGain ?? row.remeasurement_gain ?? row.individualRemeasurementGain)
       return {
         investeeName: String(row.investeeName ?? '').trim(),
@@ -934,7 +935,7 @@ export function parseG711FormerSubsidiaries(raw: unknown): G7FormerSubsidiaryRow
   if (!Array.isArray(list)) return []
   const toPercent = (v: number | null): number | null => {
     if (v == null || Number.isNaN(v)) return null
-    if (Math.abs(v) <= 1) return Math.round(v * 10000) / 100
+    if (Math.abs(v) <= 1) return roundCents(v * 100)
     return v
   }
   return list
@@ -980,7 +981,7 @@ export function parseG716UnrecognizedLoss(raw: unknown): G7UnrecognizedLossSourc
       const closing = row.unrecognizedLoss != null ? n(row.unrecognizedLoss) : current
       const prior = row.priorCumulative != null
         ? n(row.priorCumulative)
-        : (closing != null && current != null ? Math.round((closing - current) * 100) / 100 : null)
+        : (closing != null && current != null ? roundCents(closing - current) : null)
       return {
         investeeName,
         priorCumulative: prior,
@@ -1247,7 +1248,7 @@ export function applyAggregateCarryingFromG72(
 }
 
 function round2(value: number): number {
-  return Math.round(value * 100) / 100
+  return roundCents(value)
 }
 
 function nullableAmount(value: unknown): number | null {
@@ -1692,14 +1693,14 @@ function ratioToPercentDisplay(raw: unknown): number | null {
   if (raw == null || raw === '') return null
   const v = Number(raw)
   if (!Number.isFinite(v)) return null
-  if (Math.abs(v) <= 1.0000001) return Math.round(v * 10000) / 100
-  return Math.round(v * 100) / 100
+  if (Math.abs(v) <= 1.0000001) return roundCents(v * 100)
+  return roundCents(v)
 }
 
 function nullableMoney(raw: unknown): number | null {
   if (raw == null || raw === '') return null
   const v = Number(raw)
-  return Number.isFinite(v) ? Math.round(v * 100) / 100 : null
+  return Number.isFinite(v) ? roundCents(v) : null
 }
 
 /** 解析 G7-8 同控初始计量 → 披露用合并行 */
@@ -1898,7 +1899,7 @@ function nciShareOf(
   if (nciPercent == null || !Number.isFinite(nciPercent)) return null
   const base = g75CurrentAmount(financialInfo, investeeName, label)
   if (base == null) return null
-  return Math.round(base * (nciPercent / 100) * 100) / 100
+  return roundCents(base * (nciPercent / 100))
 }
 
 /** 用 G7-5 补同控表未接列（收入/净利润/经营现金流；不臆造现金净增加额） */
@@ -2225,7 +2226,7 @@ export function applySoeMinorityShareholdersFromG74(
         : '被投资单位基本信息G7-4'
     }
     const holding = holdingRatioTotal(source)
-    const nci = holding != null ? Math.round((100 - holding) * 100) / 100 : null
+    const nci = holding != null ? roundCents(100 - holding) : null
     changed = writeLabel(row, source.investeeName, force) || changed
     changed = writeValue(row.values, 'holdingRatio', nci, force) || changed
     changed = enrichMinorityNciAmounts(row, source.investeeName, nci, financialInfo, force) || changed
@@ -2265,7 +2266,7 @@ export function applyListedMinoritySubsidiariesFromG74(
         : '被投资单位基本信息G7-4'
     }
     const holding = holdingRatioTotal(source)
-    const nci = holding != null ? Math.round((100 - holding) * 100) / 100 : null
+    const nci = holding != null ? roundCents(100 - holding) : null
     changed = writeLabel(row, source.investeeName, force) || changed
     changed = writeValue(row.values, 'holdingRatio', nci, force) || changed
     changed = enrichMinorityNciAmounts(row, source.investeeName, nci, financialInfo, force) || changed

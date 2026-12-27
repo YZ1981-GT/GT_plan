@@ -425,7 +425,8 @@ async function handleWritebackTB() {
     try {
       eventBus.emit('substantive:adjudicated', {
         wpCode: 'K4',
-        accountCode: k4Code,
+        // 载荷里必须是求值后的字符串；传 computed 本身会让按 accountCode 匹配的消费方恒不成立
+        accountCode: k4Code.value,
         projectId: props.projectId,
         auditedAmount: auditedTotal,
         adjudicatedAmount: auditedTotal,

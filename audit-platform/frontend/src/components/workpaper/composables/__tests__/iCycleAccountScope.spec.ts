@@ -17,7 +17,7 @@
  * - Property 2 ：六个审定表 + 12 个披露 Tab 源码不得硬编码错误科目码
  */
 import { describe, it, expect } from 'vitest'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, type Dirent } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 import {
@@ -427,13 +427,13 @@ describe('Property 2 — I 类审定表/披露 Tab 禁止硬编码错误科目�
 
   function findFile(dir: string, name: string): string[] {
     const out: string[] = []
-    let entries: ReturnType<typeof readdirSync>
+    let entries: Dirent[]
     try {
-      entries = readdirSync(dir, { withFileTypes: true }) as never
+      entries = readdirSync(dir, { withFileTypes: true })
     } catch {
       return out
     }
-    for (const e of entries as Array<{ name: string; isDirectory(): boolean; isFile(): boolean }>) {
+    for (const e of entries) {
       const full = join(dir, e.name)
       if (e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules') {
         out.push(...findFile(full, name))

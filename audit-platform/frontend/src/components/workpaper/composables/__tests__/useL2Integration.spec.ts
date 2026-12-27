@@ -1,5 +1,5 @@
 /**
- * Integration Tests — L1/L3→L2 计提核对 + L2→L8 联动
+ * Integration Tests — L1/L3→L2 计提核对 + L2-2 本期计提合计
  *
  * Spec: .kiro/specs/l2-interest-payable/
  * Task: 7.2
@@ -8,7 +8,7 @@
  * 验证：
  * 1. L1→L2 计提核对：eventBus 'l1:interest-calculated' → accrualVsL1L3 反映 L1 利息
  * 2. L3→L2 计提核对：eventBus 'l3:interest-calculated' → accrualVsL1L3 反映 L3 利息
- * 3. L2→L8 联动：明细行 accrued 变化 → eventBus 'l2:accrual-calculated' 发布
+ * 3. L2-2 本期计提合计：明细行 accrued 变化 → subtotalRow.accrued 随之更新
  * 4. L2→TB 回写联动：writebackTB → eventBus 'substantive:adjudicated'
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -199,23 +199,20 @@ describe('L3→L2 计提核对 (Req 4.2)', () => {
   })
 })
 
-// ─── L2→L8 联动 ─────────────────────────────────────────────────────────────
+// ─── L2-2 本期计提合计 ───────────────────────────────────────────────────────
 
-describe('L2→L8 联动 (Req 4.6)', () => {
+describe('L2-2 本期计提合计（l2-2.accrued）', () => {
   let scope: EffectScope
-  let emitSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
     scope = effectScope()
-    emitSpy = vi.spyOn(eventBus, 'emit')
   })
 
   afterEach(() => {
     scope.stop()
-    emitSpy.mockRestore()
   })
 
-  it('明细行 accrued 变化 → 发布 l2:accrual-calculated 含正确载荷', async () => {
+  it('明细行 accrued 变化 → 合计行本期计提随之更新', async () => {
     await scope.run(async () => {
       const allResponses = ref<Map<string, ChecklistResponse>>(new Map([
         ['L2-L2-2-rows', {
@@ -230,23 +227,20 @@ describe('L2→L8 联动 (Req 4.6)', () => {
 
       const wpId = ref('wp-test-1')
       const projectId = ref('proj-test-1')
-      const wpCode = ref('L2')
       const debouncedSave = vi.fn()
       const saveField = vi.fn()
 
-      useL2Detail({
+      const detail = useL2Detail({
         allResponses,
         wpId,
         projectId,
-        wpCode,
         debouncedSave,
         saveField,
       })
 
       // 等待 watch immediate 触发
       await nextTick()
-      // 清除初始化触发的 emit 调用
-      emitSpy.mockClear()
+      expect(detail.subtotalRow.value.accrued).toBe(3000) // 1000 + 2000
 
       // 模拟 accrued 变化：修改 allResponses 触发重载
       allResponses.value.set('L2-L2-2-rows', {
@@ -260,29 +254,8 @@ describe('L2→L8 联动 (Req 4.6)', () => {
       // 触发 Map 引用变化
       allResponses.value = new Map(allResponses.value)
       await nextTick()
-      await nextTick() // 双层 watch 需要两轮 nextTick
 
-      // 验证发布了 l2:accrual-calculated
-      const accrualCalls = emitSpy.mock.calls.filter(
-        (c) => c[0] === 'l2:accrual-calculated',
-      )
-      expect(accrualCalls.length).toBeGreaterThanOrEqual(1)
-
-      // 验证载荷结构
-      const lastPayload = accrualCalls[accrualCalls.length - 1][1] as any
-      expect(lastPayload).toMatchObject({
-        wpCode: 'L2',
-        totalAccrued: expect.any(Number),
-        bySource: expect.any(Array),
-        timestamp: expect.any(Number),
-      })
-      expect(lastPayload.totalAccrued).toBe(4000) // 1500 + 2500
-      expect(lastPayload.bySource).toEqual(
-        expect.arrayContaining([
-          { source: '短期借款利息', amount: 1500 },
-          { source: '长期借款利息', amount: 2500 },
-        ]),
-      )
+      expect(detail.subtotalRow.value.accrued).toBe(4000) // 1500 + 2500
     })
   })
 })

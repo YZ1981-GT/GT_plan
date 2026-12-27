@@ -191,7 +191,7 @@ import { MagicStick, Check } from '@element-plus/icons-vue'
 import { useM8FormData } from '../../composables/useM8FormData'
 import { useVersionTrail } from '../../composables/useVersionTrail'
 import type { GenerateWorkpaperAiText } from '../../composables/useWorkpaperScaffold'
-import { eventBus } from '@/utils/eventBus'
+import { eventBus, type Events } from '@/utils/eventBus'
 import { calcEquityEndBalance, calcSubtotal } from '../../composables/useM8FormulaEngine'
 import WpAmountInput from '../../shared/WpAmountInput.vue'
 
@@ -342,7 +342,7 @@ function getRowClassName({ row }: { row: TableRow; rowIndex: number }): string {
 
 // ─── EventBus subscribe: 审定变化刷新 ───────────────────────────────────────
 
-function onAdjudicatedRefresh(payload: { accountCode: string; auditedAmount: number; wpCode: string; timestamp: number }): void {
+function onAdjudicatedRefresh(payload: Events['substantive:adjudicated']): void {
   // 🔴 原先还认 accountCode 4104（利润分配）⇒ M6 未分配利润的审定事件也会刷新本表；改认本项目定位到的码
   if (payload?.wpCode === 'M8' || (!!formData.accountCode.value && payload?.accountCode === formData.accountCode.value)) {
     formData.loadData().then(() => _restoreData())

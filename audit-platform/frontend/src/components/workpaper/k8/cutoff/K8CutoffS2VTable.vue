@@ -117,7 +117,8 @@ const props = defineProps<{
   /** 年审阶段的预审行只读（共享回填函数 isRowLocked）；行样式加 gt-row-locked */
   isRowLocked?: (row: K8CutoffRow) => boolean
   projectId: string
-  year: number
+  /** 审计年度；项目没填审计年度为 null（原样透传给 VoucherRowMetaCell） */
+  year: number | null
   fmtAmt: (v: number | null | undefined) => string
 }>()
 

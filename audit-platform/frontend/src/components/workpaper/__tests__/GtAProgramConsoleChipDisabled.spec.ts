@@ -100,6 +100,7 @@ function mountConsole(status: string) {
           id: 'p1',
           program_no: 1,
           program_desc: '业务咨询',
+          program_category: '',
           linked_workpapers: 'A17-3',
           status,
           trim_reason: status === 'not_applicable' ? 'B类不适用' : undefined,

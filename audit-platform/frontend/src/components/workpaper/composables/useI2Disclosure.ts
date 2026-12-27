@@ -35,6 +35,7 @@ import {
   type I2DisclosureVariant,
 } from './i2NoteSectionMap'
 import type { I2ListedSyncSnapshot, I2SoeSyncSnapshot } from './i2DisclosureSyncPayload'
+import { roundCents } from '@/utils/decimal'
 
 export type { I2DisclosureVariant, I2NatureRow, I2MovementRow, I2ImportantCapRow, I2ImpairmentRow }
 
@@ -118,7 +119,7 @@ export function useI2Disclosure(
    */
   const natureVsMovementDiff = computed(() => {
     if (variant !== 'listed') return null
-    return Math.round((natureSummary.value.currentCapitalized - movementSummary.value.increaseInternal) * 100) / 100
+    return roundCents(natureSummary.value.currentCapitalized - movementSummary.value.increaseInternal)
   })
 
   /**

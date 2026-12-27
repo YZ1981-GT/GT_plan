@@ -17,6 +17,7 @@ import {
   calcFairValuePriceImpact,
   parseNum,
 } from '@/composables/useG6SppiFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 /** 差异高亮阈值（忽略舍入噪声） */
 export const G6_FV_DIFF_THRESHOLD = 0.01
@@ -260,11 +261,11 @@ export function useG6SppiFairValue() {
       difference += parseNum(r.difference)
     }
     return {
-      unadjFairValue: Math.round(unadjFairValue * 100) / 100,
-      auditedFairValue: Math.round(auditedFairValue * 100) / 100,
-      qtyImpact: Math.round(qtyImpact * 100) / 100,
-      priceImpact: Math.round(priceImpact * 100) / 100,
-      difference: Math.round(difference * 100) / 100,
+      unadjFairValue: roundCents(unadjFairValue),
+      auditedFairValue: roundCents(auditedFairValue),
+      qtyImpact: roundCents(qtyImpact),
+      priceImpact: roundCents(priceImpact),
+      difference: roundCents(difference),
     }
   })
 
@@ -391,13 +392,16 @@ export function useG6SppiFairValue() {
   }
 }
 
+/** 待挑选的载荷：content JSON / htmlData 是未定型的渲染数据，由 hasRows 判形后才当 FairValueTestData 用 */
+type G6FairValueCandidate = FairValueTestData | Record<string, unknown> | null | undefined
+
 /** G6-5 加载优先级：checklist 落库 > content JSON > htmlData 渲染壳 */
 export function pickG6FairValuePayload(
-  checklist: FairValueTestData | null | undefined,
-  contentFairValue: FairValueTestData | null | undefined,
-  htmlFairValue: FairValueTestData | null | undefined,
+  checklist: G6FairValueCandidate,
+  contentFairValue: G6FairValueCandidate,
+  htmlFairValue: G6FairValueCandidate,
 ): FairValueTestData | null {
-  const hasRows = (v: FairValueTestData | null | undefined) =>
+  const hasRows = (v: G6FairValueCandidate) =>
     !!v && (Array.isArray(v.rows) || v.conclusion != null)
   if (hasRows(checklist)) return checklist as FairValueTestData
   if (hasRows(contentFairValue)) return contentFairValue as FairValueTestData

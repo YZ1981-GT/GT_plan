@@ -13,6 +13,7 @@ import { G9_ACCOUNT_ALIASES, G9_ACCOUNT_CODE } from './g9Constants'
 import { g9AccountLabel } from './g9AccountMatch'
 import { parseG9AdjStore, patchG9AdjRow } from './g9AdjStorage'
 import type { ChecklistResponse } from './useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 export const G9_CROSS_TOLERANCE = 0.01
 export const G9_ADJUDICATED_KEY = 'G9-1-adjudicated-amount'
@@ -314,8 +315,8 @@ export async function fetchG9AuxAssetSeeds(
       const closing = parseNum(r.closing_balance ?? r.closingBalance ?? r.ending_balance)
       const prev = merged.get(key)
       if (prev) {
-        prev.openingBalance = Math.round((prev.openingBalance + opening) * 100) / 100
-        prev.closingBalance = Math.round((prev.closingBalance + closing) * 100) / 100
+        prev.openingBalance = roundCents(prev.openingBalance + opening)
+        prev.closingBalance = roundCents(prev.closingBalance + closing)
       } else {
         merged.set(key, {
           assetName: name,

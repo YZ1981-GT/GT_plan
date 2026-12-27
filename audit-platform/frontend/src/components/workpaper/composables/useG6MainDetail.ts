@@ -26,6 +26,7 @@ import {
 } from '@/composables/useG6MainFormulaEngine'
 import type { ChecklistResponse } from './useF1FormData'
 import { normalizeG6Rate, dispatchG6SaveItems } from './g6CrossHelpers'
+import { roundCents } from '@/utils/decimal'
 
 const DATA_KEY = 'G6-2-rows'
 const BALANCE_SHEET_DATE_KEY = 'G6-2-balance-sheet-date'
@@ -432,7 +433,7 @@ function migrateLegacyRow(raw: any, seq: number): OtherBondDetailRow {
     legacyClosingCost &&
     Math.abs(legacyClosingCost - merged.openingCost) > 0.005
   ) {
-    merged.periodCostChange = Math.round((legacyClosingCost - merged.openingCost) * 100) / 100
+    merged.periodCostChange = roundCents(legacyClosingCost - merged.openingCost)
   }
   return enrichG6DetailRow(merged)
 }
@@ -548,7 +549,7 @@ export function useG6MainDetail(opts: UseG6MainDetailOptions) {
     const t: Record<string, number> = {}
     for (const f of SUM_FIELDS) t[f] = 0
     for (const r of list) {
-      for (const f of SUM_FIELDS) t[f] = Math.round((t[f] + parseNum(r[f] as number)) * 100) / 100
+      for (const f of SUM_FIELDS) t[f] = roundCents(t[f] + parseNum(r[f] as number))
     }
     return t
   }

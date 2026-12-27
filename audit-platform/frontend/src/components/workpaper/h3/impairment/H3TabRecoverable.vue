@@ -492,7 +492,8 @@ const openReviewDialog = inject<(section: string) => void>('openReviewDialog', (
 const { getValue, setValue, saveImmediate } = useH3FormData({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
-  measurementModel: ref('cost') as any,
+  allResponses: toRef(props, 'allResponses'),
+  measurementModel: ref('cost'),
 })
 
 const {
@@ -528,7 +529,10 @@ onMounted(() => {
   if (c?.remark) auditConclusion.value = c.remark
 })
 
-const disposalFields: { key: keyof FairValueDisposal; label: string }[] = [
+/** 处置费用的数值字段 */
+type FvDisposalCostKey = 'legalFees' | 'relatedTaxes' | 'transportCosts' | 'directCosts' | 'otherCosts'
+
+const disposalFields: { key: FvDisposalCostKey & keyof FairValueDisposal; label: string }[] = [
   { key: 'legalFees', label: '法律费用' },
   { key: 'relatedTaxes', label: '相关税费' },
   { key: 'transportCosts', label: '搬运费' },

@@ -80,10 +80,10 @@ export function useAProgramPopups(options: {
   sheetName: () => string
   /** 项目 ID */
   projectId: Ref<string>
-  /** htmlData 取值（getter，保持响应式） */
-  htmlData: () => AProgramHtmlData
-  /** B30 等仅限合并审计底稿的 applicable_when 标记（主组件持有，fetchProcedureTableData 写回） */
-  applicableWhen: Ref<string | null>
+  /** htmlData 取值（getter，保持响应式；宿主未传时为 undefined） */
+  htmlData: () => AProgramHtmlData | undefined
+  /** B30 等仅限合并审计底稿的 applicable_when 标记（主组件持有，fetchProcedureTableData 写回；与 useAProgramData 同型） */
+  applicableWhen: Ref<string | Record<string, string[]> | null>
   /** 解析 linked_workpapers 字符串为数组（主组件持有，传入复用） */
   parseLinkedWorkpapers: (value: string) => string[]
   /** 状态码 → 中文标签（主组件持有，导出复用） */

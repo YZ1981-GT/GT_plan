@@ -39,7 +39,7 @@ vi.mock('../sync/useWorkpaperSyncBridge', () => ({
   WP_BRIDGE_IN_FLIGHT_STATES: ['flushing', 'materializing', 'oo_loading'],
   useWorkpaperSyncBridge: (options: any) => {
     const bridge = {
-      state: ref('html_idle'), mode: ref('html'), descriptor: ref<any>(null), lastError: ref(null),
+      state: ref('html_idle'), mode: ref('html'), descriptor: ref<any>(null), lastError: ref<{ message: string } | null>(null),
       dirty: ref(false), feedback: ref({ message: '' }),
       switchToOnlyOffice: vi.fn(async () => {
         // 真实桥：flushHtml 抛错时先写 lastError（sticky，供 role=alert 展示）再重新

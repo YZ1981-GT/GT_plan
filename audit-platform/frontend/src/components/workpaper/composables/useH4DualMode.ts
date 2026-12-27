@@ -55,8 +55,10 @@ export function useH4DualMode(options: UseH4DualModeOptions) {
   async function checkOoHealth(): Promise<boolean> {
     checking.value = true
     try {
-      const res = await http.get('/api/workpapers/onlyoffice/health', { _silent: true } as any)
-      // 双层兼容: res.data?.healthy 或 res.healthy (http 拦截器已解包一层 {code,data})
+      // http 拦截器只解包 {code,data} 信封：res 是完整 AxiosResponse，载荷在 res.data。
+      // `res.healthy` 是对「已解包形态」的兼容兜底（真实 http 下恒 undefined；单测钉住了该兼容），声明为可选字段保留原行为
+      const res: { data?: { healthy?: boolean } | null; healthy?: boolean } | null | undefined =
+        await http.get('/api/workpapers/onlyoffice/health', { _silent: true } as any)
       const healthy = res?.data?.healthy ?? res?.healthy ?? false
       isOoAvailable.value = healthy
       return healthy

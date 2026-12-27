@@ -75,14 +75,14 @@
           @navigate-sheet="(s: string) => emit('navigate-sheet', s)"
         />
 
-        <!-- H9A 程序表 -->
+        <!-- H9A 程序表（页名留空 ⇒ 程序表由服务端按底稿编码定位） -->
         <GtAProgramConsole
           v-else-if="currentSheet === 'H9A'"
-          sheet-code="H9A"
+          sheet-name=""
           :html-data="props.htmlData"
           :wp-id="props.wpId"
           :project-id="props.projectId"
-          :is-readonly="isReadonly"
+          :readonly="isReadonly"
         />
 
         <!-- H9-1 审定表（负债类双区块：租赁负债+未确认融资费用） -->

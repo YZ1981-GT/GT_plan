@@ -30,6 +30,7 @@ import {
   calcEclRateFromLossRate,
   calcLossRateVariance,
 } from '../useG4EclFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ═══ Generators ═══
 const amount = () => fc.float({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true })
@@ -40,7 +41,15 @@ const stageEnum = () => fc.constantFrom('Stage1' as const, 'Stage2' as const, 'S
 
 // ═══ Helper: round to 2 decimal places ═══
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
+}
+
+/**
+ * 两个已按分取整的金额相差几分。不能直接拿 `Math.abs(a - b) <= 0.01` 比：
+ * 846365.86 − 846365.85 在浮点里是 0.010000000009（反例 [0, 1.225e-11, -31398136, 0.02696]）。
+ */
+function centsApart(a: number, b: number): number {
+  return Math.round(Math.abs(a - b) * 100)
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -117,7 +126,7 @@ describe('Feature: g4-bond-investment-ecl, Property 3: 审计调整公式链一�
           )
 
           // Allow for floating point rounding differences (chain applies round2 at each step)
-          expect(Math.abs(adjBookValue - expected)).toBeLessThanOrEqual(0.02)
+          expect(centsApart(adjBookValue, expected)).toBeLessThanOrEqual(2)
         },
       ),
       { numRuns: 100 },
@@ -162,10 +171,11 @@ describe('Feature: g4-bond-investment-ecl, Property 4: 减值准备调整公式�
           const provision = calcImpairmentProvision(ob, or_)
           const byIdentity = calcImpairmentAdjustment(ba, ar, ob, or_, provision)
           const byExpand = calcImpairmentAdjustmentExpanded(ba, ar, ob, or_)
-          expect(Math.abs(byIdentity - byExpand)).toBeLessThanOrEqual(0.01)
+          // 两条路径各自取整：③、目标减值、结果三次取整 ⇒ 最多差 1 分
+          expect(centsApart(byIdentity, byExpand)).toBeLessThanOrEqual(1)
         },
       ),
-      { numRuns: 100 },
+      { numRuns: 100, examples: [[0, 1.2250185241202693e-11, -31398136, 0.026955926790833473]] },
     )
   })
 
@@ -211,7 +221,7 @@ describe('Feature: g4-bond-investment-ecl, Property 4b: Stage3 现值法减值',
           const target = calcImpairmentFromPv(adjBal, adjPv)
           const impAdj = calcImpairmentAdjustmentIdentity(target, provision)
           const adjImp = calcAdjustedImpairment(provision, impAdj)
-          expect(Math.abs(adjImp - target)).toBeLessThanOrEqual(0.01)
+          expect(centsApart(adjImp, target)).toBeLessThanOrEqual(1)
           expect(calcAdjustedBookValue(adjBal, adjImp)).toBe(round2(adjBal - adjImp))
         },
       ),

@@ -16,7 +16,7 @@
         <el-segmented
           v-if="isHtmlSheet && g7EEntrySync.presentation.value.showModeSwitch"
           :model-value="dualMode.currentMode.value"
-          :options="dualMode.modeOptions"
+          :options="dualMode.modeOptions.value"
           size="small"
           @change="dualMode.onModeChange"
         />

@@ -383,7 +383,7 @@
         :autosize="{ minRows: 2, maxRows: 8 }"
         :disabled="isReadonly"
         placeholder="对未确认投资损失测试结果的综合评价（超额亏损分配是否合理）..."
-        @change="persistRows"
+        @change="() => persistRows()"
       />
     </el-card>
 
@@ -453,6 +453,7 @@ import {
 } from '../../composables/g5CrossHelpers'
 import { emitG7SourceRowsSaved } from '../../composables/g7DisclosureCrossSheet'
 import { api } from '@/services/apiProxy'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   htmlData: Record<string, any> | null
@@ -935,7 +936,7 @@ async function syncFromRelated(): Promise<void> {
         if (!parseNum(row.otherLongTermEquity)) {
           const other = parseNum(match714.ociBalClosing) + parseNum(match714.otherEqBalClosing)
           if (other) {
-            row.otherLongTermEquity = Math.round(other * 100) / 100
+            row.otherLongTermEquity = roundCents(other)
             filled++
           }
         }

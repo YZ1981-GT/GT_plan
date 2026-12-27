@@ -135,6 +135,7 @@ export function useF2Adjustment(options: {
           accountCode: row.accountCode,
           accountName: row.accountName,
           description: row.summary,
+          timestamp: Date.now(),
         })
       } catch { /* silent */ }
     }

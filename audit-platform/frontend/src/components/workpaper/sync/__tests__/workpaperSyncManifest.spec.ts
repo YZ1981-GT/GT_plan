@@ -6,7 +6,18 @@ import {
   WORKPAPER_SYNC_WP_CODE_ADJUDICATION_DIGEST,
   WORKPAPER_SYNC_MANIFEST_STATS,
   WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST,
+  type WorkpaperSyncCapability,
+  type WorkpaperSyncManifestEntry,
 } from '../workpaperSyncManifest.generated'
+
+/**
+ * 按生成文件声明的条目接口取 capability。`as const` 把它收窄成清单里当前出现过的值
+ * （眼下没有 unreachable），直接比 `'unreachable'` 会被类型层判成永不成立；
+ * 判据要对将来重新出现的 unreachable 仍然生效。
+ */
+const capabilityOf = (
+  entry: Pick<WorkpaperSyncManifestEntry, 'capability'>,
+): WorkpaperSyncCapability | null => entry.capability
 
 const CAPABILITIES = new Set([
   'bidirectional',
@@ -57,7 +68,7 @@ describe('workpaper sync generated manifest', () => {
       WORKPAPER_SYNC_MANIFEST.filter((entry) => entry.parentEntryId !== null).length,
     )
     expect(WORKPAPER_SYNC_MANIFEST_STATS.unreachable_count).toBe(
-      WORKPAPER_SYNC_MANIFEST.filter((entry) => entry.capability === 'unreachable').length,
+      WORKPAPER_SYNC_MANIFEST.filter((entry) => capabilityOf(entry) === 'unreachable').length,
     )
   })
 
@@ -101,7 +112,7 @@ describe('workpaper sync generated manifest', () => {
     expect(states.size).toBe(1)
     expect([...states][0]).toBe(WORKPAPER_SYNC_MANIFEST_STATS.room_service_state)
     for (const entry of WORKPAPER_SYNC_MANIFEST) {
-      if (entry.capability === 'unreachable') {
+      if (capabilityOf(entry) === 'unreachable') {
         expect(entry.editability, entry.entryId).toBe('unreachable')
         expect(entry.roomModel, entry.entryId).toBe('none')
       }

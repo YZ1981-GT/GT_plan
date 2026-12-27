@@ -195,6 +195,7 @@ import F2AdjudicationBlockTable from './F2AdjudicationBlockTable.vue'
 import F2ReviewChip from '../shared/F2ReviewChip.vue'
 import AdjudicationBringInDialog, { type AdjudicationAllocation } from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   wpId: string
@@ -322,7 +323,7 @@ function applyBringIn(block: F2BlockKey, payload: { allocations: AdjudicationAll
     if (!row) continue
     const net = (a.aje || 0) + (a.rje || 0)
     if (net === 0) continue
-    updateCell(block, a.rowKey, 'adjustment', Math.round((row.adjustment + net) * 100) / 100)
+    updateCell(block, a.rowKey, 'adjustment', roundCents(row.adjustment + net))
   }
   ElMessage.success('已带入调整分录至账项调整列，点「发布审定数」后联动披露/附注（若 F2-14 已录调整分录将以其为准）')
 }

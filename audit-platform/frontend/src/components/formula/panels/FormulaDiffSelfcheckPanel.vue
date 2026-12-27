@@ -63,8 +63,8 @@ import api from '@/services/apiProxy'
 
 const KIND_LABEL: Record<string, string> = {
   binding_missing: '缺值来源/勾稽登记',
-  realtime_stale: 'REALTIME 登记过期',
-  realtime_reason: 'REALTIME 理由措辞',
+  realtime_stale: '页面计算登记已过期',
+  realtime_reason: '页面计算理由措辞',
   source_identifier: '说明露英文标识符',
 }
 

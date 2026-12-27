@@ -12,7 +12,8 @@ let lastDisclosureAt = 0
 
 export interface F2SpeSubstantivePayload {
   wpCode: 'F2-special'
-  accountCode: '1405'
+  /** 1405 = 存货跌价（useF2Impairment）；1410 = F2-55 合同履约成本（useF2ContractCost） */
+  accountCode: '1405' | '1410'
   auditedAmount?: number
   impairmentAmount?: number
 }

@@ -24,6 +24,7 @@ import { eventBus } from '@/utils/eventBus'
 import { calcSubtotal } from './useM5FormulaEngine'
 import type { useM5FormData } from './useM5FormData'
 import { M_CYCLE_ACCOUNT } from './mCycleAccountScope'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -159,9 +160,9 @@ export function useM5Adjustment(formData: ReturnType<typeof useM5FormData>) {
   })
 
   function _calcBalance(items: M5AdjustmentEntry[]): M5BalanceStatus {
-    const totalDebit = parseFloat(calcSubtotal(items.map(e => e.debitAmount)).toFixed(2))
-    const totalCredit = parseFloat(calcSubtotal(items.map(e => e.creditAmount)).toFixed(2))
-    const diff = parseFloat((totalDebit - totalCredit).toFixed(2))
+    const totalDebit = roundCents(calcSubtotal(items.map(e => e.debitAmount)))
+    const totalCredit = roundCents(calcSubtotal(items.map(e => e.creditAmount)))
+    const diff = roundCents(totalDebit - totalCredit)
     return {
       totalDebit,
       totalCredit,

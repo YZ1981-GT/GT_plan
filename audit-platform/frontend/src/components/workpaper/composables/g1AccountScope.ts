@@ -35,11 +35,14 @@ export interface G1TbSourceCodes {
   [key: string]: unknown
 }
 
+/** 取码函数只读 gross_standard：G1 视图模型与共享的 TbSourceCodes（inject 下发）都能直接传入 */
+type G1CodeSource = Pick<G1TbSourceCodes, 'gross_standard'>
+
 /**
  * 取原值查询用的科目码集合。
  * 优先从 render 下发的 tb_source_codes 取，回退到兜底常量。
  */
-export function g1GrossQueryCodes(src?: G1TbSourceCodes | null): string[] {
+export function g1GrossQueryCodes(src?: G1CodeSource | null): string[] {
   if (src?.gross_standard?.length) return src.gross_standard
   return [G1_GROSS_FALLBACK_STANDARD]
 }
@@ -47,7 +50,7 @@ export function g1GrossQueryCodes(src?: G1TbSourceCodes | null): string[] {
 /**
  * 用于 EventBus 事件 / writebackTB 的交易性金融资产科目码。
  */
-export function g1AccountCode(src?: G1TbSourceCodes | null): string {
+export function g1AccountCode(src?: G1CodeSource | null): string {
   const codes = g1GrossQueryCodes(src)
   return codes[0] || G1_GROSS_FALLBACK_STANDARD
 }
@@ -55,6 +58,6 @@ export function g1AccountCode(src?: G1TbSourceCodes | null): string {
 /**
  * 衍生金融资产科目码（BS-004）。
  */
-export function g1DerivativeCode(_src?: G1TbSourceCodes | null): string {
+export function g1DerivativeCode(_src?: G1CodeSource | null): string {
   return G1_DERIVATIVE_FALLBACK_STANDARD
 }

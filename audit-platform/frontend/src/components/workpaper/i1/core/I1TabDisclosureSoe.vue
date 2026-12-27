@@ -72,7 +72,7 @@
             <WpAmountInput
               v-if="row.kind === 'detail' && !isReadonly && block.layer !== 'carrying'"
               :model-value="row.begin"
-              :disabled="isReadonly || block.layer === 'carrying'"
+              :disabled="isReadonly"
               size="small"
               style="width:100%"
               @change="(v: number) => updateCategory(block.layer, row.key, 'begin', v)"
@@ -335,6 +335,7 @@ function blockRows(block: I1SoeLayerBlock) {
     kind: 'total' | 'detail'
     key: string
     label: string
+    removable?: boolean
     begin: number
     increase: number
     decrease: number

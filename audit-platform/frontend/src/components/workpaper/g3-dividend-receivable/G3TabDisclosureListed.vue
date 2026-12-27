@@ -275,7 +275,7 @@ function removeTableRow(id: string) {
 }
 
 function handleAdjudicated(d: {
-  accountCode: string
+  accountCode?: string
   auditedAmount?: number
   adjudicatedAmount?: number
 }): void {

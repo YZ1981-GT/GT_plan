@@ -20,6 +20,7 @@ import { calcSubtotal } from './useL2FormulaEngine'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useL2FormData'
 import { L2_GROSS_FALLBACK_STANDARD } from './l2AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -171,7 +172,7 @@ export function useL2Adjustment(options: UseL2AdjustmentOptions) {
   const ajeBalanceCheck: ComputedRef<BalanceCheckResult> = computed(() => {
     const totalDebit = calcSubtotal(ajeEntries.value.map(e => e.debitAmount))
     const totalCredit = calcSubtotal(ajeEntries.value.map(e => e.creditAmount))
-    const diff = parseFloat((totalDebit - totalCredit).toFixed(2))
+    const diff = roundCents(totalDebit - totalCredit)
     return {
       totalDebit,
       totalCredit,
@@ -184,7 +185,7 @@ export function useL2Adjustment(options: UseL2AdjustmentOptions) {
   const rjeBalanceCheck: ComputedRef<BalanceCheckResult> = computed(() => {
     const totalDebit = calcSubtotal(rjeEntries.value.map(e => e.debitAmount))
     const totalCredit = calcSubtotal(rjeEntries.value.map(e => e.creditAmount))
-    const diff = parseFloat((totalDebit - totalCredit).toFixed(2))
+    const diff = roundCents(totalDebit - totalCredit)
     return {
       totalDebit,
       totalCredit,

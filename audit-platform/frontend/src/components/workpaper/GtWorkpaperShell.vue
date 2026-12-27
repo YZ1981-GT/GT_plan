@@ -53,7 +53,8 @@ const scaffold = useWorkpaperScaffold({
   projectId: toRef(props, 'projectId') as Ref<string>,
   year: toRef(props, 'year') as Ref<number | undefined>,
   agingSubject: props.agingSubject,
-  readonly: toRef(props, 'readonly') as Ref<boolean | undefined>,
+  // 布尔 prop 未传时 Vue 转成 false，值恒为 boolean
+  readonly: toRef(props, 'readonly') as Ref<boolean>,
   applicableStandards: toRef(props, 'applicableStandards'),
   onJumpToSection: (sheetLabel: string) => emit('jump-to-section', sheetLabel),
   reloadFn: () => emit('reload'),

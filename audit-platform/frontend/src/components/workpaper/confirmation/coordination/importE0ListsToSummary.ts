@@ -31,6 +31,7 @@
  */
 import { fetchWorkpaperHtmlRows } from './importFromSummary'
 import type { ConfirmationRow } from '../confirmationTypes'
+import { roundCents } from '@/utils/decimal'
 
 /** 单张 E0 发函记录表的取数口径声明（源模板列名逐字） */
 export interface E0ListSpec {
@@ -251,7 +252,7 @@ export function buildSummaryRowsFromListRows(
     const out: E0ListCandidate = {
       entity_name: b.entity.find(Boolean) || '',
       account_type: b.accountType,
-      amount: Math.round(b.amount * 100) / 100,
+      amount: roundCents(b.amount),
       _list_code: listCode,
     }
     const idx = uniformOrEmpty(b.index)

@@ -132,10 +132,10 @@ const statusLabelMap: Record<string, string> = {
   rejected: '已退回',
 }
 
-function statusTagType(status: string): '' | 'info' | 'success' | 'warning' | 'danger' {
+function statusTagType(status: string): 'primary' | 'info' | 'success' | 'warning' | 'danger' {
   switch (status) {
     case 'draft': return 'info'
-    case 'submitted': return ''
+    case 'submitted': return 'primary'  // 原写 ''，EP 按 type || 'primary' 渲染
     case 'approved': return 'success'
     case 'rejected': return 'danger'
     default: return 'info'

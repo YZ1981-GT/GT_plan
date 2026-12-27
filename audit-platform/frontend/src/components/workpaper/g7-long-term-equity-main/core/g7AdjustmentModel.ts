@@ -9,6 +9,7 @@ import {
 } from '../../composables/g7AccountScope'
 import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import { parseNum } from '../../composables/useG7FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 export const G7_ADJUSTMENT_PUSHED_EVENT = 'g7:adjustment-pushed'
 export const G714_SUGGESTED_KIND = 'g7-14-suggested'
@@ -190,8 +191,8 @@ export function aggregateAccount(
     else ajeTotal += amount
   }
   return {
-    ajeTotal: Math.round(ajeTotal * 100) / 100,
-    rjeTotal: Math.round(rjeTotal * 100) / 100,
+    ajeTotal: roundCents(ajeTotal),
+    rjeTotal: roundCents(rjeTotal),
   }
 }
 
@@ -223,8 +224,8 @@ export function aggregateByInvestee(
   }
   return [...map.entries()].map(([investeeName, totals]) => ({
     investeeName,
-    ajeTotal: Math.round(totals.ajeTotal * 100) / 100,
-    rjeTotal: Math.round(totals.rjeTotal * 100) / 100,
+    ajeTotal: roundCents(totals.ajeTotal),
+    rjeTotal: roundCents(totals.rjeTotal),
   }))
 }
 

@@ -629,6 +629,7 @@ import PlatformUserGuideDialog from '@/components/layout/PlatformUserGuideDialog
 import { useNavigationStack } from '@/composables/useNavigationStack'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { openLedgerWindow } from '@/utils/openLedgerWindow'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{ project: any | null }>()
 const router = useRouter()
@@ -863,7 +864,7 @@ watch(() => props.project?.id, async (newId) => {
     const hasData = totalAssets !== null || revenue !== null
     // 计算比率（安全除法）
     const safeDiv = (a: number | null, b: number | null) => (a !== null && b !== null && b !== 0) ? a / b : null
-    const pct = (v: number | null) => v !== null ? Math.round(v * 10000) / 100 : null
+    const pct = (v: number | null) => v !== null ? roundCents(v * 100) : null
     const grossProfit = (revenue !== null && costOfSales !== null) ? revenue - costOfSales : null
     financialData.value = {
       loaded: hasData,
@@ -878,12 +879,12 @@ watch(() => props.project?.id, async (newId) => {
       roe: pct(safeDiv(netProfit, totalEquity)),
       // 偿债能力
       debtRatio: pct(safeDiv(totalLiabilities, totalAssets)),
-      currentRatio: safeDiv(currentAssets, currentLiabilities) !== null ? Math.round(safeDiv(currentAssets, currentLiabilities)! * 100) / 100 : null,
-      quickRatio: (currentAssets !== null && inventory !== null && currentLiabilities !== null && currentLiabilities !== 0) ? Math.round((currentAssets - inventory) / currentLiabilities * 100) / 100 : null,
+      currentRatio: safeDiv(currentAssets, currentLiabilities) !== null ? roundCents(safeDiv(currentAssets, currentLiabilities)!) : null,
+      quickRatio: (currentAssets !== null && inventory !== null && currentLiabilities !== null && currentLiabilities !== 0) ? roundCents((currentAssets - inventory) / currentLiabilities) : null,
       // 运营能力
-      assetTurnover: safeDiv(revenue, totalAssets) !== null ? Math.round(safeDiv(revenue, totalAssets)! * 100) / 100 : null,
-      receivableTurnover: safeDiv(revenue, receivables) !== null ? Math.round(safeDiv(revenue, receivables)! * 100) / 100 : null,
-      inventoryTurnover: safeDiv(costOfSales, inventory) !== null ? Math.round(safeDiv(costOfSales, inventory)! * 100) / 100 : null,
+      assetTurnover: safeDiv(revenue, totalAssets) !== null ? roundCents(safeDiv(revenue, totalAssets)!) : null,
+      receivableTurnover: safeDiv(revenue, receivables) !== null ? roundCents(safeDiv(revenue, receivables)!) : null,
+      inventoryTurnover: safeDiv(costOfSales, inventory) !== null ? roundCents(safeDiv(costOfSales, inventory)!) : null,
       // 成长能力（需要上期数据，当前暂不可用，标 null）
       revenueGrowth: null,
       profitGrowth: null,

@@ -151,11 +151,23 @@ function _getNum(val: any): number {
   return Number.isFinite(n) ? n : 0
 }
 
+/** I1-3 调整分录按 1701/1702/1703 汇总的 AJE/RJE 净额（借−贷） */
+export interface I1AdjustmentNets {
+  costAje: number
+  costRje: number
+  amortAje: number
+  amortRje: number
+  impairAje: number
+  impairRje: number
+}
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 export function useI1CrossSheet(allResponses: Ref<Map<string, any>>): {
   detailTotals: ComputedRef<I1DetailTotals>
   adjudicationFromDetail: ComputedRef<I1AdjudicationFromDetail>
+  adjustmentRows: ComputedRef<I1AdjustmentRowRaw[]>
+  adjustmentNets: ComputedRef<I1AdjustmentNets>
   amortizationForAlloc: ComputedRef<I1AmortizationForAlloc>
 } {
   // ─── 解析 I1-2 明细行数据 ──────────────────────────────────────────────
@@ -195,7 +207,7 @@ export function useI1CrossSheet(allResponses: Ref<Map<string, any>>): {
    * @order 20
    * @source 报表/重分类调整→RJE，其余→AJE，回写 I1-1 三区块（adjustmentNets）
    */
-  const adjustmentNets = computed(() => {
+  const adjustmentNets = computed<I1AdjustmentNets>(() => {
     let costAje = 0, costRje = 0, amortAje = 0, amortRje = 0, impairAje = 0, impairRje = 0
     for (const row of adjustmentRows.value) {
       const debit = _getNum(row.debitAmount ?? row.debit)

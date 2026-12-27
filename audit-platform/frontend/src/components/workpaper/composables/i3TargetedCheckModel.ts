@@ -9,6 +9,7 @@
  * （主减值程序见 I3-6~I3-8）。
  */
 
+import { roundCents } from '@/utils/decimal'
 export const I3_5_DEFAULT_COVERAGE_THRESHOLD = 20
 
 /** Excel「测试内容说明」1~5；第 5 项补全商誉特有核对 */
@@ -302,8 +303,8 @@ export function summarizeI3Targeted(
   periodCreditTotal = 0,
 ): I3TargetedSummary {
   const sampleCount = rows.length
-  const checkedDebitTotal = Math.round(rows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const checkedCreditTotal = Math.round(rows.reduce((s, r) => s + _num(r.creditAmount), 0) * 100) / 100
+  const checkedDebitTotal = roundCents(rows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const checkedCreditTotal = roundCents(rows.reduce((s, r) => s + _num(r.creditAmount), 0))
   const anomalyCount = rows.filter((r) => isAbnormalFlag(r.isAbnormal) || hasFailedCheck(r)).length
   const failCheckCount = rows.filter(hasFailedCheck).length
   const pendingCount = rows.filter((r) => !isRowChecksComplete(r)).length
@@ -312,20 +313,20 @@ export function summarizeI3Targeted(
   const specificRows = rows.filter((r) => r.isSpecific || !!r.selectionReason)
   const samplingRows = rows.filter((r) => !(r.isSpecific || !!r.selectionReason))
   const specificCount = specificRows.length
-  const specificDebitTotal = Math.round(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const samplingDebitTotal = Math.round(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
+  const specificDebitTotal = roundCents(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const samplingDebitTotal = roundCents(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0))
 
   let coverageRate: number | null = null
   let creditCoverageRate: number | null = null
   let specificCoverageRate: number | null = null
   let samplingCoverageRate: number | null = null
   if (periodDebitTotal > 0) {
-    coverageRate = Math.round((checkedDebitTotal / periodDebitTotal) * 10000) / 100
-    specificCoverageRate = Math.round((specificDebitTotal / periodDebitTotal) * 10000) / 100
-    samplingCoverageRate = Math.round((samplingDebitTotal / periodDebitTotal) * 10000) / 100
+    coverageRate = roundCents((checkedDebitTotal / periodDebitTotal) * 100)
+    specificCoverageRate = roundCents((specificDebitTotal / periodDebitTotal) * 100)
+    samplingCoverageRate = roundCents((samplingDebitTotal / periodDebitTotal) * 100)
   }
   if (periodCreditTotal > 0) {
-    creditCoverageRate = Math.round((checkedCreditTotal / periodCreditTotal) * 10000) / 100
+    creditCoverageRate = roundCents((checkedCreditTotal / periodCreditTotal) * 100)
   }
 
   return {
@@ -420,9 +421,9 @@ export function extractI3PeriodMovement(raw: unknown, asOfYear?: number | null):
     }
   }
   return {
-    debitTotal: Math.round(debitTotal * 100) / 100,
-    creditTotal: Math.round(creditTotal * 100) / 100,
-    originalTotal: Math.round(originalTotal * 100) / 100,
+    debitTotal: roundCents(debitTotal),
+    creditTotal: roundCents(creditTotal),
+    originalTotal: roundCents(originalTotal),
     source: usedRoll ? 'I3-2本期发生额' : 'I3-2',
   }
 }

@@ -27,6 +27,7 @@ import {
   type WpCheckResult,
   type WpCheckSummary,
 } from './shared/disclosureConsistency'
+import { roundCents } from '@/utils/decimal'
 
 // ─── I1 无形资产 ──────────────────────────────────────────────────────────────
 
@@ -77,7 +78,7 @@ export function checkI1Consistency(
     const impair = nz(cat.impairEnd)
     const carrying = nz(cat.carryingEnd)
     const computed = cost !== null && amort !== null && impair !== null
-      ? Math.round((cost - amort - impair) * 100) / 100
+      ? roundCents(cost - amort - impair)
       : null
     checks.push(eqCheck(
       `${cat.key}：账面价值 = 原值 − 摊销 − 减值`,
@@ -94,7 +95,7 @@ export function checkI1Consistency(
   const tImpair = nz(totals.impairEnd)
   const tCarrying = nz(totals.carryingEnd)
   const tComputed = tCost !== null && tAmort !== null && tImpair !== null
-    ? Math.round((tCost - tAmort - tImpair) * 100) / 100
+    ? roundCents(tCost - tAmort - tImpair)
     : null
   checks.push(eqCheck(
     '合计列：账面价值 = 原值 − 摊销 − 减值',
@@ -174,7 +175,7 @@ export function checkI2Consistency(rows: readonly I2Row[]): WpCheckSummary {
     const f = nz(r.otherDecrease)
     const g = nz(r.endBalance)
     const computed = b !== null && c !== null && d !== null && e !== null && f !== null
-      ? Math.round((b + c + d - e - f) * 100) / 100
+      ? roundCents(b + c + d - e - f)
       : null
     checks.push(eqCheck(
       `第${i + 1}行：期末 = 期初+增C+D−减E−F`,
@@ -194,7 +195,7 @@ export function checkI2Consistency(rows: readonly I2Row[]): WpCheckSummary {
     const sumE = sumNullable(rows.map((r) => r.toIntangible))
     const sumF = sumNullable(rows.map((r) => r.otherDecrease))
     const computedTotal = sumBegin !== null && sumC !== null && sumD !== null && sumE !== null && sumF !== null
-      ? Math.round((sumBegin + sumC + sumD - sumE - sumF) * 100) / 100
+      ? roundCents(sumBegin + sumC + sumD - sumE - sumF)
       : null
     checks.push(eqCheck(
       '合计：期末 = 期初+增C+D−减E−F',
@@ -242,7 +243,7 @@ export function checkI3Consistency(rows: readonly I3Row[]): WpCheckSummary {
     const g = nz(r.impairProvision)
     const h = nz(r.endBalance)
     const computed = b !== null && c !== null && d !== null && e !== null && f !== null && g !== null
-      ? Math.round((b + c + d + e - f - g) * 100) / 100
+      ? roundCents(b + c + d + e - f - g)
       : null
     checks.push(eqCheck(
       `第${i + 1}行：期末 = 期初+C+D+E−F−G`,
@@ -262,7 +263,7 @@ export function checkI3Consistency(rows: readonly I3Row[]): WpCheckSummary {
     const sumF = sumNullable(rows.map((r) => r.disposal))
     const sumG = sumNullable(rows.map((r) => r.impairProvision))
     const computedTotal = sumB !== null && sumC !== null && sumD !== null && sumE !== null && sumF !== null && sumG !== null
-      ? Math.round((sumB + sumC + sumD + sumE - sumF - sumG) * 100) / 100
+      ? roundCents(sumB + sumC + sumD + sumE - sumF - sumG)
       : null
     checks.push(eqCheck(
       '合计：期末 = 期初+C+D+E−F−G',
@@ -305,7 +306,7 @@ export function checkI4Consistency(rows: readonly I4Row[]): WpCheckSummary {
     const e = nz(r.otherDecrease)
     const f = nz(r.endBalance)
     const computed = b !== null && c !== null && d !== null && e !== null
-      ? Math.round((b + c - d - e) * 100) / 100
+      ? roundCents(b + c - d - e)
       : null
     checks.push(eqCheck(
       `第${i + 1}行：期末 = 期初+增−摊−减`,
@@ -323,7 +324,7 @@ export function checkI4Consistency(rows: readonly I4Row[]): WpCheckSummary {
     const sumD = sumNullable(rows.map((r) => r.amortization))
     const sumE = sumNullable(rows.map((r) => r.otherDecrease))
     const computedTotal = sumB !== null && sumC !== null && sumD !== null && sumE !== null
-      ? Math.round((sumB + sumC - sumD - sumE) * 100) / 100
+      ? roundCents(sumB + sumC - sumD - sumE)
       : null
     checks.push(eqCheck(
       '合计：期末 = 期初+增−摊−减',
@@ -362,7 +363,7 @@ export function checkI5Consistency(rows: readonly I5Row[]): WpCheckSummary {
     const c = nz(r.endImpairment)
     const d = nz(r.endBookValue)
     const computed = b !== null && c !== null
-      ? Math.round((b - c) * 100) / 100
+      ? roundCents(b - c)
       : null
     checks.push(eqCheck(
       `第${i + 1}行：账面价值 = 余额−减值`,
@@ -379,7 +380,7 @@ export function checkI5Consistency(rows: readonly I5Row[]): WpCheckSummary {
     const sumB = sumNullable(rows.map((r) => r.endGross))
     const sumC = sumNullable(rows.map((r) => r.endImpairment))
     const computedTotal = sumB !== null && sumC !== null
-      ? Math.round((sumB - sumC) * 100) / 100
+      ? roundCents(sumB - sumC)
       : null
     checks.push(eqCheck(
       '合计：账面价值 = 余额−减值',

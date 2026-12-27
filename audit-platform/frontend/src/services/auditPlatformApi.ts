@@ -633,6 +633,8 @@ export interface MaterialityData {
   trivial_threshold: string
   is_override: boolean
   override_reason: string | null
+  /** 特定类别 / 配置选项的 JSON 串（后端 MaterialityResult.notes） */
+  notes?: string | null
 }
 
 export async function getMateriality(projectId: string, year: number): Promise<MaterialityData | null> {
@@ -643,6 +645,7 @@ export async function getMateriality(projectId: string, year: number): Promise<M
 export async function calculateMateriality(projectId: string, year: number, body: {
   benchmark_type: string; benchmark_amount: string;
   overall_percentage: string; performance_ratio: string; trivial_ratio: string
+  notes?: string | null
 }): Promise<MaterialityData> {
   const { data } = await http.post(P_mat.calculate(projectId), body, { params: { year } })
   return data

@@ -242,7 +242,6 @@ export function useH1Adjustment(
     options?.onPublishEvent?.('adjustment:created', payload)
     try {
       eventBus.emit('adjustment:created', {
-        wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(ajeNet.value),
         accountCode: '1601',

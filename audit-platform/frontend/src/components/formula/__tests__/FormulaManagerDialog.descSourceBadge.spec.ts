@@ -104,7 +104,7 @@ const judgeCheck = {
   formula_category: 'logic_check', formula_description: '判定', formula_source: 'useD1SamplingVouching', readonly: true,
   check_status: { ok: false, diff: null },
 }
-/** 对照：来源不是模块名的只读行，来源列仍显示「只读」 */
+/** 对照：来源不是模块名的只读行，来源列显示「只读说明」 */
 const nonModuleSource = {
   id: 'BS-002', row_code: 'BS-002', row_name: '货币资金', formula: 'TB(1001)', formula_category: '取数',
   formula_description: '报表取数', formula_source: '报表规则映射(report_config BS-002)', readonly: true,
@@ -136,6 +136,7 @@ async function mountWith(rows: any[]) {
   s.allRowsMap.balance_sheet = rows
   s.selectedNodeKey = 'report_balance_sheet'
   s.formulaResults = {}
+  s.hideReadonlyNotes = false
   await flushPromises()
   return w
 }
@@ -159,14 +160,14 @@ describe('只读投影行：说明列 / 来源列 / 判定型徽标', () => {
     w.unmount()
   })
 
-  it('来源是模块名 ⇒ 来源列显示「D1-12 页面计算」，悬浮写模块名；来源不是模块名仍显示「只读」', async () => {
+  it('来源是模块名 ⇒ 来源列显示「D1-12 页面计算」，悬浮写模块名；来源不是模块名显示「只读说明」', async () => {
     const w = await mountWith([pledgeRatio, nonModuleSource])
     const span = cellOf(w, '来源', 'D1-12').find('span')
     expect(span.text()).toBe('D1-12 页面计算')
     expect(span.attributes('title')).toBe('模块：useD1PledgeCheck')
     const other = cellOf(w, '来源', 'BS-002').find('span')
-    expect(other.text()).toBe('只读')
-    expect(other.attributes('title')).toBeUndefined()
+    expect(other.text()).toBe('只读说明')
+    expect(other.attributes('title')).toContain('只读')
     w.unmount()
   })
 

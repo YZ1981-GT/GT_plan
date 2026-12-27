@@ -31,6 +31,7 @@ import {
   I4_ADJ_MATTERS_KEY,
   I4_CONCLUSION_OPTIONS,
 } from './i4AdjudicationModel'
+import { roundCents } from '@/utils/decimal'
 
 export type I4AdjudicationRow = I4AdjudicationRowModel
 export { formatI4VarianceRate, I4_CONCLUSION_OPTIONS }
@@ -284,8 +285,8 @@ export function useI4Adjudication(
         let left = total
         rows.value = rows.value.map((r, i) => {
           const isLast = i === rows.value.length - 1
-          const amt = isLast ? Math.round(left * 100) / 100 : Math.round((total * base[i] / sum) * 100) / 100
-          left = Math.round((left - amt) * 100) / 100
+          const amt = isLast ? roundCents(left) : roundCents(total * base[i] / sum)
+          left = roundCents(left - amt)
           return recalcI4AdjudicationRow({ ...r, unadjusted: amt, ajeApprox: rows.value.length > 1 })
         })
       } else {
@@ -312,8 +313,8 @@ export function useI4Adjudication(
         let left = total
         rows.value = rows.value.map((r, i) => {
           const isLast = i === rows.value.length - 1
-          const amt = isLast ? Math.round(left * 100) / 100 : Math.round((total * base[i] / sum) * 100) / 100
-          left = Math.round((left - amt) * 100) / 100
+          const amt = isLast ? roundCents(left) : roundCents(total * base[i] / sum)
+          left = roundCents(left - amt)
           return recalcI4AdjudicationRow({ ...r, priorAudited: amt })
         })
       } else {

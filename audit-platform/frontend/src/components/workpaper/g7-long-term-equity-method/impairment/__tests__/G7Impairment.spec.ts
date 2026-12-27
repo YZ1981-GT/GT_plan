@@ -36,6 +36,7 @@ import {
   sumG714Impairment,
   sumG72ImpairmentClosing,
 } from '../g7ImpairmentTestModel'
+import { roundCents } from '@/utils/decimal'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 1. calcImpairmentAmount 永远 ≥ 0 (非负性)
@@ -110,17 +111,15 @@ describe('G7Impairment — G7-16 超额亏损逻辑', () => {
     otherLongTermEquity: number,
     estimatedLiability: number,
   ): number {
-    return Math.round((
-      parseNum(investmentBookValue)
+    return roundCents(parseNum(investmentBookValue)
       + parseNum(longTermReceivable)
       + parseNum(otherLongTermEquity)
-      + parseNum(estimatedLiability)
-    ) * 100) / 100
+      + parseNum(estimatedLiability))
   }
 
   function calcExcessLoss(cumulativeLoss: number, totalLongTermEquity: number): number {
     const diff = parseNum(cumulativeLoss) - parseNum(totalLongTermEquity)
-    return Math.round(Math.max(0, diff) * 100) / 100
+    return roundCents(Math.max(0, diff))
   }
 
   it('累计亏损 ≤ 合计权益 → 超额亏损 = 0', () => {
@@ -169,13 +168,13 @@ describe('G7Impairment — G7-16 超额亏损逻辑', () => {
     reduceOtherEquity: number,
     recognizeEstimatedLiability: number,
   ): number {
-    return Math.round(Math.max(0,
+    return roundCents(Math.max(0,
       parseNum(excessLoss)
       - parseNum(reduceInvestment)
       - parseNum(reduceLongTermReceivable)
       - parseNum(reduceOtherEquity)
       - parseNum(recognizeEstimatedLiability),
-    ) * 100) / 100
+    ))
   }
 
   it('未确认损失 = 超额 − 各项冲减', () => {
@@ -189,7 +188,7 @@ describe('G7Impairment — G7-16 超额亏损逻辑', () => {
   it('本期变动 = 未确认 − 上期累计', () => {
     const unrecognized = 40000
     const prior = 10000
-    expect(Math.round((unrecognized - prior) * 100) / 100).toBe(30000)
+    expect(roundCents(unrecognized - prior)).toBe(30000)
   })
 })
 

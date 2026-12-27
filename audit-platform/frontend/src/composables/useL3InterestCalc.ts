@@ -21,6 +21,7 @@ import {
 } from '@/composables/useL3InterestEngine'
 import { calcSubtotal } from '@/composables/useL3FormulaEngine'
 import type { useL3FormData } from '@/components/workpaper/composables/useL3FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -117,8 +118,8 @@ export function useL3InterestCalc(
       return {
         ...row,
         computedDays,
-        computedInterest: parseFloat(computedInterest.toFixed(2)),
-        computedDiff: parseFloat(computedDiff.toFixed(2)),
+        computedInterest: roundCents(computedInterest),
+        computedDiff: roundCents(computedDiff),
         hasDiffWarning: Math.abs(computedDiff) > DIFF_THRESHOLD,
       }
     })
@@ -155,7 +156,7 @@ export function useL3InterestCalc(
 
   /** 差异合计 */
   const totalDiff: ComputedRef<number> = computed(() => {
-    return parseFloat((totalCalculatedInterest.value - totalBookedInterest.value).toFixed(2))
+    return roundCents(totalCalculatedInterest.value - totalBookedInterest.value)
   })
 
   /** 存在差异的行数 */
@@ -205,6 +206,8 @@ export function useL3InterestCalc(
     eventBus.emit('l3:interest-calculated', {
       wpCode: 'L3',
       totalInterest: totalCalculatedInterest.value,
+      // 本表不区分资本化部分：与订阅方原先的回退取值（financialExpenseInterest ?? totalInterest）一致
+      financialExpenseInterest: totalCalculatedInterest.value,
       totalDiff: totalDiff.value,
       byContract: computedRows.value.map(r => ({
         contractNo: r.contractNo,

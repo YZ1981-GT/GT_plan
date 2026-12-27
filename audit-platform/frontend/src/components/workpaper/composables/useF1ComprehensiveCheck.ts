@@ -22,6 +22,7 @@ import {
   metaOf, sideTableOf, useVoucherCheckFill, withRowMeta,
   type EngineFilledPayload, type FillSample, type PreparedItem, type UndoRequestPayload,
 } from './shared/voucherCheckFill'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -393,7 +394,7 @@ const ITEM_ID_CONCLUSION = 'F1-vc-audit-conclusion'
  */
 export function calcCoverageRatio(checked: number, book: number): number | null {
   if (!book || book === 0) return null
-  return Math.round((checked / book) * 10000) / 100
+  return roundCents((checked / book) * 100)
 }
 
 export function computeAnomalyRate(rows: { isAbnormal: string }[]): number {

@@ -5,14 +5,20 @@ import { ref, onMounted, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/utils/http'
 
+/** 与后端 `_d7_ai_generate._SUPPORTED_SECTIONS` 一致（未登记的 section 端点返回 400） */
 export type D7AiSection =
-  | 'adj-aging-reason'
-  | 'adj-change-analysis'
+  | 'adj-explanation'
   | 'adj-conclusion'
+  | 'adj-aging-explanation'
   | 'detail-change'
-  | 'analysis-note'
+  | 'detail-contract'
+  | 'detail-over1year'
+  | 'analysis-explanation'
+  | 'analysis-conclusion'
   | 'longterm-reason'
-  | 'related-party-note'
+  | 'longterm-note'
+  | 'related-party'
+  | 'related-party-fairvalue'
 
 export interface D7AiGenerateParams {
   section: D7AiSection

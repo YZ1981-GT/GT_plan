@@ -58,6 +58,8 @@ export interface G7CostRow extends G7CommonInvestmentFields {
   auditedDecreaseAmount: number
   auditedClosingRatio: number
   auditedClosingAmount: number
+  /** 来源溯源串（辅助余额表导入时后端写入，如「由辅助余额表(1511·客户)导入」）；手工行无 */
+  remark?: string
 }
 
 export interface G7EquityAdjustments {

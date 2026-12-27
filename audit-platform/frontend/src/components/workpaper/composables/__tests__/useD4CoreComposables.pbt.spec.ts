@@ -14,7 +14,9 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import * as fc from 'fast-check'
-import { ref } from 'vue'
+import { defineComponent, ref } from 'vue'
+import { mount } from '@vue/test-utils'
+import { useD4RevenueDetail } from '../useD4RevenueDetail'
 import { useD4CrossSheet } from '../useD4CrossSheet'
 import { parseNum } from '../useD4FormulaEngine'
 import type { ChecklistResponse, ProjectContext } from '../useD4FormData'
@@ -206,49 +208,61 @@ describe('Feature: d4-operating-revenue, Property 3: 动态行添加保持结构
     remark: fc.constant(''),
   })
 
-  it('addRow() increases length by 1 with zeroed new row at end', () => {
-    fc.assert(
-      fc.property(
-        fc.array(storedRevenueRowArb, { minLength: 0, maxLength: 20 }),
-        (initialRows) => {
-          // Simulate the storedData array as the composable uses it
-          const storedData = ref([...initialRows])
-          const originalLength = storedData.value.length
+  /** 挂一个空组件跑生产 composable（它在 setup 里 inject 审计年度、watch 行数据） */
+  function mountRevenueDetail(initialRows: unknown[], readonly = false) {
+    const allResponses = ref(new Map<string, ChecklistResponse>([
+      ['D4-2-rows', { item_id: 'D4-2-rows', conclusion: null, remark: JSON.stringify(initialRows) }],
+    ]))
+    let api: ReturnType<typeof useD4RevenueDetail> | null = null
+    const wrapper = mount(defineComponent({
+      setup() {
+        api = useD4RevenueDetail({ wpId: ref('wp-d4'), projectId: ref('p-d4'), allResponses, isReadonly: ref(readonly) })
+        return () => null
+      },
+    }))
+    return { api: api!, allResponses, wrapper }
+  }
 
-          // Simulate addRow (same logic as useD4RevenueDetail.addRow)
-          storedData.value.push({
-            rowId: `d4r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
-            product: '',
-            months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            auditAdjustment: 0,
-            priorUnadjusted: 0,
-            priorAdjustment: 0,
-            remark: '',
-          })
-
-          // Assertions
-          // 1. Length = N + 1
-          expect(storedData.value.length).toBe(originalLength + 1)
-
-          // 2. New row has all months = 0 and auditAdjustment = 0
-          const newRow = storedData.value[storedData.value.length - 1]
-          expect(newRow.months).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-          expect(newRow.auditAdjustment).toBe(0)
-          expect(newRow.priorUnadjusted).toBe(0)
-          expect(newRow.priorAdjustment).toBe(0)
-          expect(newRow.product).toBe('')
-
-          // 3. New row is at the end
-          expect(storedData.value.indexOf(newRow)).toBe(storedData.value.length - 1)
-
-          // 4. Existing rows are unchanged
-          for (let i = 0; i < originalLength; i++) {
-            expect(storedData.value[i]).toEqual(initialRows[i])
-          }
-        },
-      ),
-      { numRuns: 100 },
-    )
+  it('addRow() increases length by 1 with zeroed new row at end（测生产 useD4RevenueDetail）', () => {
+    vi.useFakeTimers()
+    try {
+      fc.assert(
+        fc.property(
+          fc.array(storedRevenueRowArb, { minLength: 0, maxLength: 20 }),
+          fc.boolean(),
+          (initialRows, readonly) => {
+            const { api, allResponses, wrapper } = mountRevenueDetail(initialRows, readonly)
+            try {
+              const before = api.rows.value.map((r) => r.rowId)
+              api.addRow()
+              const after = api.rows.value
+              if (readonly) {
+                expect(after.map((r) => r.rowId), '只读时 addRow 不动').toEqual(before)
+                return
+              }
+              expect(after.length).toBe(before.length + 1)
+              expect(after.slice(0, before.length).map((r) => r.rowId), '既有行不变、新行在末尾').toEqual(before)
+              const newRow = after[after.length - 1]
+              expect(newRow.months).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+              expect(newRow.auditAdjustment).toBe(0)
+              expect(newRow.priorUnadjusted).toBe(0)
+              expect(newRow.priorAdjustment).toBe(0)
+              expect(newRow.product).toBe('')
+              expect(before).not.toContain(newRow.rowId)
+              // 落进 allResponses（宿主据此保存）
+              const stored = JSON.parse(allResponses.value.get('D4-2-rows')!.remark!)
+              expect(stored).toHaveLength(before.length + 1)
+            } finally {
+              wrapper.unmount()
+            }
+          },
+        ),
+        { numRuns: 100 },
+      )
+    } finally {
+      vi.clearAllTimers()
+      vi.useRealTimers()
+    }
   })
 })
 

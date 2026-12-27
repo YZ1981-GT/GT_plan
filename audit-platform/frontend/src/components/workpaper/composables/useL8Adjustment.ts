@@ -20,6 +20,7 @@ import { eventBus } from '@/utils/eventBus'
 import { calcSubtotal } from './useL8FormulaEngine'
 import type { useL8FormData } from './useL8FormData'
 import { L8_GROSS_FALLBACK_STANDARD } from './l8AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -153,9 +154,9 @@ export function useL8Adjustment(formData: ReturnType<typeof useL8FormData>) {
   })
 
   function _calcBalance(items: L8AdjustmentEntry[]): L8BalanceStatus {
-    const totalDebit = parseFloat(calcSubtotal(items.map(e => e.debitAmount)).toFixed(2))
-    const totalCredit = parseFloat(calcSubtotal(items.map(e => e.creditAmount)).toFixed(2))
-    const diff = parseFloat((totalDebit - totalCredit).toFixed(2))
+    const totalDebit = roundCents(calcSubtotal(items.map(e => e.debitAmount)))
+    const totalCredit = roundCents(calcSubtotal(items.map(e => e.creditAmount)))
+    const diff = roundCents(totalDebit - totalCredit)
     return {
       totalDebit,
       totalCredit,

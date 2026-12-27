@@ -29,6 +29,7 @@ import { resolveWorkpaperByCode } from '@/services/resolveWorkpaperByCode'
 import { calcDeferredTaxExpense } from './useN5IncomeTaxEngine'
 import { calcEffectiveTaxRate } from './useN5FormulaEngine'
 import type { ChecklistResponse } from './useN5FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -262,7 +263,7 @@ export function useN5CrossSheet(
      * @source 税收优惠减免额合计回填当期计算表（useN5CurrentTaxCalc）
      * @owner useN5CurrentTaxCalc
      */
-    const total = parseFloat((current + deferred).toFixed(2))
+    const total = roundCents(current + deferred)
 
     return { current, deferred, total }
   })
@@ -383,7 +384,7 @@ export function useN5CrossSheet(
       const begin = parseNum(beginResp?.remark ?? beginResp?.conclusion)
       const end = parseNum(endResp?.remark ?? endResp?.conclusion)
       if (begin !== 0 || end !== 0) {
-        _n1Change.value = parseFloat((end - begin).toFixed(2))
+        _n1Change.value = roundCents(end - begin)
         _persistCrossData('N5-cross-n1-change', _n1Change.value)
       }
     } catch {
@@ -494,37 +495,7 @@ export function useN5CrossSheet(
     }
   }
 
-  // ─── 7. publishIncomeTaxUpdated — 通知A类利润表勾稽 ─────────────────────
-
-  /**
-   * 发布 'income-tax:updated' 事件到 EventBus。
-   * 供A类利润表所得税费用行勾稽。
-   *
-   * 载荷：当期所得税 + 递延所得税 + 合计 + 有效税率
-   *
-   * @formula 所得税费用合计 → A 利润表「所得税费用」行
-   * @name 所得税费用 → A 利润表
-   * @category 取数
-   * @sheet N5-1
-   * @id n5-1.publish-income-tax-updated
-   * @order 50
-   * @source 所得税费用合计发布联动事件供利润表勾稽（publishIncomeTaxUpdated）
-   */
-  function publishIncomeTaxUpdated(): void {
-    const { current, deferred, total } = adjudicationVsCalc.value
-    const rate = effectiveTaxRate.value.rate
-
-    eventBus.emit('income-tax:updated', {
-      wpCode: 'N5',
-      currentTax: current,
-      deferredTax: deferred,
-      totalIncomeTax: total,
-      effectiveTaxRate: rate,
-      timestamp: Date.now(),
-    })
-  }
-
-  // ─── 8. 跨底稿引用定义 ────────────────────────────────────────────────────
+  // ─── 7. 跨底稿引用定义 ────────────────────────────────────────────────────
 
   /** N5 所得税费用 cross_wp_references */
   const crossWpReferences: CrossWpReference[] = [
@@ -577,8 +548,6 @@ export function useN5CrossSheet(
     effectiveTaxRate,
     // 跨底稿API拉取
     fetchCrossWorkpaperData,
-    // 发布所得税更新
-    publishIncomeTaxUpdated,
     // 跨底稿引用
     crossWpReferences,
   }

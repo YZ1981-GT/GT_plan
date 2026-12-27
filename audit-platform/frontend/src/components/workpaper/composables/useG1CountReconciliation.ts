@@ -20,6 +20,7 @@ import {
   calcSubtotal,
 } from './useG1TraFinFormulaEngine'
 import type { ChecklistResponse } from './useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 export type G1SecurityCategory = 'debt' | 'equity' | 'derivative' | 'other' | ''
 
@@ -163,7 +164,7 @@ export function enrich(r: G1ReconciliationRow): G1ReconciliationRow {
       ? calcFaceTotal(bookFaceValue, bookQuantity)
       : parseNum(r.bookTotal)
   const diffQuantity = reportQuantity - bookQuantity
-  const diffAmount = Math.round((reportTotal - bookTotal) * 100) / 100
+  const diffAmount = roundCents(reportTotal - bookTotal)
   return {
     ...r,
     countTotal,

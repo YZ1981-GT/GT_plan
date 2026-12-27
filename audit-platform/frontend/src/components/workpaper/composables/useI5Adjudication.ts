@@ -35,6 +35,7 @@ import {
   I5_DEFAULT_CATEGORIES,
   I5_CONCLUSION_OPTIONS,
 } from './i5AdjudicationModel'
+import { roundCents } from '@/utils/decimal'
 
 export type I5AdjudicationRow = I5AdjudicationRowModel
 export {
@@ -259,8 +260,8 @@ export function useI5Adjudication(
         let left = total
         rows.value = rows.value.map((r, i) => {
           const isLast = i === rows.value.length - 1
-          const amt = isLast ? Math.round(left * 100) / 100 : Math.round((total * base[i] / sum) * 100) / 100
-          left = Math.round((left - amt) * 100) / 100
+          const amt = isLast ? roundCents(left) : roundCents(total * base[i] / sum)
+          left = roundCents(left - amt)
           return recalcI5AdjudicationRow({ ...r, unadjusted: amt })
         })
       } else {
@@ -287,8 +288,8 @@ export function useI5Adjudication(
         let left = total
         rows.value = rows.value.map((r, i) => {
           const isLast = i === rows.value.length - 1
-          const amt = isLast ? Math.round(left * 100) / 100 : Math.round((total * base[i] / sum) * 100) / 100
-          left = Math.round((left - amt) * 100) / 100
+          const amt = isLast ? roundCents(left) : roundCents(total * base[i] / sum)
+          left = roundCents(left - amt)
           return recalcI5AdjudicationRow({ ...r, priorAudited: amt })
         })
       } else {

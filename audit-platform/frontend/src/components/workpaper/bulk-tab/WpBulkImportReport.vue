@@ -90,7 +90,8 @@ const reportAlertType = computed(() => {
   return 'success'
 })
 
-function statusTagType(status: string): string {
+// el-tag 把空类型按 primary 渲染（`type || 'primary'`），默认分支直接写 primary，显示不变
+function statusTagType(status: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
   switch (status) {
     case 'success': return 'success'
     case 'partial': return 'warning'
@@ -101,7 +102,7 @@ function statusTagType(status: string): string {
     case 'unlisted': return 'info'
     case 'skipped': return 'info'
     case 'unchanged': return 'info'
-    default: return ''
+    default: return 'primary'
   }
 }
 

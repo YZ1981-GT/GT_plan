@@ -472,7 +472,7 @@ const ROLE_MAP = Object.fromEntries(ROLE_OPTIONS.map(o => [o.value, o]))
 function roleLabel(role: string): string {
   return ROLE_MAP[role]?.label || role
 }
-function roleTagType(role: string): string {
+function roleTagType(role: string): 'danger' | 'warning' | 'info' | 'success' | 'primary' {
   return ROLE_MAP[role]?.tag || 'info'
 }
 

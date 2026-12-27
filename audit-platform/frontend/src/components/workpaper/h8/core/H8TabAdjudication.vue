@@ -486,6 +486,7 @@ import { useAuditContext } from '@/composables/useAuditContext'
 import { useAdjudicationBringIn } from '../../composables/useAdjudicationBringIn'
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   wpId: string
@@ -646,7 +647,7 @@ const {
   updateCell: (rowKey: string, _field: any, value: number) => {
     const row = costDisplayRows.value.find((r: any) => r.rowId === rowKey && !r.isSubtotal)
     const live = Number(row?.endAdjustment) || 0
-    updateCell('cost', rowKey, 'endAdjustment', Math.round((live + value) * 100) / 100)
+    updateCell('cost', rowKey, 'endAdjustment', roundCents(live + value))
   },
   totalAudited: () => netAudited.value,
 })

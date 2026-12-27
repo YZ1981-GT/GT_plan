@@ -534,7 +534,8 @@ function onAdjustmentCreated(payload: any): void {
   const wp = String(payload?.wpCode ?? payload?.wp_code ?? '')
   if (wp && wp !== 'K1' && !wp.startsWith('K1')) return
   if (code && !/^1221|^1231/.test(code) && wp !== 'K1') return
-  const r = syncEndAdjFromK14('all')
+  // 'all' 是第 5 个参数 scope；前 4 个是净额覆盖，不传 = 按 K1-4 现算
+  const r = syncEndAdjFromK14(undefined, undefined, undefined, undefined, 'all')
   if (r?.applied) {
     persistAuditedTotals()
     ElMessage.success(r.message || '已从 K1-4 自动回写审定表调整列')

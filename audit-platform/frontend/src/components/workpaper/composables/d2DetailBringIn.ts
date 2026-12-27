@@ -10,6 +10,7 @@
  */
 import { readCentralAppliedGroupIds, recordManualCentralApplied } from './adjudicationCentralLedger'
 import { recalcRow, type DetailRow } from './useD2Detail'
+import { roundCents } from '@/utils/decimal'
 
 export const D2_DETAIL_ITEM = 'D2-detail-rows'
 export const D2_ADJ_CENTRAL_APPLIED_ITEM = 'D2-adj-central-applied'
@@ -37,7 +38,7 @@ export function setDetailAdjustment(raw: string | null | undefined, rowId: strin
   const rows = parseRows(raw)
   const row = rows.find((r) => String(r.rowId) === rowId)
   if (!row) return raw || '[]'
-  row[field === 'rje' ? 'currentRje' : 'currentAje'] = Math.round(value * 100) / 100
+  row[field === 'rje' ? 'currentRje' : 'currentAje'] = roundCents(value)
   recalcRow(row as DetailRow)
   return JSON.stringify(rows)
 }

@@ -350,6 +350,7 @@ import GtOnlyOfficeSheet from '@/components/workpaper/GtOnlyOfficeSheet.vue'
 import GtIndexChip from '@/components/workpaper/GtIndexChip.vue'
 // @ts-ignore
 import GtReviewTrigger from '@/components/workpaper/GtReviewTrigger.vue'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -427,7 +428,7 @@ const crossValidationDiff = computed(() => {
   } catch {
     adjTotal = 0
   }
-  return Math.round((totals.value.endAudited - adjTotal) * 100) / 100
+  return roundCents(totals.value.endAudited - adjTotal)
 })
 
 // ─── 行样式：转回行(期末=0且期初>0)灰色 ─────────────────────────────────────

@@ -113,7 +113,7 @@ function adjudicatedAmount(allResponses: Map<string, { remark?: string | null; c
   return parseNum(raw)
 }
 
-function auditNoteReady(allResponses: Map<string, { conclusion?: string | null }>): boolean {
+function auditNoteReady(allResponses: Map<string, { remark?: string | null; conclusion?: string | null }>): boolean {
   const priorRaw = allResponses.get('G12-adj-prior')?.remark
   let priorAudited = 0
   let currentAudited = 0

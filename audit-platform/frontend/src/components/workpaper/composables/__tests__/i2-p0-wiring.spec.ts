@@ -7,7 +7,7 @@
  *    （回归 I2TabIndex.vue 曾用错误前缀 'I2-disc-L-'/'I2-disc-S-' 的问题）
  * 3. useI2Impairment.publishImpairmentToParent — 保存后始终推送 K11 事件（即使补提为0）
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, type MockInstance } from 'vitest'
 import { ref } from 'vue'
 
 // 试算表唯一入口（services/trialBalanceRows）经 apiProxy 取数：mock 端点，真走入口的参数与解包
@@ -116,7 +116,7 @@ describe('computeI2SheetCompletion — 附注前缀须匹配 useI2Disclosure 实
 // ─── 3. I2-15 保存时始终推送 K11（即使补提为0） ────────────────────────────
 
 describe('useI2Impairment.publishImpairmentToParent', () => {
-  let dispatchSpy: ReturnType<typeof vi.spyOn>
+  let dispatchSpy: MockInstance<(event: Event) => boolean>
 
   beforeEach(() => {
     dispatchSpy = vi.spyOn(window, 'dispatchEvent')

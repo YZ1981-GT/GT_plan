@@ -420,19 +420,22 @@ function formatAmount(val?: number): string {
   return prefs.fmt(val)
 }
 
-const DIFF_TYPE_MAP: Record<string, { label: string; color: string }> = {
+/** el-tag 的 type 取值；undefined = 组件默认样式（原写 '' 不是合法取值，开发态会报 prop 校验告警） */
+type DiffTagType = 'info' | 'warning' | 'danger' | undefined
+
+const DIFF_TYPE_MAP: Record<string, { label: string; color: DiffTagType }> = {
   time: { label: '时间性差异', color: 'info' },
   accounting: { label: '记账差异', color: 'warning' },
   unrecorded: { label: '未达账项', color: 'danger' },
-  other: { label: '其他差异', color: '' },
+  other: { label: '其他差异', color: undefined },
 }
 
 function diffTypeLabel(type: string): string {
   return DIFF_TYPE_MAP[type]?.label ?? type
 }
 
-function diffTypeColor(type: string): string {
-  return DIFF_TYPE_MAP[type]?.color ?? ''
+function diffTypeColor(type: string): DiffTagType {
+  return DIFF_TYPE_MAP[type]?.color
 }
 </script>
 

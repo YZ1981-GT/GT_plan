@@ -72,7 +72,9 @@ export interface FakeTimersHelper {
 export function useFakeTimers(): FakeTimersHelper {
   vi.useFakeTimers()
   return {
-    advanceByMs: (ms: number) => vi.advanceTimersByTimeAsync(ms),
+    advanceByMs: async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms)
+    },
     restore: () => {
       vi.clearAllTimers()
       vi.useRealTimers()

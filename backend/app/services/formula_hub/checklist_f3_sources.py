@@ -35,6 +35,7 @@ from app.services.formula_hub.checklist_aggregates import (  # isort: skip
     _row_label,
 )
 from app.services.formula_push.js_compat import parse_num
+from app.services._decimal_helpers import round_cents
 
 logger = logging.getLogger(__name__)
 
@@ -59,8 +60,8 @@ def _num(row: Mapping[str, Any], *keys: str) -> float:
 
 
 def _round2(value: float) -> float:
-    """JS ``Math.round(v * 100) / 100``：四舍五入到正无穷方向（``floor(x + 0.5)``），不是银行家舍入。"""
-    return math.floor(value * 100 + 0.5) / 100
+    """页面 ``roundCents(v)``（按分 half-up，见 :func:`round_cents`），不是银行家舍入。"""
+    return round_cents(value)
 
 
 def _term_days(issue: Any, due: Any) -> float:

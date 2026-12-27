@@ -236,9 +236,10 @@ function getCategoryCount(cat: TaxAdjustmentCategory): number {
   return adjustment.groupedByCategory.value[cat]?.length ?? 0
 }
 
-function getCategoryTagType(cat: TaxAdjustmentCategory): string {
-  const map: Record<TaxAdjustmentCategory, string> = { '收入类': 'success', '扣除类': 'warning', '资产类': 'info', '特殊事项': 'danger', '其他': '' }
-  return map[cat] || ''
+// 「其他」返回 undefined：el-tag 按默认 primary 渲染，与原来传 '' 显示相同
+function getCategoryTagType(cat: TaxAdjustmentCategory): 'success' | 'warning' | 'info' | 'danger' | undefined {
+  const map: Record<TaxAdjustmentCategory, 'success' | 'warning' | 'info' | 'danger' | undefined> = { '收入类': 'success', '扣除类': 'warning', '资产类': 'info', '特殊事项': 'danger', '其他': undefined }
+  return map[cat]
 }
 
 function getRowClassName({ row }: { row: any }): string {

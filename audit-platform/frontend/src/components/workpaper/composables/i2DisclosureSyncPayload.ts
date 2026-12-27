@@ -23,6 +23,7 @@ import {
   recalcMovementEnd,
 } from './i2DisclosureModel'
 import type { ColumnDef } from './disclosureColumnDefs'
+import { roundCents } from '@/utils/decimal'
 
 export interface I2SyncFromWorkpaperPayload {
   wp_id: string
@@ -210,7 +211,7 @@ export function buildI2ImportantSubTable(rows: I2ImportantCapRow[]): Record<stri
 export function buildI2ImpairmentSubTable(rows: I2ImpairmentRow[]): Record<string, unknown>[] {
   const data = rows.filter((r) => !r.isTotal && (r.name || r.beginBalance || r.provision || r.decrease))
   const mapped = data.map((r) => {
-    const end = Math.round((r.beginBalance + r.provision - r.decrease) * 100) / 100
+    const end = roundCents(r.beginBalance + r.provision - r.decrease)
     return {
       label: r.name,
       期初余额: r.beginBalance,
@@ -230,7 +231,7 @@ export function buildI2ImpairmentSubTable(rows: I2ImpairmentRow[]): Record<strin
       期初余额: begin,
       本期计提: provision,
       本期减少: decrease,
-      期末余额: Math.round((begin + provision - decrease) * 100) / 100,
+      期末余额: roundCents(begin + provision - decrease),
       is_total: true,
       row_type: 'total' as const,
     },

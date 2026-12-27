@@ -7,6 +7,7 @@ import {
   parseNum,
 } from '../../composables/useG7EquityMethodFormulaEngine'
 import type { InternalTransactionRow } from '../../composables/useG7EquityMethodFormData'
+import { roundCents } from '@/utils/decimal'
 
 function toBool(raw: unknown): boolean {
   if (typeof raw === 'boolean') return raw
@@ -64,9 +65,7 @@ export function recalcInternalTransactionRow(row: InternalTransactionRow): void 
   }
 
   if (row.transactionType) {
-    row.currentChange = Math.round(
-      (row.eliminationAmount - parseNum(row.priorElimination)) * 100,
-    ) / 100
+    row.currentChange = roundCents(row.eliminationAmount - parseNum(row.priorElimination))
   } else {
     row.currentChange = 0
   }

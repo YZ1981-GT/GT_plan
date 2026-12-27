@@ -98,7 +98,8 @@ onMounted(loadRatios)
   <div class="a15-bundle">
     <el-tabs v-model="active">
       <el-tab-pane label="审计程序" name="program">
-        <GtAProgramConsole :wp-id="wpId" :embedded="true" />
+        <!-- 页名留空 ⇒ 程序表由服务端按底稿编码定位，数据按 render-config 自加载 -->
+        <GtAProgramConsole :wp-id="wpId" sheet-name="" :embedded="true" />
       </el-tab-pane>
       <el-tab-pane label="A15-1 持续经营调查表" name="A15-1">
         <!-- 财务指标卡片 -->

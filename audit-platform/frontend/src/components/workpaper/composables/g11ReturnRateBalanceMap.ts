@@ -4,6 +4,7 @@
  * 处置/控制权利得等一次性项目不映射（收益率常为 N/A）。
  */
 import { parseNum } from './useG11FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 export interface G11BalanceAccountDef {
   /** 适用的 G11-4 / G11-1 rowKey */
@@ -147,8 +148,8 @@ export function aggregateTbOpenClose(
   }
   if (!matched) return null
   return {
-    opening: Math.round(opening * 100) / 100,
-    closing: Math.round(closing * 100) / 100,
+    opening: roundCents(opening),
+    closing: roundCents(closing),
     matchedCodes,
   }
 }

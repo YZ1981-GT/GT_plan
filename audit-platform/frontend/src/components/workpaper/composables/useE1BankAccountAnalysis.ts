@@ -7,7 +7,7 @@
  */
 import { newUuid } from '@/utils/uuid'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { UseE1BaseOptions, ChecklistItem } from './useE1Adjudication'
+import type { UseE1BaseOptions, ChecklistResponse } from './useE1Adjudication'
 import { parseNum } from './useE1FormulaEngine'
 import { E1_ACCOUNT_LIST_STORAGE_KEY } from './useE1AccountList'
 
@@ -320,7 +320,7 @@ export function useE1BankAccountAnalysis(options: UseE1BaseOptions) {
 
   function persist(): void {
     const remark = JSON.stringify(pack.value)
-    const item: ChecklistItem = {
+    const item: ChecklistResponse = {
       item_id: E1_BANK_ANALYSIS_PACK_KEY,
       conclusion: null,
       remark,

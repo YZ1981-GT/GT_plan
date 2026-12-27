@@ -19,6 +19,7 @@ import {
   calcTriangleReconciliation,
 } from './useI5FormulaEngine'
 import { I5_LEGACY_PLACEHOLDER_ACCOUNT } from './i5AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 export const I5_ADJ_ROWS_KEY = 'I5-adj-rows'
 export const I5_ADJ_NOTE_KEY = 'I5-adj-audit-note'
@@ -139,7 +140,7 @@ function _str(v: unknown): string {
   return v == null ? '' : String(v)
 }
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 function _id(): string {
   return `i51-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
@@ -929,9 +930,10 @@ export function appendI5TbReconciliationToLead(
   const audited = _num(netTotal.endAudited)
   const tb = _round2(_num(tbUnadjusted))
   const diff = _round2(audited - tb)
+  // endAudited: 0 与 pushSection 的区段行一致（区段行界面显示空白，不读金额）
   const blank = {
     beginUnadj: 0, beginAje: 0, beginRje: 0, beginAdj: 0, beginAudited: 0,
-    endUnadj: 0, endAje: 0, endRje: 0, endAdj: 0,
+    endUnadj: 0, endAje: 0, endRje: 0, endAdj: 0, endAudited: 0,
     varianceAmount: 0, varianceRate: null as number | null,
   }
   return [

@@ -117,7 +117,7 @@ async function onAiProcess(): Promise<void> {
 }
 
 // ─── (二) 借方发生额与收入核对 ────────────────────────────────────────────
-export interface DebitReconRow {
+interface DebitReconRow {
   project: string
   amount: number | null
   dataSource: string
@@ -146,7 +146,7 @@ const debitReconComputed = computed(() => {
 })
 
 // ─── (三) 贷方发生额分析 ──────────────────────────────────────────────────
-export interface CreditAnalysisRow {
+interface CreditAnalysisRow {
   project: string
   amount: number | null
   dataSource: string
@@ -184,7 +184,7 @@ function removeCreditRow(idx: number): void {
 }
 
 // ─── (四) 期末前十名分析 ──────────────────────────────────────────────────
-export interface Top10Row {
+interface Top10Row {
   customerName: string
   endBalance: number | null
   beginBalance: number | null
@@ -263,7 +263,7 @@ function calcTop10Row(row: Top10Row): void {
 }
 
 // ─── (五) 近两年账龄结构分析 ──────────────────────────────────────────────
-export interface AgingCompareRow {
+interface AgingCompareRow {
   aging: string
   endBalance: number | null
   endRatio: number | null

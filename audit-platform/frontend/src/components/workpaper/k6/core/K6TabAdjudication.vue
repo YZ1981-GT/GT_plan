@@ -546,7 +546,7 @@ async function handleAiGenerate(section: string) {
         : '根据持有待售资产和负债审定表，生成审计说明（执行程序、获取证据、分析结论）',
       existingContent: isConclusion ? auditConclusion.value : auditNote.value,
     })
-    const text = resp?.data?.content || resp?.data?.text || resp?.content || ''
+    const text = resp?.data?.content || resp?.data?.text || ''
     if (text) {
       if (isConclusion) auditConclusion.value = text
       else auditNote.value = text

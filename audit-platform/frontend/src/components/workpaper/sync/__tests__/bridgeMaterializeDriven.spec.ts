@@ -307,7 +307,10 @@ describe('挂了 WorkpaperSyncEditorHost 就必须有人驱动 materialize', () 
   it('🔴 登记的空壳必须不可达：entry 非 bidirectional，且宿主的模式开关接了共享 presentation 门', () => {
     // 这是登记成立的前提：用户点不到「在线编辑」，空壳才不会把人卡在「正在打开…」。
     // 两个条件缺一即红 —— entry 被裁成 bidirectional（开关会显示出来）或宿主丢了门控。
-    const byEntry = new Map(WORKPAPER_SYNC_MANIFEST.map((entry) => [entry.entryId, entry]))
+    // 键按 string 收：宿主源码里扫出的 entry id 是任意字符串，`get()` 正是要判它在不在清单里。
+    const byEntry = new Map<string, (typeof WORKPAPER_SYNC_MANIFEST)[number]>(
+      WORKPAPER_SYNC_MANIFEST.map((entry) => [entry.entryId, entry]),
+    )
     const problems: string[] = []
     for (const rel of KNOWN_BUILT_NOT_DRIVEN) {
       const src = read(resolve(WP, rel))

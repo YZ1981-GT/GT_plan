@@ -58,7 +58,7 @@ const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
 
 // ─── 科目映射码注入（provide/inject，与 D 循环同模式）────────────────────────
 // GtE1.vue provide('tbSourceCodes', ...) → 本组件 inject → e1QueryCodes(src) 三层降级
-const tbSourceCodes = inject<Ref<E1TbSourceCodes | null>>('tbSourceCodes', null)
+const tbSourceCodes = inject<Ref<E1TbSourceCodes | null> | null>('tbSourceCodes', null)
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 

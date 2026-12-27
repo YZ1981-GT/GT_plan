@@ -11,6 +11,7 @@
  */
 import { eqCheck, type WpCheckResult } from './shared/disclosureConsistency'
 import { layerTotal, type H8SoeLayerBlock } from './h8SoeDisclosureModel'
+import { roundCents } from '@/utils/decimal'
 
 export function buildH8SoeChecks(layers: readonly H8SoeLayerBlock[]): WpCheckResult[] {
   const byLayer = new Map(layers.map((l) => [l.layer, l]))
@@ -32,35 +33,35 @@ export function buildH8SoeChecks(layers: readonly H8SoeLayerBlock[]): WpCheckRes
       '三、使用权资产账面净值合计（期末）',
       '账面净值 = 账面原值 − 累计折旧（源模板层间派生，movementNa 层）',
       netTot.end,
-      Math.round((costTot.end - depTot.end) * 100) / 100,
+      roundCents(costTot.end - depTot.end),
       ['Note:八、26'],
     ),
     eqCheck(
       '五、使用权资产账面价值合计（期末）',
       '账面价值 = 账面净值 − 减值准备（源模板层间派生，movementNa 层）',
       carryingTot.end,
-      Math.round((netTot.end - impairTot.end) * 100) / 100,
+      roundCents(netTot.end - impairTot.end),
       ['Note:八、26'],
     ),
     eqCheck(
       '一、账面原值合计 期末结转',
       '期末余额 = 期初余额 + 本期增加 − 本期减少',
       costTot.end,
-      Math.round((costTot.begin + costTot.increase - costTot.decrease) * 100) / 100,
+      roundCents(costTot.begin + costTot.increase - costTot.decrease),
       ['wp:H8-2'],
     ),
     eqCheck(
       '二、累计折旧合计 期末结转',
       '期末余额 = 期初余额 + 本期增加 − 本期减少',
       depTot.end,
-      Math.round((depTot.begin + depTot.increase - depTot.decrease) * 100) / 100,
+      roundCents(depTot.begin + depTot.increase - depTot.decrease),
       ['wp:H8-2'],
     ),
     eqCheck(
       '四、减值准备合计 期末结转',
       '期末余额 = 期初余额 + 本期增加 − 本期减少',
       impairTot.end,
-      Math.round((impairTot.begin + impairTot.increase - impairTot.decrease) * 100) / 100,
+      roundCents(impairTot.begin + impairTot.increase - impairTot.decrease),
       ['wp:H8-10'],
     ),
   ]

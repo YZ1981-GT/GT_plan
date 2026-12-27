@@ -53,13 +53,13 @@ describe('操作日志 — 路由与菜单', () => {
 
 describe('操作日志页 — 类型筛选与后端白名单同源', () => {
   it('前端 7 个类型选项与后端 VALID_TYPES 逐值一致', async () => {
-    const { LOGIN_RESULT_TYPES, BUSINESS_ACTION_TYPES } = await import(
+    // 页面组件并不导出 LOGIN_RESULT_TYPES / BUSINESS_ACTION_TYPES（原先解构出来恒为 undefined、
+    // 随即 void 丢弃）；只保留加载模块这一步，对拍以下面的页面源码为准。
+    await import(
       // 直接读后端文件不可行（跨包）；这里用页面源码与硬编码后端口径对拍
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       '../../views/OperationLogs.vue'
-    ).catch(() => ({ LOGIN_RESULT_TYPES: [], BUSINESS_ACTION_TYPES: [] }))
-    void LOGIN_RESULT_TYPES
-    void BUSINESS_ACTION_TYPES
+    ).catch(() => undefined)
 
     const src = readFileSync(PAGE, 'utf-8')
     const block = src.match(/const TYPE_OPTIONS = \[([\s\S]*?)\] as const/)

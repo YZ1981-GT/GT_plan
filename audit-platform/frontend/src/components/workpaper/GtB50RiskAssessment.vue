@@ -26,6 +26,7 @@ import {
   resolveB50Completeness,
   normalizeFromMatrixRows,
   B50_COMPLETENESS_LABEL,
+  B50_COMPLETENESS_TAG_TYPE,
 } from './composables/b50Completeness'
 import { useB50Approval } from './composables/useB50Approval'
 import { useB50OoSheetMap } from './composables/useB50OoSheetMap'
@@ -433,7 +434,9 @@ const tab2Count = computed(() => {
   return parseInt(item?.remark || '0', 10)
 })
 
-const CATEGORY_OPTIONS = [
+// Tab2 报表层次风险因素的类别。原名 CATEGORY_OPTIONS 与导入的 B50-3 科目类别（SCOT+ / 仅金额重大 / 其他）同名，
+// setup 内的局部常量遮住了导入，B50-3 类别下拉因此显示成风险因素类别、选出的值 computeSuggestedApproach 认不出。
+const FS_RISK_CATEGORY_OPTIONS = [
   { value: 'control_env', label: '内控环境' },
   { value: 'management_integrity', label: '管理层诚信' },
   { value: 'economic_env', label: '经济环境' },
@@ -1107,7 +1110,8 @@ const b50REntrySync = useEntrySyncReadiness({
           <GtAProgramConsole
             :wp-id="props.wpId"
             :project-id="props.projectId"
-            :html-data="{}"
+            sheet-name=""
+            :html-data="{ programs: [], trim_decisions: [] }"
             :is-readonly="isReadonly"
             @jump-to-workpaper="onProgramIndexJump"
           />
@@ -1285,7 +1289,7 @@ const b50REntrySync = useEntrySyncReadiness({
                   placeholder="选择类别"
                   @update:model-value="(v: string) => { updateFsField(idx, 'category', v, true); emitFsRiskChange() }"
                 >
-                  <el-option v-for="opt in CATEGORY_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+                  <el-option v-for="opt in FS_RISK_CATEGORY_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
                 </el-select>
               </template>
             </el-table-column>

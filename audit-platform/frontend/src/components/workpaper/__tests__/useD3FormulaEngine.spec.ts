@@ -23,6 +23,7 @@ import {
   aggregateByAging,
   aggregateAgingByKeys,
   collectAgingKeys,
+  type AgingRowForAggregate,
 } from '../composables/useD3FormulaEngine'
 
 // ─── 单元测试 ────────────────────────────────────────────────────────────────
@@ -92,7 +93,7 @@ describe('useD3FormulaEngine - 单元测试', () => {
 
   describe('collectAgingKeys', () => {
     it('collects unique keys (audited 优先) preserving order', () => {
-      const rows = [
+      const rows: AgingRowForAggregate[] = [
         { agingAudited: { within1: 1, y1to2: 2 }, agingPrior: { within1: 3, over3: 4 } },
         { agingAudited: { y2to3: 5 } },
       ]
@@ -108,7 +109,7 @@ describe('useD3FormulaEngine - 单元测试', () => {
     it('按任意段 key 正确聚合 current/prior（含固定 4 段外的段）', () => {
       // FIVE_YEAR 6 段：修复前固定 4 段会把 y3to4/y4to5/over5 全部丢成 0
       const keys = ['within1', 'y1to2', 'y2to3', 'y3to4', 'y4to5', 'over5']
-      const rows = [
+      const rows: AgingRowForAggregate[] = [
         {
           agingAudited: { within1: 10, y1to2: 20, y2to3: 30, y3to4: 40, y4to5: 50, over5: 60 },
           agingPrior: { within1: 1, y1to2: 2, y2to3: 3, y3to4: 4, y4to5: 5, over5: 6 },

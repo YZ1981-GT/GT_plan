@@ -5,7 +5,7 @@
  * 计量属性：以公允价值计量且变动计入其他综合收益（FVOCI-Debt）
  *
  * 10个纯函数 + parseNum，无副作用、无Vue响应式依赖，支持 fast-check PBT 验证。
- * 所有数值结果保留2位小数（Math.round(x * 100) / 100），变动率保留4位小数。
+ * 所有数值结果保留2位小数（roundCents：按分 half-up，与后端 ROUND_HALF_UP 同口径），变动率保留4位小数。
  *
  * **双重计量特征**：
  * - 账面价值同时受公允价值变动(OCI)和ECL减值(损益)影响
@@ -33,6 +33,7 @@
  * Spec: .kiro/specs/g6-other-bond-investment-main/ Requirements 8.1~8.10
  */
 
+import { roundCents } from '@/utils/decimal'
 // ═══ parseNum: 安全数值转换（null/undefined/NaN/空串 → 0）═══
 
 /** 安全数值转换：null/undefined/''/NaN → 0，有限数值原样返回 */
@@ -46,21 +47,21 @@ export function parseNum(v: unknown): number {
 
 /** P1: 借方余额公式（G6为借方/资产类科目1503） */
 export function calcDebitBalance(opening: number, debit: number, credit: number): number {
-  return Math.round((parseNum(opening) + parseNum(debit) - parseNum(credit)) * 100) / 100
+  return roundCents(parseNum(opening) + parseNum(debit) - parseNum(credit))
 }
 
 // ═══ P2: 审定数 = 未审数 + 调整(AJE+RJE合并) ═══
 
 /** P2: 审定数 = 未审数 + 调整 */
 export function calcAdjustedAmount(unadjusted: number, adjustment: number): number {
-  return Math.round((parseNum(unadjusted) + parseNum(adjustment)) * 100) / 100
+  return roundCents(parseNum(unadjusted) + parseNum(adjustment))
 }
 
 // ═══ P3: 余额小计 = 成本 + 利息调整 + 应计利息 ═══
 
 /** P3: 余额小计（G6-1审定表四组 / G6-2明细表期初小计） */
 export function calcSubtotal(cost: number, interestAdj: number, accruedInterest: number): number {
-  return Math.round((parseNum(cost) + parseNum(interestAdj) + parseNum(accruedInterest)) * 100) / 100
+  return roundCents(parseNum(cost) + parseNum(interestAdj) + parseNum(accruedInterest))
 }
 
 // ═══ P4: 期末小计 = 期初小计 + 增加 - 减少 + 利息收入 ═══
@@ -69,14 +70,14 @@ export function calcSubtotal(cost: number, interestAdj: number, accruedInterest:
 export function calcEndingSubtotal(
   openingSubtotal: number, increase: number, decrease: number, interestIncome: number
 ): number {
-  return Math.round((parseNum(openingSubtotal) + parseNum(increase) - parseNum(decrease) + parseNum(interestIncome)) * 100) / 100
+  return roundCents(parseNum(openingSubtotal) + parseNum(increase) - parseNum(decrease) + parseNum(interestIncome))
 }
 
 // ═══ P5a: 未审坏账准备 = 账面余额 × 信用损失率 ═══
 
 /** P5a: 未审坏账准备（G6-3 ③=①×②） */
 export function calcUnadjustedProvision(bookBalance: number, creditLossRate: number): number {
-  return Math.round(parseNum(bookBalance) * parseNum(creditLossRate) * 100) / 100
+  return roundCents(parseNum(bookBalance) * parseNum(creditLossRate))
 }
 
 // ═══ P5b: 坏账调整 = 余额调整×调整后损失率 + 账面余额×(调整后损失率-原损失率) ═══
@@ -89,14 +90,14 @@ export function calcImpairmentAdjustment(
   const ar = parseNum(adjRate)
   const ob = parseNum(origBalance)
   const or_ = parseNum(origRate)
-  return Math.round((ba * ar + ob * (ar - or_)) * 100) / 100
+  return roundCents(ba * ar + ob * (ar - or_))
 }
 
 // ═══ P5c: 审定账面价值 = 审定余额 - 审定坏账 ═══
 
 /** P5c: 审定账面价值（G6-3 ⑨=⑦-⑧） */
 export function calcAdjustedBookValue(adjustedBalance: number, adjustedProvision: number): number {
-  return Math.round((parseNum(adjustedBalance) - parseNum(adjustedProvision)) * 100) / 100
+  return roundCents(parseNum(adjustedBalance) - parseNum(adjustedProvision))
 }
 
 // ═══ P6: 变动率 = (current - prior) / prior，prior≈0时返回null ═══
@@ -122,22 +123,22 @@ export function isDebitCreditBalanced(debits: number[], credits: number[]): bool
 
 /** P8: 报表列示数（G6-1审定表七组公式） */
 export function calcReportAmount(subtotal: number, fvChange: number, impairment: number): number {
-  return Math.round((parseNum(subtotal) + parseNum(fvChange) - parseNum(impairment)) * 100) / 100
+  return roundCents(parseNum(subtotal) + parseNum(fvChange) - parseNum(impairment))
 }
 
 // ═══ P9–P11: G6-2 明细表公式（对齐 Excel） ═══
 
 /** P9: 期末分项 = 期初分项 + 本期变动（借方正数） */
 export function calcPeriodEndComponent(opening: number, periodChange: number): number {
-  return Math.round((parseNum(opening) + parseNum(periodChange)) * 100) / 100
+  return roundCents(parseNum(opening) + parseNum(periodChange))
 }
 
 /** P10: 审定数 = 公允价值 + 调整数（G6-2 O/AD 列，按公允价值口径） */
 export function calcFvAuditedAmount(fairValue: number, adjustment: number): number {
-  return Math.round((parseNum(fairValue) + parseNum(adjustment)) * 100) / 100
+  return roundCents(parseNum(fairValue) + parseNum(adjustment))
 }
 
 /** P11: 报表数 = 审定数 − 一年内到期/超过一年扣减 */
 export function calcDetailReportAmount(audited: number, deduct: number): number {
-  return Math.round((parseNum(audited) - parseNum(deduct)) * 100) / 100
+  return roundCents(parseNum(audited) - parseNum(deduct))
 }

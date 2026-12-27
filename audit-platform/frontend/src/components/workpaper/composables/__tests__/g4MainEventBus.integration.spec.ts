@@ -16,6 +16,7 @@ import { useG4MainAdjudication, G4_ACCOUNT_CODE } from '../useG4MainAdjudication
 import { useG4MainAdjustment } from '../useG4MainAdjustment'
 import { useG4MainInterestCalc } from '../useG4MainInterestCalc'
 import type { ChecklistResponse } from '../useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 // Mock vue lifecycle hooks
 vi.mock('vue', async () => {
@@ -301,7 +302,7 @@ describe('G4(main) EventBus 跨组件传递验证', () => {
       expect(typeof summary.totalEffectiveInterest).toBe('number')
       expect(typeof summary.variance).toBe('number')
       expect(summary.variance).toBe(
-        Math.round((summary.totalEffectiveInterest - 120000) * 100) / 100,
+        roundCents(summary.totalEffectiveInterest - 120000),
       )
     })
 

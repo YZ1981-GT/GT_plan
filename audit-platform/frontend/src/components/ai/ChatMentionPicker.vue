@@ -296,7 +296,9 @@ const activeDescendant = computed(() =>
   activeIndex.value >= 0 ? `mention-option-${activeIndex.value}` : undefined,
 )
 
-function handleKeydown(e: KeyboardEvent) {
+function handleKeydown(evt: Event | KeyboardEvent) {
+  // el-input 的 keydown 事件类型声明为 Event | KeyboardEvent，实际总是键盘事件
+  const e = evt as KeyboardEvent
   const len = items.value.length
 
   switch (e.key) {

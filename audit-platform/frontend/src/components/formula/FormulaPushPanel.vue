@@ -106,7 +106,7 @@
           <el-table-column label="阶段" prop="stage" width="70" />
           <el-table-column label="结果" width="90">
             <template #default="{ row }">
-              <el-tag size="small" :type="itemOutcomeTag(row.outcome)">{{ row.outcome || '—' }}</el-tag>
+              <el-tag size="small" :type="itemOutcomeTag(row.outcome) || undefined">{{ row.outcome || '—' }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="说明" prop="reason" min-width="200" show-overflow-tooltip />
@@ -489,7 +489,7 @@ const outcomeFilter = ref('')
 const runItems = ref<any[]>([])
 const itemsLoading = ref(false)
 
-function itemOutcomeTag(outcome: string | undefined): string {
+function itemOutcomeTag(outcome: string | undefined): '' | 'success' | 'warning' | 'danger' | 'info' {
   if (!outcome) return 'info'
   if (outcome === 'written' || outcome === 'unchanged') return 'success'
   if (outcome === 'kept') return ''

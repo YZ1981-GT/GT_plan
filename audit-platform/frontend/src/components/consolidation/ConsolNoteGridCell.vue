@@ -11,6 +11,7 @@ import CommentTooltip from '@/components/common/CommentTooltip.vue'
 import GtGridCell from '@/components/grid/GtGridCell.vue'
 import GtMeasureCell from '@/components/common/GtMeasureCell.vue'
 import type { DisplayMeasureKind, RatioScale } from '@/types/displayMeasure'
+import { MeasureKind, RatioScale as MeasureRatioScale } from '@/types/measureKind'
 import { ElInput } from '@/components/grid/adapters'
 
 const props = withDefaults(defineProps<{
@@ -28,6 +29,22 @@ const emit = defineEmits<{ commit: [value: string] }>()
 
 const text = computed(() => props.value == null ? '' : String(props.value))
 const display = computed(() => text.value || '-')
+
+// 合同字面量 → GtMeasureCell 的同值字符串枚举（两套类型取值逐个相同）
+const MEASURE_KIND: Record<DisplayMeasureKind, MeasureKind> = {
+  amount: MeasureKind.AMOUNT, quantity: MeasureKind.QUANTITY, count: MeasureKind.COUNT, ratio: MeasureKind.RATIO,
+  exchange_rate: MeasureKind.EXCHANGE_RATE, unit_price: MeasureKind.UNIT_PRICE, text: MeasureKind.TEXT,
+}
+const RATIO_SCALE: Record<RatioScale, MeasureRatioScale> = {
+  fraction: MeasureRatioScale.FRACTION, percent_points: MeasureRatioScale.PERCENT_POINTS,
+}
+const cellKind = computed(() => (props.measureKind ? MEASURE_KIND[props.measureKind] : null))
+const cellRatioScale = computed(() => (props.ratioScale ? RATIO_SCALE[props.ratioScale] : null))
+// 附注单元格是文本 / 数字；其他类型（实际不出现）按字符串交给度量格式化
+const measureValue = computed(() => {
+  const v = props.value
+  return v == null || typeof v === 'number' || typeof v === 'string' ? v : String(v)
+})
 </script>
 
 <template>
@@ -41,7 +58,7 @@ const display = computed(() => text.value || '-')
           :style="{ textAlign: left ? 'left' : 'right' }"
         >
           <template v-if="left">{{ display }}</template>
-          <GtMeasureCell v-else :value="value" :kind="measureKind" :ratio-scale="ratioScale" />
+          <GtMeasureCell v-else :value="measureValue" :kind="cellKind" :ratio-scale="cellRatioScale" />
         </span>
       </template>
       <ElInput

@@ -505,7 +505,7 @@ const ic = useF2PurchaseInboundCheck({
 })
 
 // spec: voucher-attach-account-mapping-closure（批次 3，任务 10）
-const tbSourceCodes = inject<Ref<TbSourceCodes | null>>('tbSourceCodes', null)
+const tbSourceCodes = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
 const F2_ACCOUNT_PREFIXES = computed(() =>
   f2InventoryQueryCodes(tbSourceCodes?.value ?? null),
 )

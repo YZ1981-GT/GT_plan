@@ -2,11 +2,11 @@
  * useAuditContext — 审计上下文 composable（横切组件 1）
  *
  * 统一收敛 projectId / year / applicableStandard / isArchived / canEdit 的响应式读取，
- * 对外暴露 reactive view + onContextChange 回调注册 + 事件 emit。
+ * 对外暴露 reactive view + onContextChange 回调注册。
  *
  * 数据源：projectStore 是单一真源，本 composable 只是 reactive view + watcher。
  * URL 同步：projectStore.changeYear(y) 时同步 route.query.year + emit year:changed（既有逻辑）。
- * 自动 watch：route.params.projectId / route.query.year 变化时触发 audit-context:changed 事件。
+ * 自动 watch：route.params.projectId / route.query.year / 准则变化时调用 onContextChange 注册的回调。
  * debounce：50ms 防抖避免路由跳转抖动。
  *
  * @see design.md 横切组件 1
@@ -16,7 +16,6 @@ import { useRoute } from 'vue-router'
 import { useProjectStore } from '@/stores/project'
 import { useRoleContextStore } from '@/stores/roleContext'
 import { usePermissionMatrix } from '@/composables/usePermissionMatrix'
-import { eventBus } from '@/utils/eventBus'
 
 export interface AuditContextState {
   /** 当前项目 ID（响应式） */
@@ -66,31 +65,18 @@ export function useAuditContext(options?: {
     return () => { callbacks.delete(cb) }
   }
 
-  // ─── 自动 watch + debounce + 事件 emit ───
+  // ─── 自动 watch + debounce + 回调 ───
   let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
   if (!options?.irrelevant) {
     watch(
       [() => route.params.projectId, () => route.query.year, () => projectStore.standard],
-      ([newPid, newYear, newStandard], [oldPid, oldYear, oldStandard]) => {
+      () => {
         if (debounceTimer) clearTimeout(debounceTimer)
 
         debounceTimer = setTimeout(() => {
           const currentProjectId = projectId.value
           const currentYear = year.value
-          const currentStandard = applicableStandard.value
-
-          // emit audit-context:changed 事件
-          eventBus.emit('audit-context:changed', {
-            projectId: currentProjectId,
-            year: currentYear,
-            applicableStandard: currentStandard,
-            before: {
-              projectId: (oldPid as string) || '',
-              year: Number(oldYear) || null,
-              applicableStandard: (oldStandard as 'soe' | 'listed') || 'soe',
-            },
-          })
 
           // 调用所有注册的回调
           callbacks.forEach((cb) => {

@@ -28,7 +28,7 @@
     <!-- Header 区：默认渲染 GtPageHeader，支持自定义 -->
     <div class="gt-page-shell__header">
       <slot name="header">
-        <GtPageHeader v-bind="headerProps" />
+        <GtPageHeader v-bind="headerProps" :title="headerProps.title" />
       </slot>
     </div>
 

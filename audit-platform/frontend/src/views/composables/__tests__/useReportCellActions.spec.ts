@@ -12,6 +12,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref, computed } from 'vue'
 import type { ReportRow } from '@/services/auditPlatformApi'
+import type { useCellSelection } from '@/composables/useCellSelection'
+import type { usePenetrate } from '@/composables/usePenetrate'
+import type { useCellComments } from '@/composables/useCellComments'
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
@@ -59,14 +62,17 @@ import { useReportCellActions } from '../useReportCellActions'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function createMockRvCtx() {
+function createMockRvCtx(): ReturnType<typeof useCellSelection> {
   return {
     // Excel 模式内核开关（useCellSelection 的 gridMode；mock 恒 false = 经典模式）
-    kernelActive: ref(false),
+    kernelActive: () => false,
     // 登记跟随的表格（Excel 模式内核用）；mock 无表
     followTables: vi.fn(),
     selectedCells: ref<any[]>([]),
     contextMenu: {
+      visible: false,
+      x: 0,
+      y: 0,
       rowData: null as any,
       itemName: '',
     },
@@ -88,22 +94,44 @@ function createMockRvCtx() {
     closeContextMenu: vi.fn(),
     copySelectedValues: vi.fn(),
     sumSelectedValues: vi.fn().mockReturnValue(0),
-    selectionCount: computed(() => 0),
-    selectionStats: computed(() => ({ count: 0, numCount: 0, sum: 0, avg: 0, max: 0, min: 0 })),
+    // useCellSelection 里这两个是函数（不是 computed）；被测组合式函数不读它们
+    selectionCount: vi.fn().mockReturnValue(0),
+    selectionStats: vi.fn().mockReturnValue({ count: 0, numCount: 0, sum: 0, avg: 0, max: 0, min: 0 }),
   }
 }
 
-function createMockRvPenetrate() {
+function createMockRvPenetrate(): ReturnType<typeof usePenetrate> {
   return {
+    toLedger: vi.fn(),
+    toTB: vi.fn(),
+    toWorkpaper: vi.fn(),
     toReportRow: vi.fn(),
+    toAdjustment: vi.fn(),
+    toAdjustmentGroup: vi.fn(),
+    toMisstatement: vi.fn(),
+    toNote: vi.fn(),
     toWorkpaperEditor: vi.fn(),
+    toNoteFromReport: vi.fn(),
+    toReportFromNote: vi.fn(),
+    toWorkpaperFromReport: vi.fn(),
+    toImpactAnalysis: vi.fn(),
+    toWorkpaperFromNote: vi.fn(),
   }
 }
 
-function createMockRvComments() {
+function createMockRvComments(): ReturnType<typeof useCellComments> {
   return {
     comments: ref([]),
+    loading: ref(false),
     loadComments: vi.fn(),
+    saveComment: vi.fn(),
+    toggleReview: vi.fn(),
+    deleteComment: vi.fn(),
+    hasComment: vi.fn(),
+    isReviewed: vi.fn(),
+    getComment: vi.fn(),
+    commentCellClass: vi.fn(),
+    sheetStats: vi.fn(),
   }
 }
 

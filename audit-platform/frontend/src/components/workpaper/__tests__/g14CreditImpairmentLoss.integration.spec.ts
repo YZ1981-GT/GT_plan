@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
+import type { ChecklistResponse } from '../composables/useF1FormData'
 
 const { mockGet, mockPut, mockPost } = vi.hoisted(() => ({
   mockGet: vi.fn(),
@@ -203,7 +204,7 @@ describe('G14 集成 — useG14Detail 持久化', () => {
 
   it('updateCell 触发滚动与核对重算', async () => {
     const { useG14Detail } = await import('../composables/useG14Detail')
-    const saved: Array<{ id: string; data: unknown }> = []
+    const saved: Array<{ id: string; data: Partial<ChecklistResponse> }> = []
     const allResponses = ref(new Map())
     const detail = useG14Detail({
       allResponses,
@@ -231,9 +232,10 @@ describe('G14 集成 — useG14Detail 持久化', () => {
 
   it('负数转回按录入值计算、载入时不改号（与模板 J=F+G-H-I、K=G-H 同；原先取绝对值，OO 侧录入会被改掉）', async () => {
     const { useG14Detail } = await import('../composables/useG14Detail')
-    const allResponses = ref(new Map([
+    const allResponses = ref(new Map<string, ChecklistResponse>([
       ['G14-detail-rows', {
         item_id: 'G14-detail-rows',
+        conclusion: null,
         remark: JSON.stringify([{
           rowKey: 'ar',
           currentProvision: 100,
@@ -276,9 +278,10 @@ describe('G14 集成 — useG14Detail 持久化', () => {
 
   it('🔴 按试算倒推期初：令 期末=试算期末（期初 = 试算 − 计提 + 转回 + 转销）', async () => {
     const { useG14Detail } = await import('../composables/useG14Detail')
-    const allResponses = ref(new Map([
+    const allResponses = ref(new Map<string, ChecklistResponse>([
       ['G14-detail-provision-tb', {
         item_id: 'G14-detail-provision-tb',
+        conclusion: null,
         remark: JSON.stringify({ ar: 600 }),
       }],
     ]))
@@ -302,12 +305,13 @@ describe('G14 集成 — useG14Adjustment 同步', () => {
   it('syncToDetail 将账项调整净额按回写行回写', async () => {
     const { useG14Adjustment } = await import('../composables/useG14Adjustment')
     const allResponses = ref(new Map())
-    let applied: Record<string, number> | null = null
+    // 回调里写入的值放进对象属性：局部 let 会被控制流收窄成初值 null，读取处变成 never
+    const captured: { applied: Record<string, number> | null } = { applied: null }
     const adj = useG14Adjustment({
       allResponses,
       isReadonly: ref(false),
       debouncedSave: () => {},
-      applyAdjustmentToDetail: (byRow) => { applied = byRow },
+      applyAdjustmentToDetail: (byRow) => { captured.applied = byRow },
     })
 
     adj.addRow()
@@ -321,7 +325,7 @@ describe('G14 集成 — useG14Adjustment 同步', () => {
     })
     adj.syncToDetail()
 
-    expect(applied?.other).toBe(4000)
+    expect(captured.applied?.other).toBe(4000)
   })
 })
 

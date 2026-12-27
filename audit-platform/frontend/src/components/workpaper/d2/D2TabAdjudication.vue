@@ -243,7 +243,7 @@ const provisionRows = computed<SectionRow[]>(() => {
     { rowKey: 'aging', label: '账龄组合坏账准备', data: bd.aging },
     { rowKey: 'customer-type', label: '客户类型组合坏账准备', data: bd.customerType },
   ]
-  const rows = items.map(({ rowKey, label, data }) => {
+  const rows: SectionRow[] = items.map(({ rowKey, label, data }) => {
     const change = data.current - data.prior
     return {
       rowKey,
@@ -471,6 +471,8 @@ async function onAiNote(section: 'adj-note' | 'adj-conclusion'): Promise<void> {
     changeRate: totalRow.value.changeRate,
     badDebtTotal: crossSheet.badDebtTotal.value.current,
   }, title)
+  // 取消 / AI 不可用 / 生成失败时返回 null：不能覆盖已有文本
+  if (!content) return
   if (section === 'adj-note') {
     auditNote.value = content
     saveAuditField('note', content)

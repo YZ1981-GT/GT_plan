@@ -18,6 +18,7 @@
  * 文字逐字保留；上市/国企措辞不同的列头（转回或收回表、核销逐项表）各按自身模板产出。
  */
 import type { ColumnDef } from './disclosureColumnDefs'
+import { roundCents } from '@/utils/decimal'
 
 export type D1DisclosureVariant = 'listed' | 'soe'
 
@@ -362,7 +363,7 @@ export interface D1SyncPayload {
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 /** 主表金额按分取整写进附注（与推送 D1.note.main 同口径）：逐行求和的浮点尾数（12460611.290000021）原样进附注 JSON */
-const amt = (v: unknown): number => Math.round(num(v) * 100) / 100
+const amt = (v: unknown): number => roundCents(num(v))
 const str = (v: unknown): string => String(v ?? '')
 /**
  * 比率列内部存分数（0.01），披露表 UI 用 fmtPct 乘 100 展示；
@@ -397,7 +398,7 @@ function mergePortfolio(
     const n = pick(r)
     if (!names.includes(n)) names.push(n)
   }
-  const rows = names.map((n) => {
+  const rows: Array<Record<string, unknown>> = names.map((n) => {
     const e = end.find((r) => pick(r) === n)
     const p = prior.find((r) => pick(r) === n)
     return {
@@ -428,7 +429,7 @@ function mergePortfolio(
     prior_provision: priorProvisionSum,
     prior_loss_rate: ratePercent(priorProvisionSum, priorBalanceSum),
     is_total: true,
-  } as Record<string, unknown>)
+  })
   return rows
 }
 

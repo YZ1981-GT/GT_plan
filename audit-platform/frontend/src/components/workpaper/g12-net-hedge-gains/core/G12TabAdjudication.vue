@@ -283,6 +283,7 @@
 import WpAmountInput from '../../shared/WpAmountInput.vue'
 import { computed, inject, toRef } from 'vue'
 import { useG12Adjudication } from '../../composables/useG12Adjudication'
+import { mapG12HedgeDetailForFvCross } from '../../composables/useG12HedgeDetail'
 import {
   findG12AdjudicationHedgeMismatches,
   findG12FvCrossMismatches,
@@ -341,15 +342,22 @@ const hasHedgeData = computed(() => hasG12HedgeDetailData(props.allResponses))
 const hasFvTestData = computed(() => hasG12FvTestData(props.allResponses))
 
 const hedgeCrossMessage = computed(() => {
+  // G12-2 汇总按审定表行键取（与 useG12Adjudication 的未审数同一来源 aggregateForAdjudication）
+  const agg = adj.hedge.aggregateForAdjudication()
   const mismatches = findG12AdjudicationHedgeMismatches(
     adj.dataRows.value,
-    adj.hedge.totals.value,
+    {
+      instrumentFVChange: agg.instrument_fv.audited,
+      itemFVChange: agg.item_fv.audited,
+      ineffectiveness: agg.ineffectiveness.audited,
+      profitLossAmount: agg.net_hedge.audited,
+    },
   )
   return formatG12AdjudicationHedgeCrossMessage(mismatches)
 })
 
 const fvCrossMessage = computed(() => {
-  const mismatches = findG12FvCrossMismatches(adj.hedge.rows.value, props.allResponses)
+  const mismatches = findG12FvCrossMismatches(mapG12HedgeDetailForFvCross(adj.hedge.rows.value), props.allResponses)
   return formatG12FvCrossSummaryMessage(mismatches)
 })
 

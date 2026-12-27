@@ -31,10 +31,22 @@ import {
   deriveEntrySyncPresentation,
   type EntrySyncLoadState,
 } from '../entrySyncPresentation'
-import { WORKPAPER_SYNC_MANIFEST } from '../workpaperSyncManifest.generated'
+import {
+  WORKPAPER_SYNC_MANIFEST,
+  type WorkpaperSyncCapability,
+} from '../workpaperSyncManifest.generated'
 import type { EntrySyncReadiness } from '../workpaperSyncApi'
 
 type Capability = EntrySyncReadiness['capability']
+
+/**
+ * 按 capability 的完整取值域读。`as const` 把它收窄成清单里当前出现过的值（眼下没有
+ * unreachable），直接比 `'unreachable'` 会被类型层判成永不成立；归零判据要对将来重新
+ * 出现的 unreachable 仍然生效。
+ */
+const capabilityOf = (entry: {
+  readonly capability: WorkpaperSyncCapability | null
+}): WorkpaperSyncCapability | null => entry.capability
 
 /** 按 capability 造一条「运行时一切正常」的 readiness —— 诚实性不该依赖运行时失败才成立。 */
 function readiness(capability: Capability, patch: Partial<EntrySyncReadiness> = {}): EntrySyncReadiness {
@@ -104,7 +116,7 @@ describe('UI 诚实性总守卫 —— 分母是 manifest 全域', () => {
 
   it('unreachable 已归零（AC 1.7 达成）且 ② 的判据不依赖它存在', () => {
     const unreachable = WORKPAPER_SYNC_MANIFEST.filter(
-      (entry) => entry.capability === 'unreachable',
+      (entry) => capabilityOf(entry) === 'unreachable',
     )
     // 🔴 本条原先写 `toBe(1)`（「分母不为空」），那把**过渡态**写成了永久不变量：
     //    AC 1.7 的要求正是「不可达旧桩 SHALL 删除」，所以归零恰恰是它**达成**的标志。

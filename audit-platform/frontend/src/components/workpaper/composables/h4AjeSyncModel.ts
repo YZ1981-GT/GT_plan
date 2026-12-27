@@ -11,6 +11,7 @@
  *   本期减少 → 1604 在建工程
  *   减值     → 6701 资产减值损失（借）/ 1605 工程物资减值准备（贷）
  */
+import { roundCents } from '@/utils/decimal'
 export const H42_AJE_MARKER = 'H4-2-aje-auto'
 
 export type H42AjeKind = 'begin' | 'increase' | 'decrease' | 'impair'
@@ -70,7 +71,7 @@ function _n(v: unknown): number {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 export function encodeH42AjeRemark(detailRowId: string, kind: H42AjeKind): string {

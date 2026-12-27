@@ -29,6 +29,7 @@
  * spec: .kiro/specs/restricted-assets-note-row-scope-rollout/ Requirements 3.1~3.6
  */
 import type { ColumnDef } from './disclosureColumnDefs'
+import { roundCents } from '@/utils/decimal'
 
 export type RestrictedAssetsVariant = 'listed' | 'soe'
 
@@ -168,7 +169,7 @@ export function resolveRestrictedAssetsStandard(
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 /** 金额取 2 位（平台口径）；消除底稿侧浮点乘积噪声。 */
-const money = (v: number): number => Math.round(v * 100) / 100
+const money = (v: number): number => roundCents(v)
 
 /** 是否有实质数据（全零/空行不推 —— 空推送会把段恢复成模板骨架）。 */
 function hasValue(rows: readonly RestrictedAssetsRowLike[]): boolean {

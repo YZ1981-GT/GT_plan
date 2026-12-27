@@ -372,7 +372,7 @@
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { MagicStick, ArrowDown } from '@element-plus/icons-vue'
-import { useK10GrantReconcile } from '../../composables/useK10GrantReconcile'
+import { useK10GrantReconcile, type K10GrantTotals } from '../../composables/useK10GrantReconcile'
 import { useK10ImportExport } from '../../composables/useK10ImportExport'
 import { useK10GrantColumnPrefs } from '../../composables/useK10GrantColumnPrefs'
 import { api } from '@/services/apiProxy'
@@ -521,13 +521,17 @@ function handleImportExport(command: string): void {
  * 合计行方法 — 各金额列已设 prop（= totals 键），按 col.property 映射，
  * 对隐藏列（⚙列设置）稳健：隐藏列不出现在 columns 中，索引无关。
  */
+function isTotalsKey(t: K10GrantTotals, prop: string): prop is keyof K10GrantTotals {
+  return prop in t
+}
+
 function summaryMethod({ columns }: { columns: any[] }): string[] {
-  const t = reconcile.totals.value as Record<string, number>
+  const t = reconcile.totals.value
   return columns.map((col: any, idx: number) => {
     if (idx === 0) return '合计'
     const prop = col.property as string | undefined
     if (!prop || prop === 'period' || prop === 'projectName') return ''
-    return prop in t ? fmtAmount(t[prop]) : ''
+    return isTotalsKey(t, prop) ? fmtAmount(t[prop]) : ''
   })
 }
 

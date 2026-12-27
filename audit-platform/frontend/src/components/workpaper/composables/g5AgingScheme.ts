@@ -13,6 +13,7 @@ import {
   type AgingSegment,
 } from '@/composables/useAgingConfig'
 import type { AgingData } from '@/composables/useAgingMigration'
+import { roundCents } from '@/utils/decimal'
 
 export type G5AgingPreset = AgingPreset
 
@@ -205,7 +206,7 @@ export function remapDisclosureAgingRows(
   })
 
   const sum = (field: keyof ReturnType<typeof emptyBandAmounts>) =>
-    Math.round(nextBands.reduce((s, r) => s + toNum(r[field]), 0) * 100) / 100
+    roundCents(nextBands.reduce((s, r) => s + toNum(r[field]), 0))
 
   nextBands.push({
     id: uid('age-total'),

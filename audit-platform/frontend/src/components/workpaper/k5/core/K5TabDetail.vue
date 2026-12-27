@@ -189,7 +189,7 @@
       </el-table-column>
       <el-table-column label="色标" width="60" align="center">
         <template #default="{ row }">
-          <span v-if="row.likelihood" class="likelihood-dot" :style="{ background: likelihoodColorMap[row.likelihood] }" />
+          <span v-if="row.likelihood" class="likelihood-dot" :style="{ background: likelihoodColor(row.likelihood) }" />
         </template>
       </el-table-column>
       <el-table-column label="确认依据" min-width="200">
@@ -365,6 +365,7 @@ import { ref, toRef, computed, onMounted } from 'vue'
 import { Plus, Delete, ArrowDown, MagicStick } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useK5Detail, LIKELIHOOD_COLOR_MAP } from '../../composables/useK5Detail'
+import type { LikelihoodLevel } from '../../composables/useK5ContingencyEngine'
 import GtIndexChip from '../../GtIndexChip.vue'
 import CycleImportExportDropdown from '../../shared/CycleImportExportDropdown.vue'
 import http from '@/utils/http'
@@ -549,10 +550,14 @@ onMounted(() => { loadNote() })
 
 // ─── 判断列辅助 ──────────────────────────────────────────────────────────────
 
-function recognitionTagType(r: string): '' | 'success' | 'warning' | 'info' | 'danger' {
+function recognitionTagType(r: string): 'warning' | 'info' | 'danger' {
   if (r === 'recognize') return 'danger'
   if (r === 'disclose') return 'warning'
   return 'info'
+}
+
+function likelihoodColor(level: LikelihoodLevel): string {
+  return likelihoodColorMap[level]
 }
 
 function recognitionLabel(r: string): string {

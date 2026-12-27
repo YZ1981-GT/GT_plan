@@ -47,6 +47,7 @@ import {
 } from './h1ListedDisclosureModel'
 
 import type { ColumnDef } from './disclosureColumnDefs'
+import { roundCents } from '@/utils/decimal'
 
 export interface H1SyncFromWorkpaperPayload {
   wp_id: string
@@ -168,7 +169,7 @@ export function buildH1SoeSubTableData(state: H1SoeDisclosureState): Record<stri
     })
   }
 
-  const idleRows = state.idleRows.map((r: H1SoeIdleRow) => ({
+  const idleRows: Record<string, unknown>[] = state.idleRows.map((r: H1SoeIdleRow) => ({
     label: r.name,
     original_cost: r.originalCost,
     accum_dep: r.accumDep,
@@ -185,9 +186,9 @@ export function buildH1SoeSubTableData(state: H1SoeDisclosureState): Record<stri
     carrying: idleTot.carrying,
     remark: '',
     is_total: true,
-  } as Record<string, unknown>)
+  })
 
-  const titleRows = state.titleRows.map((r: H1SoeTitleRow) => ({
+  const titleRows: Record<string, unknown>[] = state.titleRows.map((r: H1SoeTitleRow) => ({
     label: r.name,
     carrying: r.carrying,
     reason: r.reason,
@@ -197,9 +198,9 @@ export function buildH1SoeSubTableData(state: H1SoeDisclosureState): Record<stri
     carrying: state.titleRows.reduce((s, r) => s + (Number(r.carrying) || 0), 0),
     reason: '',
     is_total: true,
-  } as Record<string, unknown>)
+  })
 
-  const clearingRows = state.clearingRows.map((r: H1SoeClearingRow) => ({
+  const clearingRows: Record<string, unknown>[] = state.clearingRows.map((r: H1SoeClearingRow) => ({
     label: r.name,
     end_carrying: r.endCarrying,
     begin_carrying: r.beginCarrying,
@@ -211,7 +212,7 @@ export function buildH1SoeSubTableData(state: H1SoeDisclosureState): Record<stri
     begin_carrying: state.clearingRows.reduce((s, r) => s + (Number(r.beginCarrying) || 0), 0),
     reason: '',
     is_total: true,
-  } as Record<string, unknown>)
+  })
 
   return {
     [H1_SOE_SUBTABLE.summary]: summaryRows,
@@ -275,7 +276,7 @@ export interface H1ListedSyncSnapshot {
 }
 
 function amt(v: number): number {
-  return Math.round(num(v) * 100) / 100
+  return roundCents(num(v))
 }
 
 function buildListedSummarySubTable(summary: SummaryRow[]): Record<string, unknown>[] {

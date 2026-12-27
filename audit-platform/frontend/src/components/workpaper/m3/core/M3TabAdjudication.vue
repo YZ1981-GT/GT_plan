@@ -373,6 +373,7 @@ import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBring
 import type { GenerateWorkpaperAiText } from '../../composables/useWorkpaperScaffold'
 import { eventBus } from '@/utils/eventBus'
 import { M_CYCLE_ACCOUNT, mAccountLabel } from '../../composables/mCycleAccountScope'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Props / Emits ───────────────────────────────────────────────────────────
 
@@ -624,7 +625,7 @@ const crossSheetDiff = computed(() => {
       } catch { /* skip */ }
     }
   }
-  return parseFloat((adjTotal - detailTotal).toFixed(2))
+  return roundCents(adjTotal - detailTotal)
 })
 
 const crossSheetMatch = computed(() => Math.abs(crossSheetDiff.value) < 1)

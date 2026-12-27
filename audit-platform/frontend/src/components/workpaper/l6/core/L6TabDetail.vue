@@ -516,12 +516,13 @@ function fmtAmount(val: number): string {
   return val.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function statusTagType(status: string): '' | 'success' | 'warning' | 'info' | 'danger' {
+// 未开始返回 undefined：el-tag 按默认 primary 渲染，与原来传 '' 显示相同
+function statusTagType(status: string): 'success' | 'warning' | 'info' | 'danger' | undefined {
   switch (status) {
     case '已完成': return 'success'
     case '进行中': return 'warning'
     case '不适用': return 'info'
-    default: return ''
+    default: return undefined
   }
 }
 

@@ -14,6 +14,7 @@
  * 原段落型「大额新增核查 / 受益期变更 / 提前终止处理」保留为可选专项风险关注。
  */
 
+import { roundCents } from '@/utils/decimal'
 export const I4_5_DEFAULT_COVERAGE_THRESHOLD = 20
 
 /**
@@ -315,8 +316,8 @@ export function summarizeI4Targeted(
   periodCreditTotal = 0,
 ): I4TargetedSummary {
   const sampleCount = rows.length
-  const checkedDebitTotal = Math.round(rows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const checkedCreditTotal = Math.round(rows.reduce((s, r) => s + _num(r.creditAmount), 0) * 100) / 100
+  const checkedDebitTotal = roundCents(rows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const checkedCreditTotal = roundCents(rows.reduce((s, r) => s + _num(r.creditAmount), 0))
   const anomalyCount = rows.filter((r) => isAbnormalFlag(r.isAbnormal) || hasFailedCheck(r)).length
   const failCheckCount = rows.filter(hasFailedCheck).length
   const pendingCount = rows.filter((r) => !isRowChecksComplete(r)).length
@@ -325,20 +326,20 @@ export function summarizeI4Targeted(
   const specificRows = rows.filter((r) => r.isSpecific || !!r.selectionReason)
   const samplingRows = rows.filter((r) => !(r.isSpecific || !!r.selectionReason))
   const specificCount = specificRows.length
-  const specificDebitTotal = Math.round(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const samplingDebitTotal = Math.round(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
+  const specificDebitTotal = roundCents(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const samplingDebitTotal = roundCents(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0))
 
   let coverageRate: number | null = null
   let creditCoverageRate: number | null = null
   let specificCoverageRate: number | null = null
   let samplingCoverageRate: number | null = null
   if (periodDebitTotal > 0) {
-    coverageRate = Math.round((checkedDebitTotal / periodDebitTotal) * 10000) / 100
-    specificCoverageRate = Math.round((specificDebitTotal / periodDebitTotal) * 10000) / 100
-    samplingCoverageRate = Math.round((samplingDebitTotal / periodDebitTotal) * 10000) / 100
+    coverageRate = roundCents((checkedDebitTotal / periodDebitTotal) * 100)
+    specificCoverageRate = roundCents((specificDebitTotal / periodDebitTotal) * 100)
+    samplingCoverageRate = roundCents((samplingDebitTotal / periodDebitTotal) * 100)
   }
   if (periodCreditTotal > 0) {
-    creditCoverageRate = Math.round((checkedCreditTotal / periodCreditTotal) * 10000) / 100
+    creditCoverageRate = roundCents((checkedCreditTotal / periodCreditTotal) * 100)
   }
 
   return {
@@ -410,7 +411,7 @@ export function suggestAbnormalFromFailedChecks(row: I4TargetedCheckRow): string
 /** 用表内特定样本借方合计回写第二节「特定样本金额」 */
 export function syncSpecificAmountFromRows(rows: I4TargetedCheckRow[]): number {
   const specific = rows.filter((r) => r.isSpecific || !!r.selectionReason)
-  return Math.round(specific.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
+  return roundCents(specific.reduce((s, r) => s + _num(r.debitAmount), 0))
 }
 
 function _parseI42Rows(raw: unknown): any[] {
@@ -473,9 +474,9 @@ export function extractI4PeriodMovement(raw: unknown, asOfYear?: number | null):
     }
   }
   return {
-    debitTotal: Math.round(debitTotal * 100) / 100,
-    creditTotal: Math.round(creditTotal * 100) / 100,
-    originalTotal: Math.round(originalTotal * 100) / 100,
+    debitTotal: roundCents(debitTotal),
+    creditTotal: roundCents(creditTotal),
+    originalTotal: roundCents(originalTotal),
     source: usedRoll ? 'I4-2本期发生额' : 'I4-2',
   }
 }
@@ -590,9 +591,9 @@ function _buildSideExpansionAdvice(
   }
   if (rate == null || !(periodAmount > 0) || rate >= th) return base
 
-  const gapPct = Math.round((th - rate) * 100) / 100
-  const target = Math.round((periodAmount * th) / 100 * 100) / 100
-  const additionalAmountNeeded = Math.max(0, Math.round((target - checkedAmount) * 100) / 100)
+  const gapPct = roundCents(th - rate)
+  const target = roundCents((periodAmount * th) / 100)
+  const additionalAmountNeeded = Math.max(0, roundCents(target - checkedAmount))
   const avg = sampleCount > 0 ? checkedAmount / sampleCount : 0
   const suggestedExtraSamples = avg > 0
     ? Math.max(1, Math.ceil(additionalAmountNeeded / avg))
@@ -724,13 +725,13 @@ export function checkI4SpecificAmountConsistency(
   tableSpecificDebit: number,
   opts?: { absTol?: number; pctTol?: number },
 ): I4SpecificAmountCheck {
-  const meta = Math.round((_num(metaSpecificAmount)) * 100) / 100
-  const table = Math.round((_num(tableSpecificDebit)) * 100) / 100
+  const meta = roundCents(_num(metaSpecificAmount))
+  const table = roundCents(_num(tableSpecificDebit))
   const absTol = opts?.absTol ?? I4_5_SPECIFIC_ABS_TOL
   const pctTol = opts?.pctTol ?? I4_5_SPECIFIC_PCT_TOL
-  const diff = Math.round((meta - table) * 100) / 100
+  const diff = roundCents(meta - table)
   const base = Math.max(Math.abs(meta), Math.abs(table))
-  const diffPct = base > 0 ? Math.round((Math.abs(diff) / base) * 10000) / 100 : null
+  const diffPct = base > 0 ? roundCents((Math.abs(diff) / base) * 100) : null
   const tol = Math.max(absTol, base * pctTol)
 
   if (!(meta > 0) && !(table > 0)) {
@@ -826,7 +827,7 @@ export function buildI4SamplingPresetFromTestReasons(reasons: string[]): I4Sampl
   const summaryKeyword = [...new Set(keywords)].join('|')
   const hintParts = [
     hints.length ? `已按测试原因预填：${hints.join('、')}` : '未勾选测试原因，使用默认随机抽样',
-    method === 'mus' ? '方法=货币单元抽样（高值必选）' : method === 'specific_item' ? '方法=特定项目' : `方法=${method}`,
+    method === 'mus' ? '方法=货币单元抽样（高值必选）' : `方法=${method}`,
     summaryKeyword ? `摘要关键词「${summaryKeyword}」` : '',
     direction !== 'all' ? `方向=${direction === 'credit' ? '贷方' : '借方'}` : '',
   ].filter(Boolean)

@@ -82,7 +82,7 @@
       </el-table-column>
       <el-table-column prop="source" label="来源" width="70" align="center">
         <template #default="{ row }">
-          <el-tag size="small" :type="row.source === 'H9-2' ? '' : 'warning'">
+          <el-tag size="small" :type="row.source === 'H9-2' ? undefined : 'warning'">
             {{ row.source }}
           </el-tag>
         </template>

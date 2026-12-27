@@ -9,7 +9,7 @@
  */
 import { ref, computed, inject, watch, onBeforeUnmount } from 'vue'
 import { useD4InterviewSave } from './useD4InterviewSync'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type CheckboxValueType } from 'element-plus'
 import { useD4ImportExport } from '../../composables/useD4ImportExport'
 import D4IpoFindingWriteback, { type D4IpoFinding } from './D4IpoFindingWriteback.vue'
 import WorkpaperSyncEditorHost from '../../sync/WorkpaperSyncEditorHost.vue'
@@ -288,7 +288,7 @@ defineExpose({ handleExportTemplate, handleExportData, handleImportClick })
           <!-- Q1 业务关系 -->
           <div class="question-card">
             <div class="q-label">1. 客户与发行人的业务关系为</div>
-            <el-checkbox-group :model-value="formData.q1_relation" :disabled="isReadonly" @change="(v:string[])=>update('q1_relation',v)">
+            <el-checkbox-group :model-value="formData.q1_relation" :disabled="isReadonly" @change="(v: CheckboxValueType[])=>update('q1_relation',v)">
               <el-checkbox v-for="opt in RELATION_OPTIONS" :key="opt" :value="opt">{{ opt }}</el-checkbox>
             </el-checkbox-group>
           </div>

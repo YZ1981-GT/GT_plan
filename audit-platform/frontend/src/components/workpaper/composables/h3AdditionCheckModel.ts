@@ -5,6 +5,7 @@
  *          → 合计/检查比例 → 审计说明/结论
  */
 import { calcSubtotal } from './useH3FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 export type H3AdditionMode = 'cost' | 'fair_value'
 
@@ -358,7 +359,7 @@ export function getEvidenceHint(changeType: string): string {
 }
 
 export function calcTraceDiff(row: Pick<H3TraceRow, 'sourceAmount' | 'bookAmount'>): number {
-  return Math.round((_num(row.sourceAmount) - _num(row.bookAmount)) * 100) / 100
+  return roundCents(_num(row.sourceAmount) - _num(row.bookAmount))
 }
 
 export function normalizeTraceRow(raw: any, idx?: number): H3TraceRow {

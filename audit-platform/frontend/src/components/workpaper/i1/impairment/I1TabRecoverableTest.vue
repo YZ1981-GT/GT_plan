@@ -397,7 +397,7 @@
                   :model-value="row.usePreTaxRate"
                   :disabled="isReadonly"
                   size="small"
-                  @change="(v: boolean | string | number) => updateRecoverableField(rowIdx, 'usePreTaxRate', v === true || v === 'true')"
+                  @change="(v: boolean | string | number | undefined) => updateRecoverableField(rowIdx, 'usePreTaxRate', v === true || v === 'true')"
                 >
                   <el-radio-button :value="true">税前(CAS8)</el-radio-button>
                   <el-radio-button :value="false">税后</el-radio-button>

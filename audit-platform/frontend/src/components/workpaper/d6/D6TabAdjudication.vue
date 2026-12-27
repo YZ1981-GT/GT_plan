@@ -480,7 +480,7 @@ const {
 
 async function genExplanation() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('adj-change-analysis', auditNotes.value.explanation, {
+  const text = await generateAndConfirm('adj-explanation', auditNotes.value.explanation, {
     task: '合同资产本期变动分析',
     trialBalanceDiff: trialBalanceDiff.value,
     netValueValidationDiff: netValueValidation.value.diff,
@@ -490,7 +490,7 @@ async function genExplanation() {
 
 async function genImpairmentEval() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('ecl-note', auditNotes.value.impairmentEval, {
+  const text = await generateAndConfirm('adj-impairment-eval', auditNotes.value.impairmentEval, {
     task: '合同资产坏账计提充分性评价',
     trialBalanceAmount: trialBalanceAmount.value,
   }, 'AI · 计提充分性评价')
@@ -499,7 +499,7 @@ async function genImpairmentEval() {
 
 async function genLongTermReason() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('adj-aging-reason', auditNotes.value.longTermReason, {
+  const text = await generateAndConfirm('adj-long-term', auditNotes.value.longTermReason, {
     task: '长期挂账合同资产原因分析',
   }, 'AI · 长期挂账分析')
   if (text) auditNotes.value.longTermReason = text

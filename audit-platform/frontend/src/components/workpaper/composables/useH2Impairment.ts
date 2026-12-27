@@ -15,6 +15,7 @@ import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import {
   isCleanImpairmentConclusion,
 } from './h2ImpairmentGate'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -264,7 +265,7 @@ export function buildImpairmentAjePair(opts: {
   indexRef: string
   remark: string
 }> {
-  const amt = Math.round(opts.amount * 100) / 100
+  const amt = roundCents(opts.amount)
   if (amt <= 0) return []
   const name = opts.projectName.trim() || '在建工程'
   const desc = `补提在建工程减值准备-${name}`

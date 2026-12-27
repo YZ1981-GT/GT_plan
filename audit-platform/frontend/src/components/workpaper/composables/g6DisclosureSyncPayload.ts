@@ -43,6 +43,7 @@ import {
   stageTotals,
   type G4StageBlock,
 } from './g4ListedStageDisclosure'
+import { roundCents } from '@/utils/decimal'
 
 const AMOUNT = 'amount' as const
 const PERCENT = 'percent' as const
@@ -268,7 +269,7 @@ function stageRow(
     gross,
     loss_rate: ratio(provision, gross),
     provision,
-    net: Number((gross - provision).toFixed(2)),
+    net: roundCents(gross - provision),
     reason,
     row_type: 'data',
     ...extra,

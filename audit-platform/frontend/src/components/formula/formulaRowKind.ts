@@ -124,3 +124,47 @@ export function resolveSaveDispatch(row: FormulaRowLike | null | undefined): Sav
   if (kind === 'note') return 'note'
   return 'report'
 }
+
+/** 公式行属于哪一层、能不能改。只读投影再区分后端有没有记下值。 */
+export function formulaParticipationLabel(row: (FormulaRowLike & {
+  current_value?: unknown
+  current_values?: Array<{ value?: unknown }> | null
+  value_summary?: { count?: number | null } | null
+  value_hint?: unknown
+}) | null | undefined): string {
+  if (isReadonlyProjectionRow(row)) {
+    const parts = row?.current_values
+    // 空串与 null 一样是「没有值」：计算值列对这两种都显示「—」，来源列不能说「后端有值」
+    const present = (v: unknown) => v != null && v !== ''
+    const hasBackend = present(row?.current_value)
+      || (Array.isArray(parts) && parts.some((part) => present(part?.value)))
+      || (row?.value_summary?.count ?? 0) > 0
+    if (hasBackend) return '后端有值'
+    if (row?.value_hint) return '页面计算'
+    return '只读说明'
+  }
+  const kind = classifyFormulaRowKind(row)
+  if (kind === 'wp') return '可编辑·底稿'
+  if (kind === 'note') return '可编辑·附注'
+  return '可编辑·报表'
+}
+
+/** 来源列文字。后端已经记下值时优先写「后端有值」，模块名留在悬浮里。 */
+export function formulaSourceColumnText(
+  row: Parameters<typeof formulaParticipationLabel>[0],
+  moduleText?: string | null,
+): string {
+  const label = formulaParticipationLabel(row)
+  if (label === '后端有值') return label
+  return moduleText || label
+}
+/**
+ * 编辑按钮悬浮：写明改的是哪一层，报表模板会影响到用这份模板的项目。
+ */
+export function formulaEditLayerTitle(row: FormulaRowLike | null | undefined): string {
+  const kind = classifyFormulaRowKind(row)
+  if (kind === 'wp') return '改的是本底稿单元格，不影响报表模板'
+  if (kind === 'note') return '改的是本项目附注章节公式'
+  if (kind === 'report') return '改的是报表模板，会影响使用该模板的项目'
+  return '取数说明只读，不能在这里改'
+}

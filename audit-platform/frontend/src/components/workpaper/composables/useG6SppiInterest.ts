@@ -23,6 +23,7 @@ import {
   parseNum,
   type G6DayCountBasis,
 } from '@/composables/useG6SppiFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 数据模型 ────────────────────────────────────────────────────────────────
 
@@ -87,6 +88,16 @@ export interface InterestCalculationData {
   }
 }
 
+/**
+ * loadData 的入参：落库载荷（含旧版）。字段可缺，loadData 经 emptyGroup / emptyPeriod 逐项补默认值；
+ * 旧版 crossValidation 只有 totalInterest / auditedInterest / difference。
+ */
+export interface InterestCalculationInput {
+  groups?: Array<Partial<Omit<InterestGroup, 'periods'>> & { periods?: Array<Partial<InterestPeriod>> }>
+  conclusion?: string
+  crossValidation?: Partial<InterestCalculationData['crossValidation']>
+}
+
 export interface G6InterestRateWarning {
   groupId: string
   investProject: string
@@ -131,7 +142,7 @@ function priorPrincipalRecovered(group: InterestGroup, periodIndex: number): num
   for (let i = 0; i < periodIndex; i++) {
     sum += parseNum(group.periods[i]?.principalRecovered)
   }
-  return Math.round(sum * 100) / 100
+  return roundCents(sum)
 }
 
 function emptyPeriod(partial: Partial<InterestPeriod> = {}): InterestPeriod {
@@ -293,7 +304,7 @@ export function useG6SppiInterest() {
         sum += parseNum(period.effectiveInterest)
       }
     }
-    return Math.round(sum * 100) / 100
+    return roundCents(sum)
   })
 
   const totalCashInflow = computed(() => {
@@ -303,20 +314,20 @@ export function useG6SppiInterest() {
         sum += parseNum(period.cashInflow)
       }
     }
-    return Math.round(sum * 100) / 100
+    return roundCents(sum)
   })
 
   /** 利息调整摊销额 = 实际利息 − 票息 */
   const totalAmortization = computed(() =>
-    Math.round((totalInterest.value - totalCashInflow.value) * 100) / 100,
+    roundCents(totalInterest.value - totalCashInflow.value),
   )
 
   const incomeDiff = computed(() =>
-    Math.round((totalInterest.value - parseNum(bookInterestIncome.value)) * 100) / 100,
+    roundCents(totalInterest.value - parseNum(bookInterestIncome.value)),
   )
 
   const amortizationDiff = computed(() =>
-    Math.round((totalAmortization.value - parseNum(interestAdjPeriodChange.value)) * 100) / 100,
+    roundCents(totalAmortization.value - parseNum(interestAdjPeriodChange.value)),
   )
 
   /** 兼容旧：默认展示摊销层差异（若仅填了旧 auditedInterest） */
@@ -435,7 +446,7 @@ export function useG6SppiInterest() {
             message: `"${group.investProject}"收回本金为负数，请检查录入`,
           })
         }
-        cumulative = Math.round((cumulative + recovered) * 100) / 100
+        cumulative = roundCents(cumulative + recovered)
         if (face > 0 && cumulative > face + 0.01) {
           warnings.push({
             groupId: group.id,
@@ -471,14 +482,14 @@ export function useG6SppiInterest() {
     for (const r of endingAmortizedCompare.value) {
       if (r.diff != null) sum += r.diff
     }
-    return Math.round(sum * 100) / 100
+    return roundCents(sum)
   })
 
   function setEndingAmortizedCompare(rows: G6EndingAmortizedCompareRow[]): void {
     endingAmortizedCompare.value = rows
   }
 
-  function applyCrossValidation(cv: InterestCalculationData['crossValidation'] | undefined): void {
+  function applyCrossValidation(cv: InterestCalculationInput['crossValidation'] | undefined): void {
     if (!cv) {
       bookInterestIncome.value = 0
       bookInterestIncomeSet.value = false
@@ -717,7 +728,7 @@ export function useG6SppiInterest() {
     return flat
   }
 
-  function loadData(data: InterestCalculationData | any[] | null): void {
+  function loadData(data: InterestCalculationInput | any[] | null): void {
     if (Array.isArray(data)) {
       if (data.length && Array.isArray(data[0]?.periods)) {
         loadData({
@@ -921,7 +932,7 @@ export function useG6SppiInterest() {
     for (const p of group.periods) {
       sum += parseNum(p.effectiveInterest)
     }
-    return Math.round(sum * 100) / 100
+    return roundCents(sum)
   }
 
   return {

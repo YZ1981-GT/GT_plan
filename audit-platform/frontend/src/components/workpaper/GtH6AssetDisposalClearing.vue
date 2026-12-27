@@ -72,14 +72,14 @@
           @navigate-sheet="(s: string) => emit('navigate-sheet', s)"
         />
 
-        <!-- H6A 程序表（selfLoad） -->
+        <!-- H6A 程序表（selfLoad；页名留空 ⇒ 程序表由服务端按底稿编码定位） -->
         <GtAProgramConsole
           v-else-if="currentSheet === 'H6A'"
-          sheet-code="H6A"
+          sheet-name=""
           :html-data="props.htmlData"
           :wp-id="props.wpId"
           :project-id="props.projectId"
-          :is-readonly="isReadonly"
+          :readonly="isReadonly"
         />
 
         <!-- H6-1 审定表（过渡科目59公式+期末应为零） -->
@@ -192,6 +192,7 @@ import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
 import { useHSyncMode } from './composables/useHSyncMode'
 import { useH6CrossSheet } from './composables/useH6CrossSheet'
 import { useH6H10Pull } from './composables/h6H10Pull'
+import { h1DisposalRowToH6Input, type H6FromH1DisposalInput } from './composables/h6FromH1Disposal'
 import HiFourTableSourcePanel from './shared/HiFourTableSourcePanel.vue'
 import { getHiExtractionSegments } from './composables/hiExtractionSegments'
 import { pickHTbSourceCodes } from './composables/hCycleAccountScope'
@@ -423,26 +424,10 @@ provide('h6OpenVersionHistory', openVersionHistory)
  * 由 H6TabDetail 组件在 mounted 时通过 provide/inject 或直接 expose 注册。
  * 这里用一个函数引用来实现主入口对H6-2 composable的间接调用。
  */
-const _h6DetailCreateFn = ref<((payload: {
-  assetName: string
-  originalCost: number
-  accDep: number
-  impairment?: number
-  refH1Code: string
-  disposalReason?: string
-  startDate?: string
-}) => void) | null>(null)
+const _h6DetailCreateFn = ref<((payload: H6FromH1DisposalInput) => void) | null>(null)
 
 /** 注册 H6-2 的 createFromH1Disposal 函数（由子组件调用） */
-function registerDetailCreateFn(fn: (payload: {
-  assetName: string
-  originalCost: number
-  accDep: number
-  impairment?: number
-  refH1Code: string
-  disposalReason?: string
-  startDate?: string
-}) => void): void {
+function registerDetailCreateFn(fn: (payload: H6FromH1DisposalInput) => void): void {
   _h6DetailCreateFn.value = fn
 }
 provide('registerDetailCreateFn', registerDetailCreateFn)
@@ -458,34 +443,14 @@ function _handleDisposalInitiated(e: Event): void {
   const detail = (e as CustomEvent).detail
   if (!detail) return
 
-  const rows: any[] = detail.rows ?? []
+  const rows: Record<string, unknown>[] = Array.isArray(detail.rows) ? detail.rows : []
   if (rows.length === 0) return
 
-  // 逐行创建 H6-2 明细（含减值准备，与 H1-8 净值口径一致）
+  // 逐行创建 H6-2 明细（字段映射见 h1DisposalRowToH6Input）
   let created = 0
   for (const row of rows) {
-    const assetName = row.name || row.assetName || '未命名资产'
-    const originalCost = Number(row.originalCost) || 0
-    const impairment = Number(row.impairment ?? row.impairmentProvision) || 0
-    const accDep = Number(
-      row.accDep
-      ?? row.accumulatedDepreciation
-      ?? (originalCost - impairment - (Number(row.netValue) || 0)),
-    ) || 0
-    const refH1Code = row.assetNo ? `H1-8-${row.assetNo}` : (row.refH1Code || '')
-    const disposalReason = row.disposalReason || row.decreaseType || row.method || ''
-    const startDate = row.startDate || row.disposalDate || row.transferDate || ''
-
     if (_h6DetailCreateFn.value) {
-      _h6DetailCreateFn.value({
-        assetName,
-        originalCost,
-        accDep,
-        impairment,
-        refH1Code,
-        disposalReason,
-        startDate,
-      })
+      _h6DetailCreateFn.value(h1DisposalRowToH6Input(row))
       created++
     }
   }

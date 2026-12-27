@@ -102,10 +102,13 @@ const legendItems = ref<LegendItem[]>([
 
 const customItems = ref<{ symbol: string; meaning: string }[]>([])
 
-function categoryTagType(cat: string): '' | 'success' | 'warning' | 'info' | 'danger' | 'primary' {
-  const map: Record<string, '' | 'success' | 'warning' | 'info' | 'danger' | 'primary'> = {
+type LegendTagType = 'success' | 'warning' | 'info' | 'danger' | 'primary'
+
+function categoryTagType(cat: string): LegendTagType {
+  // source 原写 ''：`map[cat] || 'info'` 把空串当缺省值落到 info，这里直接写 info，显示不变
+  const map: Record<string, LegendTagType> = {
     verify: 'success', compute: 'primary', review: 'warning',
-    reference: 'info', source: '', status: 'info', adjustment: 'danger',
+    reference: 'info', source: 'info', status: 'info', adjustment: 'danger',
   }
   return map[cat] || 'info'
 }

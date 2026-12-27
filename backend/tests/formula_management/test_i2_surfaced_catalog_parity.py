@@ -87,7 +87,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
         ("Σ 各项目行", "const endAdj = _round2(data.reduce((s, r) => s + r.endAdj, 0))", None),
     ],
     "i2-1.tb-diff": [
-        ("期末审定合计 − 试算平衡表数", "return Math.round((summary.value.endAudited - tbAudited) * 100) / 100", None),
+        ("期末审定合计 − 试算平衡表数", "return roundCents(summary.value.endAudited - tbAudited)", None),
     ],
     "i2-1.detail-totals": [
         ("审定表期末余额合计 − I2-2 资本化期末合计", "capitalized += _getNum(", None),
@@ -130,22 +130,22 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     "i2-7.cross-validate-i22-diff": [
         ("I2-7 本期资本化增加合计 − I2-2 totalInvestment",
-         "return Math.round((local - i22Total) * 100) / 100", None),
+         "return roundCents(local - i22Total)", None),
     ],
     # ── I2-8 / I2-11 / I2-12 检查覆盖率 ──
     "i2-8.sample-meta": [
         ("检查合计(样本) ÷ 本期发生额(总体)",
-         "coverageRate = Math.round((checkedTotal / periodTotal) * 10000) / 100",
+         "coverageRate = roundCents((checkedTotal / periodTotal) * 100)",
          ("summarizeI2Material", _MAT)),
     ],
     "i2-11.sample-meta": [
         ("检查合计(样本) ÷ 委外总体",
-         "coverageRate = Math.round((checkedTotal / periodTotal) * 10000) / 100",
+         "coverageRate = roundCents((checkedTotal / periodTotal) * 100)",
          ("summarizeI2Outsource", _OUT)),
     ],
     "i2-12.linked-cap-total": [
         ("检查合计(样本) ÷ 本期资本化增加(总体) × 100",
-         "coverageRate = Math.round((checkedDebitTotal / periodTotal) * 10000) / 100",
+         "coverageRate = roundCents((checkedDebitTotal / periodTotal) * 100)",
          ("summarizeI2Targeted", _TGT)),
     ],
     # ── I2-13 截止测试 ──
@@ -178,7 +178,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     # ── 附注 ──
     "note.nature-vs-movement-diff": [
         ("性质表资本化合计 − 滚动表内部开发增加",
-         "return Math.round((natureSummary.value.currentCapitalized - movementSummary.value.increaseInternal) * 100) / 100",
+         "return roundCents(natureSummary.value.currentCapitalized - movementSummary.value.increaseInternal)",
          None),
     ],
 }

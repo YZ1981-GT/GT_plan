@@ -32,16 +32,6 @@ export interface LockConflictInfo {
   acquired_at?: string
 }
 
-/** force_acquired SSE 事件 payload（被强抢通知） */
-export interface EditingLockTakenOverPayload {
-  wp_id: string
-  new_holder_id: string
-  new_holder_name: string
-  previous_holder_id?: string
-  resource_type?: string
-  resource_id?: string
-}
-
 export interface EditingLockOptions {
   /** 资源 ID（底稿 UUID / 其他标识） */
   resourceId: Ref<string>
@@ -242,12 +232,6 @@ export function useEditingLock(options: EditingLockOptions) {
     isMine.value = false
     forcedReadonly.value = true
     lockedBy.value = payload.new_holder_name ?? null
-    eventBus.emit('editing-lock:taken-over', {
-      wp_id: payload.wp_id ?? options.resourceId.value,
-      new_holder_id: payload.new_holder_id,
-      new_holder_name: payload.new_holder_name,
-      previous_holder_id: payload.previous_holder_id,
-    })
   }
 
   onMounted(async () => {

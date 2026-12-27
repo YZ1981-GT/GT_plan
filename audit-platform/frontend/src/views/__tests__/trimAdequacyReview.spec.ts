@@ -90,6 +90,11 @@ vi.mock('@/services/commonApi', () => ({
 }))
 vi.mock('@/services/staffApi', () => ({ listAssignments: mocks.listAssignments }))
 vi.mock('@/services/workpaperApi', () => ({ listWorkpapersAll: mocks.listWorkpapersAll }))
+// loadProcedures 与 C 类裁剪状态查询并发；不 mock 就真发请求（同 delegationSuggestionApply 两例恒红的成因）
+vi.mock('@/services/cClassTrimApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/cClassTrimApi')>()),
+  fetchCClassTrimActive: vi.fn(async () => false),
+}))
 vi.mock('@/utils/errorHandler', () => ({ handleApiError: vi.fn() }))
 vi.mock('@/utils/http', () => ({ default: { get: mocks.httpGet, post: mocks.httpPost } }))
 vi.mock('@/composables/usePermissionMatrix', () => ({

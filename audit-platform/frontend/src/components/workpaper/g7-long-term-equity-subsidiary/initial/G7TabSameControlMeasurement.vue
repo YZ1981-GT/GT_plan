@@ -306,7 +306,7 @@
               type="date"
               value-format="YYYY-MM-DD"
               size="small"
-              @change="value => updateStepGroupField(summary.companyId, 'acquisitionDate', value)"
+              @change="(value: unknown) => updateStepGroupField(summary.companyId, 'acquisitionDate', value)"
             />
             <span v-else>{{ display(summary.acquisitionDate) }}</span>
           </el-descriptions-item>

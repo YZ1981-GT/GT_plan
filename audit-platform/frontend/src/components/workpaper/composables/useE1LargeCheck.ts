@@ -9,7 +9,7 @@
  */
 import { newUuid } from '@/utils/uuid'
 import { ref, computed, watch, onBeforeUnmount, unref, type Ref } from 'vue'
-import type { UseE1BaseOptions, ChecklistItem } from './useE1Adjudication'
+import type { UseE1BaseOptions, ChecklistResponse } from './useE1Adjudication'
 import { parseNum } from './useE1FormulaEngine'
 
 export type LargeCheckMode = 'monetary' | 'cashIpo'
@@ -414,7 +414,7 @@ export function useE1LargeCheck(
   function persist(): void {
     const remark = serializePack()
     const key = storageKey.value
-    const item: ChecklistItem = { item_id: key, conclusion: null, remark }
+    const item: ChecklistResponse = { item_id: key, conclusion: null, remark }
     allResponses.value.set(key, item)
     saveImmediate([item]).catch(() => {})
   }

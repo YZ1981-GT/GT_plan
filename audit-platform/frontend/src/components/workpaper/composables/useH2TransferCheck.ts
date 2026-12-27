@@ -21,6 +21,7 @@ import {
   type H1CipAddition,
   type H2H1TransferReconcile,
 } from './h2H1TransferPull'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -243,7 +244,7 @@ export function calcMissedDepreciation(opts: {
   const monthly = calcStraightLine(cost, salvage, life)
   const lifeMonths = Math.max(Math.round(life * 12), 0)
   const months = calcMonthsDepreciated(opts.readyDate, opts.asOfDate, lifeMonths)
-  const amount = Math.round(monthly * months * 100) / 100
+  const amount = roundCents(monthly * months)
   return { monthly, months, amount }
 }
 
@@ -373,7 +374,7 @@ export function buildDelayDepAjePair(opts: {
   indexRef: string
   remark: string
 }> {
-  const amt = Math.round(opts.amount * 100) / 100
+  const amt = roundCents(opts.amount)
   if (amt < 0.01) return []
   const name = opts.projectName.trim() || '在建工程'
   const exp = opts.expenseAccount ?? { code: '6602', name: '管理费用' }

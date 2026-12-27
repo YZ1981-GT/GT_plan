@@ -77,8 +77,9 @@ const STALE_POLICY_LABELS: Record<StalePolicy, string> = {
 }
 
 /** source_type → el-tag type 映射 */
-const SOURCE_TAG_TYPES: Record<FieldSourceType, string> = {
-  trial_balance: '',       // default(purple via scoped override)
+type TagType = 'primary' | 'success' | 'warning' | 'info' | 'danger'
+const SOURCE_TAG_TYPES: Record<FieldSourceType, TagType> = {
+  trial_balance: 'primary', // GT 紫色由下方 scoped 覆盖样式提供
   formula: 'success',
   manual: 'warning',
   linked: 'info',
@@ -90,9 +91,9 @@ const sourceLabel = computed(() => {
   return SOURCE_TYPE_LABELS[props.fieldSource.source_type] ?? props.fieldSource.source_type
 })
 
-const sourceTagType = computed(() => {
-  if (!props.fieldSource) return ''
-  return SOURCE_TAG_TYPES[props.fieldSource.source_type] ?? ''
+const sourceTagType = computed<TagType | undefined>(() => {
+  if (!props.fieldSource) return undefined
+  return SOURCE_TAG_TYPES[props.fieldSource.source_type]
 })
 
 const sourceModule = computed(() => {

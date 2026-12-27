@@ -390,7 +390,6 @@ export function useI6Adjustment(params: {
     }
     try {
       eventBus.emit('adjustment:created', {
-        wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(nets.ajeNet),
         accountCode: primaryCode.value,

@@ -15,6 +15,7 @@ import { computed, type ComputedRef } from 'vue'
 import { calcCreditDiff, calcSubtotal } from '@/composables/useL1FormulaEngine'
 import type { useL1FormData } from '@/composables/useL1FormData'
 import type { CreditCheckRow } from '@/composables/useL1FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -52,7 +53,7 @@ export function useL1CreditCheck(formData: ReturnType<typeof useL1FormData>) {
       const hasDiffWarning = Math.abs(computedDiff) > DIFF_THRESHOLD
       return {
         ...row,
-        computedDiff: parseFloat(computedDiff.toFixed(2)),
+        computedDiff: roundCents(computedDiff),
         hasDiffWarning,
         needsExplanation: hasDiffWarning && (!row.diffExplanation || !row.diffExplanation.trim()),
       }
@@ -77,7 +78,7 @@ export function useL1CreditCheck(formData: ReturnType<typeof useL1FormData>) {
 
   /** 差异合计 */
   const totalDiff: ComputedRef<number> = computed(() => {
-    return parseFloat((totalCreditBalance.value - totalBookBalance.value).toFixed(2))
+    return roundCents(totalCreditBalance.value - totalBookBalance.value)
   })
 
   /** 存在差异的行数 */

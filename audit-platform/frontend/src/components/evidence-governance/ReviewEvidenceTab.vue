@@ -56,7 +56,7 @@ async function loadCompletion() {
   if (error.value) ElMessage.error(error.value)
 }
 
-const statusMeta: Record<string, { type: string; label: string }> = {
+const statusMeta: Record<string, { type: 'warning' | 'success' | 'danger'; label: string }> = {
   open: { type: 'warning', label: '未关闭' },
   closed: { type: 'success', label: '已关闭' },
   re_review_required: { type: 'danger', label: '待重新复核' },

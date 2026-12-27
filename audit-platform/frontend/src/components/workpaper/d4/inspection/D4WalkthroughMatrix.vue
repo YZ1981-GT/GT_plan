@@ -54,7 +54,7 @@ function scoreColor(score: number): string {
   return '#f56c6c'
 }
 
-function conclusionTag(conclusion: string): { text: string; type: string } {
+function conclusionTag(conclusion: string): { text: string; type: 'success' | 'warning' | 'danger' | 'info' } {
   if (conclusion === '无异常') return { text: '无异常', type: 'success' }
   if (conclusion === '存在差异已解释') return { text: '差异', type: 'warning' }
   if (conclusion === '存在重大异常') return { text: '异常', type: 'danger' }

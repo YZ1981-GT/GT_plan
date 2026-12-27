@@ -1,13 +1,12 @@
 /**
- * useC1ConclusionEngine.pbt.spec.ts — C1 整体结论点选/自动建议/回写事件 属性测试（Task 7.3）
+ * useC1ConclusionEngine.pbt.spec.ts — C1 整体结论点选/自动建议 属性测试（Task 7.3）
  *
  * Spec: .kiro/specs/c1-entity-level-control/  Task 7.3
  *
  * 覆盖 design 补充 Correctness Properties：
  *   - Property P7 点选值合法性：任意点选字段保存值必属于该字段选项枚举（无自由文本注入）。
  *       **Validates: Requirements 9.1, 11.3**
- *   - Property P9 结论回写事件正确性：整体结论变更仅在新旧值不同时发布事件。
- *       **Validates: Requirements 11.1, 11.4**
+ *   - Property P9（结论回写事件）已随无订阅方的 c1:entity-control-conclusion 事件一并删除。
  *
  * Property P8（OCR merge 非破坏性）已在 __tests__/useC1SampleEngineOcr.pbt.spec.ts 覆盖，本文件不重复。
  *
@@ -24,7 +23,6 @@ import {
   isValidConclusion,
   suggestOverallConclusion,
   normalizeConclusion,
-  shouldPublishConclusion,
 } from '../useC1ConclusionEngine'
 
 // 所有点选枚举集合（P7 覆盖：频率/测试方法/结论）+ 任意"自由文本"噪声
@@ -148,7 +146,7 @@ describe('Feature: c1-entity-level-control, suggestOverallConclusion 就低聚�
   it('全空 / 全非法输入 → 返回 null（无可建议）', () => {
     fc.assert(
       fc.property(
-        fc.array(fc.oneof(fc.constant(null), fc.constant(''), fc.constant('  '), fc.string().filter((s) => !CONCLUSION_OPTIONS.includes(s))), { maxLength: 8 }),
+        fc.array(fc.oneof(fc.constant(null), fc.constant(''), fc.constant('  '), fc.string().filter((s) => !CONCLUSION_OPTIONS.some((o) => o === s))), { maxLength: 8 }),
         (arr) => {
           expect(suggestOverallConclusion(arr as (string | null)[])).toBeNull()
         },
@@ -164,10 +162,10 @@ describe('Feature: c1-entity-level-control, suggestOverallConclusion 就低聚�
 })
 
 // ══════════════════════════════════════════════════════════════════════════════
-// Property P9: 结论回写事件正确性（仅在新旧值不同时发布）
+// 结论值归一化
 // ══════════════════════════════════════════════════════════════════════════════
 
-describe('Feature: c1-entity-level-control, Property P9: 结论回写事件正确性', () => {
+describe('Feature: c1-entity-level-control, 结论值归一化', () => {
   const conclusionOrEmptyArb = fc.oneof(
     fc.constantFrom<string>('有效', '部分有效', '无效'),
     fc.constant(''),
@@ -176,57 +174,12 @@ describe('Feature: c1-entity-level-control, Property P9: 结论回写事件正�
     fc.constant(undefined),
   )
 
-  it('shouldPublishConclusion ⟺ 归一化后新旧值不等', () => {
-    fc.assert(
-      fc.property(conclusionOrEmptyArb, conclusionOrEmptyArb, (oldV, newV) => {
-        const expected = normalizeConclusion(oldV) !== normalizeConclusion(newV)
-        expect(shouldPublishConclusion(oldV, newV)).toBe(expected)
-      }),
-      { numRuns: 25 },
-    )
-  })
-
-  it('新旧归一化相等（含 null/空白互等）时绝不发布', () => {
-    fc.assert(
-      fc.property(
-        fc.oneof(fc.constant(null), fc.constant(undefined), fc.constant(''), fc.constant('  ')),
-        fc.oneof(fc.constant(null), fc.constant(undefined), fc.constant(''), fc.constant('   ')),
-        (oldV, newV) => {
-          // 两者归一化后都为空串 → 相等 → 不发布
-          expect(shouldPublishConclusion(oldV, newV)).toBe(false)
-        },
-      ),
-      { numRuns: 25 },
-    )
-  })
-
   it('归一化幂等：normalize(normalize(x)) == normalize(x)', () => {
     fc.assert(
       fc.property(conclusionOrEmptyArb, (v) => {
         const once = normalizeConclusion(v)
         expect(normalizeConclusion(once)).toBe(once)
       }),
-      { numRuns: 25 },
-    )
-  })
-
-  it('模拟连续 set：发布次数 == 实际值变更次数（无重复事件）', () => {
-    fc.assert(
-      fc.property(
-        fc.array(conclusionOrEmptyArb, { maxLength: 30 }),
-        (seq) => {
-          let current = ''
-          let publishes = 0
-          let expectedChanges = 0
-          for (const next of seq) {
-            const nextNorm = normalizeConclusion(next)
-            if (nextNorm !== current) expectedChanges++
-            if (shouldPublishConclusion(current, next)) publishes++
-            current = nextNorm
-          }
-          expect(publishes).toBe(expectedChanges)
-        },
-      ),
       { numRuns: 25 },
     )
   })

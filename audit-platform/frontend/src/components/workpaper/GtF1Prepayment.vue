@@ -210,7 +210,7 @@ import { useWorkpaperReviewThreads } from './composables/useWorkpaperReviewThrea
 import { useF1AgingScope } from './composables/useF1AgingScope'
 import { autoSeedF1DetailFromAux } from './composables/useF1DetailAutoSeed'
 import { useF1DualMode } from './composables/useF1DualMode'
-import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
+import { WorkpaperRuntimeContextKey, type WorkpaperRuntimeContext } from './composables/useWorkpaperScaffold'
 import { useHostApplicableStandards } from './composables/hostApplicableStandards'
 import { pickF1TbSourceCodes } from './composables/f1AccountScope'
 import { f1ClientNameOf, f1ImpairmentPrefillOf } from './composables/f1HostRenderContext'
@@ -361,7 +361,9 @@ const {
 } = formData
 
 const runtime = inject(WorkpaperRuntimeContextKey, null)
-const versionToolbar = runtime?.version ?? {
+// 显式按运行时版本工具栏的子集声明：两个来源的 wrapSaveImmediate 泛型签名不同，联合类型上不可调用
+type F1VersionToolbar = Pick<WorkpaperRuntimeContext['version'], 'versionTrailRef' | 'openVersionHistory' | 'scheduleAutoSnapshot' | 'wrapSaveImmediate'>
+const versionToolbar: F1VersionToolbar = runtime?.version ?? {
   versionTrailRef: ref<{ openDrawer: () => void } | null>(null),
   openVersionHistory: () => undefined,
   scheduleAutoSnapshot: () => undefined,

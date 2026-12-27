@@ -191,7 +191,9 @@ export function useAttributeSamplingMode(options: AttributeSamplingModeOptions) 
 
   /** 快捷表建议（保持既有行为） */
   const shortcutSuggestion = computed(() =>
-    suggestSampleSize(options.frequency.value, options.occurrences.value ?? undefined),
+    // 执行次数未填时传 NaN：与原先传 undefined 的运行结果逐位一致（`totalCount <= 0` 不成立、
+    // 固定频率仍按表给区间）；百分比频率会得 NaN，是否改按「无效输入」处理待业务确认。
+    suggestSampleSize(options.frequency.value, options.occurrences.value ?? Number.NaN),
   )
 
   /** 统计口径建议样本量（null = 参数不足/不可推导） */
@@ -207,7 +209,8 @@ export function useAttributeSamplingMode(options: AttributeSamplingModeOptions) 
           + `可容忍偏差率 ${(statInput.value.tolerableDevRate * 100).toFixed(2)}%，`
           + `预期偏差率 ${(statInput.value.expectedDevRate * 100).toFixed(2)}%）`
     }
-    return shortcutSuggestion.value.hint
+    // SampleSizeResult 的说明文字字段是 note（原读不存在的 hint，快捷表模式恒为 undefined）
+    return shortcutSuggestion.value.note
   })
 
   /** 偏差率上限评价（仅统计模式有意义） */

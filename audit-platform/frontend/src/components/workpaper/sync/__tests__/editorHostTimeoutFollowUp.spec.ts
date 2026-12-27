@@ -31,6 +31,8 @@ function descriptorFixture(): WorkpaperSyncEditorLaunchDescriptor {
       contract: { type: 'sync_contract', sha256: DIGEST(6) },
     },
     documentType: 'xlsx', mode: 'edit',
+    // targetSheet 为 null ⇒ 不注入 sheet 定位，与补这两项之前的夹具行为一致。
+    targetSheet: null, documentScope: 'single_sheet',
     onlyofficeConfig: {
       document: { key: 'dockey-1', fileType: 'xlsx', title: 'd2.xlsx', url: 'https://x/y.xlsx' },
       documentType: 'cell',

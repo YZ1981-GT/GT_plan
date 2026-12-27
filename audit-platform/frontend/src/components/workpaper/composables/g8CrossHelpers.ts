@@ -8,6 +8,7 @@ import { parseG8AdjStore, patchG8AdjRow } from './g8AdjStorage'
 import { G8_SHEET_LABEL_MAP, resolveG8SheetLabel } from './g8SheetLabels'
 import { writeProgramStepOverrides } from './programStepOverrides'
 import type { ChecklistResponse } from './useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 /** 辅助核算取数行（生成 G8-2 明细） */
 export interface G8AuxInvesteeSeed {
@@ -117,8 +118,8 @@ export async function fetchG8AuxInvesteeSeeds(
       const closing = parseNum(r.closing_balance ?? r.closingBalance ?? r.ending_balance)
       const prev = merged.get(key)
       if (prev) {
-        prev.openingBalance = Math.round((prev.openingBalance + opening) * 100) / 100
-        prev.closingBalance = Math.round((prev.closingBalance + closing) * 100) / 100
+        prev.openingBalance = roundCents(prev.openingBalance + opening)
+        prev.closingBalance = roundCents(prev.closingBalance + closing)
       } else {
         merged.set(key, {
           investeeName: name,

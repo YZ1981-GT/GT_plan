@@ -366,6 +366,8 @@ function descriptorFixture(): WorkpaperSyncEditorLaunchDescriptor {
       contract: { type: 'sync_contract', sha256: DIGEST(6) },
     },
     documentType: 'xlsx', mode: 'edit',
+    // targetSheet 为 null ⇒ 不注入 sheet 定位，与补这两项之前的夹具行为一致。
+    targetSheet: null, documentScope: 'single_sheet',
     onlyofficeConfig: {
       document: { key: 'dockey-1', fileType: 'xlsx', title: 'd2.xlsx', url: 'https://x/y.xlsx' },
       documentType: 'cell',
@@ -393,7 +395,9 @@ function makeBridge(getOperation: (...args: unknown[]) => Promise<WorkpaperSyncO
       callbackExpected: true,
     })),
     createCloseIntent: vi.fn(async () => ({})),
-    leaveRoom: vi.fn(async () => ({ participant_id: UUID(22), state: 'left', replayed: false })),
+    leaveRoom: vi.fn<WorkpaperSyncApiSurface['leaveRoom']>(async () => ({
+      participant_id: UUID(22), state: 'left', replayed: false,
+    })),
     getOperation: vi.fn(getOperation),
     retryOperation: vi.fn(async () => ({ retried: true })),
   }

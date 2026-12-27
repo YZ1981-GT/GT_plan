@@ -4,6 +4,7 @@
  * 合计 / TB数据 / 差异 三行勾稽
  */
 
+import { roundCents } from '@/utils/decimal'
 export const I2_ADJ_ROWS_KEY = 'I2-1-rows'
 export const I2_ADJ_NOTE_KEY = 'I2-1-audit-note'
 export const I2_ADJ_CONCLUSION_KEY = 'I2-1-audit-conclusion'
@@ -66,7 +67,7 @@ function _str(v: unknown): string {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 function _id(): string {

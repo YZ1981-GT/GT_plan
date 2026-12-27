@@ -176,6 +176,7 @@ import http from '@/utils/http'
 import { fmtAmount } from '@/utils/formatters'
 import { sChecklistItemIds, type SChecklistComponentType } from './sChecklistItemIds'
 import { loadSChecklistHtmlData } from './sChecklistRenderData'
+import { roundCents } from '@/utils/decimal'
 
 const COMPONENT_TYPE = 's17-tax-impact' as const
 
@@ -241,7 +242,7 @@ const DEFAULT_ITEMS: Array<{ name: string; deductible: boolean }> = [
 function recalcRow(row: TaxRow) {
   row.effectiveRate = taxRate.value
   row.taxImpact = row.deductible
-    ? Math.round((row.grossAmount || 0) * taxRate.value) / 100
+    ? roundCents(((row.grossAmount || 0) * taxRate.value) / 100)
     : 0
   row.netAmount = (row.grossAmount || 0) - row.taxImpact
   markDirty()

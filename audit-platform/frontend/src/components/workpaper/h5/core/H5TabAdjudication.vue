@@ -252,7 +252,7 @@
           <template #title>
             交叉验证异常（H5-2明细表）：
             <span v-if="state.crossValidation.value.hasCostWarning">原值差异 {{ fmtAmt(state.crossValidation.value.costDiff) }}</span>
-            <span v-if="state.crossValidation.value.hasDepWarning"> 折耗差异 {{ fmtAmt(state.crossValidation.value.depDiff) }}</span>
+            <span v-if="state.crossValidation.value.hasDepWarning"> 折耗差异 {{ fmtAmt(state.crossValidation.value.deplDiff) }}</span>
           </template>
         </el-alert>
       </div>

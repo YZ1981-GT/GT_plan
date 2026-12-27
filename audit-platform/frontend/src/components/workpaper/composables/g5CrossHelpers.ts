@@ -4,6 +4,7 @@
 import { parseNum } from '@/composables/useG5FormulaEngine'
 import { G5_ITEM_IDS, readCanonicalRaw } from './g5StorageContract'
 import { G5_ACCOUNT_CODE } from './g5Constants'
+import { roundCents } from '@/utils/decimal'
 
 export interface G5GrossAggregate {
   individualClosing: number
@@ -189,7 +190,7 @@ export function buildG52NetInvestmentMap(
     if (!name) continue
     const amt = parseNum(r.netAmount ?? r.closingBalance ?? r.auditedClosing)
     if (amt <= 0) continue
-    map.set(name, Math.round(((map.get(name) || 0) + amt) * 100) / 100)
+    map.set(name, roundCents((map.get(name) || 0) + amt))
   }
   return map
 }
@@ -259,7 +260,7 @@ export async function fetchTb1531AuxByCustomer(
       if (!name) continue
       const amt = parseNum(r.closing_balance ?? r.closingBalance ?? r.ending_balance)
       if (amt <= 0) continue
-      out.set(name, Math.round(((out.get(name) || 0) + amt) * 100) / 100)
+      out.set(name, roundCents((out.get(name) || 0) + amt))
     }
   } catch { /* ignore */ }
   return out

@@ -49,7 +49,7 @@ function submitDecision(fieldName: string, decision: string, value?: string) {
   correctedValue.value = ''
 }
 
-function decisionTag(decision: string | null): { type: string; label: string } {
+function decisionTag(decision: string | null): { type: 'success' | 'warning' | 'danger' | 'info'; label: string } {
   switch (decision) {
     case 'accepted':
       return { type: 'success', label: '采纳' }

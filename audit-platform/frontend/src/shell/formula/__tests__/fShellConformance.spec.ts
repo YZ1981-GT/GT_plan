@@ -96,7 +96,7 @@ function descriptor(formulaId: string, digest: string, providerId: string): Form
     semanticDigest: digest,
     origin: 'platform',
     ruleKind: 'data_fetch',
-    engine: 'platform',
+    engine: 'backend_formula',
     protection: 'editable',
     location: loc(),
     target: { addrId: null, fieldKey: null, rowKey: null, columnKey: null, a1: null },

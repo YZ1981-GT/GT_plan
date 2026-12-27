@@ -97,7 +97,7 @@
             <div class="gt-a182__matter-applicability">
               <span class="gt-a182__label">适用性：</span>
               <el-radio-group
-                :model-value="matter.applicability"
+                :model-value="matter.applicability ?? undefined"
                 :disabled="props.readonly"
                 size="small"
                 @change="(v: string | number | boolean | undefined) => updateMatter(matter.id, 'applicability', (v as string))"
@@ -303,7 +303,8 @@ const _SHEET_KEY = 'a182regulatorycommunication-managed'
 const syncBridge = useWorkpaperSyncBridge({
   entryId: ref(_ENTRY_ID),
   wpId: toRef(props, 'wpId'),
-  projectId: toRef(props, 'projectId'),
+  // 缺 projectId 时同步接口按空段拒绝（segment 把 undefined 与 '' 都当空），给 '' 行为不变
+  projectId: computed(() => props.projectId ?? ''),
   sheetKey: ref(_SHEET_KEY),
   capability: capabilityForEntry(_ENTRY_ID),
   flushHtml: async () => {
@@ -312,7 +313,7 @@ const syncBridge = useWorkpaperSyncBridge({
     //    adapter）⇒ readStoreProjection 会 404。捕获后返回空投影，让 OO 走「无投影」
     //    路径（与改线前 legacy 行为等价）。capability 升 bidirectional 后自动失效。
     try {
-      const snap = await readStoreProjection({ projectId: props.projectId, wpId: props.wpId, entryId: _ENTRY_ID })
+      const snap = await readStoreProjection({ projectId: props.projectId ?? '', wpId: props.wpId, entryId: _ENTRY_ID })
       return { expectedRevision: snap.expectedRevision, projection: snap.projection, sheetKey: _SHEET_KEY }
     } catch {
       return { expectedRevision: 0, projection: null, sheetKey: _SHEET_KEY }

@@ -12,11 +12,12 @@ import {
 } from '../useG1Inventory'
 import type { ChecklistResponse } from '../useF1FormData'
 
-function setup(seed?: Partial<ChecklistResponse>) {
+/** seed：item_id → 回复（预置到 allResponses） */
+function setup(seed?: Record<string, ChecklistResponse>) {
   const allResponses = ref(new Map<string, ChecklistResponse>())
   if (seed) {
     for (const [k, v] of Object.entries(seed)) {
-      allResponses.value.set(k, v as ChecklistResponse)
+      allResponses.value.set(k, v)
     }
   }
   const saves: Array<{ id: string; data: Partial<ChecklistResponse> }> = []

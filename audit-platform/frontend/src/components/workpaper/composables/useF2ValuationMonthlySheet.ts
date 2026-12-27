@@ -19,7 +19,8 @@ import {
 } from './useF2ValuationMonthlyFormulas'
 
 export interface ValuationMonthlySheetDef {
-  sheetCode: 'F2-38'
+  /** F2-38 加权平均 / F2-39 先进先出（useF2FifoMonthly） */
+  sheetCode: 'F2-38' | 'F2-39'
   method: ValuationMonthlyMethod
   thresholdRate: number
 }

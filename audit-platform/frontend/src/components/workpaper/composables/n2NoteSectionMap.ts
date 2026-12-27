@@ -23,6 +23,7 @@ import { defineColumns, type ColumnDef } from './disclosureColumnDefs'
 import type { TableNamespaceSpec } from './disclosureSyncedTables'
 import { nz, sumNullable, type NullableAmount } from './shared/disclosureConsistency'
 import { pruneEmptyDefaultRows } from './shared/disclosureDynamicRows'
+import { roundCents } from '@/utils/decimal'
 
 export type N2DisclosureVariant = 'listed' | 'soe'
 
@@ -196,7 +197,7 @@ export function computeN2SoeEnd(row: {
   const p = nz(row.payable)
   const d = nz(row.paid)
   if (o === null && p === null && d === null) return null
-  return Math.round(((o ?? 0) + (p ?? 0) - (d ?? 0)) * 100) / 100
+  return roundCents((o ?? 0) + (p ?? 0) - (d ?? 0))
 }
 
 // ─── payload 构造（纯函数）───────────────────────────────────────────────────

@@ -247,7 +247,7 @@ function getCardClass(stepId: string): string {
   return 'gt-a117__card--na'
 }
 
-function getButtonType(stepId: string, opt: string): string {
+function getButtonType(stepId: string, opt: string): 'default' | 'success' | 'danger' | 'info' {
   const r = responses.value[stepId]
   if (r?.applicable !== opt) return 'default'
   if (opt === 'Y') return 'success'

@@ -155,6 +155,16 @@ describe('G8-4/G8-5 联动提示', () => {
 })
 
 describe('A13 映射', () => {
+  /** G8VoucherLinkRow 的必填核对列（映射函数不读，按未测补齐） */
+  const LINK_ROW_CHECKS = {
+    forceAbnormal: false,
+    check1OriginalComplete: null,
+    check2Authorization: null,
+    check3Accounting: null,
+    check4FairValueCorrect: null,
+    check5OCICorrect: null,
+  }
+
   it('mapG8VoucherToMisstatementBody 写入科目与金额', () => {
     const body = mapG8VoucherToMisstatementBody(
       {
@@ -165,6 +175,7 @@ describe('A13 映射', () => {
         creditAmount: 0,
         rowId: 'r1',
         abnormalType: 'quantitative',
+        ...LINK_ROW_CHECKS,
         isAbnormal: true,
       },
       2025,
@@ -184,6 +195,7 @@ describe('A13 映射', () => {
       investeeName: '乙公司',
       debitAmount: 0,
       creditAmount: 500,
+      ...LINK_ROW_CHECKS,
       isAbnormal: true,
       abnormalDesc: '金额异常',
     })

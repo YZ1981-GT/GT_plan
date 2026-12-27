@@ -14,6 +14,7 @@
  */
 import { ref, type Ref } from 'vue'
 import { listAdjustments } from '@/services/auditPlatformApi'
+import { roundCents } from '@/utils/decimal'
 
 export interface AdjudicationAdjMatch {
   entry_group_id: string
@@ -112,7 +113,7 @@ export function useAdjudicationAdjustmentPull(opts: UseAdjudicationAdjustmentPul
             adjustment_type: String(g.adjustment_type || 'aje').toLowerCase() === 'rje' ? 'rje' : 'aje',
             source_wp_code: g.source_ref ? String(g.source_ref).split(':')[0] : undefined,
             origin: g.origin,
-            net: Math.round(net * 100) / 100,
+            net: roundCents(net),
             accountNames: part.names,
             key: kept.length > 1 ? `${g.entry_group_id}#${i + 1}` : g.entry_group_id,
             dims: part.dims,

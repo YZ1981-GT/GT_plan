@@ -44,6 +44,7 @@ import {
   type K14WritebackScope,
   type K14WritebackResult,
 } from './k1AdjK11Writeback'
+import { roundCents } from '@/utils/decimal'
 
 export type { K14WritebackScope, K14WritebackResult }
 export { applyK14NetsToK11 }
@@ -171,7 +172,7 @@ function num(allResponses: Map<string, any>, itemId: string): number {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ─── Composable ──────────────────────────────────────────────────────────────

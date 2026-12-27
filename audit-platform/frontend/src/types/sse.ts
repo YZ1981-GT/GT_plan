@@ -39,6 +39,8 @@ export type SSEEventType =
   | 'ledger.dataset_rolled_back'
   // 事件链路失败（Phase 18）
   | 'sync.failed'
+  // 自动科目映射完成（后端 event_handlers 经 broadcast_raw 推送，F-2 顶栏提示）
+  | 'sync.completed'
   // 底稿委派
   | 'workpaper.assigned'
   // Presence 事件（Enterprise Linkage）

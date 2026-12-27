@@ -18,6 +18,7 @@ import {
   calcChangeRate,
   calcDebitBalance,
 } from '../../../composables/useG7FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 /** isRateWarning — 变动率>20%判断 */
 function isRateWarning(rate: number | null): boolean {
@@ -62,7 +63,7 @@ function recalcRow(row: AdjRow): void {
   row.closingAdjusted = calcAdjustedAmount(
     parseNum(row.closingUnadjusted), parseNum(row.closingAJE), parseNum(row.closingRJE),
   )
-  row.changeAmount = Math.round((row.closingAdjusted - row.openingAdjusted) * 100) / 100
+  row.changeAmount = roundCents(row.closingAdjusted - row.openingAdjusted)
   row.changeRate = calcChangeRate(row.openingAdjusted, row.closingAdjusted)
 }
 
@@ -80,7 +81,7 @@ function calcGroupSubtotal(rows: AdjRow[]): AdjRow {
   const closeAJE = sum('closingAJE')
   const closeRJE = sum('closingRJE')
   const closeAdj = calcAdjustedAmount(closeUnadj, closeAJE, closeRJE)
-  const change = Math.round((closeAdj - openAdj) * 100) / 100
+  const change = roundCents(closeAdj - openAdj)
   return {
     id: 'subtotal', item: '小计',
     controlType: '',
@@ -114,7 +115,7 @@ function calcInvestmentTotal(subRows: AdjRow[], jvRows: AdjRow[], assocRows: Adj
     closingAJE: sub.closingAJE + jv.closingAJE + assoc.closingAJE,
     closingRJE: sub.closingRJE + jv.closingRJE + assoc.closingRJE,
     closingAdjusted: closeAdj,
-    changeAmount: Math.round((closeAdj - openAdj) * 100) / 100,
+    changeAmount: roundCents(closeAdj - openAdj),
     changeRate: calcChangeRate(openAdj, closeAdj),
     varianceNote: '',
     _isSubtotal: true, _idx: -1,
@@ -268,7 +269,7 @@ describe('G7TabAdjudication - TB 勾稽三口径', () => {
       [],
     )
     const tb1511 = 1000
-    expect(Math.round((total.closingAdjusted - tb1511) * 100) / 100).toBe(0)
+    expect(roundCents(total.closingAdjusted - tb1511)).toBe(0)
   })
 
   it('varianceNet = netValue - (TB1511 - TB1512)', () => {

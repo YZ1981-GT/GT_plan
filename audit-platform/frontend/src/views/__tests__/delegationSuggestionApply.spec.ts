@@ -95,6 +95,12 @@ vi.mock('@/services/commonApi', () => ({
 }))
 vi.mock('@/services/staffApi', () => ({ listAssignments: mocks.listAssignments }))
 vi.mock('@/services/workpaperApi', () => ({ listWorkpapersAll: mocks.listWorkpapersAll }))
+// loadProcedures 与 C 类裁剪状态查询 Promise.all 并发；不 mock 就真发请求，挂载后 loading 一直为真，
+// saveTrim 第一行就以「程序列表尚未成功加载」返回（2026-12-27 两例粗裁保存用例因此恒红）
+vi.mock('@/services/cClassTrimApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/cClassTrimApi')>()),
+  fetchCClassTrimActive: vi.fn(async () => false),
+}))
 vi.mock('@/utils/errorHandler', () => ({ handleApiError: vi.fn() }))
 vi.mock('@/utils/http', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('@/composables/usePermissionMatrix', () => ({

@@ -315,13 +315,13 @@ function handleOpenReview(sectionId: string, sectionLabel: string) {
 
 // ─── 视图切换 ────────────────────────────────────────────────────────────────
 
-const viewOptions = [
+type S17View = 'adjudication' | 'consolidated' | 'individual'
+
+const viewOptions: { label: string; value: S17View }[] = [
   { label: '审定表S17-1', value: 'adjudication' },
   { label: '合并S17-2', value: 'consolidated' },
   { label: '个别S17-3', value: 'individual' },
-] as const
-
-type S17View = (typeof viewOptions)[number]['value']
+]
 
 /** render-config 提供的 canonical sheet_name → S17 detail view。 */
 const S17_VIEW_BY_SHEET_NAME: Record<string, S17View> = {
@@ -391,8 +391,9 @@ function resultLabel(r: string): string {
   return r === 'confirmed' ? '确认' : r === 'adjusted' ? '调整' : r === 'excluded' ? '剔除' : '—'
 }
 
-function resultTagType(r: string): '' | 'success' | 'warning' | 'danger' {
-  return r === 'confirmed' ? 'success' : r === 'adjusted' ? 'warning' : r === 'excluded' ? 'danger' : ''
+// 未判定返回 undefined：el-tag 按默认 primary 渲染，与原来传 '' 显示相同
+function resultTagType(r: string): 'success' | 'warning' | 'danger' | undefined {
+  return r === 'confirmed' ? 'success' : r === 'adjusted' ? 'warning' : r === 'excluded' ? 'danger' : undefined
 }
 
 function markDirty() { isDirty.value = true }

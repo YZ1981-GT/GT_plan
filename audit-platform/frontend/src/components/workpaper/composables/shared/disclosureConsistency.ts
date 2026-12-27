@@ -13,6 +13,7 @@
  * spec: `n-cycle-tax-disclosure-alignment` Task 7.1（自 `n1DisclosureConsistency` 提取）
  */
 
+import { roundCents } from '@/utils/decimal'
 /** 金额比较容差（元） */
 export const WP_CHECK_TOLERANCE = 0.01
 
@@ -43,7 +44,7 @@ export function sumNullable(vals: readonly NullableAmount[]): NullableAmount {
     has = true
     total += v
   }
-  return has ? Math.round(total * 100) / 100 : null
+  return has ? roundCents(total) : null
 }
 
 /** 数值归一：非有限数（含 undefined / 空串 / NaN）→ null */
@@ -64,7 +65,7 @@ export function eqCheck(
   if (left === null || left === undefined || right === null || right === undefined) {
     return { label, rule, left: left ?? null, right: right ?? null, diff: null, level: 'skip', refs }
   }
-  const diff = Math.round((left - right) * 100) / 100
+  const diff = roundCents(left - right)
   return {
     label,
     rule,

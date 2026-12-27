@@ -249,6 +249,9 @@
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
+/** 表格里可直接编辑的人员字段（update-person 只会带这些字段名） */
+export type C23PersonField = 'code' | 'name' | 'role' | 'note' | 'canCreate' | 'canApprove' | 'canPost'
+
 const props = defineProps<{
   wpId: string
   projectId?: string
@@ -266,7 +269,7 @@ const emit = defineEmits<{
   (e: 'add-person'): void
   (e: 'add-person-full', person: { code: string; name: string; role: string; note: string; canCreate: string; canApprove: string; canPost: string }): void
   (e: 'remove-person', index: number): void
-  (e: 'update-person', index: number, field: string, value: string): void
+  (e: 'update-person', index: number, field: C23PersonField, value: string): void
   (e: 'ai-suggest'): void
 }>()
 

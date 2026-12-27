@@ -22,6 +22,7 @@ import {
   parseCanonicalArray,
   resolveCreditLossAccount,
 } from './g4StorageContract'
+import { roundCents } from '@/utils/decimal'
 
 export const G4_ACCOUNT_CODE = '1501'
 const STORAGE_KEY = G4_ITEM_IDS.G4_3_ROWS
@@ -282,7 +283,7 @@ export function useG4MainAdjustment(options: UseG4MainAdjustmentOptions) {
       if (!isOriginalAccount(r.accountCode)) continue
       net += parseNum(r.debitAmount) - parseNum(r.creditAmount)
     }
-    return Math.round(net * 100) / 100
+    return roundCents(net)
   })
 
   /** 减值准备净调整（1502* 贷−借，排除 RJE；正数=准备增加） */
@@ -293,7 +294,7 @@ export function useG4MainAdjustment(options: UseG4MainAdjustmentOptions) {
       if (!isImpairmentAccount(r.accountCode)) continue
       net += parseNum(r.creditAmount) - parseNum(r.debitAmount)
     }
-    return Math.round(net * 100) / 100
+    return roundCents(net)
   })
 
   /** @deprecated 兼容旧调用：原值+减值错误合并口径，请改用 originalNetAje */

@@ -277,7 +277,7 @@ export function migrateLegacyValuationRows(
 ): ValuationProductProject[] | null {
   if (!Array.isArray(legacy) || !legacy.length) return null
   // 已是新产品结构
-  if (legacy[0] && Array.isArray((legacy[0] as ValuationProductProject).months)) {
+  if (legacy[0] && Array.isArray(legacy[0].months)) {
     return legacy as unknown as ValuationProductProject[]
   }
   // 旧 ValuationTestRow：每行一个品名 → 压到年初 + 合计近似放 12 月

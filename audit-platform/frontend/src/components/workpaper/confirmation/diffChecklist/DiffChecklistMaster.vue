@@ -195,7 +195,7 @@ function formatAmount(val?: number): string {
   return prefs.fmt(val)
 }
 
-function statusTagType(status?: string): string {
+function statusTagType(status?: string): 'success' | 'danger' | 'warning' | 'info' {
   if (status === 'balanced') return 'success'
   if (status === 'over_materiality') return 'danger'
   if (status === 'diff') return 'warning'

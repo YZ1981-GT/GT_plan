@@ -5,6 +5,7 @@
  * 勾稽：期末=期初+增加-减少；审定=期末+调整；费用性质合计≈资本化+费用化
  */
 
+import { roundCents } from '@/utils/decimal'
 export const I2_PROJECT_COST_NATURE_KEYS = [
   'material',
   'labor',
@@ -114,7 +115,7 @@ function _str(v: unknown): string {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 export function emptyCostBlock(partial?: Partial<I2ProjectCostBlock>): I2ProjectCostBlock {

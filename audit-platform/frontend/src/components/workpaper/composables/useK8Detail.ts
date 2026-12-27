@@ -121,7 +121,8 @@ export function useK8Detail(params: UseK8DetailParams) {
   // ─── State ─────────────────────────────────────────────────────────────────
 
   const rows = ref<K8DetailRow[]>([])
-  const activeTab = ref<K8DetailTabKey>('basic')
+  // 原初值 'basic' 是改名前的旧 Tab 键（不在 K8DetailTabKey 中）；与 K8TabDetail 本地默认一致取首个区段
+  const activeTab = ref<K8DetailTabKey>('month')
   const isChanged = ref(false)
 
   // ─── Load ──────────────────────────────────────────────────────────────────

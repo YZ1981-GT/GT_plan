@@ -783,7 +783,7 @@ export function useG6SppiReconciliation() {
         return item
       })
 
-      const mappedDetails = (data.changeDetails || []).map((d, i) => ({
+      const mappedDetails: ChangeDetailItem[] = (data.changeDetails || []).map((d, i) => ({
         id: d.id || `cd-${Date.now()}-${i}`,
         securitiesName: d.securitiesName || '',
         securitiesCode: String(d.securitiesCode || ''),

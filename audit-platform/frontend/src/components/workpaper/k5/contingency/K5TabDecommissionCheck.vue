@@ -283,7 +283,7 @@
         </div>
         <div class="rate-item">
           <label>偏离基准</label>
-          <span :class="{ 'rate-warn': rateDeviation > 200 }">
+          <span :class="{ 'rate-warn': rateDeviation !== null && rateDeviation > 200 }">
             {{ rateDeviation !== null ? rateDeviation + ' BP' : '—' }}
             <el-tag v-if="rateDeviation !== null && rateDeviation > 200" type="warning" size="small" style="margin-left:4px">偏离>200BP</el-tag>
           </span>

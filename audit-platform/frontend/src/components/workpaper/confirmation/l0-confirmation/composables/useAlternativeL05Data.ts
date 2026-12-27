@@ -35,6 +35,7 @@ import type {
 import { calcBlockTotal, calcRepaymentRatio } from './useL0FormulaEngine'
 import { createAlternativeConfirmationData } from '../../coordination/createAlternativeConfirmationData'
 import http from '@/utils/http'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -115,7 +116,7 @@ function getSumFields(blockType: string): string[] {
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function precise(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ─── Composable 主体（工厂适配器） ───────────────────────────────────────────

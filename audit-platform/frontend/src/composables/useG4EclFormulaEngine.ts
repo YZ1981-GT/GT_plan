@@ -2,7 +2,7 @@
  * G4 债权投资(ECL组) — 公式引擎
  *
  * 纯函数 + parseNum，无副作用、无Vue响应式依赖，支持 fast-check PBT 验证。
- * 所有数值结果保留2位小数（Math.round(x * 100) / 100）。
+ * 所有数值结果保留2位小数（roundCents：按分 half-up，与后端 ROUND_HALF_UP 同口径）。
  *
  * 核心公式链（G4-10减值测算）：
  * - Stage1/2（损失率法）：③ = ① × ②；目标审定减值 = (①+⑤)×②A
@@ -15,6 +15,7 @@
  * Spec: .kiro/specs/g4-bond-investment-ecl/ Requirements 8.1~8.15
  */
 
+import { roundCents } from '@/utils/decimal'
 // ═══ parseNum: 安全数值转换（null/undefined/NaN/空串 → 0）═══
 
 export function parseNum(v: unknown): number {
@@ -24,7 +25,7 @@ export function parseNum(v: unknown): number {
 }
 
 export function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ═══ P1: 损失率法减值准备 ③ = ① 账面余额 × ② 信用损失率 ═══

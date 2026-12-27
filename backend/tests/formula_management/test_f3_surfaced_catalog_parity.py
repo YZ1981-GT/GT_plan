@@ -255,7 +255,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     "f3-7.check-ratios": [
         ("检查金额 ÷ 账面金额 × 100",
-         "ratio: bookAmount > 0 ? Math.round((checkedAmount / bookAmount) * 10000) / 100 : 0,", None),
+         "ratio: bookAmount > 0 ? roundCents((checkedAmount / bookAmount) * 100) : 0,", None),
         ("借方 = 本期承兑", "bookDebit: calcSubtotal(rows.map((r: any) => rowPeriodDebit(r))),",
          ("calcF3BookAmounts", _VOUCHER)),
         ("贷方 = 本期开票", "bookCredit: calcSubtotal(rows.map((r: any) => rowPeriodCredit(r))),",

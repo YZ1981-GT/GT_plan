@@ -100,7 +100,8 @@ export function resolveJRowId(
  *
  * 🔴 逐行**累积**已用 id，避免同一批内互撞（`mintJRowId` 只看传入的 existing）。
  */
-export function withJRowIds<T extends { id?: unknown }>(
+// 约束用 object 而非 `{ id?: unknown }`：后者是弱类型，未保存过、根本没有 id 键的行（正是要补身份的场景）会被 TS 拒掉
+export function withJRowIds<T extends object>(
   rows: readonly T[],
   seed: readonly number[] = [],
   stats?: JRowIdentityMintStats,

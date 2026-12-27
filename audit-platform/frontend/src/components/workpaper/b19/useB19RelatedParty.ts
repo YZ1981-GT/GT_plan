@@ -140,7 +140,8 @@ export function useB19RelatedParty(projectId: string, wpId: string) {
     }
   }
 
-  async function updateTxn(id: string, patch: Partial<RelatedPartyTxn> & { amount?: number | null }) {
+  // 读回的 amount 是字符串（后端 Decimal），写入按数字；用 Omit 换掉而不是交叉（交叉后只剩 null）
+  async function updateTxn(id: string, patch: Partial<Omit<RelatedPartyTxn, 'amount'>> & { amount?: number | null }) {
     await api.patch(`${txnBase}/${id}`, patch)
     await loadParties()
   }

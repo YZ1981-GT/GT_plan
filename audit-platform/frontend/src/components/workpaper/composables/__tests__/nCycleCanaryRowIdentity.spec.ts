@@ -144,7 +144,7 @@ describe('canary N4-1 往返（Task 15 / 16）', () => {
     expect(written.map((r: any) => r.rowKey)).toEqual(['row-消费税', 'row-印花税'])
 
     const { adj: again } = makeAdj(new Map([['N4-1-rows', { remark: JSON.stringify(written) }]]))
-    const yin = again.rows.value.find((r: any) => r.rowKey === 'row-印花税')
+    const yin = again.rows.value.find((r: any) => r.rowKey === 'row-印花税')!
     expect(yin.remark).toBe('备注-印花税')
     expect(yin.unadjusted).toBe(3)
   })

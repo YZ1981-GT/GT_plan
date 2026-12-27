@@ -295,6 +295,7 @@ import GtReviewDot from '../../GtReviewDot.vue'
 import GtReviewTrigger from '../../GtReviewTrigger.vue'
 import GCycleGuideStrip from '../../shared/GCycleGuideStrip.vue'
 import WpFourTableSourcePanel from '../../shared/WpFourTableSourcePanel.vue'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   /** render 下发的本 sheet html_data（含 tb_source_codes） */
@@ -351,7 +352,7 @@ const {
   updateCell: (rowKey: string, _field: any, value: number) => {
     const row = adj.dataRows.value.find((r) => r.rowKey === rowKey)
     const live = row?.currentAdjustment ?? 0
-    adj.updateField(rowKey, 'currentAdjustment', Math.round((live + value) * 100) / 100)
+    adj.updateField(rowKey, 'currentAdjustment', roundCents(live + value))
   },
   totalAudited: () => adj.totalRow.value.currentAudited,
 })

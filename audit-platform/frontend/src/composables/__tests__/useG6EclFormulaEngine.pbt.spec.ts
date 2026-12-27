@@ -18,6 +18,7 @@ import {
 } from '../useG6EclFormulaEngine'
 import { useG6EclStageClassification } from '../useG6EclStageClassification'
 import type { ColumnarSourceData } from '../useG6EclStageClassification'
+import { roundCents } from '@/utils/decimal'
 
 // ═══ Generators ═══
 const amount = () => fc.float({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true })
@@ -26,7 +27,7 @@ const amountArray = () => fc.array(fc.float({ min: -1e6, max: 1e6, noNaN: true, 
 
 // ═══ Helper: round to 2 decimal places ═══
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ═══════════════════════════════════════════════════════════════════

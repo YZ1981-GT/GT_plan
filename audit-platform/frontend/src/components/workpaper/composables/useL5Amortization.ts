@@ -22,6 +22,7 @@ import {
 } from './useL5AmortizationEngine'
 import { calcSubtotal } from './useL5FormulaEngine'
 import type { useL5FormData } from './useL5FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -166,7 +167,7 @@ export function useL5Amortization(
         total += schedule[item.currentPeriod - 1].amortization
       }
     }
-    return parseFloat(total.toFixed(2))
+    return roundCents(total)
   })
 
   /** 全部款项摊销合计总额（所有期数） */
@@ -176,7 +177,7 @@ export function useL5Amortization(
       const schedule = scheduleMap.value.get(item.key) || []
       total += calcSubtotal(schedule.map(r => r.amortization))
     }
-    return parseFloat(total.toFixed(2))
+    return roundCents(total)
   })
 
   // ─── 5. 差异比对（测算余额 vs 账面余额） ─────────────────────────────────
@@ -193,7 +194,7 @@ export function useL5Amortization(
         ? schedule[currentPeriodIdx].endCost
         : item.initialCost
       const bookBalance = bookBalances.get(item.key) || 0
-      const diff = parseFloat((calculatedBalance - bookBalance).toFixed(2))
+      const diff = roundCents(calculatedBalance - bookBalance)
 
       return {
         payableName: item.payableName,
@@ -245,7 +246,7 @@ export function useL5Amortization(
       }
     }
     debouncedSave('L5-L5-5-unamortized-total', {
-      remark: String(parseFloat(total.toFixed(2))),
+      remark: String(roundCents(total)),
     })
   }
 

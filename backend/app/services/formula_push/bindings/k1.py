@@ -24,6 +24,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from app.services._decimal_helpers import round_cents
 from app.services.formula_push.bindings import TargetSkip, WorkpaperTarget, k1_calc
 from app.services.formula_push.js_compat import js_number_to_string
 from app.services.formula_push.rules import PushRule, workpaper_addr_id
@@ -130,7 +131,8 @@ def _detail_rows(entries: Mapping[str, Any]) -> _K1DetailAggregation | None:
 
 
 def _round2(value: float) -> float:
-    return round(value * 100) / 100
+    """前端 ``roundCents``（按分 half-up）。"""
+    return round_cents(value)
 
 
 

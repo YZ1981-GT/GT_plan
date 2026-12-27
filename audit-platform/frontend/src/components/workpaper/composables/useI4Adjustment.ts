@@ -21,6 +21,7 @@ import {
 import { api } from '@/services/apiProxy'
 import { adjustments as adjPaths } from '@/services/apiPaths/accounting'
 import { eventBus } from '@/utils/eventBus'
+import { roundCents } from '@/utils/decimal'
 
 export type I4AdjCategory = '账项调整' | '报表调整' | '其他'
 
@@ -121,7 +122,7 @@ export function buildI4ExpenseReclassDraft(opts: {
   expenseAccountName?: string
   indexRef?: string
 }): I4AdjustmentRow[] {
-  const amt = Math.round((opts.amount || 0) * 100) / 100
+  const amt = roundCents(opts.amount || 0)
   if (amt <= 0.005) return []
   const desc = `长期待摊费用化重分类-${opts.projectName || '未命名项目'}`
   const idx = opts.indexRef || 'I4-5'
@@ -171,7 +172,7 @@ export function buildI4AmortSupplementDraft(opts: {
   amount: number
   indexRef?: string
 }): I4AdjustmentRow[] {
-  const amt = Math.round((opts.amount || 0) * 100) / 100
+  const amt = roundCents(opts.amount || 0)
   if (amt <= 0.005) return []
   const desc = `补提长期待摊摊销-${opts.projectName || '未命名项目'}`
   const idx = opts.indexRef || 'I4-6'
@@ -222,7 +223,7 @@ export function buildI4CurrentPortionReclassDraft(opts: {
   remainingMonths?: number
   indexRef?: string
 }): I4AdjustmentRow[] {
-  const amt = Math.round((opts.amount || 0) * 100) / 100
+  const amt = roundCents(opts.amount || 0)
   if (amt <= 0.005) return []
   const months = opts.remainingMonths != null ? `剩余${opts.remainingMonths}月` : '剩余≤12月'
   const desc = `一年内到期重分类-${opts.projectName || '未命名项目'}`
@@ -538,7 +539,6 @@ export function useI4Adjustment(params: {
     }
     try {
       eventBus.emit('adjustment:created', {
-        wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(nets.ltpaAje),
         accountCode: '1801',

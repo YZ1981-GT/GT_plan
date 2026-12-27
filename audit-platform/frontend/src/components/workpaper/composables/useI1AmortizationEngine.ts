@@ -5,6 +5,7 @@
  * Requirements: 11.4-11.5, 12.2, 13.2-13.3
  */
 
+import { roundCents } from '@/utils/decimal'
 /**
  * 直线法月摊销 = (原值 - 残值) / 使用寿命月数
  * @param cost 无形资产原值
@@ -173,7 +174,7 @@ export function calcImpairmentAmount(bookValue: number, recoverableAmount: numbe
 
 function round2(n: number): number {
   if (!Number.isFinite(n)) return 0
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 function round4(n: number): number {

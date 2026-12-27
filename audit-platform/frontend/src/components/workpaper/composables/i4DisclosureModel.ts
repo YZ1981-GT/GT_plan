@@ -9,6 +9,7 @@
  * 期末 = 期初 + 增加 − 摊销 − 其他减少
  */
 import { I4_DEFAULT_DISCLOSURE_CATEGORIES } from './i4NoteSectionMap'
+import { roundCents } from '@/utils/decimal'
 
 export interface I4DisclosureRow {
   rowId: string
@@ -51,7 +52,7 @@ function _num(v: unknown): number {
 }
 
 function _round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundCents(n + Number.EPSILON)
 }
 
 /**

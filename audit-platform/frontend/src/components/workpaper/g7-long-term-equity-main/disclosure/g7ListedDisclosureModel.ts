@@ -83,7 +83,8 @@ export interface G7ListedSyncPayload {
   noteSectionId: string
   noteSectionTitle: string
   sheetName: string
-  subTableData: Record<string, Record<string, unknown>[]>
+  /** 表名 → 行；`_note_texts`（文本条目）/ `_removed_table_keys`（表名清单）是 `_` 前缀元数据键 */
+  subTableData: Record<string, Record<string, unknown>[] | string[]>
 }
 
 export interface G7ListedDisclosureState {
@@ -1170,7 +1171,7 @@ export function buildG7ListedSyncPayloads(
       }))
       .filter(item => item.text.trim())
     if (texts.length) {
-      const existingTexts = (payload.subTableData._note_texts as unknown[] | undefined) ?? []
+      const existingTexts = (payload.subTableData._note_texts as Record<string, unknown>[] | undefined) ?? []
       payload.subTableData._note_texts = [...existingTexts, ...texts]
     }
   }

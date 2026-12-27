@@ -57,6 +57,8 @@ _SUPPORTED_SECTIONS = {
     "impairment-explanation", "ecl-explanation", "ecl-conclusion",
     "policy-eval-1", "policy-eval-2", "policy-eval-3", "policy-eval-4",
     "related-party", "inspection", "writeoff", "disclosure-note",
+    # D6-5「关联方交易公允性总结」按钮（D6TabRelatedParty.genFairValueSummary）
+    "related-party-fairvalue",
 }
 
 _SYSTEM_PROMPT = """你是一位资深注册会计师（CPA），正在协助编制审计底稿 D6《合同资产》。
@@ -90,6 +92,7 @@ _SECTION_PROMPTS: dict[str, str] = {
     "policy-eval-3": "请评价被审计单位在ECL模型中考虑的前瞻性信息（宏观经济、行业趋势等）的适当性。",
     "policy-eval-4": "请与同行业公司的ECL计提政策进行对比分析，评价被审计单位政策的合理性。",
     "related-party": "请生成D6-5关联方检查的审计说明，分析关联方合同资产余额的商业合理性和定价公允性。",
+    "related-party-fairvalue": "请生成D6-5关联方交易的'公允性总结'，结合关联方合同资产余额、交易条件与非关联方可比交易，评价关联交易定价是否公允、是否存在利益输送迹象。",
     "inspection": "请生成D6-6检查表的审计说明，基于抽样检查结果评价合同资产的真实性和完整性。",
     "writeoff": "请生成D6-9转回核销检查的审计说明，评价本期坏账准备转回/核销的合规性和充分性。",
     "disclosure-note": "请生成附注披露的审计说明，评价合同资产相关附注披露的完整性和准确性。",

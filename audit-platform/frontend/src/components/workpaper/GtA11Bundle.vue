@@ -57,7 +57,8 @@ onMounted(() => {
   <div class="a11-bundle">
     <el-tabs v-model="active">
       <el-tab-pane v-for="t in tabs" :key="t.id" :label="t.label" :name="t.id">
-        <GtAProgramConsole v-if="t.id === 'program'" :wp-id="wpId" :embedded="true" />
+        <!-- 页名留空 ⇒ 程序表由服务端按底稿编码定位，数据按 render-config 自加载 -->
+        <GtAProgramConsole v-if="t.id === 'program'" :wp-id="wpId" sheet-name="" :embedded="true" />
         <GtEmbeddedChecklist
           v-else-if="t.kind === 'checklist'"
           :wp-id="wpId"

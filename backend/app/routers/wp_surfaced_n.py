@@ -224,7 +224,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("审定合计回写 TB(6403)", "审定合计(发生额) → trial_balance 6403", "取数",
              "损益类发生额回写（writeback → writebackTB）", "useN4Adjudication / useN4FormData"),
             ("审定合计 → A 利润表", "税金及附加审定合计 → A 利润表「税金及附加」行", "取数",
-             "供利润表勾稽（toIncomeStatement；EventBus expense:taxes-surcharges-updated）", "useN4CrossSheet"),
+             "供利润表勾稽（toIncomeStatement；审定数经 publish-to-tb 写 6403）", "useN4CrossSheet"),
         ],
         # N4-2 明细表
         "N4-2": [
@@ -252,7 +252,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
             ("有效税率", "所得税费用合计 ÷ 会计利润总额", "计算",
              "合理性分析，会计利润=0 返 null（calcEffectiveTaxRate）", "useN5CrossSheet / useN5FormulaEngine"),
             ("所得税费用 → A 利润表", "所得税费用合计 → A 利润表「所得税费用」行", "取数",
-             "供利润表勾稽（publishIncomeTaxUpdated；EventBus income-tax:updated）", "useN5CrossSheet"),
+             "供利润表勾稽（审定数经 publish-to-tb 写 6801，writebackTB）", "useN5FormData"),
         ],
         # N5-4 当期所得税费用计算表（会计利润 → 应纳税所得额 → 当期所得税）
         "N5-4": [

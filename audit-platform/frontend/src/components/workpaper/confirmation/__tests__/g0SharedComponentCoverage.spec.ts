@@ -114,7 +114,8 @@ describe('Property 26 — 回函可靠性 14 列已被 ReliabilityRow 覆盖', (
    * 🔴 列名取自后端 `RELIABILITY_LEAF_COLUMNS`（openpyxl 直读），本表只做「列 → 字段」
    *    的归属声明；缺列或字段不存在于类型上都会红。
    */
-  const COLUMN_TO_FIELD: readonly { col: string; label: string; field: keyof ReliabilityRow }[] = [
+  // satisfies 而非类型标注：field 保留字面量，下面 Pick 才只取这 14 个字段（标注成 keyof 会 Pick 全部字段）
+  const COLUMN_TO_FIELD = [
     { col: 'A', label: '序号', field: 'seq' },
     { col: 'B', label: '函证索引号', field: 'confirm_index' },
     { col: 'C', label: '被询证单位名称', field: 'entity_name' },
@@ -129,7 +130,7 @@ describe('Property 26 — 回函可靠性 14 列已被 ReliabilityRow 覆盖', (
     { col: 'L', label: '是否致电被函证者确认', field: 'phone_called' },
     { col: 'M', label: '对函证信息可靠性的考虑（注3）', field: 'reliability_consideration' },
     { col: 'N', label: '回函可靠性结论', field: 'conclusion_status' },
-  ]
+  ] as const satisfies readonly { col: string; label: string; field: keyof ReliabilityRow }[]
 
   /** 从后端事实守卫里抽 14 列真源（不读 xlsx） */
   function backendReliabilityColumns(): { col: string; label: string }[] {
@@ -165,12 +166,12 @@ describe('Property 26 — 回函可靠性 14 列已被 ReliabilityRow 覆盖', (
       reply_method: '电子邮件',
       direct_received: '是',
       original_returned: '否',
-      identity_verified: '是',
+      identity_verified: true, // 勾选列，ReliabilityRow 上是 boolean
       fax_info_verify: '传真号与公开信息一致',
       send_email: 'audit@firm.test',
       reply_email: 'cfo@investee.test',
-      email_verified: '是',
-      phone_called: '是',
+      email_verified: true,
+      phone_called: true,
       reliability_consideration: '结合工商公开信息核对',
       conclusion_status: '可靠',
     }

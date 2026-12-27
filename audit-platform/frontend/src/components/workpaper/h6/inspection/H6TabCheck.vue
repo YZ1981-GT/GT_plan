@@ -794,7 +794,7 @@ import WpAmountInput from '../../shared/WpAmountInput.vue'
  * H6TabCheck.vue — H6-4 固定资产清理检查表（对齐致同源模板凭证级测试）
  */
 import { ref, computed, inject, toRef, watch, reactive, defineAsyncComponent, onMounted, type Ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type CheckboxValueType } from 'element-plus'
 import { MagicStick } from '@element-plus/icons-vue'
 import http from '@/utils/http'
 import {
@@ -1031,8 +1031,9 @@ function strVal(v: unknown): string {
   return String(v)
 }
 
-function onTestReasonsChange(vals: H6CheckTestReason[]) {
-  updateTestReasons(vals, otherReasonText.value)
+/** el-checkbox-group 的 change 按宽类型声明；勾选项的值都是 H6CheckTestReason 字符串 */
+function onTestReasonsChange(vals: CheckboxValueType[]) {
+  updateTestReasons(vals.filter((v): v is H6CheckTestReason => typeof v === 'string'), otherReasonText.value)
 }
 
 function persistOtherReason() {

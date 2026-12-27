@@ -57,7 +57,7 @@ const emit = defineEmits<{
 const conclusionCode = computed(() => `${props.primaryWpCode}-C`)
 
 // 结论状态：当有 AI 草稿时显示"AI 草稿待确认"
-const conclusionStatusType = computed<'' | 'success' | 'warning' | 'info'>(() => {
+const conclusionStatusType = computed<'success' | 'warning' | 'info'>(() => {
   if (props.hasAiDraft) return 'warning'
   return 'info'
 })

@@ -3,6 +3,7 @@
  */
 import { parseNum, calcSubtotal } from './useF2InvValFormulaEngine'
 import type { ChecklistResponse } from './useF2ValuationFormData'
+import { roundCents } from '@/utils/decimal'
 
 /** 存货科目组（1401~1411） */
 export const F2_INVENTORY_ACCOUNT_CODES = '1401,1402,1403,1404,1405,1406,1407,1408,1409,1410,1411'
@@ -485,7 +486,7 @@ export interface SubcontractRecoverCheck {
 export function evaluateSubcontractRecover(
   r: Pick<SubcontractSupplier2Row, 'issueCost' | 'fee' | 'recoverCost'>,
 ): SubcontractRecoverCheck {
-  const round2 = (n: number) => Math.round(n * 100) / 100
+  const round2 = (n: number) => roundCents(n)
   const issue = Number(r.issueCost) || 0
   const fee = Number(r.fee) || 0
   const recover = Number(r.recoverCost) || 0
@@ -560,7 +561,7 @@ export function evaluateSubcontractFeeCross(
   s2: Array<Pick<SubcontractSupplier2Row, 'fee'>>,
   tol = 0.01,
 ): SubcontractFeeCrossCheck {
-  const round2 = (n: number) => Math.round(n * 100) / 100
+  const round2 = (n: number) => roundCents(n)
   const basicFee = round2(basic.reduce((s, r) => s + (Number(r.processingFee) || 0), 0))
   const supplier1Fee = round2(s1.reduce((s, r) => s + (Number(r.feeAmount) || 0), 0))
   const supplier2Fee = round2(s2.reduce((s, r) => s + (Number(r.fee) || 0), 0))
@@ -596,15 +597,15 @@ export function reconcileSubcontractWithF27(
   f27Closing: number | null | undefined,
   tol = 0.01,
 ): SubcontractF27Reconcile {
-  const a = Math.round((Number(f35Closing) || 0) * 100) / 100
+  const a = roundCents(Number(f35Closing) || 0)
   if (f27Closing == null || Number.isNaN(Number(f27Closing))) {
     return { f35Closing: a, f27Closing: 0, variance: 0, status: 'pending', detail: '缺少 F2-7 对照余额' }
   }
-  const b = Math.round((Number(f27Closing) || 0) * 100) / 100
+  const b = roundCents(Number(f27Closing) || 0)
   if (a <= 0 && b <= 0) {
     return { f35Closing: a, f27Closing: b, variance: 0, status: 'pending', detail: '两侧期末均为空' }
   }
-  const variance = Math.round((a - b) * 100) / 100
+  const variance = roundCents(a - b)
   if (Math.abs(variance) <= tol) {
     return { f35Closing: a, f27Closing: b, variance: 0, status: 'ok', detail: 'F2-35 期末 ≈ F2-7 期末' }
   }

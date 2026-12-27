@@ -341,7 +341,7 @@ onMounted(async () => {
             <el-radio-group
               :model-value="getSubSheetView(tab.id)"
               size="small"
-              @update:model-value="(v: SubSheetView) => setSubSheetView(tab.id, v)"
+              @update:model-value="(v: string | number | boolean | undefined) => setSubSheetView(tab.id, v as SubSheetView)"
             >
               <el-radio-button
                 v-for="opt in getSubSheetOptions(tab)"

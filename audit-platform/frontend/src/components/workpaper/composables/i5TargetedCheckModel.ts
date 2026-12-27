@@ -20,6 +20,7 @@ import {
   I5_ACCOUNT_NAME,
   isI5PrimaryAdjustmentLine,
 } from './i5AdjudicationModel'
+import { roundCents } from '@/utils/decimal'
 
 export const I5_4_DEFAULT_COVERAGE_THRESHOLD = 20
 
@@ -340,8 +341,8 @@ export function summarizeI5Targeted(
   periodCreditTotal = 0,
 ): I5TargetedSummary {
   const sampleCount = rows.length
-  const checkedDebitTotal = Math.round(rows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const checkedCreditTotal = Math.round(rows.reduce((s, r) => s + _num(r.creditAmount), 0) * 100) / 100
+  const checkedDebitTotal = roundCents(rows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const checkedCreditTotal = roundCents(rows.reduce((s, r) => s + _num(r.creditAmount), 0))
   const anomalyCount = rows.filter((r) => isAbnormalFlag(r.isAbnormal) || hasFailedCheck(r)).length
   const failCheckCount = rows.filter(hasFailedCheck).length
   const pendingCount = rows.filter((r) => !isRowChecksComplete(r)).length
@@ -350,20 +351,20 @@ export function summarizeI5Targeted(
   const specificRows = rows.filter((r) => r.isSpecific || !!r.selectionReason)
   const samplingRows = rows.filter((r) => !(r.isSpecific || !!r.selectionReason))
   const specificCount = specificRows.length
-  const specificDebitTotal = Math.round(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const samplingDebitTotal = Math.round(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
+  const specificDebitTotal = roundCents(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const samplingDebitTotal = roundCents(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0))
 
   let coverageRate: number | null = null
   let creditCoverageRate: number | null = null
   let specificCoverageRate: number | null = null
   let samplingCoverageRate: number | null = null
   if (periodDebitTotal > 0) {
-    coverageRate = Math.round((checkedDebitTotal / periodDebitTotal) * 10000) / 100
-    specificCoverageRate = Math.round((specificDebitTotal / periodDebitTotal) * 10000) / 100
-    samplingCoverageRate = Math.round((samplingDebitTotal / periodDebitTotal) * 10000) / 100
+    coverageRate = roundCents((checkedDebitTotal / periodDebitTotal) * 100)
+    specificCoverageRate = roundCents((specificDebitTotal / periodDebitTotal) * 100)
+    samplingCoverageRate = roundCents((samplingDebitTotal / periodDebitTotal) * 100)
   }
   if (periodCreditTotal > 0) {
-    creditCoverageRate = Math.round((checkedCreditTotal / periodCreditTotal) * 10000) / 100
+    creditCoverageRate = roundCents((checkedCreditTotal / periodCreditTotal) * 100)
   }
 
   return {
@@ -435,7 +436,7 @@ export function suggestAbnormalFromFailedChecks(row: I5TargetedCheckRow): string
 /** 用表内特定样本借方合计回写第二节「特定样本金额」 */
 export function syncSpecificAmountFromRows(rows: I5TargetedCheckRow[]): number {
   const specific = rows.filter((r) => r.isSpecific || !!r.selectionReason)
-  return Math.round(specific.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
+  return roundCents(specific.reduce((s, r) => s + _num(r.debitAmount), 0))
 }
 
 export interface I5SpecificAmountCheck {
@@ -454,13 +455,13 @@ export function checkI5SpecificAmountConsistency(
   tableSpecificDebit: number,
   opts?: { absTol?: number; pctTol?: number },
 ): I5SpecificAmountCheck {
-  const meta = Math.round((_num(metaSpecificAmount)) * 100) / 100
-  const table = Math.round((_num(tableSpecificDebit)) * 100) / 100
+  const meta = roundCents(_num(metaSpecificAmount))
+  const table = roundCents(_num(tableSpecificDebit))
   const absTol = opts?.absTol ?? I5_4_SPECIFIC_ABS_TOL
   const pctTol = opts?.pctTol ?? I5_4_SPECIFIC_PCT_TOL
-  const diff = Math.round((meta - table) * 100) / 100
+  const diff = roundCents(meta - table)
   const base = Math.max(Math.abs(meta), Math.abs(table))
-  const diffPct = base > 0 ? Math.round((Math.abs(diff) / base) * 10000) / 100 : null
+  const diffPct = base > 0 ? roundCents((Math.abs(diff) / base) * 100) : null
   const tol = Math.max(absTol, base * pctTol)
 
   if (!(meta > 0) && !(table > 0)) {
@@ -616,9 +617,9 @@ export function extractI5PeriodMovement(raw: unknown, asOfYear?: number | null):
     }
   }
   return {
-    debitTotal: Math.round(debitTotal * 100) / 100,
-    creditTotal: Math.round(creditTotal * 100) / 100,
-    originalTotal: Math.round(originalTotal * 100) / 100,
+    debitTotal: roundCents(debitTotal),
+    creditTotal: roundCents(creditTotal),
+    originalTotal: roundCents(originalTotal),
     source: usedRoll ? 'I5-2本期发生额' : 'I5-2',
   }
 }

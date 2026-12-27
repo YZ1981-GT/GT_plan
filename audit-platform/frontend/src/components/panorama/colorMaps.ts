@@ -5,7 +5,7 @@
  * 循环色取自 constants/cyclePalette.ts 单一真源。
  */
 
-import { CYCLE_PALETTE, cycleColor } from '@/constants/cyclePalette'
+import { CYCLE_PALETTE } from '@/constants/cyclePalette'
 
 // 节点颜色 — 按循环（从 cyclePalette 展开 + 全景图专有分类键）
 export const CYCLE_COLOR_MAP: Record<string, string> = {

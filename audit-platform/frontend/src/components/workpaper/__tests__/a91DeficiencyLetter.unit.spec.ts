@@ -10,6 +10,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
+import type { A91RenderData } from '../composables/useA91DeficiencyLetter'
 
 // ─── Mock API ────────────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ vi.mock('../GtIndexChip.vue', () => ({
   },
 }))
 
-const htmlDataWithDeficiencies = {
+const htmlDataWithDeficiencies: A91RenderData = {
   section_data: {
     addressee: { client_name: '测试公司', custom_text: null },
     independence: {

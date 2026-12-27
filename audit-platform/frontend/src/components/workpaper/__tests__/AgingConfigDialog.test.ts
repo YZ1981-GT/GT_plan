@@ -19,8 +19,8 @@ import { nextTick } from 'vue'
 
 // ── Mock apiProxy (GET config on open / PUT config on confirm) ────────────────
 let mockConfigResponse: any = null
-const mockGet = vi.fn(async () => mockConfigResponse)
-const mockPut = vi.fn(async () => ({}))
+const mockGet = vi.fn(async (..._args: unknown[]) => mockConfigResponse)
+const mockPut = vi.fn(async (..._args: unknown[]) => ({}))
 vi.mock('@/services/apiProxy', () => ({
   api: {
     get: (...args: any[]) => mockGet(...args),

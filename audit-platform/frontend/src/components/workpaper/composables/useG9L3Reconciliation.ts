@@ -263,7 +263,7 @@ export function useG9L3Reconciliation(opts: {
 
   /** 按资产名称合并：已有行补空字段；新行追加 */
   function mergeByAssetName(incoming: G9L3Row[], sourceLabel: string): void {
-    const byName = new Map(rows.value.map((r) => [r.assetName.trim(), r]))
+    const byName = new Map<string, G9L3Row>(rows.value.map((r) => [r.assetName.trim(), r]))
     let added = 0
     let filled = 0
     const next: G9L3Row[] = toPersistable(rows.value)

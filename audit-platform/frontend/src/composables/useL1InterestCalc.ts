@@ -22,6 +22,7 @@ import {
 import { calcSubtotal } from '@/composables/useL1FormulaEngine'
 import type { useL1FormData } from '@/composables/useL1FormData'
 import type { InterestCalcRow } from '@/composables/useL1FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -111,8 +112,8 @@ export function useL1InterestCalc(
       return {
         ...row,
         computedDays,
-        computedInterest: parseFloat(computedInterest.toFixed(2)),
-        computedDiff: parseFloat(computedDiff.toFixed(2)),
+        computedInterest: roundCents(computedInterest),
+        computedDiff: roundCents(computedDiff),
         hasDiffWarning: Math.abs(computedDiff) > DIFF_THRESHOLD,
       }
     })
@@ -149,7 +150,7 @@ export function useL1InterestCalc(
 
   /** 差异合计 */
   const totalDiff: ComputedRef<number> = computed(() => {
-    return parseFloat((totalCalculatedInterest.value - totalBookedInterest.value).toFixed(2))
+    return roundCents(totalCalculatedInterest.value - totalBookedInterest.value)
   })
 
   /** 存在差异的行数 */

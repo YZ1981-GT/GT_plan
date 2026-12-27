@@ -311,7 +311,7 @@ const aiTip = computed(() => aiAvailable.value ? 'AI 辅助生成' : 'AI 服务�
 
 async function genImpairmentNote() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('impairment-note', auditNotes.value.explanation, {
+  const text = await generateAndConfirm('impairment-explanation', auditNotes.value.explanation, {
     task: '合同资产减值准备明细分析说明',
     endAuditedTotal: totalRow.value.endAudited,
     reconciliationDiff: reconciliation.value.diff,

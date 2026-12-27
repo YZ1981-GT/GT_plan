@@ -80,13 +80,13 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     # G8-3 调整分录（useG8Adjustment.balanceOk）
     'g8-3.balanced': [('|Σ借方 − Σ贷方| < 0.01', 'isDebitCreditBalanced(rows.value.map((r) => r.debitAmount), rows.value.map((r) => r.creditAmount)),', None)],
     # G8-4 公允价值测试（engine 定义）
-    'g8-4.fair-value-amount': [('数量 × 单价（保留 2 位）', 'return Math.round(parseNum(qty) * parseNum(unitPrice) * 100) / 100', ('calcFairValueAmount', 'audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts'))],
-    'g8-4.fair-value-diff': [('审定公允价值 − 未审公允价值', 'return Math.round((parseNum(audited) - parseNum(unadjusted)) * 100) / 100', ('calcFairValueDiff', 'audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts'))],
+    'g8-4.fair-value-amount': [('数量 × 单价（保留 2 位）', 'return roundCents(parseNum(qty) * parseNum(unitPrice))', ('calcFairValueAmount', 'audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts'))],
+    'g8-4.fair-value-diff': [('审定公允价值 − 未审公允价值', 'return roundCents(parseNum(audited) - parseNum(unadjusted))', ('calcFairValueDiff', 'audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts'))],
     'g8-4.fair-value-qty-impact': [('(审定数量 − 未审数量) × 未审单价', '(parseNum(auditedQty) - parseNum(unadjQty)) * parseNum(unadjPrice)', ('calcFairValueQtyImpact', 'audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts'))],
     'g8-4.fair-value-price-impact': [('审定数量 × (审定单价 − 未审单价)', 'parseNum(auditedQty) * (parseNum(auditedPrice) - parseNum(unadjPrice))', ('calcFairValuePriceImpact', 'audit-platform/frontend/src/components/workpaper/composables/useG8FormulaEngine.ts'))],
     # G8-5 指定适当性（useG8DesignationCheck）
     'g8-5.total-book-value': [('Σ 各行期末账面价值', 'rows.value.reduce((s, r) => s + (Number(r.closingBookValue) || 0), 0)', None)],
-    'g8-5.detail-book-diff': [('本表账面合计 − G8-2 明细期末账面合计', 'const bookDiff = Math.round((totalBookValue.value - detailTotal) * 100) / 100', None)],
+    'g8-5.detail-book-diff': [('本表账面合计 − G8-2 明细期末账面合计', 'const bookDiff = roundCents(totalBookValue.value - detailTotal)', None)],
     # G8-6 抽凭核对（useG8VoucherCheck）
     'g8-6.is-debit-credit-balanced': [('|Σ借方 − Σ贷方| < 0.01', 'isDebitCreditBalanced(rows.value.map((r) => r.debitAmount), rows.value.map((r) => r.creditAmount)),', None)],
     'g8-6.coverage': [('笔数覆盖 = 已抽笔数 ÷ 总体笔数；金额覆盖 = 样本发生额 ÷ 总体金额', 'calcG8CoverageRates(rows.value, samplingParams.value)', None)],

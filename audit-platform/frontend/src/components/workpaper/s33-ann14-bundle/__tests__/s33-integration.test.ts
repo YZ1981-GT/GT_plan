@@ -17,6 +17,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import GtS33Bundle from '../GtS33Bundle.vue'
 import { S33_ANN14_TABS } from '../S33_TAB_CONFIG'
+import type { WpIndexItem } from '@/services/workpaperApi'
 
 // ─── Mocks ───
 
@@ -51,13 +52,18 @@ vi.mock('@/services/apiProxy', () => ({
 
 // ─── Helpers ───
 
-/** Build mock wp_index items for all 9 S33 tabs */
-function buildMockWpIndexItems(codes?: string[]) {
+/** Build mock wp_index items for all 9 S33 tabs（组件只读 wp_code / wp_id，其余字段按接口补齐） */
+function buildMockWpIndexItems(codes?: string[]): WpIndexItem[] {
   const targetCodes = codes ?? S33_ANN14_TABS.map(t => t.wpCode)
   return targetCodes.map((code, idx) => ({
     id: `idx-${idx}`,
     wp_code: code,
     wp_id: `wp-${code.toLowerCase()}`,
+    wp_name: code,
+    audit_cycle: 'S',
+    status: null,
+    assigned_to: null,
+    reviewer: null,
   }))
 }
 

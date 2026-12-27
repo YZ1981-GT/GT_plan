@@ -193,7 +193,7 @@ describe('R8.7 — 处置随回填留痕落库', () => {
     mockHttp.post.mockResolvedValueOnce(extractResponse())
     mockBox.confirm.mockResolvedValueOnce('confirm')
     await s.triggerSampling()
-    await s.confirmFill([])
+    await s.confirmFill()
 
     const fill = mockHttp.post.mock.calls.find((c) =>
       String(c[0]).includes('/sampling/cutoff-fill'),
@@ -207,7 +207,7 @@ describe('R8.7 — 处置随回填留痕落库', () => {
     mockHttp.post.mockResolvedValueOnce(extractResponse())
     mockBox.confirm.mockRejectedValueOnce('cancel')
     await s.triggerSampling()
-    await s.confirmFill([])
+    await s.confirmFill()
 
     const fill = mockHttp.post.mock.calls.find((c) =>
       String(c[0]).includes('/sampling/cutoff-fill'),
@@ -220,7 +220,7 @@ describe('R8.7 — 处置随回填留痕落库', () => {
     const s = useVoucherSampling(makeOptions())
     mockHttp.post.mockResolvedValueOnce(extractResponse([]))
     await s.triggerSampling()
-    await s.confirmFill([])
+    await s.confirmFill()
     const fill = mockHttp.post.mock.calls.find((c) =>
       String(c[0]).includes('/sampling/cutoff-fill'),
     )!

@@ -179,7 +179,7 @@ import WpAmountInput from '../../shared/WpAmountInput.vue'
  * 361行16列，按月逐期
  * Spec: Task 4.5 | Requirements: 5.1-5.6
  */
-import { ref, computed, toRef, watch, defineAsyncComponent } from 'vue'
+import { ref, computed, toRef, watch, defineAsyncComponent, type Component } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   useH8Measurement,
@@ -190,7 +190,8 @@ import GtIndexChip from '../../GtIndexChip.vue'
 import H8LeaseTermSyncBar from './H8LeaseTermSyncBar.vue'
 import H8AmortSchedulePanel from './H8AmortSchedulePanel.vue'
 
-const GtOnlyOfficeSheet = defineAsyncComponent(() =>
+// 加载失败时退回占位组件，故按宽类型 Component 声明
+const GtOnlyOfficeSheet = defineAsyncComponent((): Promise<Component | { default: Component }> =>
   import('../../GtOnlyOfficeSheet.vue').catch(() => ({ template: '<div>OO不可用</div>' })),
 )
 

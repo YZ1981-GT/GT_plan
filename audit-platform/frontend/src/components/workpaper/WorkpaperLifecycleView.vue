@@ -88,7 +88,7 @@
               {{ generateStats.generated }}/{{ generateStats.expected }}
             </el-tag>
           </div>
-          <p class="gt-wp-lc-desc">基于裁剪结果一键生成底稿、附注、报表，触发跨模块联动公式。</p>
+          <p class="gt-wp-lc-desc">依次重算试算表、生成底稿、生成报表、生成附注，再做底稿关联、公式推送和附注刷新。</p>
           <div class="gt-wp-lc-action-row">
             <el-button
               type="primary"
@@ -312,7 +312,7 @@ import http from '@/utils/http'
 import { handleApiError } from '@/utils/errorHandler'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectStore } from '@/stores/project'
-import { useChainExecution, summarizePushStep, summarizeSkipCategories, type StepStatus } from '@/composables/useChainExecution'
+import { useChainExecution, summarizePushStep, summarizeSkipCategories, type StepKey, type StepStatus } from '@/composables/useChainExecution'
 
 interface WpItem {
   id: string
@@ -513,7 +513,10 @@ async function onGenerateChain() {
   }
   // 只负责提交；结束（SSE 终止事件 / 轮询到执行记录）后由下面的 watch 刷新列表。
   // 原先提交一返回就刷新：链路才刚开始，列表还是旧的。
-  await chainExec.executeFullChain(chainYear, undefined, true)
+  await chainExec.executeFullChain(chainYear, [
+    'generate_workpapers', 'generate_reports', 'generate_notes',
+    'link_workpapers', 'push_formulas', 'refresh_notes',
+  ] as StepKey[], true)
 }
 
 watch(chainExec.executing, (running, wasRunning) => {
@@ -686,7 +689,7 @@ watch(composeSearch, (v) => {
   composeTreeRef.value?.filter(v)
 })
 
-function filterComposeNode(value: string, data: ComposeTreeNode): boolean {
+function filterComposeNode(value: string, data: Pick<Partial<ComposeTreeNode>, 'code' | 'name'>): boolean {
   if (!value) return true
   const kw = value.toLowerCase()
   return (data.code || '').toLowerCase().includes(kw) || (data.name || '').toLowerCase().includes(kw)

@@ -3,6 +3,7 @@
  * 对齐源 xlsx「附注披露信息（上市公司/国企）」+ note_template 五、47 / 八、52
  */
 import { H9_LISTED_GUIDANCE } from './h9NoteSectionMap'
+import { roundCents } from '@/utils/decimal'
 
 export const H9_LISTED_KEYS = {
   pack: 'H9-disc-listed-rows',
@@ -102,7 +103,7 @@ export function num(v: unknown): number {
 }
 
 export function amt(v: number): number {
-  return Math.round(num(v) * 100) / 100
+  return roundCents(num(v))
 }
 
 export function createDefaultListedState(): H9ListedDisclosureState {

@@ -272,6 +272,7 @@ import {
   I5_2_PREP_NOTES,
   I5_2_CAS14_TIPS,
   buildI5DetailConclusionDraft,
+  i5BrowseAuditedEnding,
   type I5DetailRow,
 } from '../../composables/useI5Detail'
 import { useI5ImportExport } from '../../composables/useI5ImportExport'
@@ -336,10 +337,7 @@ const virtualColumns = computed<VirtualColumn[]>(() => {
       width: 110,
       align: 'right',
       cellRenderer: ({ rowData }) => {
-        const r = rowData as I5DetailRow
-        const gross = Number(r.gross?.auditedEnding ?? 0)
-        const imp = Number(r.impairment?.auditedEnding ?? 0)
-        const val = activeSection.value === 'impairment' ? imp : gross - imp
+        const val = i5BrowseAuditedEnding(rowData as I5DetailRow, activeSection.value)
         return h('span', {}, fmtAmount(val))
       },
     },

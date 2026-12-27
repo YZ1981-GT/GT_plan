@@ -159,7 +159,7 @@
         </el-table-column>
         <el-table-column label="索引号" width="120">
           <template #default="{ row, $index }">
-            <GtIndexChip v-if="anomalyNotes[$index]?.indexRef" :value="anomalyNotes[$index].indexRef!" :context="buildIndexContext(row, $index)" />
+            <GtIndexChip v-if="anomalyNotes[$index]?.indexRef" :value="anomalyNotes[$index].indexRef!" :context="buildC24IndexContext(row.entry)" />
             <el-input
               v-else
               :model-value="anomalyNotes[$index]?.indexRef || ''"
@@ -251,6 +251,8 @@ import { api } from '@/services/apiProxy'
 import { itemCellRef, uploadWorkpaperEvidence } from '@/components/attachment/workpaperEvidence'
 import type { AnomalyResult } from '@/composables/useC24AnalyticsEngine'
 import { fmtAmount } from '@/utils/formatters'
+import type { CheckboxValueType } from 'element-plus'
+import { buildC24IndexContext } from './c24IndexContext'
 
 const GtIndexChip = defineAsyncComponent(() => import('../GtIndexChip.vue'))
 
@@ -340,25 +342,6 @@ function onConclusionSelect(index: number, value: string) {
   }
   // 通知父组件结论变更（用于 C24-0 回填）
   emit('conclusion-change', value)
-}
-
-/**
- * 构建 GtIndexChip 上下文 — 带入分录摘要等信息
- * 供 A13 跳转时携带上下文参数
- */
-function buildIndexContext(row: AnomalyResult, index: number): Record<string, string> {
-  const ctx: Record<string, string> = {}
-  if (row.entry) {
-    if (row.entry.voucherDate) ctx.voucherDate = row.entry.voucherDate
-    if (row.entry.debit) ctx.amount = String(row.entry.debit)
-    else if (row.entry.credit) ctx.amount = String(row.entry.credit)
-    if (row.entry.accountName) ctx.account = row.entry.accountName
-    if (row.entry.accountCode) ctx.accountCode = row.entry.accountCode
-    if (row.entry.summary) ctx.summary = row.entry.summary
-    if (row.entry.voucherNo) ctx.voucherNo = row.entry.voucherNo
-  }
-  ctx.source = 'C24-5'
-  return ctx
 }
 
 // ─── Evidence attachment state ───
@@ -524,8 +507,9 @@ async function persistEvidence(index: number, attachment: EvidenceAttachment) {
   } catch { /* silent */ }
 }
 
-function onRulesChange(rules: string[]) {
-  emit('update:enabled-rules', rules)
+/** el-checkbox-group 的 change 按宽类型声明；规则勾选项的 label 都是字符串 */
+function onRulesChange(rules: CheckboxValueType[]) {
+  emit('update:enabled-rules', rules.filter((r): r is string => typeof r === 'string'))
 }
 
 function onParamChange(key: keyof RuleParams, value: any) {

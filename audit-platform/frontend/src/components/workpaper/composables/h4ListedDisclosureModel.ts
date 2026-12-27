@@ -11,6 +11,7 @@
  *   列：项目 | 期末余额 | 上年年末余额
  */
 
+import { roundCents } from '@/utils/decimal'
 export const H4_LISTED_ITEM = {
   materials: 'H4-listed-materials',
   noteText: 'H4-disclosure-listed-text',
@@ -122,17 +123,17 @@ export function seedH4ListedMaterialsFromDetail(
     impairPrior += num(d.beginImpair)
     if (!key) continue
     const target = byKey.get(key)!
-    target.endBalance = Math.round((target.endBalance + end) * 100) / 100
-    target.priorBalance = Math.round((target.priorBalance + prior) * 100) / 100
+    target.endBalance = roundCents(target.endBalance + end)
+    target.priorBalance = roundCents(target.priorBalance + prior)
   }
 
   const imp = byKey.get('impairment')!
   imp.endBalance = opts?.impairmentEnd != null && opts.impairmentEnd !== 0
     ? num(opts.impairmentEnd)
-    : Math.round(impairEnd * 100) / 100
+    : roundCents(impairEnd)
   imp.priorBalance = opts?.impairmentPrior != null
     ? num(opts.impairmentPrior)
-    : Math.round(impairPrior * 100) / 100
+    : roundCents(impairPrior)
 
   return rows
 }

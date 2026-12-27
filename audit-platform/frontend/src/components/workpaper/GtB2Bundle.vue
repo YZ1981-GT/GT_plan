@@ -199,10 +199,11 @@ onMounted(async () => {
           :readonly="readonly"
         />
 
-        <!-- 程序表 -->
+        <!-- 程序表（页名留空 ⇒ 程序表由服务端按底稿编码定位，数据按 render-config 自加载） -->
         <GtAProgramConsole
           v-else-if="t.id === 'program'"
           :wp-id="wpId"
+          sheet-name=""
           :embedded="true"
           :readonly="readonly"
         />

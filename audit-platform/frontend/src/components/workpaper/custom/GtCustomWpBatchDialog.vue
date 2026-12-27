@@ -204,13 +204,14 @@ function statusLabel(s: PreviewStatus): string {
     } as Record<PreviewStatus, string>
   )[s] ?? s
 }
-function statusTagType(s: PreviewStatus): string {
-  return (
-    { ok: 'success', duplicate_db: 'warning', duplicate_input: 'warning', invalid: 'danger' } as Record<
-      PreviewStatus,
-      string
-    >
-  )[s] ?? 'info'
+function statusTagType(s: PreviewStatus): 'success' | 'warning' | 'danger' | 'info' {
+  const types: Record<PreviewStatus, 'success' | 'warning' | 'danger'> = {
+    ok: 'success',
+    duplicate_db: 'warning',
+    duplicate_input: 'warning',
+    invalid: 'danger',
+  }
+  return types[s] ?? 'info'
 }
 
 /** 输入变化 → 作废上一次预览（否则用户改了清单却仍按旧预览创建） */

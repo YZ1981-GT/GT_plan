@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { ref } from 'vue'
 import { useG12Adjustment, G12_AJE_ADJ_OVERLAY_ID } from '../useG12Adjustment'
+import type { ChecklistResponse } from '../useF1FormData'
 
 describe('useG12Adjustment.syncToAdjudication', () => {
   it('writes net overlay to G12-aje-adj-overlay when balanced', () => {
@@ -47,8 +48,10 @@ describe('useG12Adjustment.syncToAdjudication', () => {
   })
 
   it('migrates legacy AJE rows with summary field', () => {
-    const allResponses = ref(new Map([
+    const allResponses = ref(new Map<string, ChecklistResponse>([
       ['G12-aje-rows', {
+        item_id: 'G12-aje-rows',
+        conclusion: null,
         remark: JSON.stringify([{
           rowId: 'legacy', entryType: 'AJE', summary: '旧格式', accountCode: '6103',
           debitAmount: 50, creditAmount: 0,

@@ -45,7 +45,7 @@
         :wp-id="props.wpId"
         sheet-name="L6A"
         :schema="{ columns: [], rows: [] }"
-        :html-data="{ programs: [], schema: { columns: [], rows: [] } }"
+        :html-data="{ programs: [], trim_decisions: [] }"
         :readonly="isReadonly"
       />
       <!-- L6-1 审定表（负债类贷方+按专项项目分类+小计） -->
@@ -101,7 +101,7 @@
       <GtOnlyOfficeSheet
         v-else
         :wp-id="props.wpId"
-        :sheet-name="props.sheetName"
+        :sheet-name="props.sheetName ?? ''"
         style="height: 100%; min-height: 600px"
       />
     </template>

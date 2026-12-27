@@ -266,9 +266,9 @@ const globalAlerts = computed(() => {
 })
 
 function getResponseNum(key: string): number {
+  // 持久化层只保留 remark / conclusion（normalizedItem 丢弃其他字段），值在 remark 里
   const item = allResponses.value.get(key)
-  const v = item?.remark ?? item?.value ?? item
-  return Number(v) || 0
+  return Number(item?.remark) || 0
 }
 
 function fmtAmtGlobal(v: number): string {

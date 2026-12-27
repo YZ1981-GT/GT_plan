@@ -122,7 +122,7 @@ function onSave(): void {
   visible.value = false
 }
 
-function resultTag(r: ReasonablenessItem['result']): string {
+function resultTag(r: ReasonablenessItem['result']): 'success' | 'danger' | 'info' {
   if (r === '是') return 'success'
   if (r === '否') return 'danger'
   if (r === '不适用') return 'info'

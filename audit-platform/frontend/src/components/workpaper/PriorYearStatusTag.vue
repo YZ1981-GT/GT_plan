@@ -26,9 +26,9 @@ const props = defineProps<{
   status?: string | null
 }>()
 
-const tagType = computed<'' | 'success' | 'warning' | 'info' | 'danger'>(() => {
+const tagType = computed<'primary' | 'success' | 'warning' | 'info' | 'danger'>(() => {
   switch (props.status) {
-    case 'new': return ''        // blue (default/primary)
+    case 'new': return 'primary' // blue（原写 ''，el-tag 同样按 primary 渲染）
     case 'continuing': return 'warning'  // orange
     case 'reversed': return 'info'       // gray
     default: return 'info'

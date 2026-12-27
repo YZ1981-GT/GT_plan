@@ -552,7 +552,7 @@ describe('9.13 调整分录测试', () => {
   })
 
   it('all AJE entries → RJE total is 0', () => {
-    const entries = [
+    const entries: Array<{ type: 'AJE' | 'RJE'; amount: number }> = [
       { type: 'AJE' as const, amount: 1000 },
       { type: 'AJE' as const, amount: 2000 },
     ]
@@ -740,7 +740,7 @@ describe('9.17 Amendment 测试', () => {
   })
 
   it('empty reason rejected (no amendment started)', () => {
-    const reason = ''
+    const reason: string = ''
     const shouldReject = !reason || !reason.trim()
     expect(shouldReject).toBe(true)
   })

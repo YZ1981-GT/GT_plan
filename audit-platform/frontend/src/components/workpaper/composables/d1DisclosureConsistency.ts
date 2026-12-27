@@ -29,6 +29,7 @@
  */
 
 import { WP_CHECK_TOLERANCE } from './shared/disclosureConsistency'
+import { roundCents } from '@/utils/decimal'
 
 /** 金额容差：1 分。委托平台共用常量（`shared/disclosureConsistency.ts`）。 */
 export const D1_AMOUNT_TOLERANCE = WP_CHECK_TOLERANCE
@@ -129,7 +130,7 @@ function num(v: unknown): number {
   return Number.isFinite(n) ? n : 0
 }
 function round2(v: number): number {
-  return Math.round(num(v) * 100) / 100
+  return roundCents(num(v))
 }
 function sum<T>(rows: readonly T[], pick: (r: T) => number): number {
   return rows.reduce((s, r) => s + num(pick(r)), 0)

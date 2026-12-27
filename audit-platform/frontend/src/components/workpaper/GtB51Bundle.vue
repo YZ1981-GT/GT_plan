@@ -10,8 +10,14 @@
 import { ref, computed, watch, onMounted, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { getWpIndex, type WpIndexItem } from '@/services/workpaperApi'
+import type { DFormData, DFormSchema } from './GtDForm/GtDForm.vue'
 
 const GtDForm = defineAsyncComponent(() => import('./GtDForm/GtDForm.vue'))
+
+// 两个表单原来都不传 schema / htmlData；子表单对缺省与空对象一样处理（`?.` / `?? {}`）。
+// 用固定空对象满足必填类型，且不会因每次渲染换新对象触发子表单 watch 重置。
+const EMPTY_DFORM_SCHEMA: DFormSchema = {}
+const EMPTY_DFORM_DATA: DFormData = {}
 
 // ─── Props ───
 const props = defineProps<{
@@ -98,13 +104,19 @@ onMounted(async () => {
         <GtDForm
           v-if="t.id === 'main'"
           :wp-id="wpId"
+          sheet-name=""
           form-type="d-form-table"
+          :schema="EMPTY_DFORM_SCHEMA"
+          :html-data="EMPTY_DFORM_DATA"
           :readonly="readonly"
         />
         <GtDForm
           v-else-if="t.wpCode"
           :wp-id="wpIdMap[t.wpCode]"
+          sheet-name=""
           form-type="d-form-table"
+          :schema="EMPTY_DFORM_SCHEMA"
+          :html-data="EMPTY_DFORM_DATA"
           :readonly="readonly"
         />
       </el-tab-pane>

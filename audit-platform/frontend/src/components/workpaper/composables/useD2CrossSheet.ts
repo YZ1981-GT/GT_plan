@@ -151,7 +151,16 @@ function nestedAging(raw: unknown): Record<string, number> {
   return Object.fromEntries(Object.entries(raw as Record<string, unknown>).map(([k, v]) => [k, parseNum(v)]))
 }
 
-function mapDetailRow(raw: Record<string, unknown>): DetailRow {
+type D2LegacyAgingSuffix = '1Year' | '1to2' | '2to3' | '3to4' | '4to5' | 'Over5'
+
+/**
+ * 跨表读取用的 D2-2 明细行：`DetailRow` + 迁移前的扁平账龄字段
+ * （`agingCellValue` 在 nested 账龄缺失时回退读这些字段，故映射时必须保留）。
+ */
+export type D2CrossSheetDetailRow = DetailRow
+  & Record<`${D2AgingPeriod}Aging${D2LegacyAgingSuffix}`, number>
+
+function mapDetailRow(raw: Record<string, unknown>): D2CrossSheetDetailRow {
   return {
     rowId: String(raw.rowId ?? ''),
     seq: parseNum(raw.seq),
@@ -225,7 +234,7 @@ export function useD2CrossSheet(options: UseD2CrossSheetOptions) {
 
   // ─── D2-2 明细行 ───────────────────────────────────────────────────────
 
-  const detailRows = computed<DetailRow[]>(() => {
+  const detailRows = computed<D2CrossSheetDetailRow[]>(() => {
     const jsonData = detailRowsJson.value
     if (jsonData) {
       try {

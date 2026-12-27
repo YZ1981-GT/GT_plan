@@ -5,15 +5,27 @@ import { ref, onMounted, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/utils/http'
 
+/** 与后端 `_d6_ai_generate._SUPPORTED_SECTIONS` 一致（未登记的 section 端点返回 400） */
 export type D6AiSection =
-  | 'adj-aging-reason'
-  | 'adj-change-analysis'
+  | 'adj-explanation'
+  | 'adj-impairment-eval'
+  | 'adj-long-term'
   | 'adj-conclusion'
   | 'detail-change'
-  | 'analysis-note'
-  | 'impairment-note'
-  | 'related-party-note'
-  | 'ecl-note'
+  | 'detail-aging'
+  | 'detail-post-settlement'
+  | 'ecl-explanation'
+  | 'ecl-conclusion'
+  | 'impairment-explanation'
+  | 'related-party'
+  | 'related-party-fairvalue'
+  | 'inspection'
+  | 'writeoff'
+  | 'policy-eval-1'
+  | 'policy-eval-2'
+  | 'policy-eval-3'
+  | 'policy-eval-4'
+  | 'disclosure-note'
 
 export interface D6AiGenerateParams {
   section: D6AiSection

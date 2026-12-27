@@ -67,11 +67,11 @@
           <span class="question-seq">{{ item.displaySeq || item.seq }}.</span>
           <span class="question-text">{{ item.question }}</span>
           <el-radio-group
-            :model-value="item.answer"
+            :model-value="item.answer ?? undefined"
             :disabled="props.isReadonly || item.id === 'q2'"
             size="small"
             class="question-radio"
-            @update:model-value="(val: boolean | null) => bm.setAnswer(item.id, val as boolean | null)"
+            @update:model-value="(val: boolean | string | number | undefined) => bm.setAnswer(item.id, val as boolean | null)"
           >
             <el-radio :value="true">是</el-radio>
             <el-radio :value="false">否</el-radio>
@@ -208,11 +208,11 @@
                 <span class="question-seq">{{ item.displaySeq || item.seq }}.</span>
                 <span class="question-text">{{ item.question }}</span>
                 <el-radio-group
-                  :model-value="item.answer"
+                  :model-value="item.answer ?? undefined"
                   :disabled="props.isReadonly || item.id === 'q2'"
                   size="small"
                   class="question-radio"
-                  @update:model-value="(val: boolean | null) => bm.setSubAnswer(sp.id, item.id, val as boolean | null)"
+                  @update:model-value="(val: boolean | string | number | undefined) => bm.setSubAnswer(sp.id, item.id, val as boolean | null)"
                 >
                   <el-radio :value="true">是</el-radio>
                   <el-radio :value="false">否</el-radio>

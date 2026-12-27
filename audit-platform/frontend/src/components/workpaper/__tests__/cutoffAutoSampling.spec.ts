@@ -352,7 +352,9 @@ describe('useCutoffAutoSampling - triggerCutoffFetch 一键取数', () => {
     await triggerCutoffFetch()
 
     expect(mockPost).toHaveBeenCalledTimes(1)
-    const [url, body] = mockPost.mock.calls[0]
+    const [url, rawBody] = mockPost.mock.calls[0]
+    // http.post 的载荷形参是 unknown；此处按 voucher-extract 请求体形状读取断言字段
+    const body = rawBody as { filters: { date_from: string; date_to: string; account_codes: string[] } }
     expect(url).toContain('/sampling/voucher-extract')
     // 基准日 2025-12-31，前5后10 → 2025-12-26 至 2026-01-10
     expect(body.filters.date_from).toBe('2025-12-26')

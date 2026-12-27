@@ -1094,8 +1094,8 @@ function pullMortgage() {
   const fromV = mapMortgagedVehiclesToDisclosureRows(Array.isArray(vehicles) ? vehicles : [])
   const fromB = mapMortgagedBuildingsToDisclosureRows(Array.isArray(buildings) ? buildings : [])
   const merged = mergeRestrictedDisclosureRows(
-    mergeRestrictedDisclosureRows([], fromV as any, '来源:H1-17'),
-    fromB as any,
+    mergeRestrictedDisclosureRows([], fromV, '来源:H1-17'),
+    fromB,
     '来源:H1-16',
   )
   mortgageRows.value = merged.map((r) => ({

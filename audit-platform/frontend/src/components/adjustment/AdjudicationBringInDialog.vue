@@ -14,7 +14,7 @@
     width="760px"
     @update:model-value="(v: boolean) => emit('update:modelValue', v)"
   >
-    <div class="gt-adj-bring-in" v-loading="loading">
+    <div class="gt-adj-bring-in" v-loading="!!loading">
       <div class="gt-abi-head">
         <span>科目：{{ subjectLabel || '—' }}</span>
         <el-tag size="small" type="info" effect="plain">命中 {{ matches.length }} 笔调整分录</el-tag>
@@ -86,6 +86,7 @@ import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 // AdjudicationAdjMatch 类型已在上面普通 script 块导入（两个块共用一个模块作用域，重复导入报 TS2300）
 import { guessTarget } from '@/components/workpaper/composables/useAdjudicationAdjustmentPull'
+import { roundCents } from '@/utils/decimal'
 
 interface RowOption { rowKey: string; name: string; match?: string }
 
@@ -165,8 +166,8 @@ function doApply(): void {
   }
   const allocations = Array.from(agg.values()).map((a) => ({
     rowKey: a.rowKey,
-    aje: Math.round(a.aje * 100) / 100,
-    rje: Math.round(a.rje * 100) / 100,
+    aje: roundCents(a.aje),
+    rje: roundCents(a.rje),
   }))
   if (!allocations.length) {
     ElMessage.warning('请为调整分录选择带入目标行')

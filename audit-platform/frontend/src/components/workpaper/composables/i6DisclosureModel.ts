@@ -6,6 +6,7 @@
  */
 import { calcMonthlyTotal, calcAuditedAmount } from './useI6FormulaEngine'
 import { I6_DEFAULT_DISCLOSURE_CATEGORIES } from './i6NoteSectionMap'
+import { roundCents } from '@/utils/decimal'
 
 export { I6_DEFAULT_DISCLOSURE_CATEGORIES as I6_EXPENSE_NATURE_OPTIONS }
 
@@ -44,7 +45,7 @@ function _num(v: unknown): number {
 }
 
 function _round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100
+  return roundCents(n + Number.EPSILON)
 }
 
 /** 解析费用性质：优先 X 列，缺省时回退项目类别（兼容旧数据） */

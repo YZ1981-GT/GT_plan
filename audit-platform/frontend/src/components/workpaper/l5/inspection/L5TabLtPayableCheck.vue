@@ -196,7 +196,7 @@ function handleAI(section: string) {
 }
 function handleReview() { openReviewDialog?.() }
 
-function getResultTagType(result: string): string {
+function getResultTagType(result: string): 'success' | 'info' | 'danger' | 'warning' {
   switch (result) {
     case '符合': return 'success'
     case '基本符合': return 'info'

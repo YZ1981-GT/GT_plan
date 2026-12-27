@@ -547,7 +547,8 @@ function handleRemoveRow(id: string) {
   persistRows()
 }
 
-function updateField(id: string, field: keyof K1DetailRow, value: any) {
+/** field 可为行字段，或 updateRow 支持的账龄嵌套路径（如 `agingAudited.within1`） */
+function updateField(id: string, field: keyof K1DetailRow | `agingAudited.${string}`, value: any) {
   updateRow(id, field, value)
   persistRows()
 }

@@ -759,8 +759,8 @@ describe('useG6SppiReconciliation', () => {
         changeDetails: [],
       })
       importFromInventory([
-        { securitiesName: '国债A', securitiesCode: 'GZ1', countQuantity: 120, bookQuantity: 100, indexRef: 'G6-9' },
-        { securitiesName: '新券B', securitiesCode: 'B2', countQuantity: 30, bookQuantity: 30, indexRef: 'G6-9' },
+        { id: 'inv-1', securitiesName: '国债A', securitiesCode: 'GZ1', countQuantity: 120, bookQuantity: 100, indexRef: 'G6-9' },
+        { id: 'inv-2', securitiesName: '新券B', securitiesCode: 'B2', countQuantity: 30, bookQuantity: 30, indexRef: 'G6-9' },
       ])
       expect(items.value.find(r => r.securitiesName === '国债A')!.countDateQuantity).toBe(120)
       expect(items.value.find(r => r.securitiesName === '国债A')!.bookQuantity).toBe(999)

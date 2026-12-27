@@ -111,7 +111,7 @@ function g52AgingGate(map: Map<string, ChecklistResponse>): boolean | null {
     const net = num(row.netAmount)
     const aging = row.agingAudited
     if (!aging || typeof aging !== 'object') return Math.abs(net) < 0.01
-    const aged = Object.values(aging as Record<string, unknown>).reduce((s, v) => s + num(v), 0)
+    const aged = Object.values(aging as Record<string, unknown>).reduce<number>((s, v) => s + num(v), 0)
     const agingTotal = num(row.agingTotal) || aged
     return Math.abs(agingTotal - net) < 0.01
   })

@@ -21,6 +21,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useN3FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -157,7 +158,7 @@ export function useN3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       detailTotal += parseNum(row.endDeferredTaxLiability)
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) <= MATCH_THRESHOLD,
@@ -230,7 +231,7 @@ export function useN3CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
   const deferredTaxChange: ComputedRef<DeferredTaxChangeResult> = computed(() => {
     const beginBalance = getResponseNum(allResponses.value, 'N3-1-begin-balance')
     const endBalance = getResponseNum(allResponses.value, 'N3-1-end-balance-total')
-    const change = parseFloat((endBalance - beginBalance).toFixed(2))
+    const change = roundCents(endBalance - beginBalance)
 
     return {
       change,

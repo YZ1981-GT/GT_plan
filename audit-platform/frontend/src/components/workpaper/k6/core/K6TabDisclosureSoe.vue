@@ -420,7 +420,7 @@ async function handleAiGenerate(): Promise<void> {
       prompt: '根据持有待售资产/负债披露数据，生成国有企业附注披露说明（侧重处置合规性、资产保值增值、评估审批公开挂牌程序、CAS42第30条减值损失及处置组损益）',
       existingContent: narrativeText.value,
     })
-    const text = resp?.data?.content || resp?.data?.text || resp?.content || ''
+    const text = resp?.data?.content || resp?.data?.text || ''
     if (text) {
       narrativeText.value = text
       handleNarrativeSave()
@@ -460,7 +460,7 @@ async function syncToDisclosureNotes(): Promise<void> {
   try {
     const url = `/api/projects/${props.projectId}/disclosure-notes/sync-from-workpaper`
     await http.post(url, payload)
-    const sectionIds = [K6_NOTE_SECTION.soe]
+    const sectionIds: string[] = [K6_NOTE_SECTION.soe]
     if (liabPayload) {
       await http.post(url, liabPayload)
       sectionIds.push(K6_SOE_LIABILITY_NOTE_SECTION)

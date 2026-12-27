@@ -78,10 +78,10 @@ CFG = sk.SubjectGuardConfig(
 #: 算式钉：id → [(formula 片段, 代码片段, 代码定位)]。定位缺省 = 元数据 ``file`` + ``symbol``。
 FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g6-1.audited-amount': [('未审数 + 账项调整', 'return calcAdjustedAmount(unadj, adj)', None)],
-    'g6-1.change-amount': [('期末审定 − 期初审定；÷ 期初审定', 'const changeAmount = Math.round((closingAudited - openingAudited) * 100) / 100', None)],
+    'g6-1.change-amount': [('期末审定 − 期初审定；÷ 期初审定', 'const changeAmount = roundCents(closingAudited - openingAudited)', None)],
     'g6-1.g6-account-code': [('期末审定合计 − 试算平衡表数(1503)', "export const G6_4_STORAGE_KEY = 'G6-4-rows'", None)],
     'g6-12.adjusted-balance': [('⑦=①+⑤；⑧=③+⑥；⑨=⑦−⑧', 'return round2(parseNum(origBalance) + parseNum(balanceAdj))', None)],
-    'g6-12.current-provision': [('diff=⑧−期初减值；计提=MAX(0,diff)/转回=MAX(0,−diff)', 'row.bookValue = Math.round((bal - parseNum(row.impairmentProvision)) * 100) / 100', None)],
+    'g6-12.current-provision': [('diff=⑧−期初减值；计提=MAX(0,diff)/转回=MAX(0,−diff)', 'row.bookValue = roundCents(bal - parseNum(row.impairmentProvision))', None)],
     'g6-12.impairment-adjustment': [('Stage1/2: ⑤×②A + ①×(②A−②)；Stage3: 目标⑧−③', 'return round2(ba * ar + ob * (ar - or_))', None)],
     'g6-12.impairment-from-pv': [('MAX(0, 账面余额① − 预计未来现金流量现值PV)', 'return round2(Math.max(0, parseNum(bookBalance) - parseNum(pvFutureCashFlow)))', None)],
     'g6-12.impairment-provision': [('账面余额① × 信用损失率②', 'return round2(parseNum(bookBalance) * parseNum(creditLossRate))', None)],

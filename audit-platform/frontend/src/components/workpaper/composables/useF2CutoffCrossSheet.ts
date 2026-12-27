@@ -116,7 +116,7 @@ export interface D4CutoffMatchResult {
   }>
 }
 
-function parseD4Rows(raw: string | undefined, sheet: 'D4-17' | 'D4-18'): D4CutoffMatchRow[] {
+function parseD4Rows(raw: string | null | undefined, sheet: 'D4-17' | 'D4-18'): D4CutoffMatchRow[] {
   if (!raw) return []
   try {
     const arr = JSON.parse(raw) as Array<Record<string, unknown>>

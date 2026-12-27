@@ -3,6 +3,7 @@
  */
 import { parseNum } from './useG7EquityMethodFormulaEngine'
 import type { UnrecognizedLossRow } from './useG7EquityMethodFormData'
+import { roundCents } from '@/utils/decimal'
 
 export type UnrecognizedLossRowLike = Partial<UnrecognizedLossRow> & {
   investeeName?: string
@@ -16,7 +17,7 @@ export interface UnrecognizedLossValidationIssue {
   message: string
 }
 
-const ROUND2 = (n: number) => Math.round(n * 100) / 100
+const ROUND2 = (n: number) => roundCents(n)
 
 /** 从 checklist 原始值解析行数组（兼容扁平数组 / {rows} / {data|items}） */
 export function parseUnrecognizedLossRowsPayload(raw: unknown): any[] {

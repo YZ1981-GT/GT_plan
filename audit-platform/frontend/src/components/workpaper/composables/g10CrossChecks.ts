@@ -275,7 +275,7 @@ export function summarizeG10CrossChecks(m: Map<string, ChecklistResponse>): G10C
     const v = listedClosing - adjudicated
     discParts.push(`上市附注 ${listedClosing.toFixed(2)}`)
     if (Math.abs(v) > G10_CROSS_TOLERANCE) discStatus = 'warn'
-    else discStatus = discStatus === 'warn' ? 'warn' : 'ok'
+    else discStatus = 'ok'  // 这是第一处判定，此前 discStatus 只可能是 'info'
   }
   if (soeClosing != null && Math.abs(adjudicated) > 0.005) {
     const v = soeClosing - adjudicated

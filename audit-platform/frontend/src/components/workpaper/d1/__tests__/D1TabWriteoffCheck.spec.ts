@@ -106,9 +106,9 @@ describe('转回/核销合计行正确性', () => {
 
   it('writeoffTotalC 正确 SUM 多行', () => {
     const rows: WriteoffRow[] = [
-      { id: '1', unitName: 'X', noteNature: '', writeoffAmount: 1000, writeoffReason: '', writeoffProcedure: '' },
-      { id: '2', unitName: 'Y', noteNature: '', writeoffAmount: 2500, writeoffReason: '', writeoffProcedure: '' },
-      { id: '3', unitName: 'Z', noteNature: '', writeoffAmount: 500, writeoffReason: '', writeoffProcedure: '' },
+      { id: '1', unitName: 'X', noteNature: '', writeoffAmount: 1000, writeoffReason: '', writeoffProcedure: '', isRelatedPartyGenerated: '', reasonabilityAnalysis: '', indexRef: '' },
+      { id: '2', unitName: 'Y', noteNature: '', writeoffAmount: 2500, writeoffReason: '', writeoffProcedure: '', isRelatedPartyGenerated: '', reasonabilityAnalysis: '', indexRef: '' },
+      { id: '3', unitName: 'Z', noteNature: '', writeoffAmount: 500, writeoffReason: '', writeoffProcedure: '', isRelatedPartyGenerated: '', reasonabilityAnalysis: '', indexRef: '' },
     ]
 
     const initial = { 'D1-writeoff-writeoff-rows': { item_id: 'D1-writeoff-writeoff-rows', conclusion: null, remark: JSON.stringify(rows) } }
@@ -155,12 +155,12 @@ describe('预警高亮显示条件', () => {
   })
 
   it('missingWriteoffFields: amount>0 且字段为空时返回缺失字段', () => {
-    const row: WriteoffRow = { id: '1', unitName: '', noteNature: '', writeoffAmount: 200, writeoffReason: '', writeoffProcedure: '', reasonabilityAnalysis: '' }
+    const row: WriteoffRow = { id: '1', unitName: '', noteNature: '', writeoffAmount: 200, writeoffReason: '', writeoffProcedure: '', isRelatedPartyGenerated: '', reasonabilityAnalysis: '', indexRef: '' }
     expect(getMissingWriteoffFields(row)).toEqual(['writeoffReason', 'writeoffProcedure', 'reasonabilityAnalysis'])
   })
 
   it('missingWriteoffFields: amount=0 时无必填要求', () => {
-    const row: WriteoffRow = { id: '1', unitName: '', noteNature: '', writeoffAmount: 0, writeoffReason: '', writeoffProcedure: '', reasonabilityAnalysis: '' }
+    const row: WriteoffRow = { id: '1', unitName: '', noteNature: '', writeoffAmount: 0, writeoffReason: '', writeoffProcedure: '', isRelatedPartyGenerated: '', reasonabilityAnalysis: '', indexRef: '' }
     expect(getMissingWriteoffFields(row)).toEqual([])
   })
 })
@@ -217,7 +217,7 @@ describe('跨Spec差异计算', () => {
 
   it('writeoffDiff 正确计算', () => {
     const rows: WriteoffRow[] = [
-      { id: '1', unitName: '', noteNature: '', writeoffAmount: 300, writeoffReason: '', writeoffProcedure: '' },
+      { id: '1', unitName: '', noteNature: '', writeoffAmount: 300, writeoffReason: '', writeoffProcedure: '', isRelatedPartyGenerated: '', reasonabilityAnalysis: '', indexRef: '' },
     ]
     const initial = {
       'D1-writeoff-writeoff-rows': { item_id: 'D1-writeoff-writeoff-rows', conclusion: null, remark: JSON.stringify(rows) },

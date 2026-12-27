@@ -14,6 +14,7 @@ function row(partial: Partial<G12NetExposureRow> & { rowId: string }): G12NetExp
     position2Amount: '',
     netPosition: '',
     netPositionManual: false,
+    evidenceType: '',
     supportingEvidence: '',
     hedgingInstrument: '',
     indexRef: '',

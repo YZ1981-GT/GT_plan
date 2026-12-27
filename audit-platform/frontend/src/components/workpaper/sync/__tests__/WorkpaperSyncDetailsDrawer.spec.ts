@@ -51,7 +51,7 @@ interface DrawerProps {
 function mountDrawer(props: DrawerProps): VueWrapper {
   for (const key of Object.keys(props)) EXERCISED_PROPS.add(key)
   const wrapper = mount(WorkpaperSyncDetailsDrawer, {
-    props: props as unknown as Record<string, unknown>,
+    props,
     global: { plugins: [ElementPlus] },
     attachTo: document.body,
   })

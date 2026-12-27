@@ -110,6 +110,17 @@ export interface BalanceSummary {
   receipt_check_ratio?: number | null
   /** 本期出库检查比例（自动：block4合计/sales_amount） */
   shipment_check_ratio?: number | null
+  /**
+   * 各循环 config.ratios[].payloadKey 写回的其余比例键（buildPayload 固化，自动计算）：
+   * F0-5/F0-6/G0-6 入库 / 付款，H0-5 权属 / 验收后，K0-5 对账。
+   */
+  inbound_check_ratio?: number | null
+  payment_check_ratio?: number | null
+  ownership_check_ratio?: number | null
+  post_acceptance_ratio?: number | null
+  reconcile_check_ratio?: number | null
+  /** 期末余额的旧键名（H0-5 取比例基数时在 closing_balance 缺失时回退读取） */
+  ending_balance?: number
   /** 以下为 G0-6（交易性金融资产等投资类替代程序）使用：所属科目 / 投资产品 */
   account_subject?: string
   investment_product?: string

@@ -63,7 +63,7 @@
       <el-tab-pane label="基础+未审原值" name="book">
         <el-table
           :data="rows" border stripe size="small" class="detail-table"
-          highlight-current-row :current-row-key="selectedRowId"
+          highlight-current-row :current-row-key="selectedRowId ?? undefined"
           @current-change="onCurrentRowChange" row-key="rowId"
         >
           <el-table-column type="index" label="序号" width="50" align="center" fixed />
@@ -232,7 +232,7 @@
       <el-tab-pane label="调整+审定原值" name="adjust">
         <el-table
           :data="rows" border stripe size="small" class="detail-table"
-          highlight-current-row :current-row-key="selectedRowId"
+          highlight-current-row :current-row-key="selectedRowId ?? undefined"
           @current-change="onCurrentRowChange" row-key="rowId"
         >
           <el-table-column type="index" label="序号" width="50" align="center" />
@@ -291,7 +291,7 @@
       <el-tab-pane label="减值+净值" name="impair">
         <el-table
           :data="rows" border stripe size="small" class="detail-table"
-          highlight-current-row :current-row-key="selectedRowId"
+          highlight-current-row :current-row-key="selectedRowId ?? undefined"
           @current-change="onCurrentRowChange" row-key="rowId"
         >
           <el-table-column type="index" label="序号" width="50" align="center" />

@@ -131,6 +131,7 @@ import GtEntrySyncCapabilityNotice from '../sync/GtEntrySyncCapabilityNotice.vue
 import { useEntrySyncReadiness } from '../sync/useEntrySyncReadiness'
 import http from '@/utils/http'
 import { useAuthStore } from '@/stores/auth'
+import { reviewUserOf } from '@/composables/useReviewDialog'
 
 // ─── Lazy-loaded child components ────────────────────────────────────────────
 
@@ -174,11 +175,7 @@ const allResponses = ref<Map<string, any>>(new Map())
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
 const authStore = useAuthStore()
-const currentUser = computed(() => ({
-  id: authStore.userId || '',
-  name: authStore.user?.full_name || authStore.username || '',
-  role: (authStore.user?.role || '审计助理') as any,
-}))
+const currentUser = computed(() => reviewUserOf(authStore.user, ''))
 
 // ─── sheetName → 子组件分发 ──────────────────────────────────────────────────
 

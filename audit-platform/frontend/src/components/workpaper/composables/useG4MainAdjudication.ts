@@ -602,7 +602,7 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
    */
   async function fetchTrialBalance(): Promise<void> {
     const _year = _auditYearRef.value
-    if (_year == null) return null
+    if (_year == null) return
     if (!projectId.value) return
     try {
       const { rows } = await fetchTrialBalanceRows(projectId.value, { year: _year, accountPrefix: G4_ACCOUNT_CODE })

@@ -365,6 +365,10 @@ const {
 })
 
 // ─── 从集中登记带入调整（6602 管理费用，损益借方） ────────────────────────────
+// 带入弹窗按 name 显示目标行并按名称猜目标；K9 行名在 projectName（原先直传 rows ⇒ 目标行名全空）
+const bringInRows = computed(() =>
+  rows.value.map((r) => ({ rowKey: r.rowKey, name: r.projectName, aje: r.aje, rje: r.rje })),
+)
 const { adjPull, visible: bringInVisible, rowOptions: bringInRowOptions, open: openBringInAdjustment, apply: onBringInApply } = useAdjudicationBringIn({
   projectId: toRef(props, 'projectId') as any,
   year: useAuditContext().year as any,
@@ -373,7 +377,7 @@ const { adjPull, visible: bringInVisible, rowOptions: bringInRowOptions, open: o
   subjectCode: '6602',
   wpCode: 'K9',
   subjectLabel: '管理费用(6602)',
-  rows,
+  rows: bringInRows,
   updateCell,
   totalAudited: () => totalRow.value.audited,
 })

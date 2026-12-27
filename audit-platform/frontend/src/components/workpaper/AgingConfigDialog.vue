@@ -268,8 +268,9 @@ async function onDialogOpen() {
   }
 }
 
-/** 预设切换 */
-function onPresetChange(val: AgingPreset) {
+/** 预设切换（el-radio-group 先发 update:modelValue、下一拍才发 change，此时 form.preset 已是新值） */
+function onPresetChange() {
+  const val = form.preset
   if (val !== 'CUSTOM') {
     // 切换到预设时，同步自定义段列表为当前预设（便于后续切回自定义有默认值）
     const presetSegs = PRESET_SEGMENTS[val]

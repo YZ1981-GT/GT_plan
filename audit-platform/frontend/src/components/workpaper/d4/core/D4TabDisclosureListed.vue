@@ -388,7 +388,7 @@ async function checkNoteConsistency(silent = false): Promise<void> {
 
 
 // ─── Format helpers ──────────────────────────────────────────────────────────
-function fmtAmt(v: number): string {
+function fmtAmt(v: number | null): string {
   return displayPrefs.fmtAmount(v)
 }
 

@@ -636,7 +636,7 @@ async function handleSave(): Promise<void> {
     }))
     await formData.saveBatch(items)
     const kept = new Set(items.map((item) => item.itemId))
-    const clears: typeof items = []
+    const clears: Parameters<typeof formData.saveBatch>[0] = []
     for (const key of formData.allResponses.value.keys()) {
       if (/^M4-2-row-\d+-data$/.test(key) && !kept.has(key)) {
         clears.push({ itemId: key, data: { remark: null } })

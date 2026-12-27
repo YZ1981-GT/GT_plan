@@ -1,3 +1,4 @@
+import { roundCents } from '@/utils/decimal'
 export interface TbSummaryAuditedRow {
   unadjusted?: unknown
   aje_dr?: unknown
@@ -19,7 +20,7 @@ export function calculateTbSummaryAudited(row: TbSummaryAuditedRow): number | nu
     - amount(row.aje_cr)
     + amount(row.rcl_dr)
     - amount(row.rcl_cr)
-  const rounded = Math.round(value * 100) / 100
+  const rounded = roundCents(value)
   return rounded === 0 ? null : rounded
 }
 

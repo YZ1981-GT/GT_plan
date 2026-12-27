@@ -46,8 +46,8 @@ describe('结算类型分类', () => {
   })
 
   it('现金结算方案 → 贷记应付职工薪酬', () => {
-    const type = 'cash'
-    const label = type === 'equity' ? '贷记资本公积' : '贷记应付职工薪酬'
+    const labelOf = (type: 'cash' | 'equity') => (type === 'equity' ? '贷记资本公积' : '贷记应付职工薪酬')
+    const label = labelOf('cash')
     expect(label).toBe('贷记应付职工薪酬')
   })
 })

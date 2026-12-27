@@ -76,6 +76,7 @@ import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { eventBus } from '@/utils/eventBus'
 import { handleApiError } from '@/utils/errorHandler'
+import { roundCents } from '@/utils/decimal'
 
 type TimerStatus = 'idle' | 'running' | 'paused'
 
@@ -251,7 +252,7 @@ function onReset() {
 
 /** 累计 ms → 小时（保留 2 位小数，避免后端 24h 校验浮点误差） */
 function roundHours(ms: number): number {
-  return Math.round((ms / 3_600_000) * 100) / 100
+  return roundCents(ms / 3_600_000)
 }
 
 async function submitWorkhour(hours: number) {

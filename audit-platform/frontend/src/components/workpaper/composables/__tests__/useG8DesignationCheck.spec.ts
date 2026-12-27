@@ -179,7 +179,9 @@ describe('syncFromDetail', () => {
     })
 
     expect(dc.rows.value[0].investeeName).toBe('')
-    expect(dc.rows.value[0].checkItem).toBeUndefined()
+    // checkItem 是旧问卷形态的字段，新行模型没有它；按普通对象读，确认迁移后没带过来
+    const migrated: Record<string, unknown> = { ...dc.rows.value[0] }
+    expect(migrated.checkItem).toBeUndefined()
   })
 })
 

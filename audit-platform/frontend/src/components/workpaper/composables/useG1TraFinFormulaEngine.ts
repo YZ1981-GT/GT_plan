@@ -2,6 +2,7 @@
  * G1 交易性金融资产 — 公式引擎（借方科目 / 公允价值）
  */
 
+import { roundCents } from '@/utils/decimal'
 export function parseNum(val: unknown): number {
   if (val === null || val === undefined || val === '') return 0
   const n = typeof val === 'number' ? val : Number(val)
@@ -123,7 +124,7 @@ export function calcReconciliation(countDayBalance: number, increase: number, de
  * @source 债券面值总计（calcFaceTotal）
  */
 export function calcFaceTotal(faceValue: number, quantity: number): number {
-  return Math.round(parseNum(faceValue) * parseNum(quantity) * 100) / 100
+  return roundCents(parseNum(faceValue) * parseNum(quantity))
 }
 
 /**

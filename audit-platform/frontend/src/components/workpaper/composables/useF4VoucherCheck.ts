@@ -16,6 +16,7 @@ import {
   metaOf, sideTableOf, useVoucherCheckFill, withRowMeta,
   type EngineFilledPayload, type FillSample, type PreparedItem,
 } from './shared/voucherCheckFill'
+import { roundCents } from '@/utils/decimal'
 
 export type F4VoucherSection = 'debit' | 'credit'
 export type F4EvidenceKind = 'payment' | 'purchase'
@@ -484,7 +485,7 @@ export function useF4VoucherCheck(options: UseF4VoucherCheckOptions) {
       label,
       bookAmount,
       checkedAmount,
-      ratio: bookAmount > 0 ? Math.round((checkedAmount / bookAmount) * 10000) / 100 : 0,
+      ratio: bookAmount > 0 ? roundCents((checkedAmount / bookAmount) * 100) : 0,
     })
     return [
       build('本期借方', book.bookDebit, debitTotal.value),

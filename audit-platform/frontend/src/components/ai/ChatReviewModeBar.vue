@@ -35,7 +35,7 @@
       >
         <!-- source_level + version -->
         <div class="chat-review-mode-bar__meta">
-          <el-tag size="small" :type="sourceLevelTagType" effect="plain">
+          <el-tag size="small" :type="sourceLevelTagType || undefined" effect="plain">
             {{ sourceLevelLabel }}
           </el-tag>
           <span v-if="preview.version" class="chat-review-mode-bar__version">
@@ -71,7 +71,7 @@
           <ul class="chat-review-mode-bar__list chat-review-mode-bar__list--risk">
             <li v-for="(area, idx) in preview.risk_areas" :key="idx">
               <el-tag
-                :type="riskLevelType(area.level)"
+                :type="riskLevelType(area.level) || undefined"
                 size="small"
                 effect="light"
                 class="chat-review-mode-bar__risk-tag"

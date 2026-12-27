@@ -265,7 +265,8 @@ describe('集成测试 — EventBus publish (Req 2.6)', () => {
       c => c[0] === 'substantive:adjudicated'
     )
     expect(emitCall).toBeDefined()
-    const payload = emitCall![1] as any
+    // mitt 的 emit 是重载签名，mock.calls 按「仅事件名」那条重载推成单元素元组；载荷是第二个实参
+    const payload = (emitCall! as unknown[])[1] as { timestamp: number }
     expect(payload.timestamp).toBeGreaterThanOrEqual(beforeTs)
     expect(payload.timestamp).toBeLessThanOrEqual(afterTs)
 

@@ -398,7 +398,7 @@ const currentSheet = computed(() => {
 // ─── 双模式切换（已由 useI1DualMode composable 处理）────────────────────────
 
 // ─── 子组件 save 回调（持久化 checklist_responses） ────────────────────────────
-async function handleChildSave(itemId: string, value: any): Promise<void> {
+async function handleChildSave(itemId?: string, value?: unknown): Promise<void> {
   if (!props.wpId || !itemId) return
   const strVal = value != null ? (typeof value === 'string' ? value : JSON.stringify(value)) : null
   // 乐观更新本地 Map

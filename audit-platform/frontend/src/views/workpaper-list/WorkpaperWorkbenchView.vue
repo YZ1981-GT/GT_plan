@@ -559,7 +559,7 @@ const cycleNameMap: Record<string, string> = {
   M: '权益', N: '税金', S: '特定项目',
 }
 
-const STATUS_LABELS: Record<string, { label: string; type: string }> = {
+const STATUS_LABELS: Record<string, { label: string; type: 'info' | 'warning' | 'primary' | 'success' }> = {
   draft: { label: '待编', type: 'info' },
   in_progress: { label: '编制中', type: 'warning' },
   edit_complete: { label: '已完成', type: 'primary' },
@@ -621,7 +621,7 @@ const workbenchTableData = computed(() => {
       const idx = wpIndexById.value.get(w.wp_index_id)
       const code = idx?.wp_code || ''
       const cycleKey = code[0] || '?'
-      const statusInfo = STATUS_LABELS[w.status] || { label: w.status, type: 'info' }
+      const statusInfo: (typeof STATUS_LABELS)[string] = STATUS_LABELS[w.status] || { label: w.status, type: 'info' }
       return {
         id: w.id, wp_code: code, wp_name: cleanWpName(idx?.wp_name || ''),
         cycle_name: cycleNameMap[cycleKey] || cycleKey,

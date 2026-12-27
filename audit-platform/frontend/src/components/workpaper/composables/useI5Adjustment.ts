@@ -20,6 +20,7 @@ import { adjustments as adjPaths } from '@/services/apiPaths/accounting'
 import { eventBus } from '@/utils/eventBus'
 import { extractI5CurrentPortionCandidates, isI5PrimaryAdjustmentLine } from './i5AdjudicationModel'
 import { I5_LEGACY_PLACEHOLDER_ACCOUNT } from './i5AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 export type I5AdjCategory = '账项调整' | '报表调整' | '其他'
 
@@ -118,7 +119,7 @@ export function buildI5CurrentPortionReclassDraft(opts: {
 }): I5AdjustmentRow[] {
   const primaryAccountCode = String(opts.primaryAccountCode || '').trim()
   if (!primaryAccountCode) return []
-  const amt = Math.round((opts.amount || 0) * 100) / 100
+  const amt = roundCents(opts.amount || 0)
   if (amt <= 0.005) return []
   const desc = `一年内到期重分类-${opts.projectName || '未命名项目'}`
   const idx = opts.indexRef || 'I5-2'
@@ -170,7 +171,7 @@ export function buildI5ExpenseReclassDraft(opts: {
 }): I5AdjustmentRow[] {
   const primaryAccountCode = String(opts.primaryAccountCode || '').trim()
   if (!primaryAccountCode) return []
-  const amt = Math.round((opts.amount || 0) * 100) / 100
+  const amt = roundCents(opts.amount || 0)
   if (amt <= 0.005) return []
   const desc = `其他非流动资产费用化-${opts.projectName || '未命名项目'}`
   const idx = opts.indexRef || 'I5-4'
@@ -517,7 +518,6 @@ export function useI5Adjustment(params: {
     }
     try {
       eventBus.emit('adjustment:created', {
-        wpCode: WP_CODE,
         entryType: 'AJE',
         amount: Math.abs(nets.onaAje),
         accountCode: primaryCode.value,

@@ -15,6 +15,7 @@
  * spec: .kiro/specs/f1-four-table-extraction-and-disclosure-alignment/ R1.7, R4.3
  */
 
+import { roundCents } from '@/utils/decimal'
 export type F1ResolvedFrom = 'report_config' | 'fallback'
 
 export interface F1TbSource {
@@ -136,7 +137,7 @@ export function tbAmountDivergence(
 ): { hasDivergence: boolean; diff: number } {
   const a = Number(trialBalanceAmount ?? 0) || 0
   const b = Number(leafAmount ?? 0) || 0
-  const diff = Number((a - b).toFixed(2))
+  const diff = roundCents(a - b)
   // 任一口径为 0（未取到数）时不报差异，避免「未取数」被误读为「勾稽异常」
   if (a === 0 || b === 0) return { hasDivergence: false, diff }
   return { hasDivergence: Math.abs(diff) > 0.01, diff }

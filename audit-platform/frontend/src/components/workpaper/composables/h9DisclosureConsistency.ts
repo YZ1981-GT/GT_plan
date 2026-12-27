@@ -10,6 +10,7 @@
  */
 import { eqCheck, type WpCheckResult } from './shared/disclosureConsistency'
 import type { H9SoeDisclosureState } from './h9DisclosureModel'
+import { roundCents } from '@/utils/decimal'
 
 function findEnd(state: H9SoeDisclosureState, key: 'payment' | 'unearned' | 'reclass'): number | null {
   return state.rows.find((r) => r.key === key)?.endBalance ?? null
@@ -23,8 +24,8 @@ export function buildH9SoeChecks(state: H9SoeDisclosureState): WpCheckResult[] {
 
   const checks: WpCheckResult[] = []
   if (payment !== null && unearned !== null && reclass !== null) {
-    const netBeforeReclass = Math.round((payment - unearned) * 100) / 100
-    const diff = Math.round((reclass - netBeforeReclass) * 100) / 100
+    const netBeforeReclass = roundCents(payment - unearned)
+    const diff = roundCents(reclass - netBeforeReclass)
     // 子集类：重分类至一年内到期的部分不能超过扣除未确认融资费用后的净额
     // （源模板公式列：净额 = 租赁付款额 − 未确认融资费用 − 重分类至一年内到期）
     checks.push({

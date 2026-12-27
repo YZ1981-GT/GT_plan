@@ -277,8 +277,10 @@ import { useHostApplicableStandards } from './composables/hostApplicableStandard
 const scheduleAutoSnapshot = () => runtime?.version?.scheduleAutoSnapshot?.()
 
 // 复核对话：从runtime获取或创建no-op fallback
+// 子 Tab 传的是 sectionId 字符串，须走 openReview（补齐 wpId / 当前用户）；
+// 原先直调 openReviewDialog 会把字符串当成激活参数，对话框拿不到 wpId / sectionId。
 const openReviewDialog = (sectionId: string) => {
-  runtime?.review?.openReviewDialog?.(sectionId)
+  runtime?.review?.openReview?.(sectionId)
 }
 provide('openReviewDialog', openReviewDialog)
 provide('scheduleAutoSnapshot', scheduleAutoSnapshot)

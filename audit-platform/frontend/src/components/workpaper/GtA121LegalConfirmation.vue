@@ -233,7 +233,7 @@
         <div class="gt-a121__section">
           <h4 class="gt-a121__section-title">诉讼确认</h4>
           <el-radio-group
-            :model-value="replySection.litigation_status"
+            :model-value="replySection.litigation_status ?? undefined"
             @change="(v: string | number | boolean | undefined) => updateField('reply', 'status', (v as string))"
           >
             <el-radio value="no_litigation">确认无诉讼</el-radio>
@@ -254,7 +254,7 @@
         <div class="gt-a121__section">
           <h4 class="gt-a121__section-title">律师费结算</h4>
           <el-radio-group
-            :model-value="replySection.fee_status"
+            :model-value="replySection.fee_status ?? undefined"
             @change="(v: string | number | boolean | undefined) => updateField('reply', 'fee-status', (v as string))"
           >
             <el-radio value="no_outstanding">未积欠</el-radio>

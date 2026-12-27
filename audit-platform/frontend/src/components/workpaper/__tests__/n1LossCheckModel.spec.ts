@@ -10,12 +10,13 @@
  */
 import { describe, it, expect } from 'vitest'
 import * as fc from 'fast-check'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Helper: replicate the derivation logic (pure functions) ────────────────
 // These mirror the computed logic inside useN1LossCheck without Vue reactivity.
 
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 interface DeriveInput {

@@ -186,6 +186,8 @@ export interface TbSourceCodes {
    * 非空时**必须**走 `isTbSourceAbsent` 的 absent 态，见该函数的 K6 实测说明。
    */
   empty_reason?: string | null
+  /** 科目中文名（K 循环 render 的 `build_source_codes` 等回填，供溯源面板展示） */
+  account_name?: string
 }
 
 /** 中文化解析来源（UI 全中文化铁律） */

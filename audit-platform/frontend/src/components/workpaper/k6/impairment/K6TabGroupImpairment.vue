@@ -589,7 +589,7 @@ async function handleAiGenerate(): Promise<void> {
       prompt: '根据CAS42处置组减值分摊结果（先抵商誉→余额按比例），生成审计结论（包括：分摊计算是否准确、商誉抵减是否恰当、各资产分摊后账面是否超下限、Part一测算与Part二分摊是否勾稽一致）',
       existingContent: auditConclusion.value,
     })
-    const text = resp?.data?.content || resp?.data?.text || resp?.content || ''
+    const text = resp?.data?.content || resp?.data?.text || ''
     if (text) {
       auditConclusion.value = text
       saveConclusion()

@@ -95,6 +95,7 @@ import { useExcelIO, type ExcelColumn } from '@/composables/useExcelIO'
 import { splitPersistedProjectionRows } from '@/components/consolidation/composables/consolProjectionDraft'
 import { POST_ELIM_ACCOUNT, type PostEliminationProjection } from '@/services/consolidationApi'
 import { companyElimMap, unallocatedOf, warningsOf } from '@/components/consolidation/composables/consolPostElimView'
+import { roundCents } from '@/utils/decimal'
 
 interface CompanyCol { name: string; code?: string; ratio: number }
 
@@ -201,14 +202,14 @@ async function exportData() {
 const tableRows = computed(() => {
   const automaticRows = props.companies.map((comp, ci) => {
     const parentRatio = comp.ratio
-    const minorityRatio = Math.round((100 - parentRatio) * 100) / 100
+    const minorityRatio = roundCents(100 - parentRatio)
 
     // 期末净资产（从净资产表取"期末金额"行的该企业列值）
     const endRow = props.netAssetData.find((r: any) => r.item === '期末金额' && r.bold && r.isComputed)
     const endNetAsset = endRow?.values?.[ci] != null ? n(endRow.values[ci]) : 0
 
     // 少数股东权益 = 期末净资产 × 少数股东比例
-    const minorityEquity = Math.round(endNetAsset * minorityRatio) / 100
+    const minorityEquity = roundCents((endNetAsset * minorityRatio) / 100)
 
     // 少数股东权益（4501）抵销：服务端 canonical projection 逐企业合计（approved 分录真源）
     const elimMinorityEquity = elimEquityByCompany.value.get(comp.code || comp.name) ?? 0
@@ -219,7 +220,7 @@ const tableRows = computed(() => {
     const currentProfit = profitRow?.values?.[ci] != null ? n(profitRow.values[ci]) : 0
 
     // 少数股东损益 = 当期净利润 × 少数股东比例
-    const minorityProfit = Math.round(currentProfit * minorityRatio) / 100
+    const minorityProfit = roundCents((currentProfit * minorityRatio) / 100)
 
     // 少数股东损益侧无独立标准科目码，canonical projection 不提供 ⇒ 不臆造，置 0（由分录明细另行支持）
     const elimMinorityProfit = 0

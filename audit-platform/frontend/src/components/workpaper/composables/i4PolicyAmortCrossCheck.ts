@@ -6,6 +6,7 @@
  * 2) 受益期限：表A vs 测算使用年限/月限众数（允许同义表述）
  * 3) 重大差异：测算累计/本期差异合计超阈值时，若表A仍判「符合准则/受益模式=Y」则告警
  */
+import { roundCents } from '@/utils/decimal'
 export type CrossSeverity = 'info' | 'warning' | 'error'
 
 export interface AmortAggByCategory {
@@ -75,7 +76,7 @@ export function significantDiffAmounts(
     seen.add(iss.category)
     out.push({
       category: iss.category,
-      amount: Math.round(amount * 100) / 100,
+      amount: roundCents(amount),
       source: agg.source === 'I4-7' ? 'I4-7' : 'I4-6',
     })
   }
@@ -204,8 +205,8 @@ export function aggregateI46ByCategory(rows: any[]): AmortAggByCategory[] {
     amortMethod: modeOf(v.methods) || '直线法',
     benefitPeriod: modeOf(v.periods) || monthsToPeriodLabel(modeOfNum(v.months)),
     lifeMonthsMode: modeOfNum(v.months),
-    periodDiffAbs: Math.round(v.periodDiffAbs * 100) / 100,
-    accumDiffAbs: Math.round(v.accumDiffAbs * 100) / 100,
+    periodDiffAbs: roundCents(v.periodDiffAbs),
+    accumDiffAbs: roundCents(v.accumDiffAbs),
   }))
 }
 
@@ -235,8 +236,8 @@ export function aggregateI47ByCategory(rows: any[]): AmortAggByCategory[] {
     amortMethod: '工作量法',
     benefitPeriod: '按工作量',
     lifeMonthsMode: null,
-    periodDiffAbs: Math.round(v.periodDiffAbs * 100) / 100,
-    accumDiffAbs: Math.round(v.accumDiffAbs * 100) / 100,
+    periodDiffAbs: roundCents(v.periodDiffAbs),
+    accumDiffAbs: roundCents(v.accumDiffAbs),
   }))
 }
 
@@ -257,8 +258,8 @@ function mergeAggs(a: AmortAggByCategory[], b: AmortAggByCategory[]): AmortAggBy
         : `${prev.amortMethod}/${x.amortMethod}`,
       benefitPeriod: prev.benefitPeriod || x.benefitPeriod,
       lifeMonthsMode: prev.lifeMonthsMode ?? x.lifeMonthsMode,
-      periodDiffAbs: Math.round((prev.periodDiffAbs + x.periodDiffAbs) * 100) / 100,
-      accumDiffAbs: Math.round((prev.accumDiffAbs + x.accumDiffAbs) * 100) / 100,
+      periodDiffAbs: roundCents(prev.periodDiffAbs + x.periodDiffAbs),
+      accumDiffAbs: roundCents(prev.accumDiffAbs + x.accumDiffAbs),
     })
   }
   return [...map.values()]

@@ -12,6 +12,7 @@ import {
   type PlanCategoryScopeRow,
   type RiskLevel,
 } from './h1StocktakePlanModel'
+import { roundCents } from '@/utils/decimal'
 
 // ─── H1-2 → 类别范围 ─────────────────────────────────────────────────────────
 
@@ -188,7 +189,7 @@ export function applyRiskSuggestions(
     const net = Number(row.netBookValue) || 0
     const qty = Number(row.quantity) || 0
     if (overwrite || !row.planAmount) {
-      row.planAmount = Math.round(net * (sug.minCoverageRate / 100) * 100) / 100
+      row.planAmount = roundCents(net * (sug.minCoverageRate / 100))
     }
     if (overwrite || !row.planQty) {
       row.planQty = qty > 0 ? Math.max(1, Math.round(qty * sug.bookToFloorRatio)) : row.planQty

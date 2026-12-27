@@ -7,6 +7,7 @@
  */
 
 import { calcSubtotal } from './useH4FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Options ─────────────────────────────────────────────────────────────────
 
@@ -201,7 +202,7 @@ export function normalizeDisposalMethod(raw: string): DisposalMethod {
  * calcDisposalNetPl / recalcDisposalRow 消费，公式中心条目为 h4-5.disposal-net-pl）
  */
 export function calcNetValue(row: Pick<H4DisposalCheckRow, 'originalCost' | 'impairment'>): number {
-  return Math.round((_num(row.originalCost) - _num(row.impairment)) * 100) / 100
+  return roundCents(_num(row.originalCost) - _num(row.impairment))
 }
 
 /**
@@ -229,7 +230,7 @@ export function calcDisposalNetPl(row: Pick<H4DisposalCheckRow, 'disposalIncome'
   const net = row.netValue != null && Number.isFinite(Number(row.netValue))
     ? _num(row.netValue)
     : calcNetValue(row)
-  return Math.round((income - cost - net) * 100) / 100
+  return roundCents(income - cost - net)
 }
 
 /**
@@ -246,7 +247,7 @@ export function calcDisposalNetPl(row: Pick<H4DisposalCheckRow, 'disposalIncome'
  */
 export function calcCoverageRate(checkedAmount: number, population: number): number {
   if (population <= 0) return 0
-  return Math.min(100, Math.round((checkedAmount / population) * 10000) / 100)
+  return Math.min(100, roundCents((checkedAmount / population) * 100))
 }
 
 export function createEmptySamplingParams(): H4DisposalSamplingParams {
@@ -409,7 +410,7 @@ export function sumDetailDecrease(detailRows: any[]): LinkedDisposalTotal {
     scrap += _num(r.scrapAmount)
     other += _num(r.otherDecrease)
   }
-  const amount = Math.round((usage + returnAmt + scrap + other) * 100) / 100
+  const amount = roundCents(usage + returnAmt + scrap + other)
   return {
     amount,
     usage,

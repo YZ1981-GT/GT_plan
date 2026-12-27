@@ -1,13 +1,13 @@
 /**
- * useC1ConclusionEngine — C1 企业层面控制测试 结论聚合 / 点选合法性 / 回写事件 纯函数引擎
+ * useC1ConclusionEngine — C1 企业层面控制测试 结论聚合 / 点选合法性 纯函数引擎
  *
  * 所有函数为纯函数，无副作用，无 Vue 响应式依赖，便于单元测试和 PBT。
- * 单一来源（single source）：点选字段枚举、点选值合法化、各段结论 → 整体结论自动建议、
- * 结论回写事件是否应发布（新旧值比较）统一由本模块提供，GtC1EntityControl.vue 复用。
+ * 单一来源（single source）：点选字段枚举、点选值合法化、各段结论 → 整体结论自动建议
+ * 统一由本模块提供，GtC1EntityControl.vue 复用。
  *
  * Spec: .kiro/specs/c1-entity-level-control/  Task 7.3
- * Requirements: 11.1, 11.3, 11.4
- * Correctness Properties: P7 点选值合法性 / P9 结论回写事件正确性
+ * Requirements: 11.3
+ * Correctness Properties: P7 点选值合法性（P9 结论回写事件随无订阅方的事件一并删除）
  */
 
 // ─── 点选字段枚举（单一来源；Phase0 §5 实测取值 + design 点选控件映射） ──────────
@@ -94,23 +94,10 @@ export function suggestOverallConclusion(
   return null
 }
 
-// ─── P9 结论回写事件正确性：仅在新旧值不同时发布 ────────────────────────────────
+// ─── 结论值归一化 ──────────────────────────────────────────────────────────────
 
 /** 归一化结论值：null / undefined / 纯空白统一视为空串，便于新旧值比较 */
 export function normalizeConclusion(value: string | null | undefined): string {
   if (value === null || value === undefined) return ''
   return String(value).trim()
-}
-
-/**
- * 判定整体结论变更是否应发布 EventBus 事件（Property P9 / Requirement 11.4）。
- *
- * 铁律：仅在归一化后的新旧值**不同**时返回 true（避免重复/无变更事件）。
- * 纯函数。
- */
-export function shouldPublishConclusion(
-  oldValue: string | null | undefined,
-  newValue: string | null | undefined,
-): boolean {
-  return normalizeConclusion(oldValue) !== normalizeConclusion(newValue)
 }

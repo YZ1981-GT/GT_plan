@@ -572,7 +572,7 @@ async function handleAiGenerate() {
       prompt: '根据初始确认估值表与CAS42五条件核对结果，生成持有待售分类判断结论',
       existingContent: classificationConclusion.value,
     })
-    const text = resp?.data?.content || resp?.data?.text || resp?.content || ''
+    const text = resp?.data?.content || resp?.data?.text || ''
     if (text) {
       setAiConclusion(text)
       ElMessage.success('AI结论已生成')

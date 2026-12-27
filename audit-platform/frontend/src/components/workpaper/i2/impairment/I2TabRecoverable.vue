@@ -123,7 +123,7 @@
             <el-checkbox
               v-if="!isReadonly"
               :model-value="row.preferValueInUse"
-              @change="(v: boolean | string | number) => updateRecoverableField(rowIdx, 'preferValueInUse', !!v)"
+              @change="(v: boolean | string | number | undefined) => updateRecoverableField(rowIdx, 'preferValueInUse', !!v)"
             >
               仅测使用价值（无可靠公允）
             </el-checkbox>
@@ -427,7 +427,7 @@
                   :model-value="row.usePreTaxRate"
                   :disabled="isReadonly"
                   size="small"
-                  @change="(v: boolean | string | number) => updateRecoverableField(rowIdx, 'usePreTaxRate', v === true || v === 'true')"
+                  @change="(v: boolean | string | number | undefined) => updateRecoverableField(rowIdx, 'usePreTaxRate', v === true || v === 'true')"
                 >
                   <el-radio-button :value="true">税前(CAS8)</el-radio-button>
                   <el-radio-button :value="false">税后</el-radio-button>

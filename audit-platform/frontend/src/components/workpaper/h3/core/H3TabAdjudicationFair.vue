@@ -283,7 +283,7 @@
 import { ref, computed, inject, toRef, onMounted, watch } from 'vue'
 import { Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { useH3AdjudicationFair } from '../../composables/useH3AdjudicationFair'
+import { useH3AdjudicationFair, type H3FairAdjRow } from '../../composables/useH3AdjudicationFair'
 import type { H3FillDiffRow, H3FillMode } from '../../composables/h3FillFromDetail'
 import { useH3FormData } from '../../composables/useH3FormData'
 import { useH3CrossSheet } from '../../composables/useH3CrossSheet'
@@ -344,6 +344,7 @@ const openReviewDialog = inject<(section: string) => void>('openReviewDialog', (
 const { getValue, setValue, saveImmediate } = useH3FormData({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
+  allResponses: toRef(props, 'allResponses'),
   measurementModel: ref('fair_value'),
 })
 
@@ -485,7 +486,7 @@ function saveAuditConclusion(val: string) {
   void saveImmediate(CONCLUSION_KEY, val)
 }
 
-function onCellChange(row: any, field: string) {
+function onCellChange(row: H3FairAdjRow, field: keyof H3FairAdjRow) {
   updateFairCell(row.rowId, field, row[field])
 }
 

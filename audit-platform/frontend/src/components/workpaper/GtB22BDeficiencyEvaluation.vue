@@ -104,7 +104,11 @@ const {
 } = useB22BReview(wpIdRef, allResponses, allEvaluated, deficiencyItems, externalReadonly, saveImmediate)
 
 // ─── 版本链 + 双模式 + 复核对话 ───────────────────────────────────────────────
-const { versionTrailRef, openVersionHistory, scheduleAutoSnapshot } = useWorkpaperVersionToolbar(wpIdRef)
+// 参数是 { wpId, projectId } 对象；原来直接传 wpIdRef，解构出的两个字段都是 undefined，自动快照每次都在 try 里静默失败
+const { versionTrailRef, openVersionHistory, scheduleAutoSnapshot } = useWorkpaperVersionToolbar({
+  wpId: wpIdRef,
+  projectId: projectIdRef,
+})
 
 const dualMode = useWorkpaperEntryDualMode({
   reloadAllResponses: async () => { await loadAll() },
@@ -450,7 +454,7 @@ const b22BEntrySync = useEntrySyncReadiness({
 <template>
   <div class="gt-b22b-deficiency-evaluation" v-loading="loading">
     <!-- 版本历史 -->
-    <GtWpVersionTrail ref="versionTrailRef" :wp-id="wpId" />
+    <GtWpVersionTrail ref="versionTrailRef" :workpaper-id="props.wpId" :project-id="props.projectId" />
 
     <!-- 双模式工具栏（参照 D4：健康检查拉取成功才允许切 OnlyOffice） -->
     <div class="b22-mode-toolbar">
@@ -659,7 +663,7 @@ const b22BEntrySync = useEntrySyncReadiness({
       <!-- 维度 3: 补偿性控制 -->
       <el-form-item label="是否存在补偿性控制" class="b22b-form-item">
         <el-radio-group
-          :model-value="item.hasCompensatingControl"
+          :model-value="item.hasCompensatingControl ?? undefined"
           :disabled="isReadonly"
           @change="(val: string | number | boolean | undefined) => handleCompensatingChange(index, val === true)"
         >
@@ -681,7 +685,7 @@ const b22BEntrySync = useEntrySyncReadiness({
       <!-- 维度 4: 纠正措施 -->
       <el-form-item label="是否已采取纠正措施" class="b22b-form-item">
         <el-radio-group
-          :model-value="item.hasCorrectiveAction"
+          :model-value="item.hasCorrectiveAction ?? undefined"
           :disabled="isReadonly"
           @change="(val: string | number | boolean | undefined) => handleCorrectiveChange(index, val === true)"
         >

@@ -6,6 +6,7 @@
  * 比例类字段用 safeRate，避免模板中的 #DIV/0!
  */
 import { lookupDisclosureAgingLabel } from './disclosureAgingLabels'
+import { roundCents } from '@/utils/decimal'
 
 export interface G5PeriodAmt {
   balance: number
@@ -144,7 +145,7 @@ export function fmtRate(rate: number | null): string {
 }
 
 export function round2(n: number): number {
-  return Math.round((Number(n) || 0) * 100) / 100
+  return roundCents(Number(n) || 0)
 }
 
 function emptyAmt(): G5PeriodAmt {

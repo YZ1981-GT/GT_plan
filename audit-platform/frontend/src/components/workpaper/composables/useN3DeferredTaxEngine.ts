@@ -27,6 +27,7 @@
  * Requirements: 3.2, 4.1-4.3
  */
 
+import { roundCents } from '@/utils/decimal'
 // ─── helpers ────────────────────────────────────────────────
 
 /**
@@ -133,7 +134,7 @@ export function calcDeferredTaxLiability(taxableDiff: number, taxRate: number): 
  */
 export function calcDeferredTaxLiabilityRounded(taxableDiff: number, taxRate: number): number {
   const result = parseNum(taxableDiff) * parseNum(taxRate)
-  return Math.round(result * 100) / 100
+  return roundCents(result)
 }
 
 // ─── 加权平均税率 ───────────────────────────────────────────

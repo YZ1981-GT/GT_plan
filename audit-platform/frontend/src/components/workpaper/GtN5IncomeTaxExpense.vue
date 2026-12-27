@@ -210,7 +210,7 @@
  * 取数规则: 本期发生额（从tb_ledger），与N4/H10/I6/L8同款
  * sheetName 分发到 N5 专属子组件（N5-1~N5-8/N5-6-1/N5-6-2），N5A/N3A走 OnlyOffice 兜底
  * 集成：useWorkpaperVersionToolbar(autoSnapshot on save) + provide('openReviewDialog')
- * EventBus：substantive:adjudicated(6801) / income-tax:updated → A类利润表
+ * EventBus：substantive:adjudicated(6801)；审定数经 publish-to-tb 写 6801（A类利润表「所得税费用」行）
  *
  * Requirements: 1.1, 1.2, 1.3, 1.6, 1.7, 1.8, 1.9, 1.11
  */

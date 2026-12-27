@@ -34,6 +34,7 @@ import {
   soeImpairmentSubtotal,
   soeProjectSubtotal,
 } from './h2SoeDisclosureModel'
+import { roundCents } from '@/utils/decimal'
 
 export type { WpCheckResult } from './shared/disclosureConsistency'
 
@@ -68,7 +69,7 @@ export function buildH2ListedChecks(input: H2ListedConsistencyInput): WpCheckRes
       rule: '重要在建工程项目是全部在建工程的子集：项目表期末余额合计 ≤ 明细表账面余额合计',
       left: projectEnd,
       right: detailEnd,
-      diff: Math.round((projectEnd - detailEnd) * 100) / 100,
+      diff: roundCents(projectEnd - detailEnd),
       level: 'error',
       refs: ['wp:H2-2'],
     })
@@ -81,7 +82,7 @@ export function buildH2ListedChecks(input: H2ListedConsistencyInput): WpCheckRes
       rule: '减值准备是账面余额的子集：减值准备期末余额合计 ≤ 明细表账面余额期末余额合计',
       left: impairEnd,
       right: detailEnd,
-      diff: Math.round((impairEnd - detailEnd) * 100) / 100,
+      diff: roundCents(impairEnd - detailEnd),
       level: 'error',
       refs: ['wp:H2-3'],
     })
@@ -110,7 +111,7 @@ export function buildH2SoeChecks(input: H2SoeConsistencyInput): WpCheckResult[] 
       rule: '重要在建工程项目是全部在建工程的子集：项目表账面余额合计 ≤ 明细表账面余额合计',
       left: projectEnd,
       right: detailEnd,
-      diff: Math.round((projectEnd - detailEnd) * 100) / 100,
+      diff: roundCents(projectEnd - detailEnd),
       level: 'error',
       refs: ['wp:H2-2'],
     })
@@ -123,7 +124,7 @@ export function buildH2SoeChecks(input: H2SoeConsistencyInput): WpCheckResult[] 
       rule: '减值准备是账面余额的子集：减值准备期末余额合计 ≤ 明细表账面余额期末余额合计',
       left: impairEnd,
       right: detailEnd,
-      diff: Math.round((impairEnd - detailEnd) * 100) / 100,
+      diff: roundCents(impairEnd - detailEnd),
       level: 'error',
       refs: ['wp:H2-3'],
     })

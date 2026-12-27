@@ -16,6 +16,7 @@ import { computed, type ComputedRef, type Ref } from 'vue'
 import { calcOutputVat, calcPayableVat, calcVatBurdenRate } from './useN2VatEngine'
 import { calcSubtotal } from './useN2FormulaEngine'
 import type { ChecklistResponse } from './useN2FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -182,7 +183,7 @@ export function useN2VatCalc(options: UseN2VatCalcOptions) {
   const declarationCheck: ComputedRef<N2VatDeclarationCheck> = computed(() => {
     const declared = parseNum(getField('6', 'declared-payable-vat'))
     const calculated = annualSummary.value.totalPayableVat
-    const diff = parseFloat((calculated - declared).toFixed(2))
+    const diff = roundCents(calculated - declared)
     return {
       declaredPayableVat: declared,
       diff,

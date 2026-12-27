@@ -15,6 +15,7 @@ import { G5_ACCOUNT_CODE, G5_ACCOUNT_NAME } from './g5Constants'
 import { G5_ADJ_WRITEBACK_ROW_KEY } from './g5AdjudicationItems'
 import { G5_ITEM_IDS, buildCanonicalPayload, readCanonicalRaw } from './g5StorageContract'
 import type { ChecklistResponse } from './useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 /** 与 Excel G5-4 / D4-4 对齐的列；含旧字段兼容 */
 export interface AdjustmentEntry {
@@ -184,8 +185,8 @@ export function computeG5WritebackNets(entries: AdjustmentEntry[]): G5WritebackN
     const bucket = classifyG5WritebackBucket(e.accountCode, e.accountName)
     if (!bucket) continue
     const net = entryNetForBucket(e, bucket)
-    if (isRje(e)) out[bucket].rje = Math.round((out[bucket].rje + net) * 100) / 100
-    else out[bucket].aje = Math.round((out[bucket].aje + net) * 100) / 100
+    if (isRje(e)) out[bucket].rje = roundCents(out[bucket].rje + net)
+    else out[bucket].aje = roundCents(out[bucket].aje + net)
   }
   return out
 }

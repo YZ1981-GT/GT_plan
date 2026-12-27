@@ -13,6 +13,7 @@ import { api } from '@/services/apiProxy'
 import type { ConfirmationRow } from '../confirmationTypes'
 import { isRepliedTrue } from '../replyStatus'
 import { isConfirmationInFlight } from './emitConfirmationCompleted'
+import { roundCents } from '@/utils/decimal'
 
 export type HubConfirmType = 'receivable' | 'payable' | 'bank' | 'loan'
 export type HubStatus = 'pending' | 'sent' | 'returned' | 'matched' | 'discrepancy'
@@ -172,7 +173,7 @@ export async function syncHubFromSummary(options: {
       row.difference != null
         ? Number(row.difference)
         : book != null && reply != null
-          ? Math.round((book - reply) * 100) / 100
+          ? roundCents(book - reply)
           : null
 
     let hub =
@@ -224,15 +225,17 @@ export async function syncHubFromSummary(options: {
       }
 
       if (hub?.id) {
-        const path = transitionPath(hub.status || 'pending', targetStatus)
+        // 逐步推进时用本地变量承接每一步的返回（hub 在循环里被重赋值，类型收窄会失效）
+        let current: HubConfirmationItem = hub
+        const path = transitionPath(current.status || 'pending', targetStatus)
         for (const step of path) {
           try {
-            const next = await api.post<HubConfirmationItem>(
-              `/api/projects/${projectId}/confirmations/${hub.id}/transition`,
+            const next: HubConfirmationItem | null | undefined = await api.post<HubConfirmationItem>(
+              `/api/projects/${projectId}/confirmations/${current.id}/transition`,
               { target_status: step, wp_code: wpCode, year },
               { _silent: true } as any,
             )
-            hub = (next as any) || { ...hub, status: step }
+            current = next || { ...current, status: step }
             result.transitioned++
           } catch {
             // 状态机不允许则停止后续推进

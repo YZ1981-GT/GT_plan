@@ -26,6 +26,7 @@
  * 符号翻转不影响差异判定与汇总。
  */
 
+import { roundCents } from '@/utils/decimal'
 /** 数量差异 = 账面数量 − 回函数量（源 `K=E−H`） */
 export function calcQuantityDiff(bookedQty: number, replyQty: number): number {
   return bookedQty - replyQty
@@ -46,11 +47,11 @@ export function calcMarketValueDiff(bookedMV: number, replyMV: number): number {
 
 export function calcDisposalGain(proceeds: number, cost: number, fee: number): number {
   const safeFee = fee < 0 ? 0 : fee
-  return Math.round((proceeds - cost - safeFee) * 100) / 100
+  return roundCents(proceeds - cost - safeFee)
 }
 
 export function calcDividendDiff(declared: number, received: number, tax: number): number {
-  return Math.round((declared - received - tax) * 100) / 100
+  return roundCents(declared - received - tax)
 }
 
 export function hasDifference(qtyDiff: number, fvDiff: number): boolean {

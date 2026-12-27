@@ -348,10 +348,9 @@ export function useG3Adjudication(options: UseG3AdjudicationOptions) {
       || field === 'investeeName'
       || field === 'reasonAnalysis'
     ) {
-      ;(stored[idx] as Record<string, unknown>)[field] = String(value ?? '')
+      Object.assign(stored[idx], { [field]: String(value ?? '') })
     } else {
-      ;(stored[idx] as Record<string, unknown>)[field] =
-        typeof value === 'number' ? value : parseNum(value)
+      Object.assign(stored[idx], { [field]: typeof value === 'number' ? value : parseNum(value) })
     }
     persistRows(stored)
   }

@@ -10,7 +10,7 @@
         <el-tag size="small" type="success" effect="plain">23、在建工程</el-tag>
       </div>
       <div class="toolbar-right">
-        <el-button size="small" :disabled="isReadonly" data-testid="h4-soe-pull" @click="pullFromSources">
+        <el-button size="small" :disabled="isReadonly" data-testid="h4-soe-pull" @click="pullFromSources()">
           从审定取数（工程物资）
         </el-button>
         <el-button size="small" :disabled="isReadonly" data-testid="h4-soe-pull-cip" @click="pullCipFromH2(true)">

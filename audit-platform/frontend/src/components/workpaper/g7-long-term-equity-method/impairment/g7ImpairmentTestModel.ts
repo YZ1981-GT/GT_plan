@@ -6,6 +6,7 @@ import {
   calcRecoverableAmount,
   parseNum,
 } from '../../composables/useG7EquityMethodFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 /** consol / G7-14 / 披露：G7-17 行落库后广播 */
 export const G7_IMPAIRMENT_UPDATED_EVENT = 'g7:impairment-updated'
@@ -37,7 +38,7 @@ export interface ImpairmentReconResult {
 const EPS = 0.01
 
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 /** 迹象=是 且 公允净额、使用价值均为 0 → 可收回=0 易误提全额减值 */

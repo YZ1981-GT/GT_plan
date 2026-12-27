@@ -54,12 +54,22 @@ function fmtAmt(v: number): string {
   return !v ? '-' : v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+// 模板里的 ref 会被自动解包成字符串，故按键取 ref（原先模板直接传 ref：existingContent 为 undefined、写回时 current.value 赋值抛错，AI 结果从未写入）
+const AI_TARGETS = {
+  objective: auditObjective,
+  process: auditProcess,
+  changeReason: changeReasonHint,
+  note: auditNote,
+  conclusion: auditConclusion,
+}
+
 async function runAi(
   section: F2AiSection,
-  current: Ref<string>,
+  target: keyof typeof AI_TARGETS,
   title: string,
 ): Promise<void> {
   if (props.isReadonly || !props.wpId) return
+  const current = AI_TARGETS[target]
   const text = await generateAndConfirm(section, current.value, getAiContext(), title)
   if (text) current.value = text
 }
@@ -110,7 +120,7 @@ function bvRowClass({ row }: { row: F2SummaryBvRow }): string {
             type="primary"
             plain
             :loading="aiLoading"
-            @click="runAi('summary-objective', auditObjective, 'AI · 审计目标')"
+            @click="runAi('summary-objective', 'objective', 'AI · 审计目标')"
           >AI 填写</el-button>
         </div>
       </template>
@@ -133,7 +143,7 @@ function bvRowClass({ row }: { row: F2SummaryBvRow }): string {
             type="primary"
             plain
             :loading="aiLoading"
-            @click="runAi('summary-process', auditProcess, 'AI · 审计过程')"
+            @click="runAi('summary-process', 'process', 'AI · 审计过程')"
           >AI 填写</el-button>
         </div>
       </template>
@@ -554,7 +564,7 @@ function bvRowClass({ row }: { row: F2SummaryBvRow }): string {
           type="primary"
           plain
           :loading="aiLoading"
-          @click="runAi('summary-change-reason', changeReasonHint, 'AI · 变动原因分析提示')"
+          @click="runAi('summary-change-reason', 'changeReason', 'AI · 变动原因分析提示')"
         >AI 生成变动原因分析提示</el-button>
         <el-input
           v-if="changeReasonHint"
@@ -577,7 +587,7 @@ function bvRowClass({ row }: { row: F2SummaryBvRow }): string {
             type="primary"
             plain
             :loading="aiLoading"
-            @click="runAi('summary-note', auditNote, 'AI · 审计说明')"
+            @click="runAi('summary-note', 'note', 'AI · 审计说明')"
           >AI 填写说明</el-button>
         </div>
       </template>
@@ -601,7 +611,7 @@ function bvRowClass({ row }: { row: F2SummaryBvRow }): string {
             type="primary"
             plain
             :loading="aiLoading"
-            @click="runAi('summary-conclusion', auditConclusion, 'AI · 审计结论')"
+            @click="runAi('summary-conclusion', 'conclusion', 'AI · 审计结论')"
           >AI 填写结论</el-button>
         </div>
       </template>

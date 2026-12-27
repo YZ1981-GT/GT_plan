@@ -128,13 +128,13 @@
         </el-table-column>
         <el-table-column v-if="isColVisible('endAging')" label="期末账龄" width="120" align="center">
           <template #default="{ row, $index }">
-            <el-select v-if="!isReadonly" :model-value="row.endAging" size="small" style="width:100%" placeholder="选择" @change="(val: string) => handleUpdate($index, 'endAging', val)">
+            <el-select v-if="!isReadonly" :model-value="row.aging" size="small" style="width:100%" placeholder="选择" @change="(val: string) => handleUpdate($index, 'aging', val)">
               <el-option label="1年以内" value="1年以内" />
               <el-option label="1-2年" value="1-2年" />
               <el-option label="2-3年" value="2-3年" />
               <el-option label="3年以上" value="3年以上" />
             </el-select>
-            <span v-else>{{ row.endAging || '—' }}</span>
+            <span v-else>{{ row.aging || '—' }}</span>
           </template>
         </el-table-column>
         <el-table-column v-if="isColVisible('overdueReason')" label="超1年未支付原因" min-width="160">
@@ -145,8 +145,8 @@
         </el-table-column>
         <el-table-column v-if="isColVisible('docIndexRef')" label="相关文件索引" width="130">
           <template #default="{ row, $index }">
-            <el-input v-if="!isReadonly" :model-value="row.docIndexRef" size="small" placeholder="索引号" @change="(val: string) => handleUpdate($index, 'docIndexRef', val)" />
-            <span v-else>{{ row.docIndexRef || '—' }}</span>
+            <el-input v-if="!isReadonly" :model-value="row.refIndex" size="small" placeholder="索引号" @change="(val: string) => handleUpdate($index, 'refIndex', val)" />
+            <span v-else>{{ row.refIndex || '—' }}</span>
           </template>
         </el-table-column>
       </template>

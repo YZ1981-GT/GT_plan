@@ -35,6 +35,7 @@ import type {
   AdjPrefillCell,
   AdjPrefillUnclassified,
 } from './shared/adjudicationPrefillPlan'
+import { roundCents } from '@/utils/decimal'
 
 /**
  * G11-1 源模板兜底列示行（`审定表G11-1` R24 逐字「其他」）。
@@ -277,7 +278,7 @@ export function buildGSeedCells(
 }
 
 function round2(v: number): number {
-  return Math.round((Number(v) || 0) * 100) / 100
+  return roundCents(Number(v) || 0)
 }
 
 // ═════════════════════════════════════════════════════════════════════════════

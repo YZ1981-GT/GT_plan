@@ -55,6 +55,7 @@ import {
   type G8AuxInvesteeSeed,
 } from './g8CrossHelpers'
 import type { ChecklistResponse } from './useF1FormData'
+import { roundCents } from '@/utils/decimal'
 
 /**
  * G8-2 受管行（23 字段，与模板列序 A..W **逐列对应**）。
@@ -324,7 +325,7 @@ export function seedRowFromAux(
   seq: number,
   existing?: G8DetailRow,
 ): G8DetailRow {
-  const plug = Math.round((seed.closingBalance - seed.openingBalance) * 100) / 100
+  const plug = roundCents(seed.closingBalance - seed.openingBalance)
   const touched = existing
     && (existing.movementCost || existing.movementFvChange || existing.disposalFvTransfer)
   return enrichG8DetailRow(

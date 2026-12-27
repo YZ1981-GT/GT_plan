@@ -42,6 +42,7 @@ import {
   buildG44InterestVarianceDraft,
   dispatchG4ExceptionDrafts,
 } from './g4ExceptionRouting'
+import { roundCents } from '@/utils/decimal'
 
 // ═══ 数据模型 ═══
 
@@ -180,10 +181,10 @@ function computePeriodRow(
 
   return {
     ...row,
-    openingAmortizedCost: Math.round(openingAmortizedCost * 100) / 100,
-    effectiveInterest: Math.round(effectiveInterest * 100) / 100,
-    cashInflow: Math.round(cashInflow * 100) / 100,
-    closingBalance: Math.round(closingBalance * 100) / 100,
+    openingAmortizedCost: roundCents(openingAmortizedCost),
+    effectiveInterest: roundCents(effectiveInterest),
+    cashInflow: roundCents(cashInflow),
+    closingBalance: roundCents(closingBalance),
   }
 }
 
@@ -196,7 +197,7 @@ function computeGroup(group: InterestCalcGroup): InterestCalcGroup {
 
   const computedInitial: InitialCarryingData = {
     ...group.initial,
-    initialCarryingAmount: Math.round(initialCarryingAmount * 100) / 100,
+    initialCarryingAmount: roundCents(initialCarryingAmount),
   }
 
   const computedPeriods: InterestPeriodRow[] = []
@@ -278,8 +279,8 @@ export function flattenInterestGroupsToRows(groups: InterestCalcGroup[]): Record
         purchasePrice: initial.purchasePrice,
         transactionCost: initial.transactionCost,
         initialCarryingAmount: initial.initialCarryingAmount,
-        couponRate: Math.round(parseNum(initial.couponRate) * 10000) / 100, // 小数→百分数
-        effectiveRate: Math.round(parseNum(initial.effectiveRate) * 10000) / 100,
+        couponRate: roundCents(parseNum(initial.couponRate) * 100), // 小数→百分数
+        effectiveRate: roundCents(parseNum(initial.effectiveRate) * 100),
         cutoffDate: period.cutoffDate,
         openingBalance: period.openingBalance,
         openingImpairment: period.openingImpairment,
@@ -452,9 +453,9 @@ export function useG4MainInterestCalc(options: UseG4MainInterestCalcOptions) {
   const summary: ComputedRef<InterestCalcSummary> = computed(() => {
     const total = totalEffectiveInterest.value
     const adjusted = interestBenchmark.value
-    const variance = Math.round((total - adjusted) * 100) / 100
+    const variance = roundCents(total - adjusted)
     return {
-      totalEffectiveInterest: Math.round(total * 100) / 100,
+      totalEffectiveInterest: roundCents(total),
       g4_1InterestAdjusted: adjusted,
       variance,
       isVarianceAcceptable: Math.abs(variance) <= VARIANCE_THRESHOLD,
@@ -780,7 +781,7 @@ export function useG4MainInterestCalc(options: UseG4MainInterestCalcOptions) {
     const componentLines = computedGroups.value.map((group) => {
       const actualInterest = group.periods.reduce((s, p) => s + parseNum(p.effectiveInterest), 0)
       const coupon = group.periods.reduce((s, p) => s + parseNum(p.cashInflow), 0)
-      const amortization = Math.round((actualInterest - coupon) * 100) / 100
+      const amortization = roundCents(actualInterest - coupon)
       return `${group.projectName || group.id || '未命名'}: 实际利息 ${actualInterest.toFixed(2)} / 票息 ${coupon.toFixed(2)} / 利息调整(摊销) ${amortization.toFixed(2)}`
     })
     const adjustmentTotal = preview.rows.reduce(

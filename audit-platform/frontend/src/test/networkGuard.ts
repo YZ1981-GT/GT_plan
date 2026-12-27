@@ -81,7 +81,7 @@ export function installNetworkGuard(): NetworkGuardState {
   } as unknown as NetworkGuardState
   const guardedConnect = function guardedConnect(this: net.Socket, ...args: unknown[]) {
     state.attempts.push({ ...describeConnectTarget(args), test: currentTestName() })
-    return originalConnect.call(this, { path: state.deadEndPath })
+    return Reflect.apply(originalConnect, this, [{ path: state.deadEndPath }])
   } as net.Socket['connect']
   state.guardedConnect = guardedConnect
   proto.connect = guardedConnect

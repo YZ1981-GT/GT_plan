@@ -485,6 +485,7 @@ const auditeeName = ref('')
 const { getValue, setValue, saveImmediate } = useH3FormData({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
+  allResponses: toRef(props, 'allResponses'),
   measurementModel: measurementModelRef,
 })
 

@@ -32,6 +32,7 @@
 import type { ColumnDef } from './disclosureColumnDefs'
 import { resolveE1CurrentStandard, type E1DisclosureVariant } from './e1NoteSectionMap'
 import { e1BaseCurrencyLabel } from './e1CurrencyScope'
+import { roundCents } from '@/utils/decimal'
 
 /** 附注章节号（真源 `note_template_variant_matrix.json` 的 `wai_bi_huo_bi_xing_xiang_mu`）。 */
 export const E1_FX_NOTE_SECTION = {
@@ -111,7 +112,7 @@ const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v)
  * `100637.59999999999`）—— UI 经 `fmtAmount` 显示无碍，但落进附注 JSONB 就是噪声，
  * 也会让「段内合计 = 各币种之和」的勾稽出现 1e-11 级假差异。
  */
-const money = (v: number): number => Math.round(v * 100) / 100
+const money = (v: number): number => roundCents(v)
 
 /**
  * 按币种聚合底稿外币叶子行（源模板 R29 口径 `=B40+B46+B52+B58`：

@@ -161,7 +161,7 @@
         <div class="gt-a271__radio-section">
           <span class="gt-a271__radio-label">结论：</span>
           <el-radio-group
-            :model-value="chapters[2].conclusion"
+            :model-value="chapters[2].conclusion ?? undefined"
             @change="(v: string | number | boolean | undefined) => updateChapter(3, 'conclusion', (v as string))"
           >
             <el-radio value="部分有效">部分有效</el-radio>
@@ -220,7 +220,7 @@
         <div class="gt-a271__radio-section">
           <span class="gt-a271__radio-label">结论：</span>
           <el-radio-group
-            :model-value="chapters[5].conclusion"
+            :model-value="chapters[5].conclusion ?? undefined"
             @change="(v: string | number | boolean | undefined) => updateChapter(6, 'conclusion', (v as string))"
           >
             <el-radio value="部分有效">部分有效</el-radio>

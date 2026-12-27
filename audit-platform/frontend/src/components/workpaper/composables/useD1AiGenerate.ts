@@ -9,6 +9,7 @@ export type D1AiSection =
   | 'policy-conclusion'
   | 'ecl-audit-note'
   | 'ecl-audit-conclusion'
+  | 'writeoff-audit-procedures'
   | 'writeoff-audit-note'
   | 'writeoff-audit-conclusion'
   | 'memo-audit-note'

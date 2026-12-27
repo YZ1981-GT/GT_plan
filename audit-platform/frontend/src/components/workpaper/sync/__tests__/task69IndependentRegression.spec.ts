@@ -35,7 +35,7 @@
  */
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, type Component } from 'vue'
 import fc from 'fast-check'
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -650,7 +650,10 @@ function makeHarness(options: HarnessOptions = {}): Harness {
   }
   props[descriptorProp] = null
 
-  const wrapper = mount(WorkpaperSyncEditorHost, { props })
+  // T69-I26 故意把 descriptor 换成不存在的 prop 名验证零挂载，这组 props 本就不受组件
+  // 契约约束 ⇒ 按 Vue 的通用组件类型挂载（只是上抬类型，运行时还是同一个组件）。
+  const hostComponent: Component = WorkpaperSyncEditorHost
+  const wrapper = mount(hostComponent, { props })
 
   const harness: Harness = {
     bridge,
@@ -1252,6 +1255,9 @@ describe('[T69-SB1] 桥状态机、宿主挂载与可见状态（独立回归）
         duplicateOfOperationId: null,
         errorCode: null,
         errorStage: null,
+        applicationErrorCode: null,
+        applicationErrorStage: null,
+        applicationErrorMessage: null,
         acceptedAt: null,
         applicationBoundAt: null,
         operationFinishedAt: null,
@@ -1263,6 +1269,8 @@ describe('[T69-SB1] 桥状态机、宿主挂载与可见状态（独立回归）
         authorityModelDefinitionSha256: null,
         durableAt: null,
         finishedAt: null,
+        roomLatestDurableApplicationId: null,
+        roomLatestDurableSequence: null,
         terminal: false,
       }),
     ).toThrow(/bridge_pre_bind_result_revision|pre-bind/)
@@ -1289,9 +1297,11 @@ describe('[T69-SB1] 桥状态机、宿主挂载与可见状态（独立回归）
       props: {
         bridge: harness.bridge,
         visible: true,
+        // 字段名按 `WorkpaperSyncRoomDurableFence`（applicationId / sequence）；原先写的
+        // latestDurable* 是改名前的旧键，组件读到的两项都是 undefined。
         roomDurableFence: {
-          latestDurableApplicationId: APPLICATION,
-          latestDurableSequence: 7,
+          applicationId: APPLICATION,
+          sequence: 7,
         },
       },
     })
@@ -1892,6 +1902,9 @@ describe('[T69-SB3] DOM/network 顺序与五条立即失败判据（独立回归
           duplicateOfOperationId: null,
           errorCode: null,
           errorStage: null,
+          applicationErrorCode: null,
+          applicationErrorStage: null,
+          applicationErrorMessage: null,
           acceptedAt: null,
           applicationBoundAt: null,
           operationFinishedAt: null,
@@ -1903,6 +1916,8 @@ describe('[T69-SB3] DOM/network 顺序与五条立即失败判据（独立回归
           authorityModelDefinitionSha256: null,
           durableAt: null,
           finishedAt: null,
+          roomLatestDurableApplicationId: null,
+          roomLatestDurableSequence: null,
           terminal: false,
         },
       }),

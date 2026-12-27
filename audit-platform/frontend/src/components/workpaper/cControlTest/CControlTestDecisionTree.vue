@@ -95,7 +95,7 @@
         </div>
         <div class="cct-step-body">
           <el-radio-group
-            :model-value="devState.step1"
+            :model-value="devState.step1 ?? undefined"
             :disabled="readonly"
             @update:model-value="(v: string | number | boolean | undefined) => onStepChange('step1', (v as string))"
           >
@@ -142,7 +142,7 @@
         </div>
         <div class="cct-step-body">
           <el-radio-group
-            :model-value="devState.step2"
+            :model-value="devState.step2 ?? undefined"
             :disabled="readonly"
             @update:model-value="(v: string | number | boolean | undefined) => onStepChange('step2', (v as string))"
           >
@@ -189,7 +189,7 @@
         </div>
         <div class="cct-step-body">
           <el-radio-group
-            :model-value="devState.step3"
+            :model-value="devState.step3 ?? undefined"
             :disabled="readonly"
             @update:model-value="(v: string | number | boolean | undefined) => onStepChange('step3', (v as string))"
           >
@@ -236,7 +236,7 @@
         </div>
         <div class="cct-step-body">
           <el-radio-group
-            :model-value="devState.step4"
+            :model-value="devState.step4 ?? undefined"
             :disabled="readonly"
             @update:model-value="(v: string | number | boolean | undefined) => onStepChange('step4', (v as string))"
           >
@@ -311,7 +311,7 @@
         </div>
         <div class="cct-step-body">
           <el-radio-group
-            :model-value="devState.step6"
+            :model-value="devState.step6 ?? undefined"
             :disabled="readonly"
             @update:model-value="(v: string | number | boolean | undefined) => onStepChange('step6', (v as string))"
           >
@@ -476,6 +476,7 @@ import {
   isStepVisible,
   type DecisionTreeState,
 } from '@/composables/useDeviationDecisionTree'
+import type { DeviationStepField } from '@/composables/useCControlTestData'
 
 // ─── Props & Emits ───────────────────────────────────────────────────────────
 
@@ -488,7 +489,7 @@ const props = defineProps<{
   controlNames: string[]
   controlCount: number
   readonly: boolean
-  updateDeviationStep: (devIndex: number, step: string, value: string | null) => void
+  updateDeviationStep: (devIndex: number, step: DeviationStepField, value: string | null) => void
   /** 缺陷回填汇总表 (Req 11.3) */
   writebackDefect?: (devIndex: number, defectSummary: string) => void
   /** 构造缺陷摘要 (Req 11.3) */

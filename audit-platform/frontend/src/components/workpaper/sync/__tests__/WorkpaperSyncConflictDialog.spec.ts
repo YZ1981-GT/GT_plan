@@ -59,7 +59,7 @@ interface DialogProps {
 function mountDialog(props: DialogProps): VueWrapper {
   for (const key of Object.keys(props)) EXERCISED_PROPS.add(key)
   const wrapper = mount(WorkpaperSyncConflictDialog, {
-    props: props as unknown as Record<string, unknown>,
+    props,
     global: { plugins: [ElementPlus] },
     attachTo: document.body,
   })

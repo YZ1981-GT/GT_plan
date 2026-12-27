@@ -890,7 +890,7 @@ describe('[类 A] 附注模板锚点（判据真源，逐字实证冻结）', ()
         v === 'listed' ? 'K3_LISTED_SUBTABLE' : 'K3_SOE_SUBTABLE',
       )
       const k3Names = Object.values(literalEntries(k3Body))
-      const l2Names = [...L2_TABLES[v]]
+      const l2Names: string[] = [...L2_TABLES[v]]
       // K3 自己也声明了「应付利息」两张表 = 写权冲突的量化证据（见判据⑦）
       const overlap = l2Names.filter((n) => k3Names.includes(n))
       expect(

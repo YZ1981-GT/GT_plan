@@ -11,6 +11,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { parseNum, calcSubtotal } from './useG1TraFinFormulaEngine'
 import type { ChecklistResponse } from './useF1FormData'
 import { G1_ITEM_IDS } from './g1StorageContract'
+import { roundCents } from '@/utils/decimal'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -214,7 +215,7 @@ function emptyRow(id: string, seq: number): Level3ReconRow {
 function enrich(r: Level3ReconRow): Level3ReconRow {
   const closingBalance = calcG1Level3Closing(r)
   const reportedClosing = parseNum(r.reportedClosing)
-  const variance = Math.round((closingBalance - reportedClosing) * 100) / 100
+  const variance = roundCents(closingBalance - reportedClosing)
   return {
     ...r,
     assetClass: normalizeAssetClass(r.assetClass),

@@ -34,7 +34,6 @@ interface Props {
   projectId: string
   allResponses: Map<string, any>
   isReadonly?: boolean
-  displayPrefs: any
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -100,6 +99,15 @@ const {
   debouncedSave,
   isReadonly: toRef(props, 'isReadonly') as unknown as Ref<boolean>,
 })
+
+// el-radio-group 的 change 参数类型是 string | number | boolean | undefined；按钮只有下面这些值
+function onPolicyChangeFlag(val: string | number | boolean | undefined): void {
+  if (val === '是' || val === '否' || val === '') setPolicyChangeFlag(val)
+}
+
+function onPolicyConclusion(val: string | number | boolean | undefined): void {
+  if (val === '合理' || val === '基本合理但需关注' || val === '不合理' || val === '') setPolicyConclusion(val)
+}
 
 // ─── Audit Objective (static) ────────────────────────────────────────────────
 
@@ -478,7 +486,7 @@ const guidanceContent = `1. CAS 22 金融工具确认与计量中ECL三阶段模
             <el-radio-group
               :model-value="policyChangeFlag"
               :disabled="isReadonly"
-              @change="(val: PolicyChangeFlag) => setPolicyChangeFlag(val)"
+              @change="onPolicyChangeFlag"
             >
               <el-radio-button value="是">是</el-radio-button>
               <el-radio-button value="否">否</el-radio-button>
@@ -522,7 +530,7 @@ const guidanceContent = `1. CAS 22 金融工具确认与计量中ECL三阶段模
             <el-radio-group
               :model-value="policyConclusion"
               :disabled="isReadonly"
-              @change="(val: PolicyConclusion) => setPolicyConclusion(val)"
+              @change="onPolicyConclusion"
             >
               <el-radio-button value="合理">合理</el-radio-button>
               <el-radio-button value="基本合理但需关注">基本合理但需关注</el-radio-button>

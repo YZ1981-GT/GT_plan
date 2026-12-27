@@ -550,7 +550,7 @@ async function onPushG13() {
         amount: r.activeDiff,
         belongAccount: 'G1',
         indexRef: 'G1-6',
-        nameKey: r.securityName || r.rowId,
+        nameKey: r.securityName || r.id,
         remark: `Level ${r.fvLevel} 测试 ${r.testedValue} − 账面 ${r.bookValue}`,
       })),
     })

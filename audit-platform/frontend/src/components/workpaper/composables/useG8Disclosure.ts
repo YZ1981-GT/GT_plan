@@ -118,7 +118,7 @@ export function useG8Disclosure(opts: {
   })
 
   const balanceRows = computed<G8DiscBalanceRow[]>(() => {
-    const rows = store.value.balanceRows.map((r, i) => ({
+    const rows: G8DiscBalanceRow[] = store.value.balanceRows.map((r, i) => ({
       rowKey: `bal_${i + 1}`,
       label: r.label,
       closing: r.closing,
@@ -145,7 +145,7 @@ export function useG8Disclosure(opts: {
 
   const detailRows = computed<G8DiscSoeDetailRow[]>(() => {
     if (opts.variant !== 'soe') return []
-    const rows = (store.value.detailRows ?? []).map((r, i) => ({
+    const rows: G8DiscSoeDetailRow[] = (store.value.detailRows ?? []).map((r, i) => ({
       rowKey: `detail_${i + 1}`,
       label: r.label,
       dividend: r.dividend,

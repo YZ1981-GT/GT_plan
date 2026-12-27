@@ -317,7 +317,7 @@ const emit = defineEmits<{ imported: [] }>()
 const runtime = inject(WorkpaperRuntimeContextKey, null)
 const auditYear = computed(() => {
   const raw = runtime?.year?.value ?? null
-  if (raw == null || raw === '') return null
+  if (raw == null) return null
   const n = Number(raw)
   return Number.isFinite(n) && n >= 1900 ? Math.trunc(n) : null
 })

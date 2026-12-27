@@ -1,6 +1,7 @@
 /**
  * wpDisclosureAdjReconcile — 附注期末 vs 审定合计双向勾稽（纯函数）
  */
+import { roundCents } from '@/utils/decimal'
 function _safeParseArray(raw: unknown): any[] {
   if (Array.isArray(raw)) return raw
   if (typeof raw === 'string' && raw) {
@@ -22,7 +23,7 @@ function _num(v: unknown): number {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 export interface DisclosureAdjReconcileResult {

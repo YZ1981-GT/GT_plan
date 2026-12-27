@@ -22,6 +22,7 @@ import {
 import {
   IPO_CATEGORIES,
   isF2IpoProject,
+  type ProjectContext,
 } from '../composables/useF2SpecialFormData'
 
 describe('F2 存货特殊组 — 注册契约测试', () => {
@@ -130,13 +131,14 @@ describe('F2 存货特殊组 — 注册契约测试', () => {
       expect(isF2IpoProject({ business_category: category })).toBe(expected)
     })
 
-    it.each([
+    const compatCases: ReadonlyArray<[ProjectContext, boolean, string]> = [
       [{ business_category: '一般审计', project_type: 'ipo' }, true, 'project_type'],
       [{ business_category: '一般审计', project_type: 'annual', template_type: 'listed' }, true, 'template_type'],
       [{ business_category: '上市公司年审', project_type: 'annual', template_type: 'soe' }, true, '中文 IPO_CATEGORIES'],
       [{ business_category: 'refinancing', project_type: 'annual', template_type: 'soe' }, true, '核心 business_category'],
       [{ business_category: '一般审计', project_type: 'annual', template_type: 'soe' }, false, '普通项目'],
-    ] as const)('兼容 %s → %s（%s）', (ctx, expected) => {
+    ]
+    it.each(compatCases)('兼容 %s → %s（%s）', (ctx, expected) => {
       expect(isF2IpoProject(ctx)).toBe(expected)
     })
   })

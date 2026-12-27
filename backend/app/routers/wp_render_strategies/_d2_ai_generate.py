@@ -71,6 +71,9 @@ _SUPPORTED_SECTIONS = {
     "disclosure-conclusion",
     "vc-test-population",
     "vc-audit-summary",
+    # D2-5「AI 生成审计过程」与 D2-7「AI · 审计结论」按钮（D2TabAnalysis / D2TabVoucherCheck）
+    "analysis-process",
+    "vc-conclusion",
 }
 
 _SYSTEM_PROMPT = """你是一位资深注册会计师（CPA），正在协助编制审计底稿 D2《应收账款》。
@@ -105,6 +108,8 @@ _SECTION_PROMPTS: dict[str, str] = {
     "disclosure-conclusion": "请基于D2附注检查结果，就应收账款在财务报表附注中的列报与披露是否符合CAS30给出审计结论。",
     "vc-test-population": "请基于科目1122应收账款本期借方发生额数据（总金额/交易笔数/客户分布），生成凭证细节测试的测试总体描述，说明测试范围和总体特征。",
     "vc-audit-summary": "请基于D2-7应收账款凭证检查表统计结果（已检查金额/覆盖比例/异常笔数/异常金额/异常率），生成凭证检查的审计说明，评价样本选取充分性和检查结果。",
+    "analysis-process": "请基于D2-5分析程序数据（周转率/周转天数/坏账计提比例/前五名集中度），按编号列出已执行的分析程序作为「审计过程」记录，覆盖借方发生额与收入核对、贷方发生额分析、期末前十名分析、近两年账龄结构比较及异常波动追查。",
+    "vc-conclusion": "请基于D2-7应收账款凭证检查结果（已检查笔数/金额覆盖比例/异常笔数与金额），就应收账款发生额的真实性、准确性与截止给出凭证检查的审计结论，存在异常时说明处理意见。",
 }
 
 

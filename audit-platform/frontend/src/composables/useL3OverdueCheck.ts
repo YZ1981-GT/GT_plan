@@ -17,6 +17,7 @@ import { computed, ref, toValue, watch, type ComputedRef, type MaybeRefOrGetter,
 import { calcOverdueDays } from '@/composables/useL3InterestEngine'
 import { calcSubtotal } from '@/composables/useL3FormulaEngine'
 import type { useL3FormData, ChecklistResponse } from '@/components/workpaper/composables/useL3FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -128,7 +129,7 @@ export function useL3OverdueCheck(
   // ─── 统计 ────────────────────────────────────────────────────────────────
   const overdueCount = computed(() => computedRows.value.filter(r => r.isOverdue).length)
   const totalOverdueAmount = computed(() =>
-    parseFloat(calcSubtotal(computedRows.value.filter(r => r.isOverdue).map(r => r.overdueAmount)).toFixed(2)))
+    roundCents(calcSubtotal(computedRows.value.filter(r => r.isOverdue).map(r => r.overdueAmount))))
   const overdueSummary = computed<Record<L3OverdueLevel, number>>(() => {
     const s: Record<L3OverdueLevel, number> = { none: 0, low: 0, medium: 0, high: 0 }
     for (const row of computedRows.value) s[row.overdueLevel]++
@@ -144,7 +145,7 @@ export function useL3OverdueCheck(
   const overdueRatio = computed(() => {
     const base = l3AuditedTotal.value
     if (!base || base === 0) return null   // null → UI 显示 "—"（审定数未填）
-    return parseFloat(((totalOverdueAmount.value / base) * 100).toFixed(2))
+    return roundCents((totalOverdueAmount.value / base) * 100)
   })
 
   // ─── 行操作 ──────────────────────────────────────────────────────────────

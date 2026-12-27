@@ -115,7 +115,7 @@
                 <!-- 适用性 radio -->
                 <div class="gt-a112-dual-checklist__card-actions">
                   <el-radio-group
-                    :model-value="getItemResponse(item.id).applicable"
+                    :model-value="getItemResponse(item.id).applicable ?? undefined"
                     :disabled="props.readonly"
                     size="small"
                     @change="(val: string | number | boolean | undefined) => onApplicableChange(item.id, (val as string) as 'yes' | 'no')"
@@ -182,7 +182,7 @@
                   <!-- 适用性 radio + 删除按钮 -->
                   <div class="gt-a112-dual-checklist__card-actions">
                     <el-radio-group
-                      :model-value="ci.applicable"
+                      :model-value="ci.applicable ?? undefined"
                       :disabled="props.readonly"
                       size="small"
                       @change="(val: string | number | boolean | undefined) => onCustomItemApplicableChange(ci.id, (val as string) as 'yes' | 'no')"

@@ -19,6 +19,7 @@ import {
 } from '@/composables/useAgingConfig'
 import { remapAgingData, type AgingData } from '@/composables/useAgingMigration'
 import type { F2DetailNotePack } from './useF2DetailSheet'
+import { roundCents } from '@/utils/decimal'
 
 export type F2OutsourcedView = 'cost' | 'aging' | 'full'
 
@@ -133,14 +134,14 @@ function enrichRow(r: F2OutsourcedRow, segments: AgingSegment[]): F2OutsourcedRo
   let unitPrice: number | '' = Number.isFinite(rawUp) ? rawUp : ''
   let amount = parseNum(r.amount)
   if (qty && unitPrice !== '') {
-    amount = Number((qty * Number(unitPrice)).toFixed(2))
+    amount = roundCents(qty * Number(unitPrice))
   } else if (qty && amount) {
     unitPrice = calcUnitPrice(amount, qty)
   }
   const processingFee = parseNum(r.processingFee)
   const freight = parseNum(r.freight)
   const taxInCost = parseNum(r.taxInCost)
-  const processingCost = Number((amount + processingFee + freight + taxInCost).toFixed(2))
+  const processingCost = roundCents(amount + processingFee + freight + taxInCost)
   const aging = remapAgingData(r.aging || {}, segments)
   let agingTotal = 0
   for (const s of segments) agingTotal += Number(aging[s.key] ?? 0)

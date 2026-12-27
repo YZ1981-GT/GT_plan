@@ -1,7 +1,7 @@
 """K1（其他应收款）公式推送的纯计算函数。
 
 审定合计 = Σ(unadj + aje + rje) 按组合行（r0~r3），与前端 persistAuditedTotals 同口径。
-舍入 Math.round(n*100)/100 = Python round(n, 2)（JS Number 精度范围内等价）。
+舍入 = 前端 roundCents（按分 half-up，见 ``_decimal_helpers.round_cents``）。
 
 spec: formula-push-all-subjects-rollout · design §八
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from app.services._decimal_helpers import round_cents
 
 
 def _num(responses: Mapping[str, Any], item_id: str) -> float:
@@ -23,8 +24,8 @@ def _num(responses: Mapping[str, Any], item_id: str) -> float:
 
 
 def _round2(n: float) -> float:
-    """Math.round(n*100)/100 —— JS 精度范围内与 Python round(n, 2) 等价。"""
-    return round(n * 100) / 100
+    """前端 ``roundCents(n)``（原写法 ``round(n * 100) / 100`` 是银行家舍入，0.125 → 0.12 与页面不一致）。"""
+    return round_cents(n)
 
 
 def _audited(unadj: float, aje: float, rje: float) -> float:

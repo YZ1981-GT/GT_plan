@@ -322,7 +322,7 @@ async function onSubUpdated(): Promise<void> {
 }
 
 // ─── 结论 → 颜色标签 ───
-function conclusionTagType(v: string): '' | 'success' | 'warning' | 'danger' | 'info' {
+function conclusionTagType(v: string): 'success' | 'warning' | 'danger' | 'info' {
   if (!v) return 'info'
   if (v.includes('无效')) return 'danger'
   if (v.includes('部分')) return 'warning'

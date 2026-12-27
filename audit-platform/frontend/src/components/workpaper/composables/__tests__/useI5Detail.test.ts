@@ -14,6 +14,7 @@ import {
   recalcI5RollAmounts,
   emptyI5RollAmounts,
   getI5NetRoll,
+  i5BrowseAuditedEnding,
   I5_BUILTIN_CATEGORIES,
   I5_DETAIL_SECTION_LABELS,
   I5_2_OBJECTIVES,
@@ -74,6 +75,21 @@ describe('净值 = 原值 − 减值', () => {
     syncI5DetailLegacyAliases(row)
     expect(row.endBalance).toBe(235)
     expect(row.beginBalance).toBe(180) // 200-20
+  })
+})
+
+describe('浏览模式审定期末列', () => {
+  // 修复前按字符串 'impairment' 判区段，而区段是数字 0~3 ⇒ 减值区段也显示净值
+  it('减值准备区段显示减值审定期末，其余区段显示净值', () => {
+    const row = emptyI5DetailRow({
+      projectName: '合同资产',
+      gross: emptyI5RollAmounts({ unadjOpening: 200, unadjIncrease: 100, unadjDecrease: 40 }),
+      impairment: emptyI5RollAmounts({ unadjOpening: 20, unadjIncrease: 10, unadjDecrease: 5 }),
+    })
+    recalcI5DetailRow(row)
+    expect(i5BrowseAuditedEnding(row, 2)).toBe(25)
+    expect(i5BrowseAuditedEnding(row, 0)).toBe(235)
+    expect(i5BrowseAuditedEnding(row, 3)).toBe(235)
   })
 })
 

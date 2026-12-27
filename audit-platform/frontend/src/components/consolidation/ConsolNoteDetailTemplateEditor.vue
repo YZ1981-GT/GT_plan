@@ -254,6 +254,8 @@ async function handleSuggest() {
       _aliases_text: (r.aliases || []).join(', '),
       row_type: r.row_type || 'data',
       sort_order: r.sort_order || 0,
+      // 后端建议行带 category（「……」占位 = dynamic_zone）；与读取已存模板同口径兜底 required
+      category: r.category || 'required',
     }))
     ElMessage.success(`已导入 ${result.suggested_rows.length} 行建议`)
   } catch (err: any) {

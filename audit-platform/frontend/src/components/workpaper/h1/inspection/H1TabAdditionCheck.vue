@@ -786,7 +786,7 @@
       </div>
       <el-alert
         v-if="state.summary.value.traceUnrecordedCount > 0"
-        type="danger"
+        type="error"
         :closable="false"
         show-icon
         style="margin-top:8px"
@@ -896,7 +896,7 @@ import { ref, computed, inject, toRef, onMounted, watch, type Ref } from 'vue'
 import WpSamplingMethodologyBar from '../../shared/WpSamplingMethodologyBar.vue'
 import { useSamplingMethodologyPersist, buildChecklistDirectPersist } from '../../composables/shared/useSamplingMethodologyPersist'
 import type { SamplingMethodologySnapshot } from '../../composables/shared/samplingFillTarget'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type CheckboxValueType } from 'element-plus'
 import {
   useH1AdditionCheck,
   type AdditionTestReason,
@@ -1033,8 +1033,9 @@ function checklistLabel(row: AdditionRow): string {
   return `${p.done}/${p.total}`
 }
 
-function onTestReasonsChange(vals: AdditionTestReason[]) {
-  state.updateTestReasons(vals, otherReasonText.value)
+/** el-checkbox-group 的 change 按宽类型声明；勾选项的值都是 AdditionTestReason 字符串 */
+function onTestReasonsChange(vals: CheckboxValueType[]) {
+  state.updateTestReasons(vals.filter((v): v is AdditionTestReason => typeof v === 'string'), otherReasonText.value)
 }
 
 function persistOtherReason() {

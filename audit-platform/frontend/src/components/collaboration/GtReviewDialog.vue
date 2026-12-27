@@ -164,7 +164,7 @@
           multiple
           collapse-tags
           collapse-tags-tooltip
-          max-collapse-tags="2"
+          :max-collapse-tags="2"
           clearable
           filterable
           placeholder="指定人员（可多选）"
@@ -291,7 +291,9 @@ const messageListRef = ref<HTMLElement | null>(null)
 const scrollAnchorRef = ref<HTMLElement | null>(null)
 
 // ── 4.6 键盘交互: Enter 发送 / Shift+Enter 换行 ────────────────────────────
-function handleKeydown(e: KeyboardEvent) {
+function handleKeydown(evt: Event | KeyboardEvent) {
+  // el-input 的 keydown 事件类型声明为 Event | KeyboardEvent，实际总是键盘事件
+  const e = evt as KeyboardEvent
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault()
     handleSend()

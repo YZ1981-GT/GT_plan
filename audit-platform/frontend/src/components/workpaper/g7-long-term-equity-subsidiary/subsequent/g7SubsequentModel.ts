@@ -18,6 +18,7 @@ import {
   calcPartialDisposalIndividualGain,
   parseNum,
 } from '../../composables/useG7SubFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 export type G7SubsequentAuditConclusion = '' | '无差异' | '差异可接受' | '需进一步调查' | '需调整'
 
@@ -125,7 +126,7 @@ export function nullableNumber(value: unknown): number | null {
 }
 
 function round2(value: number): number {
-  return Math.round(value * 100) / 100
+  return roundCents(value)
 }
 
 export function createDividendRow(seq: number, companyName = '', investeeId = ''): G7DividendRow {

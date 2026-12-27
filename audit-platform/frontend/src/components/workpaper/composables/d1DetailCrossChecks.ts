@@ -10,6 +10,7 @@
  * D1-2 行按实际票据种类动态出行（不止银承 / 商承），合计按全部行求和。
  */
 import { D1_CAT_ROWS_KEY, readD1CategoryAmounts, type D1ResponseMap } from './d1AdjudicationModel'
+import { roundCents } from '@/utils/decimal'
 
 /** 金额精度到分，半分以内视为一致（与审定表 D1_ADJ_AMOUNT_TOLERANCE 同值）。 */
 const D1_ADJ_AMOUNT_TOLERANCE = 0.005
@@ -59,7 +60,7 @@ function checkRow(key: string, label: string, detail: number, reference: number)
     label,
     detail,
     reference,
-    diff: Math.round(raw * 100) / 100,
+    diff: roundCents(raw),
     matched: Math.abs(raw) <= D1_ADJ_AMOUNT_TOLERANCE,
   }
 }

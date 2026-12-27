@@ -146,7 +146,7 @@
           <el-input
             v-model="form.role_key"
             placeholder="如：project_team_scope"
-            :disabled="editing"
+            :disabled="!!editing"
           />
           <div v-if="editing" class="gt-rdm-tip">
             角色标识创建后不可修改，避免已有绑定关系失去对应

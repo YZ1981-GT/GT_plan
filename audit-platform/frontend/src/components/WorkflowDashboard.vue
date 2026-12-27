@@ -27,7 +27,7 @@
         :loading="chain.executing.value"
         @click="onRefreshAll"
       >
-        🔄 一键刷新全部
+        一键刷新全部
       </el-button>
       <el-dropdown size="small" trigger="click" @command="onExportCommand">
         <el-button size="small">
@@ -52,6 +52,7 @@
       >
         <template #title>
           执行完成：{{ chain.completedCount.value }} 步成功
+          <template v-if="skippedCount > 0">，{{ skippedCount }} 步跳过</template>
           <template v-if="chain.failedCount.value > 0">，{{ chain.failedCount.value }} 步失败</template>
           <template v-if="chain.totalDurationMs.value">
             （耗时 {{ (chain.totalDurationMs.value / 1000).toFixed(1) }}s）
@@ -82,6 +83,7 @@
  */
 import { ref, computed, onMounted, watch } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
+import { ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { useChainExecution } from '@/composables/useChainExecution'
 import { useProjectStore } from '@/stores/project'
@@ -140,7 +142,18 @@ async function loadStatus() {
   }
 }
 
-function onRefreshAll() {
+const skippedCount = computed(() => chain.stepStates.value.filter((step) => step.status === 'skipped').length)
+
+async function onRefreshAll() {
+  try {
+    await ElMessageBox.confirm(
+      '将依次执行：\n1. 重算试算表\n2. 生成报表\n3. 底稿表间关联\n4. 公式推送\n5. 附注从底稿刷新\n\n不会重新生成底稿，也不会新建附注章节。合并项目会跳过只适用于单体的步骤，请改用合并模块的全量刷新。',
+      '一键刷新全部',
+      { confirmButtonText: '确认执行', cancelButtonText: '取消', type: 'info' },
+    )
+  } catch {
+    return
+  }
   chain.executeFullChain(props.year, undefined, false)
 }
 

@@ -13,6 +13,7 @@ import { computed, type ComputedRef } from 'vue'
 import { calcPledgeRatio, calcSubtotal } from '@/composables/useL1FormulaEngine'
 import type { useL1FormData } from '@/composables/useL1FormData'
 import type { PledgeCheckRow } from '@/composables/useL1FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -55,7 +56,7 @@ export function useL1PledgeCheck(formData: ReturnType<typeof useL1FormData>) {
       const computedPledgeRatio = calcPledgeRatio(row.guaranteedLoan, row.bookValue)
       return {
         ...row,
-        computedPledgeRatio: parseFloat(computedPledgeRatio.toFixed(2)),
+        computedPledgeRatio: roundCents(computedPledgeRatio),
         hasRatioWarning: computedPledgeRatio > RATIO_WARNING_THRESHOLD,
       }
     })

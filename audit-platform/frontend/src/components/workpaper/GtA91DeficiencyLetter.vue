@@ -93,7 +93,7 @@
               <div class="gt-a91__sub-item">
                 <span class="gt-a91__sub-label">（一）审计项目组成员保持独立性</span>
                 <el-radio-group
-                  :model-value="sectionData.independence.team_independent"
+                  :model-value="sectionData.independence.team_independent ?? undefined"
                   @change="(v: string | number | boolean | undefined) => updateField('independence', 'team_independent', (v as string))"
                 >
                   <el-radio value="Y">是</el-radio>
@@ -104,7 +104,7 @@
               <div class="gt-a91__sub-item">
                 <span class="gt-a91__sub-label">（二）不存在影响独立性的关系和事项</span>
                 <el-radio-group
-                  :model-value="sectionData.independence.no_relationships"
+                  :model-value="sectionData.independence.no_relationships ?? undefined"
                   @change="(v: string | number | boolean | undefined) => updateField('independence', 'no_relationships', (v as string))"
                 >
                   <el-radio value="Y">是</el-radio>
@@ -125,7 +125,7 @@
               <div class="gt-a91__sub-item">
                 <span class="gt-a91__sub-label">（三）已采取必要防护措施</span>
                 <el-radio-group
-                  :model-value="sectionData.independence.safeguards_taken"
+                  :model-value="sectionData.independence.safeguards_taken ?? undefined"
                   @change="(v: string | number | boolean | undefined) => updateField('independence', 'safeguards_taken', (v as string))"
                 >
                   <el-radio value="Y">是</el-radio>
@@ -137,7 +137,7 @@
               <div class="gt-a91__sub-item">
                 <span class="gt-a91__sub-label">是否提供非审计服务</span>
                 <el-radio-group
-                  :model-value="sectionData.independence.non_audit_services"
+                  :model-value="sectionData.independence.non_audit_services ?? undefined"
                   @change="(v: string | number | boolean | undefined) => updateField('independence', 'non_audit_services', (v as string))"
                 >
                   <el-radio value="Y">是</el-radio>
@@ -270,7 +270,7 @@
               <div class="gt-a91__sub-item">
                 <span class="gt-a91__sub-label">适用性：</span>
                 <el-radio-group
-                  :model-value="sectionData.committee.applicability"
+                  :model-value="sectionData.committee.applicability ?? undefined"
                   @change="(v: string | number | boolean | undefined) => updateField('committee', 'applicability', (v as string))"
                 >
                   <el-radio value="Y">适用</el-radio>

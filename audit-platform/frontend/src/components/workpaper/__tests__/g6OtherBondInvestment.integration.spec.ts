@@ -88,7 +88,7 @@ describe('G6 集成: 未匹配', () => {
 
 describe('G6 集成: 科目 / 事件 bus / API 前缀', () => {
   it('科目 1503', () => {
-    const accountCode = '1503'
+    const accountCode: string = '1503'
     expect(accountCode).toBe('1503')
     expect(accountCode === '1503').toBe(true)
     expect(accountCode === '1501').toBe(false)

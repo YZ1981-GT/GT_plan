@@ -99,6 +99,17 @@ def test_disclosure_prompts_forbid_fabrication(
     assert guarded, f"{cycle} 披露 prompt 均未写明「不得虚构」约束"
 
 
+def test_f1_voucher_check_issue_section_registered() -> None:
+    """F1-7 凭证弹窗调 voucher-check-issue：后端未登记时每次 400，按钮恒报「AI 生成失败」。"""
+    mod = _load("_f1_ai_generate")
+    assert "voucher-check-issue" in mod._SUPPORTED_SECTIONS
+    assert len(mod._SECTION_PROMPTS.get("voucher-check-issue", "")) >= 20
+    src = (_COMPOSABLES / "useF1AiGenerate.ts").read_text(encoding="utf-8")
+    assert "'voucher-check-issue'" in src
+    dialog = (_COMPOSABLES.parent / "f1" / "F1VoucherCheckDialog.vue").read_text(encoding="utf-8")
+    assert "'voucher-check-issue'" in dialog
+
+
 @pytest.mark.parametrize("cycle,tab_dir,tabs,sections", [
     (
         "F1",

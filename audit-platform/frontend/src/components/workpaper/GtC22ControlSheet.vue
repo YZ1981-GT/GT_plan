@@ -308,12 +308,16 @@ function flushPending(): void {
       void _put(field, JSON.stringify(sampleRecords.value))
     } else if (field === 'evidence-attachments') {
       void _put(field, JSON.stringify(evidenceAttachments.value))
-    } else {
-      const key = FIELD_TO_KEY[field]
-      void _put(field, form[key])
+    } else if (isFormField(field)) {
+      // 'it-category' 不在本页编辑、也不会进 _pending（只有 saveDebounced 的文本字段会进）
+      void _put(field, form[FIELD_TO_KEY[field]])
     }
   }
   _pending.clear()
+}
+
+function isFormField(field: ItgcField): field is keyof typeof FIELD_TO_KEY {
+  return field in FIELD_TO_KEY
 }
 
 // ─── 抽样数量 → 是否显示样本记录表（抽样 > 1） ───

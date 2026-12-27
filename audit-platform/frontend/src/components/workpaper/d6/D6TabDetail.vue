@@ -69,7 +69,6 @@
             <div v-for="key in group.keys" :key="key" class="col-prefs-item">
               <el-checkbox
                 :model-value="isColVisible(key)"
-                :disabled="group.alwaysShow"
                 size="small"
                 @change="toggleCol(key)"
               >{{ getColLabel(key) }}</el-checkbox>

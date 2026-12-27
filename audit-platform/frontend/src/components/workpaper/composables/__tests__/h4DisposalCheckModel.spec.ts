@@ -24,12 +24,14 @@ describe('h4DisposalCheckModel', () => {
 
     it('清理净损益 = 收入 − 费用 − 净值（对齐致同 M=L-K-J）', () => {
       // 原值1000 减值200 净值800；收入500 费用50 → 500-50-800 = -350
-      const row = {
+      const row: Parameters<typeof calcDisposalNetPl>[0] = {
         originalCost: 1000,
         impairment: 200,
         netValue: 800,
         disposalIncome: 500,
         disposalCost: 50,
+        disposalMethod: '',
+        reason: '',
       }
       expect(calcDisposalNetPl(row)).toBe(-350)
     })

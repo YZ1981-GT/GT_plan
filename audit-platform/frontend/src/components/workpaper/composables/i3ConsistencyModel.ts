@@ -2,6 +2,7 @@
  * i3ConsistencyModel — I3 商誉跨表编制校验 / 建议顺序
  */
 import { reconcileI3DisclosureVsAdj } from './wpDisclosureAdjReconcile'
+import { roundCents } from '@/utils/decimal'
 
 function _safeParseArray(raw: unknown): any[] {
   if (Array.isArray(raw)) return raw
@@ -167,7 +168,7 @@ export function buildI3ConsistencyDashboard(map: Map<string, any> | undefined | 
   const threshold = _num(sampleMeta?.coverageThreshold) || 20
   if (i35Rows.length && pop > 0) {
     const checked = i35Rows.reduce((s: number, r: any) => s + _num(r.debitAmount), 0)
-    const rate = Math.round((checked / pop) * 10000) / 100
+    const rate = roundCents((checked / pop) * 100)
     const note = _readText(map.get('I3-5-audit-note'))
     if (rate < threshold && !note.trim()) {
       items.push({

@@ -355,7 +355,7 @@ watch([topicDataMap, headerData], () => {
             <span class="rl-label">是否适用：</span>
             <el-radio-group
               :model-value="topicDataMap[topic.id]?.applicable || ''"
-              @update:model-value="(v: string) => {
+              @update:model-value="(v: string | number | boolean | undefined) => {
                 if (!topicDataMap[topic.id]) topicDataMap[topic.id] = { applicable: '', content: '', wpRefs: [] }
                 topicDataMap[topic.id].applicable = v as 'Y' | 'N'
               }"
@@ -370,8 +370,8 @@ watch([topicDataMap, headerData], () => {
             <span class="rl-label">结论：</span>
             <el-radio-group
               :model-value="topicDataMap[topic.id]?.radioChoice || ''"
-              @update:model-value="(v: string) => {
-                if (topicDataMap[topic.id]) topicDataMap[topic.id].radioChoice = v
+              @update:model-value="(v: string | number | boolean | undefined) => {
+                if (topicDataMap[topic.id]) topicDataMap[topic.id].radioChoice = v as string
               }"
             >
               <el-radio

@@ -134,8 +134,8 @@ function handleNavigate(item: QualityChecklistItem) {
   }
 }
 
-function levelTagType(level: string): string {
-  const map: Record<string, string> = {
+function levelTagType(level: string): 'primary' | 'success' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'primary' | 'success' | 'warning' | 'info' | 'danger'> = {
     blocking: 'danger',
     warning: 'warning',
     info: 'info',

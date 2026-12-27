@@ -21,6 +21,7 @@ import {
   I2_PROJECT_STAGE_LABELS,
   I2_PROJECT_EDITABLE_STAGES,
 } from './i2ProjectDetailModel'
+import { roundCents } from '@/utils/decimal'
 
 export {
   type I2ProjectDetailRow,
@@ -134,7 +135,7 @@ export function useI2ProjectDetail(
       0,
     )
     const local = summary.value.increaseCapitalized || summary.value.increaseTotal
-    return Math.round((local - i22Total) * 100) / 100
+    return roundCents(local - i22Total)
   })
 
   /** I6 费用化 vs 本表本期增加「费用化」合计 */
@@ -143,7 +144,7 @@ export function useI2ProjectDetail(
     if (!i6Ready.value) {
       return { ready: false as const, i6: 0, local, diff: null as number | null }
     }
-    const diff = Math.round((local - i6Expense.value) * 100) / 100
+    const diff = roundCents(local - i6Expense.value)
     return { ready: true as const, i6: i6Expense.value, local, diff }
   })
 

@@ -70,7 +70,11 @@ const isReadonly = computed(() => !!props.readonly)
 
 // ─── 版本链 + 双模式 + 复核对话 ───────────────────────────────────────────────
 
-const { versionTrailRef, openVersionHistory, scheduleAutoSnapshot } = useWorkpaperVersionToolbar(wpIdRef)
+// 参数是 { wpId, projectId } 对象；原来直接传 wpIdRef，解构出的两个字段都是 undefined，自动快照每次都在 try 里静默失败
+const { versionTrailRef, openVersionHistory, scheduleAutoSnapshot } = useWorkpaperVersionToolbar({
+  wpId: wpIdRef,
+  projectId: projectIdRef,
+})
 
 const dualMode = useWorkpaperEntryDualMode({
   reloadAllResponses: async () => { await loadAll() },
@@ -233,7 +237,7 @@ const b22BEntrySync = useEntrySyncReadiness({
 <template>
   <div class="gt-b22b-control-matrix" v-loading="loading">
     <!-- 版本历史 -->
-    <GtWpVersionTrail ref="versionTrailRef" :wp-id="wpId" />
+    <GtWpVersionTrail ref="versionTrailRef" :workpaper-id="props.wpId" :project-id="props.projectId" />
 
     <!-- 双模式工具栏 -->
     <div class="b22-mode-toolbar">

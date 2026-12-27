@@ -34,6 +34,7 @@ import {
   semanticRowKey,
 } from './shared/stableRowIdentity'
 import { payloadJson, payloadText } from './shared/checklistPayload'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -225,7 +226,7 @@ export function useN4Adjudication(params: UseN4AdjudicationParams) {
       isChanged.value = true
       _persist()
     }
-    return { filled, total: Math.round(total * 100) / 100, byTaxType: hasPrefill }
+    return { filled, total: roundCents(total), byTaxType: hasPrefill }
   }
 
   /** 审定表是否已有任何录入（供 seed 守卫；避免覆盖已编制内容） */

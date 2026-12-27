@@ -7,7 +7,7 @@
  */
 import { newUuid } from '@/utils/uuid'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
-import type { UseE1BaseOptions, ChecklistItem } from './useE1Adjudication'
+import type { UseE1BaseOptions, ChecklistResponse } from './useE1Adjudication'
 import { parseNum } from './useE1FormulaEngine'
 
 export type OutstandingItemCategory =
@@ -293,7 +293,7 @@ export function useE1Reconciliation(options: UseE1BaseOptions) {
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   function persistToResponses(): void {
     const remark = serializeRows()
-    const item: ChecklistItem = { item_id: STORAGE_KEY, conclusion: null, remark }
+    const item: ChecklistResponse = { item_id: STORAGE_KEY, conclusion: null, remark }
     allResponses.value.set(STORAGE_KEY, item)
     saveImmediate([item]).catch(() => { /* parent handles save errors */ })
   }

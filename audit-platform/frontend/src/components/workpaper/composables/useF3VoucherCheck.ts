@@ -24,6 +24,7 @@ import {
   type EngineFilledPayload, type FillSample, type PreparedItem,
 } from './shared/voucherCheckFill'
 import { rowClosingAdjusted, rowPeriodCredit, rowPeriodDebit } from './useF3CrossSheet'
+import { roundCents } from '@/utils/decimal'
 
 export type F3VoucherSection = 'debit' | 'credit' | 'subsequent'
 
@@ -421,7 +422,7 @@ export function useF3VoucherCheck(options: UseF3BaseOptions) {
       label,
       bookAmount,
       checkedAmount,
-      ratio: bookAmount > 0 ? Math.round((checkedAmount / bookAmount) * 10000) / 100 : 0,
+      ratio: bookAmount > 0 ? roundCents((checkedAmount / bookAmount) * 100) : 0,
     })
     return [
       build('本期借方', book.bookDebit, debitTotal.value),

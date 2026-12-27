@@ -29,6 +29,7 @@ import { readD2AdjudicationTotals } from './d2AdjudicationModel'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistItem, ChecklistResponse } from './useD2FormData'
 import { registerPendingFlusher } from '../sync/pendingWrites'
+import { roundCents } from '@/utils/decimal'
 
 const BALANCE_TOLERANCE = 0.01
 
@@ -384,7 +385,7 @@ export function useD2Adjudication(options: UseD2BaseOptions) {
   const trialBalanceDiffPrior: ComputedRef<{ amount: number; isZero: boolean } | null> = computed(() => {
     const tb = trialBalanceAmountPrior.value
     if (tb === null) return null
-    const diff = Math.round((netTotalAuditedPrior.value - tb) * 100) / 100
+    const diff = roundCents(netTotalAuditedPrior.value - tb)
     return { amount: diff, isZero: Math.abs(diff) < 0.005 }
   })
 

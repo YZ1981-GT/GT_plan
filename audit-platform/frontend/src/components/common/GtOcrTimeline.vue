@@ -76,7 +76,7 @@ const sortedTransitions = computed(() => {
           <span class="state-change">
             {{ stateLabel(t.from_state) }} → {{ stateLabel(t.to_state) }}
           </span>
-          <el-tag size="small" :type="t.actor_type === 'service' ? 'info' : ''">
+          <el-tag size="small" :type="(t.actor_type === 'service' ? 'info' : '') || undefined">
             {{ t.actor_type === 'service' ? '系统' : '人工' }}
           </el-tag>
           <div v-if="t.error_message" class="error-msg">

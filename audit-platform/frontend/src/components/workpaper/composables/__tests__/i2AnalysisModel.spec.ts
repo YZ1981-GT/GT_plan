@@ -56,10 +56,10 @@ describe('safeRatio / composition formulas', () => {
     const rows = recomputeAllComposition([
       emptyCompositionRow({ itemName: '人工费', currentAmount: 200, priorAmount: 100 }),
       emptyCompositionRow({ itemName: '材料费', currentAmount: 50, priorAmount: 50 }),
-    ], { revenueCurrent: 1000, revenuePrior: 1000 })
+    ], { ...createDefaultCompositionMeta(), revenueCurrent: 1000, revenuePrior: 1000 })
     expect(rows[0].isAnomaly).toBe(true) // +100%
     expect(rows[1].isAnomaly).toBe(false)
-    const t = compositionTotals(rows, { revenueCurrent: 1000, revenuePrior: 1000 })
+    const t = compositionTotals(rows, { ...createDefaultCompositionMeta(), revenueCurrent: 1000, revenuePrior: 1000 })
     expect(t.totalCurrent).toBe(250)
     expect(t.rdToRevenueCurrent).toBeCloseTo(0.25)
   })
@@ -89,7 +89,7 @@ describe('per capita / sync / normalize', () => {
       emptyCompositionRow({ itemName: '人工费', currentAmount: 300, priorAmount: 200 }),
       emptyCompositionRow({ itemName: '材料费', currentAmount: 100, priorAmount: 100 }),
     ]
-    b.compositionMeta = { revenueCurrent: 2000, revenuePrior: 2000 }
+    b.compositionMeta = { ...createDefaultCompositionMeta(), revenueCurrent: 2000, revenuePrior: 2000 }
     b.perCapitaYoY.headcountCurrent = 10
     b.perCapitaYoY.headcountPrior = 10
     const synced = syncDerivedFromComposition(b)

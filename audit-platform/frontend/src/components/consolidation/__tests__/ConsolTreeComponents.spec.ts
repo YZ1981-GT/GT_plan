@@ -90,10 +90,10 @@ describe('OrgNode', () => {
     expect(byKey('A:subsidiary').text()).toContain('关系未填')
 
     await byKey('G:hq').find('.enter').trigger('click')
-    const enter = wrapper.emitted('enter-project')!
+    const enter = wrapper.emitted<[ConsolTreeNode]>('enter-project')!
     expect(enter[0][0].node_key).toBe('G:hq')
     await byKey('G:branch_elim').trigger('click')
-    const selects = wrapper.emitted('select')!
+    const selects = wrapper.emitted<[ConsolTreeNode]>('select')!
     expect(selects[selects.length - 1][0].node_key).toBe('G:branch_elim')
   })
 })

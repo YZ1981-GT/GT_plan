@@ -336,7 +336,7 @@ const emit = defineEmits<{
   (e: 'navigate-sheet', sheetName: string): void
 }>()
 
-const openReviewDialog = inject<(id: string, label?: string) => void>(
+const openReviewDialog = inject<((id: string, label?: string) => void) | undefined>(
   'openReviewDialog',
   undefined,
 )

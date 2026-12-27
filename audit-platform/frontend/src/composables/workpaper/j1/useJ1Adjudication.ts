@@ -399,7 +399,7 @@ export function useJ1Adjudication(
   function updateRow(id: string, field: keyof AdjudicationRow, value: unknown) {
     const row = rows.value.find(r => r.id === id)
     if (!row) return
-    ;(row as Record<string, unknown>)[field] = value
+    Object.assign(row, { [field]: value })
     recalcAdjudicationRow(row)
     persist()
   }

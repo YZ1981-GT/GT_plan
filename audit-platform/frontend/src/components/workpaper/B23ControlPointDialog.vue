@@ -13,7 +13,7 @@ import { ref, computed, watch } from 'vue'
 import {
   ASSERTION_OPTIONS, FREQUENCY_OPTIONS, PREVENT_DETECT_OPTIONS, CTRL_TYPE_L1_OPTIONS, YES_NO_OPTIONS,
   suggestControlTest, deficiencyHints,
-  type B23ControlPoint, type B23WalkthroughTest,
+  type B23ControlPoint, type B23WalkthroughTest, type YesNo,
 } from './composables/useB23ProcessControl'
 
 interface Props {
@@ -42,6 +42,14 @@ watch(
 
 function set<K extends keyof B23ControlPoint>(field: K, v: B23ControlPoint[K]) {
   if (form.value) (form.value as any)[field] = v
+}
+
+/**
+ * el-radio-group 的 modelValue 不收 null（显示时换 undefined，两者都是未选），回传按宽类型声明；
+ * 单选项都来自 YES_NO_OPTIONS，这里收窄回 YesNo。
+ */
+function toYesNo(v: string | number | boolean | undefined): YesNo | null {
+  return YES_NO_OPTIONS.find((o) => o === v) ?? null
 }
 
 // ─── 实时逻辑联动 ──────────────────────────────────────────────────────────
@@ -128,7 +136,8 @@ function onSave() {
         <el-card shadow="never" class="grp">
           <template #header><span class="grp-t">④ 控制设计有效性评价</span></template>
           <div class="fld"><label>控制设计是否有效</label>
-            <el-radio-group v-model="form.designEffective" :disabled="readonly">
+            <el-radio-group :model-value="form.designEffective ?? undefined" :disabled="readonly"
+              @update:model-value="(v: string | number | boolean | undefined) => set('designEffective', toYesNo(v))">
               <el-radio v-for="o in YES_NO_OPTIONS" :key="o" :value="o">{{ o }}</el-radio>
             </el-radio-group>
           </div>
@@ -141,10 +150,12 @@ function onSave() {
           <template #header><span class="grp-t">⑤ 关键控制与测试决策</span></template>
           <div class="grid2">
             <div class="fld"><label>是否为关键控制点</label>
-              <el-radio-group v-model="form.isKeyControl" :disabled="readonly">
+              <el-radio-group :model-value="form.isKeyControl ?? undefined" :disabled="readonly"
+                @update:model-value="(v: string | number | boolean | undefined) => set('isKeyControl', toYesNo(v))">
                 <el-radio v-for="o in YES_NO_OPTIONS" :key="o" :value="o">{{ o }}</el-radio></el-radio-group></div>
             <div class="fld"><label>是否执行控制测试</label>
-              <el-radio-group v-model="form.doControlTest" :disabled="readonly">
+              <el-radio-group :model-value="form.doControlTest ?? undefined" :disabled="readonly"
+                @update:model-value="(v: string | number | boolean | undefined) => set('doControlTest', toYesNo(v))">
                 <el-radio v-for="o in YES_NO_OPTIONS" :key="o" :value="o">{{ o }}</el-radio></el-radio-group></div>
           </div>
         </el-card>

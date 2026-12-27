@@ -3,6 +3,7 @@
  */
 import http from '@/utils/http'
 import { refreshRowEvidence } from '@/components/attachment/rowEvidence'
+import { roundCents } from '@/utils/decimal'
 
 function _num(v: unknown): number {
   const n = Number(v)
@@ -44,7 +45,7 @@ export function sumI27Outsource(raw: unknown): number {
     if (/委外/.test(cat)) return s + _num(r?.amount ?? r?.debitAmount ?? r?.totalAmount)
     return s
   }, 0)
-  return Math.round(sum * 100) / 100
+  return roundCents(sum)
 }
 
 /** I2-7 项目名称列表 */
@@ -230,7 +231,7 @@ export function buildOutsourceSuperDeductionTip(bookAmount: number): string {
   if (!(bookAmount > 0)) {
     return '委外研发加计扣除通常按实际发生额的 80% 计入可加计基数；请与 I6 加计口径交叉核对。'
   }
-  const base = Math.round(bookAmount * 0.8 * 100) / 100
+  const base = roundCents(bookAmount * 0.8)
   return `本期委外账面约 ${bookAmount.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}，加计口径参考基数（×80%）约 ${base.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}；请与 I6 加计扣除计算交叉核对。`
 }
 

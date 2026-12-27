@@ -762,7 +762,7 @@ async function onExecute(keepPage = false) {
       if (data.count_token) countToken.value = data.count_token
       // 导出全部 / 保存模板沿用的本次查询不含凭证（凭证只对翻页时的 COUNT 有意义）
       lastRun.value = { source, projectId: formCtx.value.project_id, year, payload: buildBusinessPayload(input, targets) }
-      evidence.setFromExecuteResult(data as Record<string, unknown>)
+      evidence.setFromExecuteResult({ ...data })
       void rowLinks.validateRefs(data.rows || [])
       if ((data.total ?? 0) === 0) {
         // 0 行必须可诊断：年度对不上是最常见原因（四表按年度分区存），

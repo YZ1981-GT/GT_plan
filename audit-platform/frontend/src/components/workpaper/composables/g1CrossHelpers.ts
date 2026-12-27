@@ -166,7 +166,7 @@ export function pushItemsToG1Adjustment(
 }
 
 /** 读取闸门 JSON */
-export function loadGatesJson<T extends Record<string, unknown>>(
+export function loadGatesJson<T extends object>(
   responses: Map<string, ChecklistResponse>,
   key: string,
   defaults: T,

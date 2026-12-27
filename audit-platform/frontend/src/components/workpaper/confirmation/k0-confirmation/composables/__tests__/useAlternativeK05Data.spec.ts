@@ -16,7 +16,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import useAlternativeK05Data from '../useAlternativeK05Data'
-import type { CheckRow } from '../../alternativeD05/alternativeD05Types'
+import type { CheckRow } from '../../../alternativeD05/alternativeD05Types'
 
 /** 创建 composable 实例（props 形态） */
 function createInstance(initialData?: any) {

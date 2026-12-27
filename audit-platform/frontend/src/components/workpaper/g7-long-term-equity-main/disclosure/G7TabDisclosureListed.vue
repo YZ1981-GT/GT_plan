@@ -217,7 +217,7 @@
                         size="small"
                         :disabled="isReadonly"
                         placeholder="被投资单位名称"
-                        @change="scheduleSave"
+                        @change="() => scheduleSave()"
                       />
                     </template>
                   </template>
@@ -518,7 +518,7 @@ const reconciliationDiff = computed(() => {
 
 const consistencyChecks = computed(() => {
   const mainRows = (state.tables['investment-movement'] ?? [])
-    .filter(r => r.id !== 'investment-total' && !r.isStructure)
+    .filter(r => r.id !== 'investment-total')
     .map(r => ({
       // 行名真源是 `G7DisclosureRow.label`（`state.tables` 存的是内部行模型，
       // `values` 只按**数据列 key** 存值、从不含标签键）⇒ 这里直接读 `r.label`。

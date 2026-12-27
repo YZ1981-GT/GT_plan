@@ -19,21 +19,17 @@ import { getAuthHeaders } from '@/utils/authToken'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-/** 支持导入导出的9个Sheet */
-export type ImportableSheet =
-  | 'D2-1'
-  | 'D2-2'
-  | 'D2-3'
-  | 'D2-4'
-  | 'D2-5'
-  | 'D2-6'
-  | 'D2-7'
-  | 'D2-8'
-  | 'D2-9'
-  | 'D2-10'
-  | 'D2-11'
-  | 'D2-12'
-  | 'D2-13'
+/** 支持导入导出的 Sheet（与后端 `_d2_import_export.VALID_SHEETS` 的 D2-1~D2-13 一致） */
+export const D2_IMPORTABLE_SHEETS = [
+  'D2-1', 'D2-2', 'D2-3', 'D2-4', 'D2-5', 'D2-6', 'D2-7',
+  'D2-8', 'D2-9', 'D2-10', 'D2-11', 'D2-12', 'D2-13',
+] as const
+
+export type ImportableSheet = (typeof D2_IMPORTABLE_SHEETS)[number]
+
+export function isD2ImportableSheet(sheet: string | null | undefined): sheet is ImportableSheet {
+  return D2_IMPORTABLE_SHEETS.some((s) => s === sheet)
+}
 
 export interface ImportResult {
   rowCount: number

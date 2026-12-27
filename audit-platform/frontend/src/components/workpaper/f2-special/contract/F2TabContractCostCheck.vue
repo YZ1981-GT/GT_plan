@@ -105,7 +105,7 @@
         :title="`⚡ 自动抽凭（科目 ${samplingGate.accountCode.value} ${F2_CONTRACT_COST_ACCOUNT_NAME}）`"
         name="sampling"
       >
-        <GtVoucherSamplingEngine
+        <GtVoucherSamplingEngine hide-idle-table
           :account-code="samplingGate.accountCode.value"
           default-method="random"
           :workpaper-id="wpId"

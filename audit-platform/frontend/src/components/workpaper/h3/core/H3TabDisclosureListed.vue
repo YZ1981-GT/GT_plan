@@ -523,8 +523,8 @@ const { year: auditYear } = useAuditContext()
 const { getValue, setValue, saveImmediate } = useH3FormData({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
-  measurementModel: toRef(props, 'measurementModel') as any,
-  allResponses: toRef(props, 'allResponses') as any,
+  measurementModel: toRef(props, 'measurementModel'),
+  allResponses: toRef(props, 'allResponses'),
 })
 
 const crossSheet = useH3CrossSheet(
@@ -540,6 +540,7 @@ const {
 } = useH3Disclosure({
   allResponses: computed(() => props.allResponses) as any,
   wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
   getValue, setValue, saveImmediate,
   measurementModel: toRef(props, 'measurementModel') as any,
   variant: ref('listed') as any,

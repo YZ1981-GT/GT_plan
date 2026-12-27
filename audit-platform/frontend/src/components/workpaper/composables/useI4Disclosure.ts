@@ -34,6 +34,7 @@ import {
   buildI4ListedSyncPayloads,
   buildI4SoeSyncPayloads,
 } from './i4DisclosureSyncPayload'
+import { roundCents } from '@/utils/decimal'
 
 export type { I4DisclosureVariant, I4DisclosureRow }
 
@@ -81,7 +82,7 @@ export function useI4Disclosure(
     if (!detail.length) return null
     const auto = aggregateI4DetailForDisclosure(detail)
     const autoTotal = summarizeI4Disclosure(auto).endBalance
-    return Math.round((totals.value.endBalance - autoTotal) * 100) / 100
+    return roundCents(totals.value.endBalance - autoTotal)
   })
 
   /** 附注期末 vs I4-1 审定合计 */
@@ -91,7 +92,7 @@ export function useI4Disclosure(
     if (!adjRows.length) return null
     const adjTotal = adjRows.reduce((s: number, r: any) => s + Number(r.audited ?? r.审定 ?? 0), 0)
     if (!(Math.abs(adjTotal) > 0.005) && !(Math.abs(totals.value.endBalance) > 0.005)) return null
-    return Math.round((totals.value.endBalance - adjTotal) * 100) / 100
+    return roundCents(totals.value.endBalance - adjTotal)
   })
 
   function _standards(): readonly string[] | null | undefined {

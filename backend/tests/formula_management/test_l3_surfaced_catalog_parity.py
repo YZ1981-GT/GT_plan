@@ -145,7 +145,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     "l3-1.adjudication-vs-detail": [
         ("审定表期末合计 − 明细表期末余额合计",
-         "const diff = parseFloat((adjTotal - detailTotal).toFixed(2))", None),
+         "const diff = roundCents(adjTotal - detailTotal)", None),
         ("明细表期末余额合计", "detailTotal += parseNum(row.endBalance)", None),
     ],
     # ── L3-2 明细表 ──
@@ -168,7 +168,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
         ("征信余额 − 账面借款余额", "return creditBalance - bookBalance", None),
     ],
     "l3-4.credit-vs-detail": [
-        ("Σ 征信余额 − Σ 明细期末余额", "const diff = parseFloat((creditTotal - detailTotal).toFixed(2))", None),
+        ("Σ 征信余额 − Σ 明细期末余额", "const diff = roundCents(creditTotal - detailTotal)", None),
     ],
     # ── L3-5 利息测算 ──
     "l3-5.interest": [

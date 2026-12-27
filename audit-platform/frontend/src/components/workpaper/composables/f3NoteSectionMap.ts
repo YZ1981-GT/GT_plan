@@ -121,7 +121,8 @@ export function orderF3ClassRows(rows: readonly F3NoteClassRow[]): F3NoteClassRo
   return merged.sort((a, b) => order(a.label) - order(b.label))
 }
 
-export interface F3NoteTextRow {
+// type 别名（非 interface）才能隐式赋给 sub_table_data 的 Record<string, unknown>[]
+export type F3NoteTextRow = {
   section: string
   title: string
   text: string

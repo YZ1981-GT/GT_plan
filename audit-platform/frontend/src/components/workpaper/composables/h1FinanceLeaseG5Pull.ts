@@ -6,6 +6,7 @@
  */
 import { api } from '@/services/apiProxy'
 import { G5_ITEM_IDS, readCanonicalRaw } from './g5StorageContract'
+import { roundCents } from '@/utils/decimal'
 
 export interface H1FinanceLeaseG5Seed {
   assetName: string
@@ -78,7 +79,7 @@ async function loadChecklistItem(
 function normalizeRatePct(raw: number): number {
   // G5 可能存 0.1（小数）或 10（百分数）
   if (!raw) return 0
-  return Math.abs(raw) < 1 ? Math.round(raw * 10000) / 100 : raw
+  return Math.abs(raw) < 1 ? roundCents(raw * 100) : raw
 }
 
 function mapG55Group(g: any): H1FinanceLeaseG5Seed | null {

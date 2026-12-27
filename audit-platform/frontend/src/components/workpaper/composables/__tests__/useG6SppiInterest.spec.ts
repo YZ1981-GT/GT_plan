@@ -19,7 +19,7 @@ vi.mock('element-plus', () => ({
   },
 }))
 
-import { useG6SppiInterest, type InterestGroup, type InterestPeriod, type InterestCalculationData } from '../useG6SppiInterest'
+import { useG6SppiInterest, type InterestGroup, type InterestPeriod, type InterestCalculationInput } from '../useG6SppiInterest'
 import { ElMessageBox } from 'element-plus'
 import {
   applyG66InterestToDetailRows,
@@ -31,6 +31,7 @@ import {
   mergeG64EntriesWithG66Drafts,
   normalizeG6Rate,
 } from '../g6CrossHelpers'
+import { roundCents } from '@/utils/decimal'
 
 function createMockGroup(overrides: Partial<InterestGroup> = {}): InterestGroup {
   return {
@@ -250,7 +251,7 @@ describe('useG6SppiInterest — 公式计算', () => {
     recalcGroup(groups.value[0])
     const p = groups.value[0].periods[0]
     // 100000 * 0.05 * 180/365 = 2465.75 (rounded to 2dp)
-    const expected = Math.round(100000 * 0.05 * 180 / 365 * 100) / 100
+    const expected = roundCents(100000 * 0.05 * 180 / 365)
     expect(p.effectiveInterest).toBe(expected)
   })
 
@@ -266,7 +267,7 @@ describe('useG6SppiInterest — 公式计算', () => {
     recalcGroup(groups.value[0])
     const p = groups.value[0].periods[0]
     // 100000 * 0.04 * 180/365 = 1972.60
-    const expected = Math.round(100000 * 0.04 * 180 / 365 * 100) / 100
+    const expected = roundCents(100000 * 0.04 * 180 / 365)
     expect(p.cashInflow).toBe(expected)
   })
 
@@ -281,7 +282,7 @@ describe('useG6SppiInterest — 公式计算', () => {
     })]
     recalcGroup(groups.value[0])
     const p = groups.value[0].periods[0]
-    const expectedEnding = Math.round((100000 + p.effectiveInterest - p.cashInflow) * 100) / 100
+    const expectedEnding = roundCents(100000 + p.effectiveInterest - p.cashInflow)
     expect(p.endingAmortized).toBe(expectedEnding)
   })
 
@@ -349,7 +350,7 @@ describe('useG6SppiInterest — totalInterest 合计', () => {
         expectedSum += p.effectiveInterest
       }
     }
-    expectedSum = Math.round(expectedSum * 100) / 100
+    expectedSum = roundCents(expectedSum)
     expect(totalInterest.value).toBe(expectedSum)
   })
 
@@ -377,7 +378,7 @@ describe('useG6SppiInterest — totalInterest 合计', () => {
     for (const p of groups.value[0].periods) {
       expected += p.effectiveInterest
     }
-    expected = Math.round(expected * 100) / 100
+    expected = roundCents(expected)
     expect(groupTotal).toBe(expected)
   })
 })
@@ -397,9 +398,9 @@ describe('useG6SppiInterest — 三层勾稽', () => {
     })]
     recalcAll()
     interestAdjPeriodChange.value = 500
-    const expectedAmort = Math.round((totalInterest.value - totalCashInflow.value) * 100) / 100
+    const expectedAmort = roundCents(totalInterest.value - totalCashInflow.value)
     expect(totalAmortization.value).toBe(expectedAmort)
-    expect(amortizationDiff.value).toBe(Math.round((expectedAmort - 500) * 100) / 100)
+    expect(amortizationDiff.value).toBe(roundCents(expectedAmort - 500))
   })
 
   it('损益层未填账面利息时不强制失败', () => {
@@ -469,14 +470,14 @@ describe('useG6SppiInterest — 扁平行与 G6-2 种子合并', () => {
 
   it('flattenGroups ↔ nestFlatRows round-trip 保留项目与期间数', () => {
     const { groups, addPeriod, flattenGroups, nestFlatRows, loadData, toJSON } = useG6SppiInterest()
-    groups.value = [{
+    groups.value = [createMockGroup({
       id: 'g1',
       investProject: '国债',
       faceValue: 100000,
       couponRate: 0.035,
       effectiveRate: 0.04,
       periods: [],
-    }]
+    })]
     addPeriod('g1')
     addPeriod('g1')
     const periodIds = groups.value[0].periods.map((p) => p.id)
@@ -492,14 +493,14 @@ describe('useG6SppiInterest — 扁平行与 G6-2 种子合并', () => {
 
   it('mergeSeedsFromDetail 新增并补全空参数', () => {
     const { groups, mergeSeedsFromDetail } = useG6SppiInterest()
-    groups.value = [{
+    groups.value = [createMockGroup({
       id: 'g1',
       investProject: '已有债',
       faceValue: 0,
       couponRate: 0,
       effectiveRate: 0,
       periods: [],
-    }]
+    })]
     const result = mergeSeedsFromDetail([
       { id: 's1', investProject: '已有债', faceValue: 1000, couponRate: 0.05, effectiveRate: 0.06, openingAmortized: 980 },
       { id: 's2', investProject: '新债', faceValue: 2000, couponRate: 0.04, effectiveRate: 0.045, openingAmortized: 2000 },
@@ -514,14 +515,14 @@ describe('useG6SppiInterest — 扁平行与 G6-2 种子合并', () => {
 
   it('mergeSeedsFromDetail 优先按稳定 id 匹配', () => {
     const { groups, mergeSeedsFromDetail } = useG6SppiInterest()
-    groups.value = [{
+    groups.value = [createMockGroup({
       id: 'stable-1',
       investProject: '旧名称',
       faceValue: 100,
       couponRate: 0.03,
       effectiveRate: 0.04,
       periods: [createMockPeriod({ id: 'p1', openingAmortized: 100, days: 180 })],
-    }]
+    })]
     const result = mergeSeedsFromDetail([
       { id: 'stable-1', investProject: '新名称', faceValue: 0, couponRate: 0, effectiveRate: 0, openingAmortized: 999 },
     ])
@@ -535,7 +536,8 @@ describe('useG6SppiInterest — 扁平行与 G6-2 种子合并', () => {
 describe('useG6SppiInterest — loadData/toJSON round-trip', () => {
   it('loadData 加载数据并重算公式', () => {
     const { groups, conclusion, auditedInterest, loadData } = useG6SppiInterest()
-    const data: InterestCalculationData = {
+    // 旧版落库形态（期间缺 periodStart 等、crossValidation 只有 auditedInterest）——loadData 负责补齐
+    const data: InterestCalculationInput = {
       groups: [
         {
           id: 'g1',
@@ -616,7 +618,7 @@ describe('useG6SppiInterest — loadData/toJSON round-trip', () => {
 
   it('loadData → toJSON round-trip 数据一致', () => {
     const { loadData, toJSON } = useG6SppiInterest()
-    const original: InterestCalculationData = {
+    const original: InterestCalculationInput = {
       groups: [
         {
           id: 'g1',
@@ -894,7 +896,7 @@ describe('useG6SppiInterest — 日期天数与收回本金', () => {
     recalcAll()
     // ACT/365: 360000×5%×360/365
     expect(groups.value[0].periods[0].effectiveInterest).toBe(
-      Math.round(360000 * 0.05 * 360 / 365 * 100) / 100,
+      roundCents(360000 * 0.05 * 360 / 365),
     )
     updateGroupHeader('g1', 'dayCountBasis', 'ACT/360')
     // ACT/360: 360000×5%×360/360 = 18000
@@ -1204,7 +1206,7 @@ describe('30/360 计息基准', () => {
     expect(groups.value[0].periods[0].days).toBe(29)
     recalcAll()
     expect(groups.value[0].periods[0].effectiveInterest).toBe(
-      Math.round(360000 * 0.05 * 29 / 360 * 100) / 100,
+      roundCents(360000 * 0.05 * 29 / 360),
     )
   })
 })

@@ -255,11 +255,13 @@ export default function useAlternativeK06Data(wpId: string, projectId: string): 
   async function importFromSummary(): Promise<number> {
     loading.value = true
     try {
-      const res = await http.get<K01UnrepliedEntity[]>(
+      // 拦截器解包后是数组；保留对未解包信封 { data: [...] } 的兼容（测试按此形态 mock）
+      const res = await http.get<K01UnrepliedEntity[] | { data?: K01UnrepliedEntity[] }>(
         `/api/workpapers/${wpId}/k0/unreplied-entities`,
         { params: { sheet: 'K0-6' } },
       )
-      const entities: K01UnrepliedEntity[] = res.data?.data ?? res.data ?? []
+      const body = res.data
+      const entities: K01UnrepliedEntity[] = (Array.isArray(body) ? body : body?.data) ?? []
       if (!entities.length) return 0
 
       const existingIndexes = new Set(

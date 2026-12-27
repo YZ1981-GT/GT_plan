@@ -222,14 +222,14 @@ const navigableLinks = computed<NavLink[]>(() => {
   })
 })
 
-function modeTagType(mode: string): 'success' | 'warning' | 'danger' | 'info' | '' {
+function modeTagType(mode: string): 'success' | 'warning' | 'danger' | 'info' | undefined {
   switch (mode) {
     case 'auto': return 'success'
     case 'formula': return 'success'
     case 'manual': return 'warning'
     case 'locked': return 'danger'
     case 'ai_draft': return 'info'
-    default: return ''
+    default: return undefined
   }
 }
 

@@ -13,7 +13,6 @@ import {
   calcChangeRate,
   topNByField,
 } from './useD7FormulaEngine'
-import { eventBus } from '@/utils/eventBus'
 import { PRESET_SEGMENTS } from '@/composables/useAgingConfig'
 import { migrateD7FlatToNested } from '@/composables/useAgingMigration'
 import type { ChecklistResponse } from './useD7FormData'
@@ -229,25 +228,6 @@ export function useD7Analysis(options: UseD7AnalysisOptions) {
     return top10Concentration.value > 0.5
   })
 
-  // ─── publishSignificantChange ──────────────────────────────────────
-
-  function publishSignificantChange(): void {
-    // Check if any top10 row has change rate > 30%
-    for (const row of top10Rows.value) {
-      if (typeof row.changeRate === 'number' && Math.abs(row.changeRate) > 0.3) {
-        try {
-          eventBus.emit('analytical:significant-change', {
-            wpCode: 'D7',
-            changeRate: row.changeRate,
-            item: row.customerName,
-            timestamp: Date.now(),
-          })
-        } catch { /* non-blocking */ }
-        break
-      }
-    }
-  }
-
   // ─── Audit Notes ─────────────────────────────────────────────────────
 
   const auditNotes = ref<{ explanation: string; conclusion: string }>({
@@ -379,7 +359,6 @@ export function useD7Analysis(options: UseD7AnalysisOptions) {
     top10Concentration,
     isHighConcentration,
     auditNotes,
-    publishSignificantChange,
     importFromLedger,
     addDebitRow,
     addCreditRow,

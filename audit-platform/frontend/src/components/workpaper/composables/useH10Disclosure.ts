@@ -23,6 +23,7 @@ import {
 import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
 import { eventBus } from '@/utils/eventBus'
+import { roundCents } from '@/utils/decimal'
 
 export interface H10DisclosureRow {
   rowKey: string
@@ -278,7 +279,7 @@ export function useH10Disclosure(options: {
     if (variant !== 'soe') return null
     const current = calcSubtotal(rows.value.map((r) => r.currentAmount))
     const nr = calcSubtotal(rows.value.map((r) => parseNum(r.nonRecurringAmount)))
-    return Math.round((current - nr) * 100) / 100
+    return roundCents(current - nr)
   })
 
   const trialDisplayRows = computed(() => {
@@ -315,7 +316,7 @@ export function useH10Disclosure(options: {
    */
   const reconcileDiff = computed(() => {
     if (adjudicatedAmount.value == null) return null
-    return Math.round((disclosureTotal.value.currentAmount - adjudicatedAmount.value) * 100) / 100
+    return roundCents(disclosureTotal.value.currentAmount - adjudicatedAmount.value)
   })
 
   function persist(): void {

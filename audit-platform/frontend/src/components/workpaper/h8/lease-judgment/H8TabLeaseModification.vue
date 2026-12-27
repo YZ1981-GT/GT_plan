@@ -242,7 +242,7 @@
               <el-form :inline="true" size="small" class="mod-form">
                 <el-form-item label="终止比例(%)">
                   <el-input-number
-                    :model-value="Math.round(row.reductionRatio * 10000) / 100"
+                    :model-value="roundCents(row.reductionRatio * 100)"
                     :controls="false" :disabled="isReadonly" :min="0" :max="100" :precision="2"
                     @change="(v: number | undefined) => onCell(row.rowId, 'reductionRatio', (Number(v) || 0) / 100)"
                   />
@@ -422,6 +422,7 @@ import { useH8LeaseModification, type H8LeaseModificationRow } from '../../compo
 import { isSeparateLease } from '../../composables/useH8CAS21Engine'
 import { useH8ImportExport } from '../../composables/useH8ImportExport'
 import GtIndexChip from '../../GtIndexChip.vue'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   wpId: string
@@ -524,7 +525,7 @@ function fmtAmt(v: number): string {
   return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 function rateAsPercent(rate: number): number {
-  return Math.round((Number(rate) || 0) * 10000) / 100
+  return roundCents((Number(rate) || 0) * 100)
 }
 function percentToRate(pct: number | undefined): number {
   return (Number(pct) || 0) / 100

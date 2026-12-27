@@ -21,6 +21,7 @@ import {
   type EngineFilledPayload, type FillSample, type PreparedItem, type UndoRequestPayload,
 } from './shared/voucherCheckFill'
 import { assetAmount, assetLegacyKey, sampleOf } from './assetVoucherFill'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -119,7 +120,7 @@ export function calcAcceptanceDiff(row: Pick<H2DecreaseRow, 'acceptanceAmount' |
   const acc = Number(row.acceptanceAmount) || 0
   const fa = Number(row.transferToFaAmount) || 0
   if (acc <= 0 || fa <= 0) return 0
-  return Math.round((acc - fa) * 100) / 100
+  return roundCents(acc - fa)
 }
 
 export function isMaterialAcceptanceDiff(diff: number, materialityLevel: number): boolean {
@@ -206,7 +207,7 @@ export function buildSettlementAjePair(opts: {
   indexRef: string
   remark: string
 }> {
-  const diff = Math.round(opts.diff * 100) / 100
+  const diff = roundCents(opts.diff)
   if (Math.abs(diff) < 0.01) return []
   const name = opts.projectName.trim() || '在建工程'
   const abs = Math.abs(diff)

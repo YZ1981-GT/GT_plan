@@ -732,12 +732,12 @@ function openReview(id: string) {
   openReviewDialog(id)
 }
 
-function statusTagType(status: string): '' | 'success' | 'warning' | 'info' | 'danger' {
+function statusTagType(status: string): 'success' | 'warning' | 'info' | 'danger' | undefined {
   switch (status) {
     case '清理中': return 'warning'
     case '已完成': return 'success'
     case '已结转': return 'info'
-    default: return ''
+    default: return undefined
   }
 }
 

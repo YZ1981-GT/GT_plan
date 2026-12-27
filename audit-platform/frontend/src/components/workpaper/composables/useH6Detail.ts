@@ -10,6 +10,7 @@
  * Saves to "H6-2-rows"
  */
 import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
+import type { H6FromH1DisposalInput } from './h6FromH1Disposal'
 import {
   calcNetBookValue,
   calcDisposalGainLoss,
@@ -492,15 +493,7 @@ export function useH6Detail(params: {
    * @order 80
    * @source 从 H1 处置创建明细行（跨底稿 H1）/明细表H6-2（createFromH1Disposal）
    */
-  function createFromH1Disposal(payload: {
-    assetName: string
-    originalCost: number
-    accDep: number
-    impairment?: number
-    refH1Code: string
-    disposalReason?: string
-    startDate?: string
-  }): void {
+  function createFromH1Disposal(payload: H6FromH1DisposalInput): void {
     const seq = rows.value.length + 1
     const nbv = calcNetBookValue(
       payload.originalCost,

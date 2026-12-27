@@ -169,6 +169,8 @@ function makeBridge(overrides: Record<string, unknown> = {}) {
     reloadHtml: vi.fn(async () => {}),
     api: api as unknown as WorkpaperSyncApiSurface,
     storage: {
+      length: 0,
+      key: () => null,
       getItem: () => null,
       setItem: () => {},
       removeItem: () => {},

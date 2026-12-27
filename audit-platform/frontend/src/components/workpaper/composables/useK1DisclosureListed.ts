@@ -53,6 +53,7 @@ import {
 } from './k1NoteSectionMap'
 import type { K1StageMovementRow } from './useK1BadDebt'
 import { handleDisclosureSyncError } from './disclosureSyncError'
+import { roundCents } from '@/utils/decimal'
 
 function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -160,7 +161,7 @@ export function useK1DisclosureListed(opts: {
    */
   const provisionTieOut = computed(() => {
     const agingProv = payload.value.agingRows.find((r) => r.kind === 'provision')?.endAmount ?? 0
-    const diff = Math.round((agingProv - endStageProvisionTotal.value) * 100) / 100
+    const diff = roundCents(agingProv - endStageProvisionTotal.value)
     return {
       agingProvision: agingProv,
       stageClosing: endStageProvisionTotal.value,
@@ -423,7 +424,7 @@ export function useK1DisclosureListed(opts: {
     const total = payload.value.top5Rows.reduce((s, r) => s + r.endBalance, 0) || 1
     payload.value.top5Rows = payload.value.top5Rows.map((r) => ({
       ...r,
-      proportionPct: Math.round((r.endBalance / total) * 10000) / 100,
+      proportionPct: roundCents((r.endBalance / total) * 100),
     }))
   }
 

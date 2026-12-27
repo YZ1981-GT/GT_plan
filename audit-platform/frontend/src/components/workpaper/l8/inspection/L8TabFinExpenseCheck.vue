@@ -283,9 +283,10 @@ function setCheckRemark(sectionId: string, itemKey: string, val: string) {
 
 // ─── 结论标签映射 ────────────────────────────────────────────────────────────
 
-function getConclusionTag(val: string): '' | 'success' | 'danger' | 'info' | 'warning' {
-  const map: Record<string, any> = { pass: 'success', fail: 'danger', na: 'info', pending: 'warning' }
-  return map[val] || ''
+// 未选择返回 undefined：el-tag 按默认 primary 渲染，与原来传 '' 显示相同
+function getConclusionTag(val: string): 'success' | 'danger' | 'info' | 'warning' | undefined {
+  const map: Record<string, 'success' | 'danger' | 'info' | 'warning'> = { pass: 'success', fail: 'danger', na: 'info', pending: 'warning' }
+  return map[val]
 }
 
 function getConclusionLabel(val: string): string {

@@ -310,6 +310,7 @@ import { useICycleAdjudicationSeeding } from '../../composables/useICycleAdjudic
 import { iCycleSeedSpec } from '../../composables/iCycleAdjudicationSeed'
 import { DisplayPrefs_Key } from '../../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
+import { roundCents } from '@/utils/decimal'
 
 // 🔴 金额展示走 displayPrefs 单一真源（千分符 / 2 位小数 / 单位「元」/ showZero 偏好）。
 //    必须 setup **顶层** inject —— 写进函数体会静默失效（平台铁律）。
@@ -494,7 +495,7 @@ const {
   updateCell: (rowKey: string, _field: any, value: number) => {
     const row = rows.value.find((r) => r.rowId === rowKey)
     const live = Number(row?.endAdj) || 0
-    updateRow(rowKey, 'endAdj', Math.round((live + value) * 100) / 100)
+    updateRow(rowKey, 'endAdj', roundCents(live + value))
   },
   totalAudited: () => summary.value.endAudited,
 })

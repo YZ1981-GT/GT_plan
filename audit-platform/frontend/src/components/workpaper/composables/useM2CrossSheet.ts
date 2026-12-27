@@ -21,6 +21,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useM2FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ export function useM2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       }
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -208,7 +209,7 @@ export function useM2CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       }
     }
 
-    totalFxDiff = parseFloat(totalFxDiff.toFixed(2))
+    totalFxDiff = roundCents(totalFxDiff)
 
     return {
       totalFxDiff,

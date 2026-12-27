@@ -1,5 +1,5 @@
 <template>
-  <div class="gt-trim-review" v-loading="loading">
+  <div class="gt-trim-review" v-loading="!!loading">
     <!--
       裁剪充分性复核视图（spec procedure-trimming-and-delegation-intelligence Task 20）
 

@@ -27,6 +27,7 @@ import {
   type NullableAmount,
   type WpCheckResult,
 } from './shared/disclosureConsistency'
+import { roundCents } from '@/utils/decimal'
 
 export type { NullableAmount, WpCheckResult } from './shared/disclosureConsistency'
 
@@ -85,7 +86,7 @@ export function runN2SoeChecks(
     const expected =
       right === null || nz(r.paid) === null
         ? null
-        : Math.round((right - (nz(r.paid) as number)) * 100) / 100
+        : roundCents(right - (nz(r.paid) as number))
     out.push(
       eqCheck(`${r.item} 期末余额`, _R_N2_SOE_ROW, nz(r.end), expected, ['N2-2']),
     )

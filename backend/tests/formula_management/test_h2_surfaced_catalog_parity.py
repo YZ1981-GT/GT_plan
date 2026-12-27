@@ -167,7 +167,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
         ('已检查金额 ÷ 本期增加合计 × 100%', 'if (v == null || Number.isNaN(Number(v))) return true', None),
     ],
     'h2-8.needs': [
-        ('缺合同/发票/验收单/付款凭证 → 异常', "conc === '控制失效' ||", None),
+        ('缺合同/发票/验收单/付款凭证 → 异常', "isIneffective(conc) ||", None),
     ],
     'h2-9.coverage-rate': [
         ('样本金额 ÷ 本期减少合计 × 100%', 'const pop = samplingParams.value.populationAmount', None),

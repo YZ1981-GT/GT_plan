@@ -456,7 +456,7 @@ function migrateLegacyVoucher(p: Record<string, unknown>, seq: number): Subseque
   })
 }
 
-function parseMainRows(raw: string | undefined): {
+function parseMainRows(raw: string | null | undefined): {
   rows: CalcCheckRow[]
   migratedSubsequent: SubsequentRow[]
   strippedLegacy: boolean
@@ -506,7 +506,7 @@ function parseMainRows(raw: string | undefined): {
   }
 }
 
-function parseSubsequentRows(raw: string | undefined, fallback: SubsequentRow[]): SubsequentRow[] {
+function parseSubsequentRows(raw: string | null | undefined, fallback: SubsequentRow[]): SubsequentRow[] {
   if (!raw) return fallback.length ? fallback : [enrichSubsequent(emptySubsequent(generateId('sub'), 1))]
   try {
     const parsed = JSON.parse(raw) as Partial<SubsequentRow>[]

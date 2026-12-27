@@ -27,6 +27,7 @@ import {
   calcChangeRate,
 } from './useN3FormulaEngine'
 import type { ChecklistResponse } from './useN3FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -242,14 +243,14 @@ export function useN3Adjudication(options: UseN3AdjudicationOptions) {
     return DEFAULT_CATEGORIES.map(category => {
       const slot = hasSlots ? bySlot.get(category) : undefined
       const isOtherRow = !hasSlots && category === '其他'
-      const beginning = slot ? Math.round(slot.opening * 100) / 100 : (isOtherRow ? seedBeginning : 0)
+      const beginning = slot ? roundCents(slot.opening) : (isOtherRow ? seedBeginning : 0)
       const creditAmount = isOtherRow ? seedCredit : 0
       const debitAmount = isOtherRow ? seedDebit : 0
       const unadjusted = slot
-        ? Math.round(slot.closing * 100) / 100
+        ? roundCents(slot.closing)
         : (isOtherRow ? seedUnadjusted : 0)
       const endBalance = slot
-        ? Math.round(slot.closing * 100) / 100
+        ? roundCents(slot.closing)
         : calcLiabilityEndBalance(beginning, creditAmount, debitAmount)
       const change = calcChange(endBalance, beginning)
       return {
@@ -305,7 +306,7 @@ export function useN3Adjudication(options: UseN3AdjudicationOptions) {
       const diff = row.endBalance - row.audited
       return {
         category: row.category,
-        endVsAuditedDiff: parseFloat(diff.toFixed(2)),
+        endVsAuditedDiff: roundCents(diff),
         isValid: Math.abs(diff) <= MATCH_THRESHOLD,
       }
     })
@@ -334,7 +335,7 @@ export function useN3Adjudication(options: UseN3AdjudicationOptions) {
     return {
       adjudicationTotal: adjTotal,
       detailTotal,
-      diff: parseFloat(diff.toFixed(2)),
+      diff: roundCents(diff),
       isMatch: Math.abs(diff) <= MATCH_THRESHOLD,
     }
   })
@@ -405,8 +406,8 @@ export function useN3Adjudication(options: UseN3AdjudicationOptions) {
         if (parseNum(row.beginning) !== 0 || parseNum(row.unadjusted) !== 0) continue
         raw[idx] = {
           ...row,
-          beginning: Math.round(v.opening * 100) / 100,
-          unadjusted: Math.round(v.closing * 100) / 100,
+          beginning: roundCents(v.opening),
+          unadjusted: roundCents(v.closing),
         }
         filled += 1
       }
@@ -425,7 +426,7 @@ export function useN3Adjudication(options: UseN3AdjudicationOptions) {
     }
 
     if (filled > 0) await saveField('1', 'adjudication-rows', raw)
-    return { filled, total: Math.round(total * 100) / 100, bySlot: Boolean(slots) }
+    return { filled, total: roundCents(total), bySlot: Boolean(slots) }
   }
 
   // ─── 6. 保存审定表 + 同步合计（普通保存，不写 TB） ─────────────────────────

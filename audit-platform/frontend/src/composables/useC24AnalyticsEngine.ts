@@ -6,20 +6,24 @@
  */
 
 import { SPECIAL_EVENT_KEYWORDS } from '@/generated/journalEntryRules'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 类型定义 ───────────────────────────────────────────────
 
 export interface JournalEntry {
   voucherDate: string       // YYYY-MM-DD
-  voucherMonth: number      // 1-12
-  voucherType: string       // 付/收/转
+  /** 1-12；从序时账缓存带入的分录没有这一项（分析函数都不读它） */
+  voucherMonth?: number
+  /** 付/收/转；序时账缓存来源同上 */
+  voucherType?: string
   voucherNo: string         // 如 付-001
   summary: string
   accountCode: string
   accountName: string
   debit: number
   credit: number
-  voucherSheets: string
+  /** 附件张数；序时账缓存来源同上 */
+  voucherSheets?: string
   preparer: string
   reviewer: string
   poster: string
@@ -136,13 +140,13 @@ export function compareToTrialBalance(
     const je = jeMap.get(account) || { debit: 0, credit: 0, name: '' }
     const tb = tbMap.get(account) || { debit: 0, credit: 0 }
 
-    const jeDebitSum = Math.round(je.debit * 100) / 100
-    const jeCreditSum = Math.round(je.credit * 100) / 100
-    const jeNet = Math.round((jeDebitSum - jeCreditSum) * 100) / 100
+    const jeDebitSum = roundCents(je.debit)
+    const jeCreditSum = roundCents(je.credit)
+    const jeNet = roundCents(jeDebitSum - jeCreditSum)
     const tbDebit = tb.debit
     const tbCredit = tb.credit
-    const tbNet = Math.round((tbDebit - tbCredit) * 100) / 100
-    const diff = Math.round((jeNet - tbNet) * 100) / 100
+    const tbNet = roundCents(tbDebit - tbCredit)
+    const diff = roundCents(jeNet - tbNet)
 
     results.push({
       account,

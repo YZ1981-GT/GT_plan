@@ -7,6 +7,7 @@ import { computed } from 'vue'
 import F1TabDisclosureListed from '../f1/F1TabDisclosureListed.vue'
 import F1TabDisclosureSoe from '../f1/F1TabDisclosureSoe.vue'
 import { useF1DisclosureListed } from '../composables/useF1DisclosureListed'
+import type { useF1CrossSheet } from '../composables/useF1CrossSheet'
 import { ref } from 'vue'
 import type { ChecklistResponse } from '../composables/useF1FormData'
 
@@ -36,7 +37,8 @@ const stubs = {
   'el-popconfirm': true,
 }
 
-function makeCrossSheet() {
+// 替身补齐 useF1CrossSheet 全部返回字段；新增字段取空值，与缺省时组件的兜底分支（`?.value ?? []` 等）一致
+function makeCrossSheet(): ReturnType<typeof useF1CrossSheet> {
   return {
     agingAggregation: computed(() => ({
       within1: 100,
@@ -55,6 +57,12 @@ function makeCrossSheet() {
       agingAggregation: {},
       longTermRows: [],
     })),
+    agingSegments: computed(() => []),
+    detailRowCount: computed(() => 0),
+    relatedPartyRows: computed(() => []),
+    adjustmentTotals: computed(() => ({ ajeTotal: 0, rjeTotal: 0 })),
+    postPeriodSettlementSync: computed(() => ({ byCustomer: {}, total: 0 })),
+    crossSheetStatus: ref<'loaded' | 'loading' | 'error'>('loaded'),
   }
 }
 

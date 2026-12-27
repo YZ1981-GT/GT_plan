@@ -77,6 +77,15 @@ function createResponses(entries: [string, string | null][]) {
   return ref(map)
 }
 
+/**
+ * 直接投递给已订阅的处理函数（与上面 eventBus.emit 替身同一路径）。
+ * 用于只带部分键（totalAccrual）或旧键（amount）的载荷：消费方按可选字段降级读取，
+ * 而 Events 类型要求 M5 发布方的完整载荷，这类载荷不能经类型化的 eventBus.emit 发出。
+ */
+function deliverPartialPayload(event: string, payload: Record<string, unknown>) {
+  for (const handler of onHandlers.get(event) ?? []) handler(payload)
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // Section 1: M6→M5 联动测试 (Req 4.1)
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -206,7 +215,7 @@ describe('集成测试 — M5→M6 反向核对: m5:surplus-accrual → surplusV
 
       expect(_m5AccrualConfirmed.value).toBe(0)
 
-      eventBus.emit('m5:surplus-accrual', {
+      deliverPartialPayload('m5:surplus-accrual', {
         totalAccrual: 1500000,
       })
 
@@ -222,7 +231,7 @@ describe('集成测试 — M5→M6 反向核对: m5:surplus-accrual → surplusV
     scope.run(() => {
       useM6CrossSheet(responses)
 
-      eventBus.emit('m5:surplus-accrual', {
+      deliverPartialPayload('m5:surplus-accrual', {
         totalAccrual: 980000,
       })
 
@@ -240,7 +249,7 @@ describe('集成测试 — M5→M6 反向核对: m5:surplus-accrual → surplusV
     scope.run(() => {
       const { _m5AccrualConfirmed } = useM6CrossSheet(responses)
 
-      eventBus.emit('m5:surplus-accrual', { amount: 770000 })
+      deliverPartialPayload('m5:surplus-accrual', { amount: 770000 })
 
       expect(_m5AccrualConfirmed.value).toBe(770000)
     })
@@ -261,7 +270,7 @@ describe('集成测试 — M5→M6 反向核对: m5:surplus-accrual → surplusV
       expect(surplusVsM5.value.isConsistent).toBe(false)
 
       // M5确认计提金额
-      eventBus.emit('m5:surplus-accrual', { totalAccrual: 1000000 })
+      deliverPartialPayload('m5:surplus-accrual', { totalAccrual: 1000000 })
 
       // 现在一致
       expect(surplusVsM5.value.diff).toBe(0)

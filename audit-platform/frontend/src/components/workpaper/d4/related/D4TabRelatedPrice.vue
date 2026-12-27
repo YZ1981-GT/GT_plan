@@ -110,7 +110,7 @@ async function checkAiHealth() {
 checkAiHealth()
 
 // ─── Stats ───────────────────────────────────────────────────────────
-const highDiffCount = computed(() => rows.value.filter(r => Math.abs(r.priceDiffRate) > 10).length)
+const highDiffCount = computed(() => rows.value.filter(r => Math.abs(r.priceDiffRate ?? 0) > 10).length)
 
 // ─── Formatters ──────────────────────────────────────────────────────
 function fmtAmount(v: number): string {

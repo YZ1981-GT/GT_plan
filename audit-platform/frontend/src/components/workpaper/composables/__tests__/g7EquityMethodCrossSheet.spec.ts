@@ -24,6 +24,7 @@ import {
   removeGoodwillFvDetail,
   resolveG714PayloadFromChecklist,
   stampLastCrossSheetSync,
+  type GoodwillFvDetailLine,
 } from '../g7EquityMethodCrossSheet'
 
 describe('g7EquityMethodCrossSheet', () => {
@@ -698,7 +699,11 @@ describe('g7EquityMethodCrossSheet', () => {
   })
 
   it('applyGoodwillFvDetailsToRows aggregates by investee', () => {
-    const payload = {
+    const payload: {
+      groups: Array<{ rows: Array<Record<string, unknown>> }>
+      rows: Array<Record<string, unknown>>
+      goodwillFvDetails: GoodwillFvDetailLine[]
+    } = {
       groups: [],
       rows: [],
       goodwillFvDetails: [

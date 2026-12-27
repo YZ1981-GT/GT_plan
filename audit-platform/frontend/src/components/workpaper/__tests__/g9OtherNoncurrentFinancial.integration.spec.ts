@@ -112,7 +112,7 @@ describe('G9 集成 — Level3 + 异常检测', () => {
       fairValueLevel: 'Level3', valuationMethod: '', methodConsistentWithPrior: 'yes',
       valuationSource: '', inputSourceAndAdjustment: '', valuationTechnique: '',
       unobservableInputDesc: '', unobservableInputValue: '', nonLiquidityDiscount: 0,
-      valuationDocIndex: '',
+      valuationDocIndex: '', diffReason: '',
     })
     expect(errs.length).toBeGreaterThan(0)
   })

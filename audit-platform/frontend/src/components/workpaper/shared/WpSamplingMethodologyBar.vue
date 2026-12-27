@@ -97,7 +97,7 @@ const accountText = computed(() => (props.methodology?.accountCodes ?? []).join(
 const sampleSize = computed(() => Number(props.methodology?.sampleSize) || 0)
 
 const suggestedText = computed(() => {
-  const v = props.methodology?.suggestedSampleSize
+  const v: unknown = props.methodology?.suggestedSampleSize  // 存档值可能是空串
   return v === null || v === undefined || v === '' ? '' : String(v)
 })
 

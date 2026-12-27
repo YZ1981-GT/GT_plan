@@ -18,6 +18,7 @@ import { parseK1StageRowsFromMap, type K1StageRow } from './useK1StageCheck'
 import { buildK1BalanceMovementRows, migrateK1MovementRows } from './k1StageMovementRows'
 import { buildDisclosureAgingLabelMap } from './disclosureAgingLabels'
 import { newRowIdentity } from './shared/rowIdentity'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -510,7 +511,7 @@ export function recomputeStageEclRows(rows: K1StageEclDisclosureRow[]): K1StageE
   const next = rows.map((r) => ({ ...r }))
   for (const r of next) {
     if (r.kind === 'data') {
-      r.bookValue = Math.round((r.balance - r.provision) * 100) / 100
+      r.bookValue = roundCents(r.balance - r.provision)
     }
   }
   const dataRows = next.filter((r) => r.kind === 'data')
@@ -551,7 +552,7 @@ export function buildTop5FromK1Detail(details: K1DetailPartial[], limit = 5): K1
     nature: r.businessDesc,
     endBalance: r.closingBalance,
     aging: r.aging,
-    proportionPct: Math.round((r.closingBalance / total) * 10000) / 100,
+    proportionPct: roundCents((r.closingBalance / total) * 100),
     provision: r.provision,
     autoFilled: true,
   }))
@@ -856,7 +857,7 @@ export function calcAgingTieOut(
   adjReceivable: number,
 ): { subtotal: number; diff: number; matched: boolean } {
   const subtotal = agingRows.find((r) => r.kind === 'subtotal')?.endAmount ?? 0
-  const diff = Math.round((subtotal - adjReceivable) * 100) / 100
+  const diff = roundCents(subtotal - adjReceivable)
   return { subtotal, diff, matched: Math.abs(diff) < 0.01 }
 }
 
@@ -865,7 +866,7 @@ export function calcNatureTieOut(
   adjReceivable: number,
 ): { totalGross: number; diff: number; matched: boolean } {
   const totalGross = summarizeNatureRows(natureRows).endGross
-  const diff = Math.round((totalGross - adjReceivable) * 100) / 100
+  const diff = roundCents(totalGross - adjReceivable)
   return { totalGross, diff, matched: Math.abs(diff) < 0.01 }
 }
 
@@ -882,8 +883,8 @@ export function calcSummaryTieOut(fs: K1SummaryFigures): {
   const nonZero = [fs.interest, fs.dividend, fs.otherReceivable, fs.total]
     .some((v) => Math.abs(v) >= 0.005)
   if (!nonZero) return { applicable: false, sum: 0, diff: 0, matched: true }
-  const sum = Math.round((fs.interest + fs.dividend + fs.otherReceivable) * 100) / 100
-  const diff = Math.round((sum - fs.total) * 100) / 100
+  const sum = roundCents(fs.interest + fs.dividend + fs.otherReceivable)
+  const diff = roundCents(sum - fs.total)
   return { applicable: true, sum, diff, matched: Math.abs(diff) < 0.01 }
 }
 
@@ -904,8 +905,8 @@ export function calcWithinOneYearTieOut(agingRows: K1AgingDisclosureRow[]): {
   const subSumPrior = subs.reduce((s, r) => s + parseNum(r.priorAmount), 0)
   const within1End = parseNum(within1?.endAmount)
   const within1Prior = parseNum(within1?.priorAmount)
-  const diffEnd = Math.round((subSumEnd - within1End) * 100) / 100
-  const diffPrior = Math.round((subSumPrior - within1Prior) * 100) / 100
+  const diffEnd = roundCents(subSumEnd - within1End)
+  const diffPrior = roundCents(subSumPrior - within1Prior)
   // 细分行全为 0 视为未启用细分披露，不报警
   const applicable = !!subs.length && !!within1 && (subSumEnd !== 0 || subSumPrior !== 0)
   return {
@@ -938,7 +939,7 @@ export function calcPriorProvisionTieOut(
   const agingProvision = parseNum(
     agingRows.find((r) => r.kind === 'provision')?.priorAmount,
   )
-  const diff = Math.round((agingProvision - priorStageTotal) * 100) / 100
+  const diff = roundCents(agingProvision - priorStageTotal)
   return { agingProvision, stageTotal: priorStageTotal, diff, matched: Math.abs(diff) < 0.01 }
 }
 
@@ -970,9 +971,9 @@ export function calcMovementTieOut(
   const openingTotal = movementRowTotal(movements, 'opening')
   // 变动表核销行为负数口径（准备减少），⑤ 核销汇总为正数口径 → 取绝对值比对
   const writeOffTotal = movementRowTotal(movements, 'writeoff')
-  const closingDiff = Math.round((closingTotal - endStageTotal) * 100) / 100
-  const openingDiff = Math.round((openingTotal - priorStageTotal) * 100) / 100
-  const writeoffDiff = Math.round((Math.abs(writeOffTotal) - Math.abs(writeoffSummary)) * 100) / 100
+  const closingDiff = roundCents(closingTotal - endStageTotal)
+  const openingDiff = roundCents(openingTotal - priorStageTotal)
+  const writeoffDiff = roundCents(Math.abs(writeOffTotal) - Math.abs(writeoffSummary))
   const has = movements.length > 0
   return {
     closingTotal,
@@ -992,7 +993,7 @@ export function calcTop5ProportionCheck(rows: K1Top5DisclosureRow[]): {
   totalPct: number
   exceeded: boolean
 } {
-  const totalPct = Math.round(rows.reduce((s, r) => s + parseNum(r.proportionPct), 0) * 100) / 100
+  const totalPct = roundCents(rows.reduce((s, r) => s + parseNum(r.proportionPct), 0))
   return { totalPct, exceeded: totalPct > 100.01 }
 }
 
@@ -1092,10 +1093,10 @@ export function recomputeOtherPortfolioRows(
   return rows.map((r) => {
     const next = { ...r }
     if (next.endRatePct != null) {
-      next.endProvision = Math.round(next.endBalance * (next.endRatePct / 100) * 100) / 100
+      next.endProvision = roundCents(next.endBalance * (next.endRatePct / 100))
     }
     if (next.priorRatePct != null) {
-      next.priorProvision = Math.round(next.priorBalance * (next.priorRatePct / 100) * 100) / 100
+      next.priorProvision = roundCents(next.priorBalance * (next.priorRatePct / 100))
     }
     return next
   })
@@ -1131,7 +1132,7 @@ export function calcPortfolioSplitTieOut(
   const methodProvision = parseNum(
     methodRows.find((r) => r.rowKey === 'portfolio')?.endProvision,
   )
-  const diff = Math.round((sumProvision - methodProvision) * 100) / 100
+  const diff = roundCents(sumProvision - methodProvision)
   return { sumProvision, methodProvision, diff, matched: Math.abs(diff) < 0.01 }
 }
 
@@ -1153,8 +1154,8 @@ export function calcIndividualSplitTieOut(
   const m = methodRows.find((r) => r.rowKey === 'individual')
   const methodBalance = parseNum(m?.endBalance)
   const methodProvision = parseNum(m?.endProvision)
-  const diffBalance = Math.round((detailBalance - methodBalance) * 100) / 100
-  const diffProvision = Math.round((detailProvision - methodProvision) * 100) / 100
+  const diffBalance = roundCents(detailBalance - methodBalance)
+  const diffProvision = roundCents(detailProvision - methodProvision)
   const applicable = individualDetailRows.length > 0
   return {
     detailBalance,
@@ -1203,10 +1204,10 @@ export function recomputeMethodRows(rows: K1MethodDisclosureRow[]): K1MethodDisc
   const next = rows.map((r) => ({ ...r }))
   for (const r of next) {
     if (r.rowKey !== 'total') {
-      r.endBookValue = Math.round((r.endBalance - r.endProvision) * 100) / 100
-      r.priorBookValue = Math.round((r.priorBalance - r.priorProvision) * 100) / 100
-      r.endEclRate = r.endBalance > 0 ? Math.round((r.endProvision / r.endBalance) * 10000) / 100 : null
-      r.priorEclRate = r.priorBalance > 0 ? Math.round((r.priorProvision / r.priorBalance) * 10000) / 100 : null
+      r.endBookValue = roundCents(r.endBalance - r.endProvision)
+      r.priorBookValue = roundCents(r.priorBalance - r.priorProvision)
+      r.endEclRate = r.endBalance > 0 ? roundCents((r.endProvision / r.endBalance) * 100) : null
+      r.priorEclRate = r.priorBalance > 0 ? roundCents((r.priorProvision / r.priorBalance) * 100) : null
     }
   }
   const data = next.filter((r) => r.rowKey !== 'total')
@@ -1219,16 +1220,16 @@ export function recomputeMethodRows(rows: K1MethodDisclosureRow[]): K1MethodDisc
     total.endBookValue = total.endBalance - total.endProvision
     total.priorBookValue = total.priorBalance - total.priorProvision
     total.endEclRate = total.endBalance > 0
-      ? Math.round((total.endProvision / total.endBalance) * 10000) / 100 : null
+      ? roundCents((total.endProvision / total.endBalance) * 100) : null
     total.priorEclRate = total.priorBalance > 0
-      ? Math.round((total.priorProvision / total.priorBalance) * 10000) / 100 : null
+      ? roundCents((total.priorProvision / total.priorBalance) * 100) : null
   }
   for (const r of next) {
     if (r.rowKey !== 'total' && total && total.endBalance > 0) {
-      r.endBalancePct = Math.round((r.endBalance / total.endBalance) * 10000) / 100
+      r.endBalancePct = roundCents((r.endBalance / total.endBalance) * 100)
     }
     if (r.rowKey !== 'total' && total && total.priorBalance > 0) {
-      r.priorBalancePct = Math.round((r.priorBalance / total.priorBalance) * 10000) / 100
+      r.priorBalancePct = roundCents((r.priorBalance / total.priorBalance) * 100)
     }
   }
   return next
@@ -1255,14 +1256,14 @@ export function buildPortfolioAgingRows(
   const endTotal = dataRows.reduce((s, r) => s + r.endBalance, 0)
   const priorTotal = dataRows.reduce((s, r) => s + r.priorBalance, 0)
   for (const r of dataRows) {
-    r.endBalancePct = endTotal > 0 ? Math.round((r.endBalance / endTotal) * 10000) / 100 : null
-    r.priorBalancePct = priorTotal > 0 ? Math.round((r.priorBalance / priorTotal) * 10000) / 100 : null
+    r.endBalancePct = endTotal > 0 ? roundCents((r.endBalance / endTotal) * 100) : null
+    r.priorBalancePct = priorTotal > 0 ? roundCents((r.priorBalance / priorTotal) * 100) : null
     // 坏账准备按组合账龄余额占比分摊（非全表总额分摊）
     if (endTotal > 0 && provision.end) {
-      r.endProvision = Math.round(provision.end * (r.endBalance / endTotal) * 100) / 100
+      r.endProvision = roundCents(provision.end * (r.endBalance / endTotal))
     }
     if (priorTotal > 0 && provision.prior) {
-      r.priorProvision = Math.round(provision.prior * (r.priorBalance / priorTotal) * 100) / 100
+      r.priorProvision = roundCents(provision.prior * (r.priorBalance / priorTotal))
     }
   }
   return dataRows
@@ -1329,8 +1330,8 @@ function applyBalanceTransfer(
   const key = BALANCE_TRANSFER_KEY[`${from}-${to}`]
   const row = movements.find((r) => r.key === key)
   if (!row) return
-  row[stageAmtKey(from)] = Math.round((row[stageAmtKey(from)] - amount) * 100) / 100
-  row[stageAmtKey(to)] = Math.round((row[stageAmtKey(to)] + amount) * 100) / 100
+  row[stageAmtKey(from)] = roundCents(row[stageAmtKey(from)] - amount)
+  row[stageAmtKey(to)] = roundCents(row[stageAmtKey(to)] + amount)
 }
 
 /**
@@ -1359,22 +1360,22 @@ export function buildBalanceStageMovementsFromK17(
     const prior = sr.priorStage
     const curr = sr.stage
 
-    opening[stageAmtKey(prior)] = Math.round((opening[stageAmtKey(prior)] + begin) * 100) / 100
+    opening[stageAmtKey(prior)] = roundCents(opening[stageAmtKey(prior)] + begin)
 
     if (prior === curr) {
-      const delta = Math.round((end - begin) * 100) / 100
+      const delta = roundCents(end - begin)
       if (delta > 0.005) {
-        addition[stageAmtKey(curr)] = Math.round((addition[stageAmtKey(curr)] + delta) * 100) / 100
+        addition[stageAmtKey(curr)] = roundCents(addition[stageAmtKey(curr)] + delta)
       } else if (delta < -0.005) {
-        collection[stageAmtKey(curr)] = Math.round((collection[stageAmtKey(curr)] + delta) * 100) / 100
+        collection[stageAmtKey(curr)] = roundCents(collection[stageAmtKey(curr)] + delta)
       }
     } else {
       applyBalanceTransfer(movements, prior, curr, begin)
-      const delta = Math.round((end - begin) * 100) / 100
+      const delta = roundCents(end - begin)
       if (delta > 0.005) {
-        addition[stageAmtKey(curr)] = Math.round((addition[stageAmtKey(curr)] + delta) * 100) / 100
+        addition[stageAmtKey(curr)] = roundCents(addition[stageAmtKey(curr)] + delta)
       } else if (delta < -0.005) {
-        collection[stageAmtKey(curr)] = Math.round((collection[stageAmtKey(curr)] + delta) * 100) / 100
+        collection[stageAmtKey(curr)] = roundCents(collection[stageAmtKey(curr)] + delta)
       }
     }
   }
@@ -1388,7 +1389,7 @@ export function calcBalanceStageTieOut(
 ): { closingTotal: number; diff: number; matched: boolean } {
   const closing = balanceMovements.find((r) => r.key === 'closing')
   const closingTotal = closing ? closing.stage1 + closing.stage2 + closing.stage3 : 0
-  const diff = Math.round((closingTotal - adjReceivable) * 100) / 100
+  const diff = roundCents(closingTotal - adjReceivable)
   return { closingTotal, diff, matched: Math.abs(diff) < 0.01 }
 }
 
@@ -1408,7 +1409,7 @@ export function buildIndividualDetailFromK13(
       debtorName: r.label,
       balance,
       provision,
-      eclRate: balance > 0 ? Math.round((provision / balance) * 10000) / 100 : null,
+      eclRate: balance > 0 ? roundCents((provision / balance) * 100) : null,
       reason: r.reason || '',
       editable: true,
       autoFilled: true,
@@ -1692,6 +1693,6 @@ export function calcMethodTieOut(
   adjReceivable: number,
 ): { totalBalance: number; diff: number; matched: boolean } {
   const total = methodRows.find((r) => r.rowKey === 'total')?.endBalance ?? 0
-  const diff = Math.round((total - adjReceivable) * 100) / 100
+  const diff = roundCents(total - adjReceivable)
   return { totalBalance: total, diff, matched: Math.abs(diff) < 0.01 }
 }

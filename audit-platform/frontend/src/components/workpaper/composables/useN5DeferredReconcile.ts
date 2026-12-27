@@ -30,6 +30,7 @@ import {
   type StableRowKey,
 } from './shared/stableRowIdentity'
 import { payloadJson } from './shared/checklistPayload'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -259,7 +260,7 @@ export function useN5DeferredReconcile(options: UseN5DeferredReconcileOptions) {
    * @source 本表资产变动合计与递延税资产核对传入值的差异，绝对值不超过 0.01（n1Diff）
    */
   const n1Diff: ComputedRef<number> = computed(() => {
-    return parseFloat((totalAssetChange.value - n1AssetChange.value).toFixed(2))
+    return roundCents(totalAssetChange.value - n1AssetChange.value)
   })
 
   /**
@@ -274,7 +275,7 @@ export function useN5DeferredReconcile(options: UseN5DeferredReconcileOptions) {
    * @source 本表负债变动合计与递延税负债核对传入值的差异，绝对值不超过 0.01（n3Diff）
    */
   const n3Diff: ComputedRef<number> = computed(() => {
-    return parseFloat((totalLiabilityChange.value - n3LiabilityChange.value).toFixed(2))
+    return roundCents(totalLiabilityChange.value - n3LiabilityChange.value)
   })
 
   /**

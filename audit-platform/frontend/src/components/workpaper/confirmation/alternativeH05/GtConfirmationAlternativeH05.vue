@@ -480,6 +480,8 @@ onUnmounted(() => {
 
 const prefs = useDisplayPrefsStore()
 const data = useAlternativeH05Data({
+  wpId: props.wpId ?? '',
+  projectId: props.projectId ?? '',
   htmlData: () => htmlDataRef.value,
   readonly: props.readonly,
 })

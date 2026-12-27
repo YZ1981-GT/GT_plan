@@ -31,6 +31,7 @@ import {
   F4_AGING_FIELD,
   type F4AgingPeriod,
 } from './f4AgingModel'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 类型定义 ─────────────────────────────────────────────────────────────────
 
@@ -708,12 +709,12 @@ export function useF4Detail(options: UseF4DetailOptions) {
       for (const [rowId, amount] of rowSums) {
         const row = storedData.value.find((r) => r.rowId === rowId)
         if (row && row.subsequentPayment === 0) {
-          row.subsequentPayment = Math.round(amount * 100) / 100
+          row.subsequentPayment = roundCents(amount)
         }
       }
 
       if (matched > 0) persistRows()
-      return { matched, filledAmount: Math.round(filledAmount * 100) / 100, unmatchedCount, unmatchedAmount: Math.round(unmatchedAmount * 100) / 100 }
+      return { matched, filledAmount: roundCents(filledAmount), unmatchedCount, unmatchedAmount: roundCents(unmatchedAmount) }
     } catch {
       ElMessage.warning('期后付款取数失败')
       return empty

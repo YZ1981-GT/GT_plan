@@ -107,7 +107,7 @@
                   <span class="gt-a177__commit-label">{{ item.label }}</span>
                 </div>
                 <div class="gt-a177__commit-actions">
-                  <el-radio-group :model-value="item.answer" :disabled="props.readonly" @change="(v: any) => updateCommitment(item.id, 'answer', v)">
+                  <el-radio-group :model-value="item.answer ?? undefined" :disabled="props.readonly" @change="(v: any) => updateCommitment(item.id, 'answer', v)">
                     <el-radio value="Y">是（无威胁）</el-radio>
                     <el-radio value="N">否（存在威胁）</el-radio>
                   </el-radio-group>
@@ -173,7 +173,7 @@
             <div class="gt-a177__partner">
               <div class="gt-a177__partner-confirm">
                 <label>经审查，项目组全体成员均已遵守独立性要求：</label>
-                <el-radio-group :model-value="partnerSection.confirmed" :disabled="props.readonly" @change="(v: boolean | null) => updatePartner('confirmed', v)">
+                <el-radio-group :model-value="partnerSection.confirmed ?? undefined" :disabled="props.readonly" @change="(v: string | number | boolean | undefined) => updatePartner('confirmed', v)">
                   <el-radio :value="true">是</el-radio>
                   <el-radio :value="false">否</el-radio>
                 </el-radio-group>
@@ -347,7 +347,7 @@ function scrollToChapter(n: number) {
 }
 
 // ─── Chapter completion check ───
-const chapterComplete = computed(() => ({
+const chapterComplete = computed<Record<number, boolean>>(() => ({
   1: !!(periodData.value.business_start && periodData.value.business_end),
   2: commitmentItems.value.every(item => item.answer !== null),
   3: teamSignTable.value.length > 0 && teamSignTable.value.every(r => r.signed),

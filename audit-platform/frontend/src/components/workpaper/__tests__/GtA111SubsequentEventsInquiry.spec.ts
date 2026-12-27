@@ -268,7 +268,7 @@ describe('GtA111SubsequentEventsInquiry.vue', () => {
           representation_generation: 1,
         },
         acceptance: {
-          state: 'passed',
+          state: 'verified',
           stale: false,
           run_id: 'run-1',
           required_scenario_set_digest: 'd',
@@ -324,7 +324,7 @@ describe('GtA111SubsequentEventsInquiry.vue', () => {
           representation_generation: 1,
         },
         acceptance: {
-          state: 'passed',
+          state: 'verified',
           stale: false,
           run_id: 'run-1',
           required_scenario_set_digest: 'd',

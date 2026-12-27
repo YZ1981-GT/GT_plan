@@ -88,6 +88,9 @@ function makeVoucher(partial: Partial<SampledVoucher> = {}): SampledVoucher {
     accountCode: '1122',
     accountName: '应收账款',
     counterpartAccount: '6001',
+    counterpartAccountName: null,
+    isMultiAccount: false,
+    voucherEntries: [],
     voucherType: '记',
     accountingPeriod: 6,
     checkResult: '',
@@ -521,7 +524,7 @@ describe('R1.3 / R2.5 — confirmFill 留痕', () => {
   it('criteria 携带 dataset_id 与 evaluation', async () => {
     const s = makeEvaluatedEngine()
     s.datasetId.value = 'ds-777'
-    await s.confirmFill([])
+    await s.confirmFill()
     const fillCall = mockHttp.post.mock.calls.find((c) =>
       String(c[0]).includes('/sampling/cutoff-fill'),
     )
@@ -534,7 +537,7 @@ describe('R1.3 / R2.5 — confirmFill 留痕', () => {
   it('未推断时 evaluation 为 null（不伪造全 0 评价）', async () => {
     const s = useVoucherSampling(makeOptions())
     s.sampledVouchers.value = [makeVoucher()]
-    await s.confirmFill([])
+    await s.confirmFill()
     const fillCall = mockHttp.post.mock.calls.find((c) =>
       String(c[0]).includes('/sampling/cutoff-fill'),
     )
@@ -549,7 +552,7 @@ describe('R1.3 / R2.5 — confirmFill 留痕', () => {
   // ＝典型「fixture 与真实载荷分叉」的假绿。这两条断言把写入侧钉死。
   it('criteria.coverage_stats 携带 population_amount / sample_amount', async () => {
     const s = makeEvaluatedEngine()
-    await s.confirmFill([])
+    await s.confirmFill()
     const fillCall = mockHttp.post.mock.calls.find((c) =>
       String(c[0]).includes('/sampling/cutoff-fill'),
     )

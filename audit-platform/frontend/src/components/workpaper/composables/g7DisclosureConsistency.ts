@@ -25,6 +25,7 @@ import {
   nz,
   sumNullable,
 } from './shared/disclosureConsistency'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 输入接口 ─────────────────────────────────────────────────────────────────
 
@@ -91,7 +92,7 @@ export interface G7ConsistencyInput {
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 function round2(v: number): number {
-  return Math.round(v * 100) / 100
+  return roundCents(v)
 }
 
 /** 子集/不等式类：left ≤ right 或 left ≥ right */

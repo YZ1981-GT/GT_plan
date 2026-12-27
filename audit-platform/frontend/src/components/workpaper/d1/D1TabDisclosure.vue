@@ -391,7 +391,7 @@ const consistencySummary = computed(() => {
     ? soeMovementRowsForDisplay.value
       .filter((r: any) => r.rowKind === 'data' || r.rowKind === 'summary')
       .map((r: any) => ({ label: r.label, ...(r.sourceRow ?? {}) }))
-    : [{ label: '合计', ...listedMovementRow.value }]
+    : [{ ...listedMovementRow.value }]  // 上市唯一行即合计行（缺省兜底行同样带 label 合计）
   const movementPortfolio = soeMovementRowsForDisplay.value
     .find((r: any) => r.rowId === 'mv-portfolio' || r.label === '按组合计提预期信用损失的应收票据')
 

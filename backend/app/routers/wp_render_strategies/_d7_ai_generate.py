@@ -3,11 +3,12 @@
 POST /api/workpapers/{wp_id}/d7/ai-generate
 Body: { section: string, existingContent: string, relatedContext: object }
 
-支持 9 个 sections:
+支持 12 个 sections:
 - adj-explanation / adj-conclusion / adj-aging-explanation
 - detail-change / detail-contract / detail-over1year
 - analysis-explanation / analysis-conclusion
-- longterm-reason
+- longterm-reason / longterm-note
+- related-party / related-party-fairvalue
 """
 
 from __future__ import annotations
@@ -55,6 +56,11 @@ _SUPPORTED_SECTIONS = {
     "detail-change", "detail-contract", "detail-over1year",
     "analysis-explanation", "analysis-conclusion",
     "longterm-reason",
+    # D7-5「审计说明」按钮（D7TabLongTerm.genAuditNote）
+    "longterm-note",
+    # D7-6「审计说明」/「关联方交易公允性总结」按钮（D7TabRelatedParty）
+    "related-party",
+    "related-party-fairvalue",
 }
 
 _SYSTEM_PROMPT = """你是一位资深注册会计师（CPA），正在协助编制审计底稿 D7《合同负债》。
@@ -83,6 +89,9 @@ _SECTION_PROMPTS: dict[str, str] = {
     "analysis-explanation": "请生成D7-4分析表的'审计说明'，综合借方/贷方发生额分析及Top10债务人集中度分析，评价合同负债变动的合理性。",
     "analysis-conclusion": "请生成D7-4分析表的'审计结论'，基于分析性程序结果，对合同负债整体变动趋势给出审计判断。",
     "longterm-reason": "请为D7-5账龄1年以上检查表生成'未结转原因'说明，逐户分析合同负债长期未结转为收入的原因（如工程未完工/验收未通过/质保期等）。",
+    "longterm-note": "请生成D7-5账龄1年以上检查表的'审计说明'，综合逐户未结转原因与期后结转情况，评价超1年合同负债的合理性，关注是否存在应确认收入未确认或长期挂账风险。",
+    "related-party": "请生成D7-6关联方检查的审计说明，分析关联方合同负债余额的商业合理性、预收条件与期后结转情况。",
+    "related-party-fairvalue": "请生成D7-6关联方交易的'公允性总结'，结合关联方合同负债余额、预收条件与非关联方可比交易，评价关联交易定价及预收安排是否公允、是否存在利益输送迹象。",
 }
 
 

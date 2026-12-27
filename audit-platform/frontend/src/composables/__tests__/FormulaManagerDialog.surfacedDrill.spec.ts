@@ -141,6 +141,8 @@ async function mountWith(rows: any[]) {
   s.allRowsMap.balance_sheet = rows
   s.selectedNodeKey = 'report_balance_sheet'
   s.formulaResults = {}
+  // 「全部」默认隐藏只读说明（12-26 起）；本文件测的是投影行本身的展示，先全部放出来
+  s.hideReadonlyNotes = false
   await flushPromises()
   return w
 }

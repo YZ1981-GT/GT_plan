@@ -543,12 +543,12 @@ function fmtRate(v: number | null): string {
   return `${(v * 100).toFixed(2)}%`
 }
 
-function auditStatusType(status: string): '' | 'success' | 'warning' | 'info' {
+function auditStatusType(status: string): 'primary' | 'success' | 'warning' | 'info' {
   switch (status) {
     case '已审': return 'success'
     case '未审': return 'info'
     case '待确认': return 'warning'
-    default: return ''
+    default: return 'primary'
   }
 }
 

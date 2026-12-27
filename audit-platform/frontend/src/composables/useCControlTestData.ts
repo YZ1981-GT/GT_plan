@@ -96,6 +96,20 @@ export interface ChecklistResponseItem {
   wp_ref?: string | null
 }
 
+/** 汇总表文本字段（updateSummaryText） */
+export type SummaryTextField =
+  | 'subProcess' | 'controlId' | 'controlName' | 'description'
+  | 'affectedItems' | 'relatedRisk' | 'remediation' | 'defect' | 'indexRef'
+
+/** 汇总表枚举字段（updateSummaryEnum） */
+export type SummaryEnumField = 'assertion' | 'attribute' | 'frequency' | 'testMethod' | 'hasDeviation'
+
+/** 子页枚举字段（updateCtrlPageEnum） */
+export type CtrlPageEnumField = 'attribute' | 'frequency' | 'relatedRisk' | 'testMethod'
+
+/** 偏差决策树可写字段（updateDeviationStep） */
+export type DeviationStepField = 'step1' | 'step2' | 'step3' | 'step4' | 'step6' | 'exceptionDesc'
+
 /** B23 控制点引用项（一键引用生成汇总行） */
 export interface B23ControlPointItem {
   controlId: string
@@ -603,8 +617,7 @@ export function useCControlTestData(
   /** 更新汇总表文本字段（debounce 保存） */
   function updateSummaryText(
     rowIndex: number,
-    field: 'subProcess' | 'controlId' | 'controlName' | 'description' |
-           'affectedItems' | 'relatedRisk' | 'remediation' | 'defect' | 'indexRef',
+    field: SummaryTextField,
     value: string,
   ): void {
     if (isReadonly.value) return
@@ -616,7 +629,7 @@ export function useCControlTestData(
   /** 更新汇总表枚举字段（即时保存） */
   function updateSummaryEnum(
     rowIndex: number,
-    field: 'assertion' | 'attribute' | 'frequency' | 'testMethod' | 'hasDeviation',
+    field: SummaryEnumField,
     value: string,
   ): void {
     if (isReadonly.value) return
@@ -635,10 +648,14 @@ export function useCControlTestData(
 
   // ─── Field update helpers: Control page ────────────────────────────────────
 
-  /** 更新子页文本字段（debounce 保存） */
+  /**
+   * 更新子页文本字段（debounce 保存）。
+   * 子页除 CTRL_PAGE_TEXT_FIELDS 外还会按同一通道写 expandScope / defectConclusion / sample-{i}-{field}，
+   * 这里按任意字段名写到子页对象上（序列化只认 CTRL_PAGE_TEXT_FIELDS 与 samples）。
+   */
   function updateCtrlPageText(
     pageIndex: number,
-    field: typeof CTRL_PAGE_TEXT_FIELDS[number],
+    field: string,
     value: string,
   ): void {
     if (isReadonly.value) return
@@ -650,7 +667,7 @@ export function useCControlTestData(
   /** 更新子页枚举字段（即时保存） */
   function updateCtrlPageEnum(
     pageIndex: number,
-    field: 'attribute' | 'frequency' | 'relatedRisk' | 'testMethod',
+    field: CtrlPageEnumField,
     value: string,
   ): void {
     if (isReadonly.value) return
@@ -732,7 +749,7 @@ export function useCControlTestData(
   /** 更新偏差决策树步骤（即时保存） */
   function updateDeviationStep(
     devIndex: number,
-    step: 'step1' | 'step2' | 'step3' | 'step4' | 'step6' | 'exceptionDesc',
+    step: DeviationStepField,
     value: string | null,
   ): void {
     if (isReadonly.value) return
@@ -759,7 +776,7 @@ export function useCControlTestData(
     state.value.cycleConclusion = value
     saveImmediate()
 
-    // EventBus publish: control:test-concluded → B50
+    // control:test-concluded → D1（C2）/ H2（C7）前置状态；订阅方听 window，经 crossWpEventBridge 转发
     const n = state.value.cycleNumber
     const config = CYCLE_CONFIG[n]
     if (config) {

@@ -109,7 +109,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     # ── I3-5 针对性检查 ──
     "i3-5.sample-meta": [
         ("检查合计(样本) ÷ 本期发生额(总体)",
-         "coverageRate = Math.round((checkedDebitTotal / periodDebitTotal) * 10000) / 100",
+         "coverageRate = roundCents((checkedDebitTotal / periodDebitTotal) * 100)",
          ("summarizeI3Targeted", _TGT_M)),
     ],
     # ── I3-6 减值分摊 ──

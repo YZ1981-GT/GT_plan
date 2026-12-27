@@ -307,6 +307,7 @@ import {
   type G6SoeMovementAmountKey as MovementAmountKey,
   type G6SoeMovementRow as MovementRow,
 } from '../../composables/g6SoeDisclosureTabState'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   htmlData: Record<string, any> | null
@@ -400,7 +401,7 @@ const importantTotals = computed(() =>
 )
 
 function tieOut(actual: number, expected: number) {
-  const diff = Math.round((actual - expected) * 100) / 100
+  const diff = roundCents(actual - expected)
   return { diff, matched: Math.abs(diff) < 0.01 }
 }
 

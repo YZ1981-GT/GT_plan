@@ -142,7 +142,7 @@
       <GtOnlyOfficeSheet
         v-else
         :wp-id="props.wpId"
-        :sheet-name="props.sheetName"
+        :sheet-name="props.sheetName ?? ''"
         style="height: 100%; min-height: 600px"
       />
     </template>

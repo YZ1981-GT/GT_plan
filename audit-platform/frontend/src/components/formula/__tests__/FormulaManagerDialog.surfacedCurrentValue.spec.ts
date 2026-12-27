@@ -148,8 +148,12 @@ describe('只读投影行：计算值列回退显示 current_value', () => {
     w.unmount()
   })
 
-  it('没有 current_value（含 null / 空串）：仍显示「—」', async () => {
+  it('没有 current_value（含 null / 空串）：默认作只读说明隐藏；取消「隐藏只读说明」后显示「—」', async () => {
     const w = await mountWith([surfaced('D1-2'), surfaced('D1-3', { current_value: null }), surfaced('D1-4', { current_value: '' })])
+    const col = w.findAll('.stub-col').find(c => c.attributes('data-label') === '计算值')
+    expect(col?.findAll('.stub-cell').length, '「全部」默认隐藏只读说明').toBe(0)
+    ;(w.vm as any).$.setupState.hideReadonlyNotes = false
+    await flushPromises()
     for (const code of ['D1-2', 'D1-3', 'D1-4']) {
       const cell = valueCell(w, code)
       expect(cell.find('[data-testid="surfaced-current-value"]').exists()).toBe(false)

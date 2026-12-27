@@ -5,6 +5,7 @@
  * Requirements: 11.5, 13.4
  */
 
+import { roundCents } from '@/utils/decimal'
 /**
  * @formula 原值 × (1 − 残值率) ÷ 使用年限 ÷ 12
  * @name 直线法月折旧
@@ -604,7 +605,7 @@ export function recommendDepreciationBranch(input: {
 
 function round2(n: number): number {
   if (!Number.isFinite(n)) return 0
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 /**

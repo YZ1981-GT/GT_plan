@@ -363,7 +363,7 @@ describe('i4TargetedCheckModel', () => {
     const note = buildI44CrossNoteBlock(gap)
     expect(note).toContain('交叉印证')
     expect(parseI44PolicySnapshot(null)).toBeNull()
-    const snap = parseI44PolicySnapshot(new Map([
+    const snap = parseI44PolicySnapshot(new Map<string, unknown>([
       ['I4-4-cas-items', gap.findings],
       ['I4-4-overall-conclusion', '测试结论'],
     ]))

@@ -33,6 +33,7 @@ const previewMatrix = loadJson<{
 
 const drawerMatrix = loadJson<{
   unsupported_copy: string
+  office_lo_down_copy: string
   office_exts_frozen: string[]
   cases: Array<{
     name: string

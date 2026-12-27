@@ -136,7 +136,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
         ("本期发生额>0", "summary.value.periodTotal > 0", None),
     ],
     "i1-5.i1-trace-amount-diff": [
-        ("来源金额 − 账面金额", "return Math.round(((Number(sourceAmount) || 0) - (Number(bookAmount) || 0)) * 100) / 100", None),
+        ("来源金额 − 账面金额", "return roundCents((Number(sourceAmount) || 0) - (Number(bookAmount) || 0))", None),
     ],
     # ── I1-6 处置检查 ──
     "i1-6.i1-disposal-net": [

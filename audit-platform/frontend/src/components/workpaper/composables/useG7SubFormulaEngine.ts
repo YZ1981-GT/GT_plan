@@ -18,6 +18,7 @@
  * Requirements: 7.1, 3.3, 3.4, 4.2, 4.3, 5.3
  */
 
+import { roundCents } from '@/utils/decimal'
 // ═══ parseNum: 安全数值转换（null/undefined/NaN/空串/'  '/'abc' → 0）═══
 
 /**
@@ -46,17 +47,17 @@ export function parseNum(v: unknown): number {
  */
 
 export function calcSameControlCost(netAssets: number, ratio: number): number {
-  return Math.round((parseNum(netAssets) * parseNum(ratio)) * 100) / 100
+  return roundCents(parseNum(netAssets) * parseNum(ratio))
 }
 
 
 export function calcSameControlMergerDifference(initialCost: number, totalConsideration: number): number {
-  return Math.round((parseNum(initialCost) - parseNum(totalConsideration)) * 100) / 100
+  return roundCents(parseNum(initialCost) - parseNum(totalConsideration))
 }
 
 
 export function calcSameControlStepCost(mergerDateNetAssets: number, cumulativeRatio: number): number {
-  return Math.round((parseNum(mergerDateNetAssets) * parseNum(cumulativeRatio)) * 100) / 100
+  return roundCents(parseNum(mergerDateNetAssets) * parseNum(cumulativeRatio))
 }
 
 /**
@@ -68,10 +69,8 @@ export function calcSameControlStepDifference(
   priorAdjustments: number,
   initialCost: number,
 ): number {
-  return Math.round(
-    (parseNum(cumulativeConsideration) + parseNum(priorHoldingBookValue) + parseNum(priorAdjustments)
-      - parseNum(initialCost)) * 100,
-  ) / 100
+  return roundCents(parseNum(cumulativeConsideration) + parseNum(priorHoldingBookValue) + parseNum(priorAdjustments)
+      - parseNum(initialCost))
 }
 
 // ═══ P2: 非同控合并对价合计（兼容旧接口名） ═══
@@ -88,7 +87,7 @@ export function calcSameControlStepDifference(
 
 export function calcNotSameControlCost(price: number, fees: number = 0): number {
   void fees
-  return Math.round(parseNum(price) * 100) / 100
+  return roundCents(parseNum(price))
 }
 
 // ═══ P3: 商誉 = 初始投资成本 - 享有被购买方可辨认净资产公允价值份额 ═══
@@ -101,7 +100,7 @@ export function calcNotSameControlCost(price: number, fees: number = 0): number 
  */
 
 export function calcGoodwill(cost: number, shareOfFV: number): number {
-  return Math.round((parseNum(cost) - parseNum(shareOfFV)) * 100) / 100
+  return roundCents(parseNum(cost) - parseNum(shareOfFV))
 }
 
 // ═══ P4: 成本法投资收益 = 被投资方宣告分派现金股利 × 持股比例 ═══
@@ -122,7 +121,7 @@ export function calcGoodwill(cost: number, shareOfFV: number): number {
  * @source （calcCostMethodIncome）
  */
 export function calcCostMethodIncome(dividend: number, ratio: number): number {
-  return Math.round((parseNum(dividend) * parseNum(ratio)) * 100) / 100
+  return roundCents(parseNum(dividend) * parseNum(ratio))
 }
 
 // ═══ P5: 成本法期末账面余额 = 期初 + 本期增加 - 减值计提 ═══
@@ -134,7 +133,7 @@ export function calcCostMethodIncome(dividend: number, ratio: number): number {
  * @source CAS2 成本法后续计量，Requirements 4.3
  */
 export function calcSubsequentBalance(opening: number, addition: number, impairment: number): number {
-  return Math.round((parseNum(opening) + parseNum(addition) - parseNum(impairment)) * 100) / 100
+  return roundCents(parseNum(opening) + parseNum(addition) - parseNum(impairment))
 }
 
 // ═══ G7-10 §1: 股利差异 = 应享有股利 − 实际入账股利 ═══
@@ -154,7 +153,7 @@ export function calcSubsequentBalance(opening: number, addition: number, impairm
  * @source （calcDividendVariance）
  */
 export function calcDividendVariance(entitled: number, recorded: number): number {
-  return Math.round((parseNum(entitled) - parseNum(recorded)) * 100) / 100
+  return roundCents(parseNum(entitled) - parseNum(recorded))
 }
 
 // ═══ G7-10 §2: 购买少数股权 — 对价合计 / 净资产份额 / 权益调整 ═══
@@ -170,9 +169,7 @@ export function calcConsiderationTotal(
   equityFace: number,
   contingent: number,
 ): number {
-  return Math.round(
-    (parseNum(cash) + parseNum(nonCashFV) + parseNum(debtBV) + parseNum(equityFace) + parseNum(contingent)) * 100,
-  ) / 100
+  return roundCents(parseNum(cash) + parseNum(nonCashFV) + parseNum(debtBV) + parseNum(equityFace) + parseNum(contingent))
 }
 
 /**
@@ -182,7 +179,7 @@ export function calcConsiderationTotal(
  * @source CAS33 权益性交易，不确认商誉
  */
 export function calcNciPurchaseShare(netAssetsFV: number, addedRatio: number): number {
-  return Math.round((parseNum(netAssetsFV) * parseNum(addedRatio)) * 100) / 100
+  return roundCents(parseNum(netAssetsFV) * parseNum(addedRatio))
 }
 
 /**
@@ -201,7 +198,7 @@ export function calcNciPurchaseShare(netAssetsFV: number, addedRatio: number): n
  * @source CAS33 权益性交易（④=持续计算净资产FV×新增比例）（calcNciEquityAdjustment）
  */
 export function calcNciEquityAdjustment(purchaseCost: number, shareOfNetAssets: number): number {
-  return Math.round((parseNum(purchaseCost) - parseNum(shareOfNetAssets)) * 100) / 100
+  return roundCents(parseNum(purchaseCost) - parseNum(shareOfNetAssets))
 }
 
 // ═══ G7-10 §3: 处置子公司权益但不丧失控制权 ═══
@@ -230,7 +227,7 @@ export function calcPartialDisposalIndividualGain(
   const orig = parseNum(originalRatio)
   if (orig === 0) return 0
   const disposedCarrying = (parseNum(bookValue) * parseNum(reducedRatio)) / orig
-  return Math.round((parseNum(consideration) - disposedCarrying) * 100) / 100
+  return roundCents(parseNum(consideration) - disposedCarrying)
 }
 
 /**
@@ -239,7 +236,7 @@ export function calcPartialDisposalIndividualGain(
  * @source CAS33 不丧失控制权的处置
  */
 export function calcPartialDisposalConsolShare(netAssetsFV: number, reducedRatio: number): number {
-  return Math.round((parseNum(netAssetsFV) * parseNum(reducedRatio)) * 100) / 100
+  return roundCents(parseNum(netAssetsFV) * parseNum(reducedRatio))
 }
 
 /**
@@ -248,7 +245,7 @@ export function calcPartialDisposalConsolShare(netAssetsFV: number, reducedRatio
  * @source CAS33 权益性交易
  */
 export function calcPartialDisposalConsolAdjustment(consideration: number, consolShare: number): number {
-  return Math.round((parseNum(consideration) - parseNum(consolShare)) * 100) / 100
+  return roundCents(parseNum(consideration) - parseNum(consolShare))
 }
 
 // ═══ P6: 处置损益 = 处置对价 - 处置日账面 - 应收股利 + 可转损益OCI ═══
@@ -269,7 +266,7 @@ export function calcPartialDisposalConsolAdjustment(consideration: number, conso
  * @source CAS2/CAS33 丧失控制权处置（calcDisposalGain）
  */
 export function calcDisposalGain(price: number, bookValue: number, dividend: number, oci: number): number {
-  return Math.round((parseNum(price) - parseNum(bookValue) - parseNum(dividend) + parseNum(oci)) * 100) / 100
+  return roundCents(parseNum(price) - parseNum(bookValue) - parseNum(dividend) + parseNum(oci))
 }
 
 // ═══ P7: 借贷平衡校验 — |SUM(debits) - SUM(credits)| < 0.01 ═══

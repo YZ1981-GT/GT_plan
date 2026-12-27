@@ -51,6 +51,7 @@ import {
   type D1PeriodAmounts,
 } from './d1AdjudicationModel'
 import { readD1SkeletonManualConflicts, type D1SkeletonManualConflict } from './d1SkeletonConflicts'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -406,7 +407,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
     return {
       tbAmount,
       auditedAmount,
-      diff: Math.round(rawDiff * 100) / 100,
+      diff: roundCents(rawDiff),
       matched: Math.abs(rawDiff) <= D1_ADJ_AMOUNT_TOLERANCE,
     }
   }
@@ -691,7 +692,7 @@ export function useD1Adjudication(options: UseD1AdjudicationOptions) {
   async function refreshCrossSheetData(): Promise<void> {
     // Cross-sheet data is now derived from allResponses computed chain.
     // This function remains for API compatibility but is a no-op.
-    crossSheetStatus.value = 'loaded'
+    // （原先在此写 crossSheetStatus.value = 'loaded'：它是只读 computed，写入无效只会触发 Vue 警告，已删）
   }
 
   // ─── EventBus ────────────────────────────────────────────────────────────

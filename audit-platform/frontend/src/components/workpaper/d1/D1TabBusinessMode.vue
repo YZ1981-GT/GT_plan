@@ -14,6 +14,7 @@ import D1BusinessModeCard from './D1BusinessModeCard.vue'
 import D1BusinessModeMatrix from './D1BusinessModeMatrix.vue'
 import { useD1TabImportExport } from '../composables/useD1TabImportExport'
 import { useD1AiGenerate } from '../composables/useD1AiGenerate'
+import type { WorkpaperOpenReviewFn } from '../composables/useWorkpaperReviewProvide'
 
 const props = defineProps<{
   allResponses: Map<string, any>
@@ -23,7 +24,7 @@ const props = defineProps<{
   sheetName?: string
 }>()
 
-const openReviewDialog = inject<((params: { sectionId: string }) => void) | null>('openReviewDialog', null)
+const openReviewDialog = inject<WorkpaperOpenReviewFn | null>('openReviewDialog', null)
 
 // 写入经 D1 宿主的唯一写入口（写入队列 + 严格版本校验；spec d1-formula-management-and-save-integrity-closure R3）
 const d1Persistence = useD1Persistence()
@@ -256,9 +257,10 @@ function onReview(sectionId: string) {
   openReviewDialog?.({ sectionId })
 }
 
-function onCellContextMenu(row: BusinessModeRow, event: MouseEvent) {
+function onCellContextMenu(_row: BusinessModeRow, event: MouseEvent) {
   event.preventDefault()
-  openReviewDialog?.({ sectionId: 'D1-bm-cell', rowId: row.rowId })
+  // 复核 provider（useWorkpaperReviewProvide）只收 sectionId / sectionLabel / relatedData，原先传的 rowId 从未送达
+  openReviewDialog?.({ sectionId: 'D1-bm-cell' })
 }
 
 function onCardUpdateBasis(rowId: string, field: string, value: string) {

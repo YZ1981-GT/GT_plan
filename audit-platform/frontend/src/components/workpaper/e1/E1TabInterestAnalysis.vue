@@ -51,9 +51,10 @@ onMounted(() => {
   auditNote.value = props.allResponses.get(NOTE_KEY)?.remark || ''
   auditConclusion.value = props.allResponses.get(CONCLUSION_KEY)?.remark || ''
 })
-function saveText(key: string, target: Ref<string>, value: string): void {
+// 模板里的 ref 会被自动解包成字符串，故按键取 ref（原先传 ref 进来，手工编辑时 target.value 赋值抛错、改动丢失）
+function saveText(key: string, value: string): void {
   if (props.isReadonly) return
-  target.value = value; const item = { item_id: key, conclusion: null, remark: value }
+  ;(key === NOTE_KEY ? auditNote : auditConclusion).value = value; const item = { item_id: key, conclusion: null, remark: value }
   props.allResponses.set(key, item); void props.saveImmediate([item])
 }
 function fmtRate(value: number | ''): string { return value === '' ? '-' : `${(value * 100).toFixed(3)}%` }
@@ -79,7 +80,7 @@ async function aiLongText(kind: 'note' | 'conclusion'): Promise<void> {
     existingContent: isNote ? auditNote.value : auditConclusion.value,
     confirmTitle: `AI生成${isNote ? '审计说明' : '审计结论'}`,
   })
-  if (text) saveText(isNote ? NOTE_KEY : CONCLUSION_KEY, isNote ? auditNote : auditConclusion, text)
+  if (text) saveText(isNote ? NOTE_KEY : CONCLUSION_KEY, text)
 }
 </script>
 
@@ -152,8 +153,8 @@ async function aiLongText(kind: 'note' | 'conclusion'): Promise<void> {
       </el-tab-pane>
     </el-tabs>
 
-    <el-card class="audit-card" shadow="never"><template #header><div class="card-header"><span>审计说明</span><el-button type="primary" plain size="small" :disabled="isReadonly" :loading="isGenerating('interest-note')" @click="aiLongText('note')">🤖 AI辅助</el-button></div></template><el-input type="textarea" :autosize="{ minRows: 5 }" :model-value="auditNote" :disabled="isReadonly" placeholder="说明账户范围、利率来源、月度测算、账面差异及异常应对。" @change="(v: string) => saveText(NOTE_KEY, auditNote, v)" /></el-card>
-    <el-card class="audit-card" shadow="never"><template #header><div class="card-header"><span>审计结论</span><el-button type="primary" plain size="small" :disabled="isReadonly" :loading="isGenerating('interest-conclusion')" @click="aiLongText('conclusion')">🤖 AI辅助</el-button></div></template><el-input type="textarea" :autosize="{ minRows: 3 }" :model-value="auditConclusion" :disabled="isReadonly" placeholder="说明利息收入是否合理完整、差异是否需调整或追加程序。" @change="(v: string) => saveText(CONCLUSION_KEY, auditConclusion, v)" /></el-card>
+    <el-card class="audit-card" shadow="never"><template #header><div class="card-header"><span>审计说明</span><el-button type="primary" plain size="small" :disabled="isReadonly" :loading="isGenerating('interest-note')" @click="aiLongText('note')">🤖 AI辅助</el-button></div></template><el-input type="textarea" :autosize="{ minRows: 5 }" :model-value="auditNote" :disabled="isReadonly" placeholder="说明账户范围、利率来源、月度测算、账面差异及异常应对。" @change="(v: string) => saveText(NOTE_KEY, v)" /></el-card>
+    <el-card class="audit-card" shadow="never"><template #header><div class="card-header"><span>审计结论</span><el-button type="primary" plain size="small" :disabled="isReadonly" :loading="isGenerating('interest-conclusion')" @click="aiLongText('conclusion')">🤖 AI辅助</el-button></div></template><el-input type="textarea" :autosize="{ minRows: 3 }" :model-value="auditConclusion" :disabled="isReadonly" placeholder="说明利息收入是否合理完整、差异是否需调整或追加程序。" @change="(v: string) => saveText(CONCLUSION_KEY, v)" /></el-card>
     <details class="guidance"><summary>📋 编制提示</summary><p>年利率按小数录入，例如 1.50% 录入 0.015。旧版12行“月均余额+月利率”JSON会自动迁入“旧版月度数据迁入”账户，并按旧月利率折算平均年利率。</p></details>
   </div>
 </template>

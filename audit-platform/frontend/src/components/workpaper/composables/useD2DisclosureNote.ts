@@ -1194,7 +1194,7 @@ export function useD2DisclosureNote(options: UseD2DisclosureNoteOptions) {
   // ⑧ 前五名
   const top5Total = computed(() => crossSheet.adjudicationForDisclosure.value.total.current)
 
-  function top5Ratio(row: D2Top5Row): number {
+  function top5Ratio(row: Pick<D2Top5Row, 'arAmount' | 'contractAssetAmount'>): number {
     const base = top5Total.value
     if (!base) return 0
     return ((row.arAmount + row.contractAssetAmount) / base) * 100

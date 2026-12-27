@@ -32,7 +32,7 @@
     <div class="tab-toolbar">
       <div class="toolbar-left">
         <span class="toolbar-hint">科目 6401 · 重大调整核查</span>
-        <GtVoucherSamplingEngine
+        <GtVoucherSamplingEngine hide-idle-table
           :project-id="projectId"
           :workpaper-id="wpId"
           :account-code="samplingAccountCode"
@@ -284,7 +284,7 @@ import type { TbSourceCodes } from '../composables/shared/tbSourceCodes'
 import WpCommitInput from '../shared/WpCommitInput.vue'
 
 // spec: voucher-attach-account-mapping-closure（批次 3c，任务 14）
-const tbSourceCodes = inject<Ref<TbSourceCodes | null>>('tbSourceCodes', null)
+const tbSourceCodes = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
 
 /** 抽凭 account-code（逗号拼接，引擎侧会 split(',')） */
 const samplingAccountCode = computed(() =>

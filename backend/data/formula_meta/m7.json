@@ -218,7 +218,7 @@
       "name": "资本化支出 → H1固定资产",
       "formula": "M7-2 资本化支出合计 − H1 已确认转固金额",
       "category": "logic_check",
-      "source": "订阅固定资产转固确认事件核对资本化支出，容差 1 元；差异发布联动事件回写专项储备（capitalExpToH1）",
+      "source": "订阅固定资产转固确认事件核对资本化支出，容差 1 元（capitalExpToH1）",
       "template_ref": null,
       "expand": null,
       "symbol": "capitalExpToH1",

@@ -69,7 +69,8 @@ export interface ElementStat {
 
 export interface DeficiencyItem {
   tab: TabNumber
-  subPanel: ITSubPanel | null
+  /** 'mo' = Tab2 管理层凌驾子区（复用 subPanel 机制，不属 IT 子面板） */
+  subPanel: ITSubPanel | 'mo' | null
   index: number
   controlPoint: string
   deficiencyType: '设计无效' | '未实施'

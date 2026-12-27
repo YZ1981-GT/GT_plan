@@ -17,6 +17,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import { amountFormatter, amountParser } from '../composables/wpAmountInput'
+import { roundCents } from '@/utils/decimal'
 
 const props = withDefaults(
   defineProps<{
@@ -73,7 +74,7 @@ function onBlur(): void {
     draft.value = String(numeric.value)
     return
   }
-  const rounded = Math.round(parsed * 100) / 100
+  const rounded = roundCents(parsed)
   draft.value = String(rounded)
   if (rounded !== numeric.value) {
     emit('update:modelValue', rounded)

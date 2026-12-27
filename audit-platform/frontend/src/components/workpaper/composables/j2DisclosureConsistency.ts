@@ -11,6 +11,7 @@
  * 消费方：J2 两个披露 Tab 的勾稽面板（J2DisclosureConsistencyPanel）。
  */
 
+import { roundCents } from '@/utils/decimal'
 export interface ConsistencyItem {
   label: string
   rule: string
@@ -32,7 +33,7 @@ export interface J2ConsistencySummary {
 const TOLERANCE = 0.01
 
 function check(label: string, rule: string, left: number, right: number, refs: string[] = []): ConsistencyItem {
-  const diff = Math.round((left - right) * 100) / 100
+  const diff = roundCents(left - right)
   const level = Math.abs(diff) <= TOLERANCE ? 'ok' : 'error'
   const detail = level === 'ok' ? '' : `差异 ${diff.toFixed(2)}`
   return { label, rule, left, right, diff, level, detail, refs }

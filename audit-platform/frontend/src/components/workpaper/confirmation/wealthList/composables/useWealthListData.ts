@@ -18,6 +18,7 @@ import type {
   WealthListConclusion,
   WealthListPayload,
 } from '../wealthListTypes'
+import { roundCents } from '@/utils/decimal'
 
 function generateRowId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
@@ -102,7 +103,7 @@ export function buildWealthListMetrics(rows: WealthProductRow[]): WealthListMetr
     if (amt === 0) zeroAmountCount += 1
   }
 
-  const round2 = (n: number) => Math.round(n * 100) / 100
+  const round2 = (n: number) => roundCents(n)
   return {
     total_count: list.length,
     net_value_total: round2(netTotal),

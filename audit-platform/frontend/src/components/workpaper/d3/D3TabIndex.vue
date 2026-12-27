@@ -18,11 +18,13 @@ const props = defineProps<{
   allResponses: Map<string, any>
   isReadonly: boolean
   availableSheets?: Array<{ sheet_name?: string }>
-  applicableStandards?: string
+  /** 宿主经 normalizeApplicableStandards 归一后的列表（如 `['soe_standalone','soe','standalone']`） */
+  applicableStandards?: string[]
 }>()
 
 const indexRows = computed(() => {
-  const std = (props.applicableStandards || '').toLowerCase()
+  // 原先按字符串声明却收到数组，`[].toLowerCase()` 抛错 ⇒ 目录页渲染失败
+  const std = (props.applicableStandards ?? []).join(',').toLowerCase()
   return D3_INDEX_ROWS.map(row => {
     let applicable = row.applicable
     if (row.code === '附注上市') {

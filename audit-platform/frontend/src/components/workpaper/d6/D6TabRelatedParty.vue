@@ -433,7 +433,7 @@ const aiTip = computed(() => aiAvailable.value ? 'AI 辅助生成' : 'AI 服务�
 
 async function genRelatedPartyNote() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('related-party-note', auditNotes.value.explanation, {
+  const text = await generateAndConfirm('related-party', auditNotes.value.explanation, {
     task: '关联方合同资产分析说明',
     rowCount: rows.value.length,
     endBalanceTotal: totalRow.value.endBalance,

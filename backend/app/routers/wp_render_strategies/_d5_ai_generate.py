@@ -55,6 +55,8 @@ _SUPPORTED_SECTIONS = {
     "adj-explanation",
     "adj-conclusion",
     "detail-change",
+    # D5-2 明细表「审计结论」按钮（D5TabVoucherCheck.genDetailConclusion）
+    "detail-conclusion",
     "fv-rate-analysis",
     "fv-conclusion",
 }
@@ -88,6 +90,11 @@ _SECTION_PROMPTS: dict[str, str] = {
     "detail-change": (
         "请分析D5-2明细表各项目变动原因，基于期初期末审定数变动情况，"
         "区分应收票据和应收账款两类资产的变动特征和业务背景。"
+    ),
+    "detail-conclusion": (
+        "请生成D5-2明细表的'审计结论'，综合明细与D5-1审定表按类别聚合核对、"
+        "应收票据和应收账款两类资产的分类及变动情况，评价应收款项融资明细的"
+        "完整性与准确性，并说明是否存在需调整事项。"
     ),
     "fv-rate-analysis": (
         "请评价D5-4公允价值测算中使用的市场贴现利率的合理性，"

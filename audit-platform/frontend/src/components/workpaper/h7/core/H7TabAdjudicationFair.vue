@@ -168,6 +168,7 @@ import { useH7AdjudicationFair } from '../../composables/useH7AdjudicationFair'
 import { useAdjudicationBringIn } from '../../composables/useAdjudicationBringIn'
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import WpAmountInput from '../../shared/WpAmountInput.vue'
+import { roundCents } from '@/utils/decimal'
 
 const projectStore = useProjectStore()
 
@@ -220,7 +221,7 @@ const {
   // 公允价值模式单一调整列（审定=未审+aje）：aje/rje 净额均累加至 fairRow.aje（增量累加）
   updateCell: (_rowKey: string, _field: any, value: number) => {
     const live = num(fairRow.value.aje)
-    fairRow.value.aje = Math.round((live + value) * 100) / 100
+    fairRow.value.aje = roundCents(live + value)
     void persist('H7-1-fair', fairRow.value)
   },
   totalAudited: () => auditedFair.value,

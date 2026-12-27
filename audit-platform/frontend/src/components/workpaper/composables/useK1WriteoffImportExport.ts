@@ -161,7 +161,8 @@ export function useK1WriteoffImportExport(_opts: UseK1WriteoffImportExportOpts) 
   async function onImportFile(file: File): Promise<boolean> {
     importing.value = true
     try {
-      const { rows } = await parseFile<Record<string, any>>(file, { skipRows: 1 })
+      // parseFile 非泛型，行类型即 ParseResult 默认的 Record<string, any>
+      const { rows } = await parseFile(file, { skipRows: 1 })
       const parsed = parseImportedRows(rows)
       if (parsed.reversal.length === 0 && parsed.writeoff.length === 0) {
         ElMessage.warning('未解析到有效数据行，请检查「类别」列是否为转回/核销')

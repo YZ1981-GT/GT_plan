@@ -21,6 +21,7 @@ import type {
   InterestCalcRow,
   CreditCheckRow,
 } from '@/composables/useL1FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -105,7 +106,7 @@ export function useL1CrossSheet(
       detailTotal += row.endBalance
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) <= MATCH_THRESHOLD,
@@ -141,7 +142,7 @@ export function useL1CrossSheet(
       detailTotal += row.endBalance
     }
 
-    const diff = parseFloat((creditTotal - detailTotal).toFixed(2))
+    const diff = roundCents(creditTotal - detailTotal)
     return {
       diff,
       isConsistent: Math.abs(diff) <= MATCH_THRESHOLD,
@@ -175,8 +176,8 @@ export function useL1CrossSheet(
 
     // 短期借款利息全部费用化 → financialExpenseInterest = totalInterest
     return {
-      totalInterest: parseFloat(totalInterest.toFixed(2)),
-      financialExpenseInterest: parseFloat(totalInterest.toFixed(2)),
+      totalInterest: roundCents(totalInterest),
+      financialExpenseInterest: roundCents(totalInterest),
       byContract,
     }
   })

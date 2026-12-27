@@ -194,6 +194,7 @@ import {
   H8_SOE_LAYER_META,
   layerTotal,
   resolveCategoryEnd,
+  h8SoeNoteCheckLocalTotal,
   type H8SoeLayer,
   type H8SoeLayerBlock,
 } from '../../composables/h8SoeDisclosureModel'
@@ -201,6 +202,7 @@ import { buildH8SoeSyncPayloads } from '../../composables/h8DisclosureSyncPayloa
 import { H8_NOTE_SECTION } from '../../composables/h8NoteSectionMap'
 import { useAuditContext } from '@/composables/useAuditContext'
 import { handleDisclosureSyncError } from '../../composables/disclosureSyncError'
+import { roundCents } from '@/utils/decimal'
 
 const props = defineProps<{
   wpId: string
@@ -390,16 +392,10 @@ async function checkNoteConsistency(silent = false) {
       if (!silent) ElMessage.info(noteCheckMessage.value)
       return
     }
-    // 国企版合计=5层叶子行期末余额之和（account面值层期末=期初+增-减）
-    let localTotal = 0
-    for (const block of layers.value) {
-      for (const row of block.items) {
-        if (!row.isSubtotal) {
-          localTotal += (Number(row.begin) || 0) + (Number(row.increase) || 0) - (Number(row.decrease) || 0)
-        }
-      }
-    }
-    const diff = Math.round((localTotal - noteTotal) * 100) / 100
+    // 附注首个合计行=一、账面原值合计，首列=期初 ⇒ 比本页原值层期初合计
+    // （原实现遍历不存在的 block.items，恒抛错落到「校对附注异常」）
+    const localTotal = h8SoeNoteCheckLocalTotal(layers.value)
+    const diff = roundCents(localTotal - noteTotal)
     if (Math.abs(diff) <= 1) {
       noteCheckState.value = 'ok'
       noteCheckMessage.value = `与附注「${noteSectionId}」核对一致`

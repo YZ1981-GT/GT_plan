@@ -48,7 +48,7 @@
           <el-tag
             v-for="cycle in CYCLE_OPTIONS"
             :key="cycle"
-            :type="activeCycle === cycle ? '' : 'info'"
+            :type="activeCycle === cycle ? 'primary' : 'info'"
             :effect="activeCycle === cycle ? 'dark' : 'plain'"
             class="cycle-tag"
             @click="toggleCycleFilter(cycle)"
@@ -56,7 +56,7 @@
             {{ cycle }}
           </el-tag>
           <el-tag
-            :type="activeCycle === '' ? '' : 'info'"
+            :type="activeCycle === '' ? 'primary' : 'info'"
             :effect="activeCycle === '' ? 'dark' : 'plain'"
             class="cycle-tag"
             @click="toggleCycleFilter('')"
@@ -340,7 +340,7 @@
                 :model-value="row.elements"
                 :disabled="isReadonly"
                 size="small"
-                @change="(v: string[]) => updateC26RowElements(row.__idx, v)"
+                @change="(v: CheckboxValueType[]) => onC26ElementsChange(row.__idx, v)"
               >
                 <el-checkbox
                   v-for="el in FOUR_ELEMENTS"
@@ -404,7 +404,7 @@
  */
 import { computed, ref, onMounted, onBeforeUnmount, toRef } from 'vue'
 import { InfoFilled, Plus, Delete, MagicStick, UploadFilled } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type CheckboxValueType } from 'element-plus'
 import { downloadAttachment } from '@/components/attachment/downloadAttachment'
 import AttachmentEyeButton from '@/components/attachment/AttachmentEyeButton.vue'
 import { useC25C26Data } from '@/composables/useC25C26Data'
@@ -463,6 +463,11 @@ const {
   toRef(() => props.projectId || ''),
   isReadonly,
 )
+
+/** el-checkbox-group 的 change 按宽类型声明；四要素勾选项的值都是字符串 */
+function onC26ElementsChange(rowIndex: number, v: CheckboxValueType[]): void {
+  updateC26RowElements(rowIndex, v.filter((e): e is string => typeof e === 'string'))
+}
 
 const ai = useWpAiSuggest({ wpId: props.wpId, sheetName: 'C26' })
 

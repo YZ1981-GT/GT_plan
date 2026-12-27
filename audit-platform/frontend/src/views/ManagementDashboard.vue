@@ -642,7 +642,7 @@ const sortedProjectProgress = computed(() => {
 async function refreshAll() {
   loading.value = true
   try {
-    const [ov, progress, workload, alerts, group, heatmap, quality, activities] = await Promise.all([
+    const [ov, progress, workload, alerts, group, heatmap, quality] = await Promise.all([
       getDashboardOverview().catch(() => ({})),
       getDashboardProjectProgress().catch(() => []),
       getDashboardStaffWorkload().catch(() => []),

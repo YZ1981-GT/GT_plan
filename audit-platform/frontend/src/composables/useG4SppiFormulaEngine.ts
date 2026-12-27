@@ -4,6 +4,7 @@
  * 对齐 Excel《G4 债权投资.xlsx》G4-5~G4-8
  */
 
+import { roundCents } from '@/utils/decimal'
 export function parseNum(v: unknown): number {
   if (v === null || v === undefined || v === '') return 0
   const n = Number(v)
@@ -202,7 +203,7 @@ export interface BenchmarkPeriodRow {
 
 /** 单期差异 = 合同现金流 − 基准现金流 */
 export function calcBenchmarkPeriodDiff(contractCf: number, benchmarkCf: number): number {
-  return Math.round((parseNum(contractCf) - parseNum(benchmarkCf)) * 100) / 100
+  return roundCents(parseNum(contractCf) - parseNum(benchmarkCf))
 }
 
 /** 未折现累计绝对差异 / 基准合计绝对值 → 差异率（%） */
@@ -215,7 +216,7 @@ export function calcBenchmarkDiffRate(rows: BenchmarkPeriodRow[]): number {
     absBench += Math.abs(parseNum(r.benchmarkCf))
   }
   if (absBench < 1e-9) return absDiff > 0 ? 100 : 0
-  return Math.round((absDiff / absBench) * 10000) / 100
+  return roundCents((absDiff / absBench) * 100)
 }
 
 /**
@@ -238,7 +239,7 @@ export function determineBenchmarkSppiConclusion(
 // ══════════════════════════════════════════════════════════
 
 export function calcInventoryTotal(faceValue: number, quantity: number): number {
-  return Math.round(parseNum(faceValue) * parseNum(quantity) * 100) / 100
+  return roundCents(parseNum(faceValue) * parseNum(quantity))
 }
 
 /**
@@ -262,11 +263,11 @@ export function calcReportDateQuantity(
 }
 
 export function calcReportDateTotal(reportFaceValue: number, reportQuantity: number): number {
-  return Math.round(parseNum(reportFaceValue) * parseNum(reportQuantity) * 100) / 100
+  return roundCents(parseNum(reportFaceValue) * parseNum(reportQuantity))
 }
 
 export function calcReconciliationVariance(reportDateTotal: number, bookTotal: number): number {
-  return Math.round((parseNum(reportDateTotal) - parseNum(bookTotal)) * 100) / 100
+  return roundCents(parseNum(reportDateTotal) - parseNum(bookTotal))
 }
 
 /** 数量差异 = 报表日推算数量 − 账面结存数量 */

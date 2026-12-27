@@ -15,7 +15,7 @@
         </div>
         <el-empty v-if="!runs.length" description="暂无历史记录" />
         <div v-else class="qed__list">
-          <div v-for="run in runs" :key="String(run.id)" class="qed__item">
+          <div v-for="run in runs" :key="String((run as Record<string, unknown>).id)" class="qed__item">
             <div class="qed__item-main">
               <span class="qed__source">{{ (run as Record<string, unknown>).source_key }}</span>
               <span class="qed__count">共 {{ (run as Record<string, unknown>).execution_count }} 次</span>
@@ -36,7 +36,7 @@
       <el-tab-pane label="导出证据" name="artifacts">
         <el-empty v-if="!artifacts.length" description="暂无证据记录" />
         <div v-else class="qed__list">
-          <div v-for="art in artifacts" :key="String(art.id)" class="qed__item">
+          <div v-for="art in artifacts" :key="String((art as Record<string, unknown>).id)" class="qed__item">
             <div class="qed__item-main">
               <span class="qed__source">{{ (art as Record<string, unknown>).source_key }}</span>
               <el-tag

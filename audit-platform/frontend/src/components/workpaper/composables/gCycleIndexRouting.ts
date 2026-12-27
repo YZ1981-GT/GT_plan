@@ -48,7 +48,7 @@ export function pickCycleWorkpapersFromCache(
 
 /** 目录页 htmlData：去掉 navigation_rows（强制从 availableSheets 重建架构树），并补全 cycle_workpapers */
 export function buildDirectoryHtmlData(
-  htmlData: Record<string, unknown> | undefined,
+  htmlData: Record<string, unknown> | null | undefined,
   sheetCache?: Record<string, unknown>,
 ): Record<string, unknown> | undefined {
   if (!htmlData && !sheetCache) return undefined

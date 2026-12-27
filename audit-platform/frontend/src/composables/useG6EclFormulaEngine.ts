@@ -2,7 +2,7 @@
  * G6 其他债权投资(ECL组) — 公式引擎
  *
  * 8个纯函数 + parseNum，无副作用、无Vue响应式依赖，支持 fast-check PBT 验证。
- * 所有数值结果保留2位小数（Math.round(x * 100) / 100）。
+ * 所有数值结果保留2位小数（roundCents：按分 half-up，与后端 ROUND_HALF_UP 同口径）。
  *
  * 核心公式链（G6-12减值准备测算）：
  * - Stage1/2：③ = ①账面余额 × ②损失率；⑥ = ⑤×②A + ①×(②A−②)
@@ -16,6 +16,7 @@
  * Spec: .kiro/specs/g6-other-bond-investment-ecl/ Requirements 6.1, 3.2
  */
 
+import { roundCents } from '@/utils/decimal'
 // ═══ parseNum: 安全数值转换（null/undefined/NaN/空串 → 0）═══
 
 export function parseNum(v: unknown): number {
@@ -25,7 +26,7 @@ export function parseNum(v: unknown): number {
 }
 
 function round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ═══ P1: 减值准备 ③ = ① 账面余额 × ② 预期信用损失率（Stage1/2）═══
@@ -149,6 +150,22 @@ export function isDebitCreditBalanced(debits: number[], credits: number[]): bool
 // ═══ G6-13: 期限折算 PD / ECL 率 / 与上期差异 ═══
 
 /**
+ * 按阶段确定 PD 展望期月数：
+ * Stage1 → min(剩余月数, 12)；Stage2/3 / 未填阶段 → 剩余存续期。
+ */
+export function effectivePdHorizonMonths(
+  stage: string | null | undefined,
+  remainingMonths: number,
+): number {
+  const months = Math.max(0, parseNum(remainingMonths))
+  const normalized = String(stage || '').trim().toLowerCase().replace(/\s+/g, '')
+  if (normalized === 'stage1' || normalized === '1' || normalized.includes('一阶段')) {
+    return Math.min(months, 12)
+  }
+  return months
+}
+
+/**
  * 一年期边际 PD → 期限折算 PD；传入 stage 时 Stage1 自动封顶 12 个月
  * （月数口径 effectivePdHorizonMonths：Stage1 → min(剩余月数, 12)）。
  *
@@ -250,5 +267,5 @@ export function isReversalValid(reversalAmount: number, accumulatedProvision: nu
  */
 export function calcSumColumn(values: number[]): number {
   const total = values.reduce((s, v) => s + parseNum(v), 0)
-  return Math.round(total * 100) / 100
+  return roundCents(total)
 }

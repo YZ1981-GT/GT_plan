@@ -19,8 +19,10 @@
         class="gt-pd-refresh-all-btn"
       >
         <template v-if="chainExec.executing.value">执行中...</template>
-        <template v-else>🔄 一键刷新全部</template>
+        <template v-else>一键刷新全部</template>
       </el-button>
+      <el-button :disabled="chainExec.executing.value" @click="showBatchSampling = true">一键抽凭</el-button>
+      <el-button data-testid="pd-sampling-ledger" @click="showSamplingLedger = true">抽凭台账</el-button>
     </div>
 
     <!-- 全链路执行进度面板 -->
@@ -42,6 +44,7 @@
             <template v-else-if="step.status === 'skipped'">⊘</template>
           </span>
           <span class="gt-chain-step__label">{{ step.label }}</span>
+          <span v-if="step.key !== 'push_formulas' && summarizeRefreshStep(step.key, step.summary)" class="gt-chain-step__receipt">{{ summarizeRefreshStep(step.key, step.summary) }}</span>
           <el-tooltip
             v-if="step.status === 'failed' && step.error"
             :content="step.error"
@@ -162,6 +165,8 @@
       title="重新分配底稿"
       @confirm="onReassignConfirm"
     />
+    <BatchVoucherSamplingDialog v-model="showBatchSampling" :project-id="projectId" />
+    <VoucherSamplingLedgerDialog v-model="showSamplingLedger" :project-id="projectId" />
   </div>
 </template>
 <script setup lang="ts">
@@ -183,7 +188,9 @@ import http from '@/utils/http'
 import StaffSelectDialog from '@/components/assignment/StaffSelectDialog.vue'
 import { handleApiError } from '@/utils/errorHandler'
 import WorkflowProgress from '@/components/common/WorkflowProgress.vue'
-import { useChainExecution } from '@/composables/useChainExecution'
+import BatchVoucherSamplingDialog from '@/components/workpaper/voucher-sampling/BatchVoucherSamplingDialog.vue'
+import VoucherSamplingLedgerDialog from '@/components/workpaper/voucher-sampling/VoucherSamplingLedgerDialog.vue'
+import { useChainExecution, summarizeRefreshStep } from '@/composables/useChainExecution'
 import { useProjectStore } from '@/stores/project'
 
 use([PieChart, BarChart, TitleComponent, TooltipComponent, GridComponent, CanvasRenderer])
@@ -196,6 +203,8 @@ const projectYear = computed<number | null>(() => projectStore.year ?? null)
 // ── 全链路执行 ──
 const chainExec = useChainExecution(projectId)
 const showChainProgress = ref(false)
+const showBatchSampling = ref(false)
+const showSamplingLedger = ref(false)
 
 /** 一键刷新全部按钮点击 */
 async function onRefreshAll() {
@@ -206,7 +215,7 @@ async function onRefreshAll() {
   }
   try {
     await ElMessageBox.confirm(
-      '将依次执行以下步骤：\n1. 重算试算表\n2. 生成底稿\n3. 生成报表\n4. 生成附注\n\n确认执行？',
+      '将依次执行：\n1. 重算试算表\n2. 生成报表\n3. 底稿表间关联\n4. 公式推送\n5. 附注从底稿刷新\n\n不会重新生成底稿，也不会新建附注章节。合并项目会跳过只适用于单体的步骤，请改用合并模块的全量刷新。',
       '一键刷新全部',
       {
         confirmButtonText: '确认执行',
@@ -450,6 +459,11 @@ onMounted(refresh)
   font-size: var(--gt-font-size-xs);
   color: var(--gt-color-text-tertiary);
   margin-left: 4px;
+}
+.gt-chain-step__receipt {
+  font-size: var(--gt-font-size-xs);
+  color: var(--gt-color-text-secondary);
+  max-width: 280px;
 }
 .gt-chain-step__skip-hint {
   margin-left: 4px;

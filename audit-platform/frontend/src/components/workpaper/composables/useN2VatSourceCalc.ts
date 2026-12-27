@@ -49,6 +49,7 @@ import {
   type N2VatVariance,
 } from './useN2VatSourceEngine'
 import type { ChecklistResponse } from './useN2FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -478,7 +479,7 @@ export function useN2VatSourceCalc(options: UseN2VatSourceCalcOptions) {
    * 由组件在（一）数据变化后调用（watch 实际数据，禁用一次性挂载防护）。
    */
   async function syncVatPayable(): Promise<void> {
-    await saveField(SHEET, FIELD.vatPayable, parseFloat(vatPayable.value.toFixed(2)))
+    await saveField(SHEET, FIELD.vatPayable, roundCents(vatPayable.value))
   }
 
   // ─── Return ────────────────────────────────────────────────────────────────

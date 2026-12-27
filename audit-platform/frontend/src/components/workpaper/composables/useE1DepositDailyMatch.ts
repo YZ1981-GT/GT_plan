@@ -7,7 +7,7 @@
  */
 import { newUuid } from '@/utils/uuid'
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
-import type { UseE1BaseOptions, ChecklistItem } from './useE1Adjudication'
+import type { UseE1BaseOptions, ChecklistResponse } from './useE1Adjudication'
 import { parseNum } from './useE1FormulaEngine'
 
 export const E1_DEPOSIT_DAILY_PACK_KEY = 'E1-deposit-daily-pack'
@@ -530,7 +530,7 @@ export function useE1DepositDailyMatch(options: UseE1BaseOptions) {
       rateOverrides: pack.value.rateOverrides,
       bookInterest: pack.value.bookInterest,
     })
-    const item: ChecklistItem = {
+    const item: ChecklistResponse = {
       item_id: E1_DEPOSIT_DAILY_PACK_KEY,
       conclusion: null,
       remark,

@@ -22,6 +22,7 @@ import {
 } from './i6AdjDraftHelpers'
 import { I6_GROSS_FALLBACK_STANDARD, I6_WRONG_LEGACY_ACCOUNT } from './i6AccountScope'
 import { I2_GROSS_FALLBACK_STANDARD } from './i2AccountScope'
+import { roundCents } from '@/utils/decimal'
 
 export { mergeI63LinesSkippingExisting, parseI63Rows, I63_ROWS_KEY } from './i6AdjDraftHelpers'
 export type { I6AdjRow } from './i6AdjDraftHelpers'
@@ -332,8 +333,8 @@ export function summarizeI6Targeted(
   periodCreditTotal = 0,
 ): I6TargetedSummary {
   const sampleCount = rows.length
-  const checkedDebitTotal = Math.round(rows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const checkedCreditTotal = Math.round(rows.reduce((s, r) => s + _num(r.creditAmount), 0) * 100) / 100
+  const checkedDebitTotal = roundCents(rows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const checkedCreditTotal = roundCents(rows.reduce((s, r) => s + _num(r.creditAmount), 0))
   const anomalyCount = rows.filter((r) => isAbnormalFlag(r.isAbnormal) || hasFailedCheck(r)).length
   const failCheckCount = rows.filter(hasFailedCheck).length
   const pendingCount = rows.filter((r) => !isRowChecksComplete(r)).length
@@ -342,20 +343,20 @@ export function summarizeI6Targeted(
   const specificRows = rows.filter((r) => r.isSpecific || !!r.selectionReason)
   const samplingRows = rows.filter((r) => !(r.isSpecific || !!r.selectionReason))
   const specificCount = specificRows.length
-  const specificDebitTotal = Math.round(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
-  const samplingDebitTotal = Math.round(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0) * 100) / 100
+  const specificDebitTotal = roundCents(specificRows.reduce((s, r) => s + _num(r.debitAmount), 0))
+  const samplingDebitTotal = roundCents(samplingRows.reduce((s, r) => s + _num(r.debitAmount), 0))
 
   let coverageRate: number | null = null
   let creditCoverageRate: number | null = null
   let specificCoverageRate: number | null = null
   let samplingCoverageRate: number | null = null
   if (periodDebitTotal > 0) {
-    coverageRate = Math.round((checkedDebitTotal / periodDebitTotal) * 10000) / 100
-    specificCoverageRate = Math.round((specificDebitTotal / periodDebitTotal) * 10000) / 100
-    samplingCoverageRate = Math.round((samplingDebitTotal / periodDebitTotal) * 10000) / 100
+    coverageRate = roundCents((checkedDebitTotal / periodDebitTotal) * 100)
+    specificCoverageRate = roundCents((specificDebitTotal / periodDebitTotal) * 100)
+    samplingCoverageRate = roundCents((samplingDebitTotal / periodDebitTotal) * 100)
   }
   if (periodCreditTotal > 0) {
-    creditCoverageRate = Math.round((checkedCreditTotal / periodCreditTotal) * 10000) / 100
+    creditCoverageRate = roundCents((checkedCreditTotal / periodCreditTotal) * 100)
   }
 
   return {
@@ -437,7 +438,7 @@ export function extractI6PeriodMovement(raw: unknown): I6PeriodMovement {
     const audited = unadj + _num(r?.aje) + _num(r?.rje)
     auditedTotal += audited
   }
-  auditedTotal = Math.round(auditedTotal * 100) / 100
+  auditedTotal = roundCents(auditedTotal)
   return {
     debitTotal: auditedTotal,
     creditTotal: 0,
@@ -457,7 +458,7 @@ export function extractI62ProjectCatalog(raw: unknown): I62ProjectRef[] {
     const months = Array.isArray(r?.months) ? r.months : []
     const unadj = months.reduce((s: number, m: unknown) => s + _num(m), 0)
     const audited = unadj + _num(r?.aje) + _num(r?.rje)
-    out.push({ projectName: name, auditedAmount: Math.round(audited * 100) / 100 })
+    out.push({ projectName: name, auditedAmount: roundCents(audited) })
   }
   return out
 }
@@ -558,11 +559,9 @@ export function analyzeI62ProjectConsistency(
 }
 
 export function syncSpecificAmountFromRows(rows: I6TargetedCheckRow[]): number {
-  return Math.round(
-    rows
+  return roundCents(rows
       .filter((r) => r.isSpecific || !!r.selectionReason)
-      .reduce((s, r) => s + _num(r.debitAmount), 0) * 100,
-  ) / 100
+      .reduce((s, r) => s + _num(r.debitAmount), 0))
 }
 
 export function suggestAbnormalFromFailedChecks(row: I6TargetedCheckRow): string {

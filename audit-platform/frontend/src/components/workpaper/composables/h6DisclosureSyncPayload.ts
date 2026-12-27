@@ -20,6 +20,7 @@ import {
   type H6DisclosureState,
 } from './h6DisclosureModel'
 import type { ColumnDef } from './disclosureColumnDefs'
+import { roundCents } from '@/utils/decimal'
 
 export interface H6SyncFromWorkpaperPayload {
   wp_id: string
@@ -46,7 +47,7 @@ const H6_SOE_CLEARING_COLUMNS: ColumnDef[] = [
 ]
 
 function amt(v: number): number {
-  return Math.round(n(v) * 100) / 100
+  return roundCents(n(v))
 }
 
 /** 上市：期末余额 / 上年年末余额 */

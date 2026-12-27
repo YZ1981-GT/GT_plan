@@ -13,6 +13,7 @@
  *       Requirements 7.1~7.5 / Property 11
  */
 
+import { roundCents } from '@/utils/decimal'
 // ─────────────────── 类型 ───────────────────
 
 /** 一组可扩行的规格声明（由调用方按循环差异声明） */
@@ -131,7 +132,7 @@ export function sumGroupField<T extends DbpDynamicRow>(
       if (typeof v === 'number' && Number.isFinite(v)) total += v
     }
   }
-  return Math.round(total * 100) / 100
+  return roundCents(total)
 }
 
 /**

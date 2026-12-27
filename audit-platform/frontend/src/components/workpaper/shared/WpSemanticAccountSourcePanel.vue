@@ -32,7 +32,7 @@ const props = withDefaults(
     /** render 下发的 `html_data.tb_source_codes` 原始对象 */
     source?: unknown
     /** 槽 key 展示顺序（循环声明） */
-    slotOrder?: string[]
+    slotOrder?: readonly string[]
     /** 槽 key → 中文名兜底（后端已给 label 时优先后端） */
     slotLabels?: Record<string, string>
     /** 面板标题 */

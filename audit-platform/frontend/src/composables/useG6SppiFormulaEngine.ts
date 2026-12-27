@@ -5,7 +5,7 @@
  * 计量属性：以公允价值计量且变动计入其他综合收益（FVOCI-Debt）
  *
  * 6个纯函数 + parseNum，无副作用、无Vue响应式依赖，支持 fast-check PBT 验证。
- * 所有金额结果保留2位小数（Math.round(x * 100) / 100）。
+ * 所有金额结果保留2位小数（roundCents：按分 half-up，与后端 ROUND_HALF_UP 同口径）。
  *
  * **SPPI组核心验证场景**：
  * - G6-5 公允价值测试：Level1/2/3公允价值差异计算
@@ -26,6 +26,7 @@
  * Spec: .kiro/specs/g6-other-bond-investment-sppi/ Requirements 3.2~3.4, 6.3, 7.1
  */
 
+import { roundCents } from '@/utils/decimal'
 // ══════════════════════════════════════════════════════════
 // parseNum — 输入清洗（null/undefined/NaN/空串 → 0）
 // ══════════════════════════════════════════════════════════
@@ -85,7 +86,7 @@ export function calcEffectiveInterest(
   dayCountBasis: G6DayCountBasis | string = 'ACT/365',
 ): number {
   const den = dayCountDenominator(dayCountBasis)
-  return Math.round(parseNum(amortizedCost) * parseNum(effectiveRate) * parseNum(days) / den * 100) / 100
+  return roundCents(parseNum(amortizedCost) * parseNum(effectiveRate) * parseNum(days) / den)
 }
 
 // ══════════════════════════════════════════════════════════
@@ -108,7 +109,7 @@ export function calcCashInflow(
   dayCountBasis: G6DayCountBasis | string = 'ACT/365',
 ): number {
   const den = dayCountDenominator(dayCountBasis)
-  return Math.round(parseNum(faceValue) * parseNum(couponRate) * parseNum(days) / den * 100) / 100
+  return roundCents(parseNum(faceValue) * parseNum(couponRate) * parseNum(days) / den)
 }
 
 /**
@@ -121,7 +122,7 @@ export function calcRemainingFace(
 ): number {
   return Math.max(
     0,
-    Math.round((parseNum(faceValue) - parseNum(priorPrincipalRecovered)) * 100) / 100,
+    roundCents(parseNum(faceValue) - parseNum(priorPrincipalRecovered)),
   )
 }
 
@@ -144,14 +145,12 @@ export function calcEndingAmortized(
   cashInflow: number,
   principalRecovered = 0,
 ): number {
-  return Math.round(
-    (parseNum(opening) + parseNum(interest) - parseNum(cashInflow) - parseNum(principalRecovered)) * 100,
-  ) / 100
+  return roundCents(parseNum(opening) + parseNum(interest) - parseNum(cashInflow) - parseNum(principalRecovered))
 }
 
 /** 初始入账价值 = 购买对价 + 交易费用 */
 export function calcInitialCarryingAmount(purchasePrice: number, transactionCost: number): number {
-  return Math.round((parseNum(purchasePrice) + parseNum(transactionCost)) * 100) / 100
+  return roundCents(parseNum(purchasePrice) + parseNum(transactionCost))
 }
 
 /**
@@ -164,7 +163,7 @@ export function calcInterestBasis(
 ): number {
   const gross = parseNum(openingAmortized)
   if (String(stage) === 'Stage3') {
-    return Math.round((gross - parseNum(openingImpairment)) * 100) / 100
+    return roundCents(gross - parseNum(openingImpairment))
   }
   return gross
 }
@@ -328,7 +327,7 @@ export function migrateLegacyChangeToNetIncrease(legacyAdjust: number): number {
  * @returns 公允价值，保留2位小数
  */
 export function calcFairValueAmount(qty: number, unitPrice: number): number {
-  return Math.round(parseNum(qty) * parseNum(unitPrice) * 100) / 100
+  return roundCents(parseNum(qty) * parseNum(unitPrice))
 }
 
 /**
@@ -338,7 +337,7 @@ export function calcFairValueAmount(qty: number, unitPrice: number): number {
  * @returns 差异金额，保留2位小数；正值=审定>未审
  */
 export function calcFairValueDiff(audited: number, unadjusted: number): number {
-  return Math.round((parseNum(audited) - parseNum(unadjusted)) * 100) / 100
+  return roundCents(parseNum(audited) - parseNum(unadjusted))
 }
 
 /**
@@ -350,9 +349,7 @@ export function calcFairValueQtyImpact(
   unadjQty: number,
   unadjPrice: number,
 ): number {
-  return Math.round(
-    (parseNum(auditedQty) - parseNum(unadjQty)) * parseNum(unadjPrice) * 100,
-  ) / 100
+  return roundCents((parseNum(auditedQty) - parseNum(unadjQty)) * parseNum(unadjPrice))
 }
 
 /**
@@ -364,9 +361,7 @@ export function calcFairValuePriceImpact(
   auditedPrice: number,
   unadjPrice: number,
 ): number {
-  return Math.round(
-    parseNum(auditedQty) * (parseNum(auditedPrice) - parseNum(unadjPrice)) * 100,
-  ) / 100
+  return roundCents(parseNum(auditedQty) * (parseNum(auditedPrice) - parseNum(unadjPrice)))
 }
 
 // ══════════════════════════════════════════════════════════

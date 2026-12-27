@@ -33,6 +33,7 @@ import {
 } from './n1DisclosureConsistency'
 import { deriveDisclosureDetailRows, deriveUnrecognizedLossPayload } from './useN1DisclosureSource'
 import type { N1SegColumn, N1Segment } from './shared/disclosureSegmentTypes'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 源模板行骨架 ────────────────────────────────────────────────────────────
 
@@ -276,7 +277,7 @@ function sumNullable(vals: readonly NullableAmount[]): NullableAmount {
     has = true
     total += v
   }
-  return has ? Math.round(total * 100) / 100 : null
+  return has ? roundCents(total) : null
 }
 
 function parseJsonArray<T>(raw: unknown): T[] | null {

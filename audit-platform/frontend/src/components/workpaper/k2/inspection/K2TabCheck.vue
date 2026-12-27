@@ -472,6 +472,7 @@ function handlePushAbnormalToK23(): void {
       accountCode: k2CheckAccountCode.value,
       source: 'K2-6-abnormal',
       suggestedEntries: entries,
+      timestamp: Date.now(),
     })
     ElMessage.success(`已推送 ${entries.length} 笔异常凭证至K2-3`)
   } catch {

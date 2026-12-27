@@ -733,7 +733,7 @@ import WpAmountInput from '../../shared/WpAmountInput.vue'
  * 对齐致同模板：目标→样本选取→测试→说明→结论
  */
 import { computed, inject, ref, toRef, onMounted, nextTick, defineAsyncComponent, type Ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type CheckboxValueType } from 'element-plus'
 import {
   useH3AdditionCheck,
   H3_CHANGE_TYPE_OPTS,
@@ -818,7 +818,8 @@ const measurementModelTyped = computed(() =>
 const { getValue, setValue, saveImmediate } = useH3FormData({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
-  measurementModel: measurementModelRef as any,
+  allResponses: toRef(props, 'allResponses'),
+  measurementModel: measurementModelRef,
 })
 
 const state = useH3AdditionCheck({
@@ -865,8 +866,9 @@ const auditConclusionPlaceholder = computed(() =>
     : 'A、增减变动真实准确、公允计量恰当。B、除下列事项外未见异常。C、存在重大问题，不可确认。',
 )
 
-function onTestReasonsChange(val: string[] | number[]) {
-  state.updateTestReasons(val as H3TestReason[])
+/** el-checkbox-group 的 change 按宽类型声明；勾选项的值都是 H3TestReason 字符串 */
+function onTestReasonsChange(val: CheckboxValueType[]) {
+  state.updateTestReasons(val.filter((v): v is H3TestReason => typeof v === 'string'))
 }
 
 function isTitleCertTrace(row: H3TraceRow): boolean {

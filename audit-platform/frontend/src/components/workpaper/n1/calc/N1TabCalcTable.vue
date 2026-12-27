@@ -345,7 +345,7 @@
             :loading="writebackLiabilityLoading"
             @click="handlePublishToN3"
           >
-            联动 → N3
+            保存负债合计
           </el-button>
         </div>
       </div>
@@ -467,7 +467,7 @@
           <li>确认递延税资产前提：预期未来有足够应纳税所得额用以利用可抵扣差异</li>
           <li>N1-5可弥补亏损可确认额 = min(未弥补亏损, 预计未来应纳税所得额) × 税率</li>
           <li>"回填→N1-1"将资产部分合计写入N1-1审定表</li>
-          <li>"联动→N3"将负债部分合计通过EventBus发布给N3递延所得税负债底稿</li>
+          <li>"保存负债合计"将负债部分合计保存到本底稿，供 N1 与 N3 递延所得税负债对应核对取用</li>
           <li>同一纳税主体递延税资产与负债可抵销后净额列示；不同主体不能抵销</li>
           <li>本表63行×15列，覆盖21个计算公式</li>
         </ul>
@@ -514,6 +514,7 @@ import { generateN1Text } from '../../composables/useN1AiText'
 import { deriveDisclosureLossRows } from '../../composables/useN1DisclosureSource'
 import { eventBus } from '@/utils/eventBus'
 import type { N1CalcTableComputed } from '../../composables/useN1CalcTable'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -751,8 +752,8 @@ async function handlePullFromLossCheck() {
       base += effectiveRecognized
       asset += effectiveRecognized * taxRate
     }
-    base = parseFloat(base.toFixed(2))
-    asset = parseFloat(asset.toFixed(2))
+    base = roundCents(base)
+    asset = roundCents(asset)
     if (base <= 0) {
       ElMessage.warning('N1-5 无可确认的可弥补亏损（均已届满或确认额为 0）')
       return
@@ -778,7 +779,7 @@ async function handlePullFromLossCheck() {
     base += Math.min(r.unrecovered, r.futureTaxableIncome)
     asset += r.recognizableAsset
   }
-  base = parseFloat(base.toFixed(2))
+  base = roundCents(base)
   if (base <= 0) {
     ElMessage.warning('N1-5 无可确认的可弥补亏损（均已届满或预计应纳税所得额为 0）')
     return
@@ -866,7 +867,7 @@ async function handlePushDiffToAdjustment() {
   for (const r of diffRows) {
     const description = `${DIFF_PUSH_PREFIX}${r.itemName}`
     if (existingDesc.has(description)) continue
-    const diff = parseFloat(r.assetDiff.toFixed(2))
+    const diff = roundCents(r.assetDiff)
     entries.push({
       id: `adj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       type: 'AJE',
@@ -919,7 +920,7 @@ async function handleWritebackAsset() {
   }
 }
 
-// ─── 联动N3（递延税负债合计） ────────────────────────────────────────────────
+// ─── 保存递延税负债合计（N1-4-total-deferred-tax-liability，供 N1/N3 对应核对取用） ───
 
 async function handlePublishToN3() {
   writebackLiabilityLoading.value = true
@@ -929,16 +930,9 @@ async function handlePublishToN3() {
     await formData.saveField('N1-4-total-deferred-tax-liability', {
       remark: String(liabilityTotal),
     })
-    // 发布EventBus通知N3底稿
-    eventBus.emit('deferred-tax:liability-from-n1', {
-      liabilityTotal,
-      wpCode: 'N1',
-      source: 'N1-4',
-      timestamp: Date.now(),
-    })
-    ElMessage.success(`递延税负债合计 ${fmtAmt(liabilityTotal)} 已联动N3`)
+    ElMessage.success(`已保存递延所得税负债合计 ${fmtAmt(liabilityTotal)}`)
   } catch (err: any) {
-    ElMessage.error(`联动失败：${err?.message || '未知错误'}`)
+    ElMessage.error(`保存失败：${err?.message || '未知错误'}`)
   } finally {
     writebackLiabilityLoading.value = false
   }

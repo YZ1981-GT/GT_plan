@@ -19,6 +19,7 @@ import {
 } from '@/composables/useG6EclFormulaEngine'
 import { ElMessageBox } from 'element-plus'
 import type { ImpairmentCalcRow } from './useG6EclFormData'
+import { roundCents } from '@/utils/decimal'
 
 export interface GroupSubtotal {
   amortizedCost: number         // Σ① 账面余额
@@ -46,7 +47,7 @@ export interface ImpairmentCalcGrouped {
 
 function sumColumn(rows: ImpairmentCalcRow[], key: keyof ImpairmentCalcRow): number {
   const total = rows.reduce((s, r) => s + parseNum(r[key] as number), 0)
-  return Math.round(total * 100) / 100
+  return roundCents(total)
 }
 
 /**
@@ -460,7 +461,7 @@ export function useG6EclImpairmentCalc() {
       row.impairmentProvision = calcImpairmentProvision(bal, row.creditLossRate)
     }
 
-    row.bookValue = Math.round((bal - parseNum(row.impairmentProvision)) * 100) / 100
+    row.bookValue = roundCents(bal - parseNum(row.impairmentProvision))
 
     if (!row.adjRateTouched) {
       row.adjustedCreditLossRate = parseNum(row.creditLossRate)
@@ -490,8 +491,8 @@ export function useG6EclImpairmentCalc() {
     row.adjBookValue = calcAdjustedBookValue(row.adjBalance, row.adjImpairment)
 
     const diff = parseNum(row.adjImpairment) - parseNum(row.priorImpairment)
-    row.currentProvision = Math.round(Math.max(0, diff) * 100) / 100
-    row.currentReversal = Math.round(Math.max(0, -diff) * 100) / 100
+    row.currentProvision = roundCents(Math.max(0, diff))
+    row.currentReversal = roundCents(Math.max(0, -diff))
 
     // 同步 stage ↔ stageGroup
     if (row.stage && row.stage !== row.stageGroup) {

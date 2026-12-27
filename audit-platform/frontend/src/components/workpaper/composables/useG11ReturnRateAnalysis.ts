@@ -27,6 +27,7 @@ import { useWorkpaperAuditYear, fetchTrialBalanceByPrefix } from './workpaperAud
 import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
 import { G11_ITEM_IDS } from './g11StorageContract'
+import { roundCents } from '@/utils/decimal'
 
 export interface G11ReturnRateRow {
   id: string
@@ -446,7 +447,7 @@ export function useG11ReturnRateAnalysis(opts: {
       )
     }
     const rrTotal = calcSubtotal(rows.value.map((r) => r.currentIncome))
-    const diff = Math.round((rrTotal - adjTotal) * 100) / 100
+    const diff = roundCents(rrTotal - adjTotal)
     return { adjTotal, rrTotal, diff, mismatched: Math.abs(diff) > 0.01 && adjTotal !== 0 }
   })
 

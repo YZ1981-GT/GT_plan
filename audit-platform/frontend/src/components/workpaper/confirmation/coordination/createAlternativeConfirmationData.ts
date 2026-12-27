@@ -21,6 +21,7 @@ import type {
   CheckRow,
   BlockType,
 } from '../alternativeD05/alternativeD05Types'
+import { roundCents } from '@/utils/decimal'
 
 // ─── ID 生成工具（逐字对齐 D05） ─────────────────────────────────────────────
 
@@ -30,7 +31,7 @@ function generateId(): string {
 
 /** 精确小数（避免浮点漂移） */
 function precise(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 /** 默认数值解析：Number()＋NaN→0（与各套 getBlockTotal 逐字等价） */

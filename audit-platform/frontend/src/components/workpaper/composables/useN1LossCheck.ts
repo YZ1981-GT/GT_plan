@@ -29,6 +29,7 @@
 import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import type { useN1FormData } from './useN1FormData'
 import { migrateLegacyLossRows, computeLegacyInfo } from './n1LossMigration'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -160,7 +161,7 @@ function _parseJsonSafe<T>(raw: any, field: 'conclusion' | 'remark' = 'conclusio
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ─── Composable ──────────────────────────────────────────────────────────────

@@ -1,11 +1,21 @@
 import { computed, nextTick, type Ref } from 'vue'
 import { usePreferredFixedColumns } from '@/composables/usePreferredFixedColumns'
 import type { DisplayMeasureKind, RatioScale } from '@/types/displayMeasure'
+import { MeasureKind, RatioScale as CellRatioScale } from '@/types/measureKind'
 
 const DISPLAY_MEASURE_KINDS = new Set<DisplayMeasureKind>([
   'amount', 'quantity', 'count', 'ratio', 'exchange_rate', 'unit_price', 'text',
 ])
 const RATIO_SCALES = new Set<RatioScale>(['fraction', 'percent_points'])
+
+// 合同字面量 → GtMeasureCell 的同值字符串枚举（两套类型取值逐个相同，同 ConsolNoteGridCell）
+const CELL_KIND: Record<DisplayMeasureKind, MeasureKind> = {
+  amount: MeasureKind.AMOUNT, quantity: MeasureKind.QUANTITY, count: MeasureKind.COUNT, ratio: MeasureKind.RATIO,
+  exchange_rate: MeasureKind.EXCHANGE_RATE, unit_price: MeasureKind.UNIT_PRICE, text: MeasureKind.TEXT,
+}
+const CELL_RATIO_SCALE: Record<RatioScale, CellRatioScale> = {
+  fraction: CellRatioScale.FRACTION, percent_points: CellRatioScale.PERCENT_POINTS,
+}
 
 type TableColumn = { key: string; label: string }
 
@@ -25,16 +35,33 @@ export function useNoteTableMeasureDisplay(activeTableData: Ref<any>, tableRef: 
       && table.column_ids.every((value: unknown) => typeof value === 'string' && value.length > 0)
   })
 
-  function measureKind(headerIdx: number): DisplayMeasureKind | null {
+  function contractKind(headerIdx: number): DisplayMeasureKind | null {
     if (!metadataValid.value) return null
     const value = activeTableData.value?.column_kinds?.[headerIdx]
     return DISPLAY_MEASURE_KINDS.has(value) ? value : null
   }
 
-  function ratioScale(headerIdx: number): RatioScale | null {
-    if (measureKind(headerIdx) !== 'ratio') return null
+  function contractRatioScale(headerIdx: number): RatioScale | null {
+    if (contractKind(headerIdx) !== 'ratio') return null
     const value = activeTableData.value?.column_ratio_scales?.[headerIdx]
     return RATIO_SCALES.has(value) ? value : null
+  }
+
+  /** 交给 GtMeasureCell 的 kind（同值枚举）；未登记为 null。 */
+  function measureKind(headerIdx: number): MeasureKind | null {
+    const kind = contractKind(headerIdx)
+    return kind ? CELL_KIND[kind] : null
+  }
+
+  /** 交给 GtMeasureCell 的 ratioScale（同值枚举）；非 ratio 列为 null。 */
+  function ratioScale(headerIdx: number): CellRatioScale | null {
+    const scale = contractRatioScale(headerIdx)
+    return scale ? CELL_RATIO_SCALE[scale] : null
+  }
+
+  /** 该列按文本编辑（其余按数字）。 */
+  function isTextColumn(headerIdx: number): boolean {
+    return contractKind(headerIdx) === 'text'
   }
 
   function columnKey(headerIdx: number): string {
@@ -69,6 +96,7 @@ export function useNoteTableMeasureDisplay(activeTableData: Ref<any>, tableRef: 
   return {
     measureKind,
     ratioScale,
+    isTextColumn,
     columnKey,
     fixedPageKey,
     fixedColumns,

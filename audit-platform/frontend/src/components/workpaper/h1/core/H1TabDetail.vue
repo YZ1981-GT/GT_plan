@@ -566,9 +566,9 @@ const allResponsesRef = computed(() => props.allResponses)
 const saveResponse = inject<(id: string, val: any) => void>('saveResponse', () => {})
 
 // ─── 四表取数（主入口 GtH1FixedAssets provide）────────────────────────────────
-const fourTablePrefillRef = inject<Ref<H1FourTablePrefill | null>>('h1FourTablePrefill', undefined)
+const fourTablePrefillRef = inject<Ref<H1FourTablePrefill | null> | undefined>('h1FourTablePrefill', undefined)
 const fourTablePrefill = computed(() => fourTablePrefillRef?.value ?? null)
-const seedDetailFromFourTable = inject<(force?: boolean) => number>('h1SeedDetailFromFourTable', undefined)
+const seedDetailFromFourTable = inject<((force?: boolean) => number) | undefined>('h1SeedDetailFromFourTable', undefined)
 function onReExtractFromFourTable() {
   seedDetailFromFourTable?.(true)
 }

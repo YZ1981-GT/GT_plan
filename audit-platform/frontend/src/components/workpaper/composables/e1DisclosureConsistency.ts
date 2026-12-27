@@ -40,6 +40,7 @@ import {
   type WpCheckResult,
   type WpCheckSummary,
 } from './shared/disclosureConsistency'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 输入 ─────────────────────────────────────────────────────────────────────
 
@@ -210,9 +211,9 @@ export function computeE1Consistency(input: E1ConsistencyInput): WpCheckResult[]
     rstTotal: NullableAmount,
   ) => {
     const expected =
-      report === null || equiv === null ? null : Math.round((report - equiv) * 100) / 100
+      report === null || equiv === null ? null : roundCents(report - equiv)
     const derived =
-      report === null || rstTotal === null ? null : Math.round((report - rstTotal) * 100) / 100
+      report === null || rstTotal === null ? null : roundCents(report - rstTotal)
     const hint =
       equiv === null && derived !== null
         ? `（未取到补充资料③表数据 → 按本表推算：${period}现金及现金等价物 ≈ ${derived}，请与补充资料③表人工核对）`
@@ -277,7 +278,7 @@ export function computeE1Consistency(input: E1ConsistencyInput): WpCheckResult[]
       })
       return
     }
-    const diff = Math.round((l1 - l2) * 100) / 100
+    const diff = roundCents(l1 - l2)
     out.push({
       label,
       rule,
@@ -397,7 +398,7 @@ export function buildE1MisstatementPayload(
     if (wanted ? !wanted.has(c.label) : c.level !== 'error') continue
     // 指定 labels 时也只推真差异（不把 skip/ok 当错报）
     if (c.level !== 'error' || c.diff === null) continue
-    const amount = Math.round(Math.abs(c.diff) * 100) / 100
+    const amount = roundCents(Math.abs(c.diff))
     if (amount <= 0.01) continue
     items.push({
       wpCode: 'E1',

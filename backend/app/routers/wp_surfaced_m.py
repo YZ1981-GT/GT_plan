@@ -217,7 +217,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "注销冲减剩余差额，>0 需进一步冲减盈余公积/未分配利润（calcCancelDiff）",
              "useM3TreasuryEngine"),
             ("注销冲减 → M2实收资本 + M4资本公积", "注销金额拆分：面值→M2 / 差额→M4", "取数",
-             "ADR-2 注销冲减顺序实收资本→资本公积，发布 m3:cancellation-deduction（cancellationToM2M4）",
+             "ADR-2 注销冲减顺序实收资本→资本公积（cancellationToM2M4）",
              "useM3CrossSheet"),
             ("注销冲减平衡校验", "注销金额 = 冲减M2 + 冲减M4 + 未平差额", "logic_check",
              "未平差额 > 0.01 提示冲减盈余公积/未分配利润（hasRemainingDiff）", "useM3CrossSheet"),
@@ -450,7 +450,7 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "正=应补提/负=多计提（calcAccrualDiff）", "useM7AccrualEngine"),
             ("资本化支出 → H1固定资产", "M7-2 资本化支出合计 − H1 已确认转固金额", "logic_check",
              "ADR-3 资本性支出形成固定资产+全额折旧冲减，订阅 h1:fixed-asset-confirmed"
-             "（capitalExpToH1，容差 1 元；发布 m7:capital-exp-to-h1）", "useM7CrossSheet"),
+             "（capitalExpToH1，容差 1 元）", "useM7CrossSheet"),
         ],
         # M7-5 专项储备支出检查表
         "M7-5": [

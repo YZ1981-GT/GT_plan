@@ -15,6 +15,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
+import { roundCents } from '@/utils/decimal'
 
 // ═══ 7.2-A: useK5CrossSheet — 跨Sheet computed链 ═══
 
@@ -441,7 +442,7 @@ describe('K5 Integration — 三专项测算回连审定', () => {
 
     // 模拟弃置现值: 50万/(1+5%)^10 ≈ 306,957
     const decommissionPV = calcPresentValue(500000, 0.05, 10)
-    const pvStr = String(Math.round(decommissionPV * 100) / 100)
+    const pvStr = String(roundCents(decommissionPV))
 
     const allResponses = ref(new Map<string, any>([
       ['K5-1-audited-decommission', { remark: pvStr }],

@@ -180,7 +180,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ imported: [] }>()
 
-const jumpToSection = inject<(label: string) => void>('jumpToSection', undefined)
+const jumpToSection = inject<((label: string) => void) | undefined>('jumpToSection', undefined)
 
 const ne = useG12NetExposure({
   allResponses: toRef(props, 'allResponses'),

@@ -116,7 +116,7 @@
           </template>
           <div class="gt-a81__consistency">
             <el-radio-group
-              :model-value="statements[3].consistency"
+              :model-value="statements[3].consistency ?? undefined"
               :disabled="props.readonly"
               @change="(v: string | number | boolean | undefined) => updateStatement(3, 'consistency', (v as string))"
             >
@@ -301,7 +301,8 @@ const _SHEET_KEY = 'a81otherinforepresentation-managed'
 const syncBridge = useWorkpaperSyncBridge({
   entryId: ref(_ENTRY_ID),
   wpId: toRef(props, 'wpId'),
-  projectId: toRef(props, 'projectId'),
+  // 缺 projectId 时同步接口按空段拒绝（segment 把 undefined 与 '' 都当空），给 '' 行为不变
+  projectId: computed(() => props.projectId ?? ''),
   sheetKey: ref(_SHEET_KEY),
   capability: capabilityForEntry(_ENTRY_ID),
   flushHtml: async () => {
@@ -310,7 +311,7 @@ const syncBridge = useWorkpaperSyncBridge({
     //    adapter）⇒ readStoreProjection 会 404。捕获后返回空投影，让 OO 走「无投影」
     //    路径（与改线前 legacy 行为等价）。capability 升 bidirectional 后自动失效。
     try {
-      const snap = await readStoreProjection({ projectId: props.projectId, wpId: props.wpId, entryId: _ENTRY_ID })
+      const snap = await readStoreProjection({ projectId: props.projectId ?? '', wpId: props.wpId, entryId: _ENTRY_ID })
       return { expectedRevision: snap.expectedRevision, projection: snap.projection, sheetKey: _SHEET_KEY }
     } catch {
       return { expectedRevision: 0, projection: null, sheetKey: _SHEET_KEY }

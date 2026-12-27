@@ -10,6 +10,7 @@ import {
   isStandardH3Category,
   type H3AssetCategory,
 } from './h3CategoryMap'
+import { roundCents } from '@/utils/decimal'
 
 export type H3FillMode = 'book' | 'full'
 
@@ -353,7 +354,7 @@ export function allocateTransferByWeight(
     const w = Math.max(0, c.weight)
     const amount = i === categories.length - 1
       ? netTransfer - allocated
-      : Math.round((netTransfer * w / totalW) * 100) / 100
+      : roundCents(netTransfer * w / totalW)
     result[cat] += amount
     allocated += amount
   })

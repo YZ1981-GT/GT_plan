@@ -406,7 +406,7 @@ const GUIDANCE_TEXTS = [
           size="small"
           :row-class-name="getRowClass"
           class="endorse-table"
-          :max-height="tableLayoutFor(cfg.key).tableMaxHeight"
+          :max-height="tableLayoutFor(cfg.key).tableMaxHeight.value"
           @cell-contextmenu="onCellContextMenu"
         >
           <el-table-column

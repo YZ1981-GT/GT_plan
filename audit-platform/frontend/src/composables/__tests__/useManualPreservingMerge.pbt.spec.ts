@@ -4,6 +4,7 @@ import {
   markDisclosureCellManual,
   mergeDisclosureCell,
   mergeQueryIntoDisclosure,
+  type DisclosureCell,
 } from '../useManualPreservingMerge'
 
 const scalarArb = fc.oneof(fc.integer(), fc.string(), fc.boolean(), fc.constant(null))
@@ -34,7 +35,7 @@ describe('Feature: advanced-query-disclosure-integration-hardening, Property P11
         expect(merged.value).toEqual(manualValue)
         expect(merged.manual).toBe(true)
         expect(merged.addr_id).toBe(current.addr_id)
-        expect(new Set(merged.provenance!.map(JSON.stringify)).size).toBe(merged.provenance!.length)
+        expect(new Set(merged.provenance!.map((item) => JSON.stringify(item))).size).toBe(merged.provenance!.length)
         oldHistory.forEach((item) => expect(merged.provenance).toContainEqual(item))
         newHistory.forEach((item) => expect(merged.trace).toContainEqual(item))
       },
@@ -42,7 +43,7 @@ describe('Feature: advanced-query-disclosure-integration-hardening, Property P11
   })
 
   it('用户编辑将单元格标为 manual 并保留历史元数据', () => {
-    const row = {
+    const row: { row_id: string; cells: DisclosureCell[]; _cell_modes?: Record<string, string> } = {
       row_id: 'r1',
       cells: [{ value: 10, provenance: [{ id: 'source' }], trace: [{ id: 'trace' }], addr_id: 'A/B/C' }],
     }

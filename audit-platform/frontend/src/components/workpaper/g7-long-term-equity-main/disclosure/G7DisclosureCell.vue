@@ -34,7 +34,7 @@
 
   <WpAmountInput
     v-else
-    :model-value="row.values[column.key]"
+    :model-value="row.values[column.key] as number | null | undefined"
     :disabled="readonly"
     @update:model-value="onNumber"
   />

@@ -593,7 +593,8 @@ onMounted(async () => {
 
         <!-- program tab -->
         <template v-if="tab.kind === 'program'">
-          <GtAProgramConsole :wp-id="props.wpId" :embedded="true" />
+          <!-- 页名留空 ⇒ 程序表由服务端按底稿编码定位，数据按 render-config 自加载 -->
+          <GtAProgramConsole :wp-id="props.wpId" sheet-name="" :embedded="true" />
           <!-- Sign-off preconditions -->
           <div class="gt-a17-bundle__signoff-section">
             <div class="signoff-title">签发前置条件</div>

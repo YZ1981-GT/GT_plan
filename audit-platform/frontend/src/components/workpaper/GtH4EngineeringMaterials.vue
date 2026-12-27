@@ -58,14 +58,14 @@
           @navigate-sheet="(s: string) => emit('navigate-sheet', s)"
         />
 
-        <!-- H4A 程序表（selfLoad） -->
+        <!-- H4A 程序表（selfLoad；页名留空 ⇒ 程序表由服务端按底稿编码定位） -->
         <GtAProgramConsole
           v-else-if="currentSheet === 'H4A'"
-          sheet-code="H4A"
+          sheet-name=""
           :html-data="props.htmlData"
           :wp-id="props.wpId"
           :project-id="props.projectId"
-          :is-readonly="isReadonly"
+          :readonly="isReadonly"
         />
 
         <!-- H4-1 审定表 -->

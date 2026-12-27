@@ -66,22 +66,6 @@
       "file": "audit-platform/frontend/src/components/workpaper/composables/useN5FormulaEngine.ts"
     },
     {
-      "id": "n5-1.publish-income-tax-updated",
-      "sheets": [
-        "N5-1"
-      ],
-      "order": 50,
-      "name": "所得税费用 → A 利润表",
-      "formula": "所得税费用合计 → A 利润表「所得税费用」行",
-      "category": "取数",
-      "source": "所得税费用合计发布联动事件供利润表勾稽（publishIncomeTaxUpdated）",
-      "template_ref": null,
-      "expand": null,
-      "symbol": "publishIncomeTaxUpdated",
-      "owner": "useN5CrossSheet",
-      "file": "audit-platform/frontend/src/components/workpaper/composables/useN5CrossSheet.ts"
-    },
-    {
       "id": "n5-4.taxable-income",
       "sheets": [
         "N5-4"

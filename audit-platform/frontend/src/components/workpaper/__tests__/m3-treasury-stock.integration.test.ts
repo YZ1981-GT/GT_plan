@@ -1,12 +1,11 @@
 /**
- * 集成测试 — M3 库存股：注销冲减→M2/M4 + 外币折算 + EventBus
+ * 集成测试 — M3 库存股：注销冲减→M2/M4 + 外币折算
  *
  * 覆盖：
  * 1. useM3CrossSheet.adjudicationVsDetail: 审定表 vs 明细表差额勾稽
  * 2. useM3CrossSheet.cancellationToM2M4: 注销冲减聚合 + 未平差额
- * 3. EventBus 'substantive:adjudicated' 发布 (writebackTB)
- * 4. EventBus 'm3:cancellation-deduction' 发布
- * 5. FX engine 集成 (calcFxConverted + calcFxDiff 流水线)
+ * 3. FX engine 集成 (calcFxConverted + calcFxDiff 流水线)
+ * 4. 回购+注销完整业务流程
  *
  * Spec: .kiro/specs/m3-treasury-stock/ Task 7.2
  * Requirements: 5.1-5.5
@@ -24,17 +23,6 @@ import {
 } from '../composables/useM3FormulaEngine'
 import { calcFxConverted, calcFxDiff } from '../composables/useM3FxEngine'
 import { calcRepurchaseAmount, calcCancelDiff } from '../composables/useM3TreasuryEngine'
-
-// Mock eventBus
-vi.mock('@/utils/eventBus', () => ({
-  eventBus: {
-    emit: vi.fn(),
-    on: vi.fn(),
-    off: vi.fn(),
-  },
-}))
-
-import { eventBus } from '@/utils/eventBus'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -215,95 +203,7 @@ describe('集成测试 — cancellationToM2M4 注销冲减聚合 (Req 5.3-5.4)',
 })
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// Section 3: EventBus 'm3:cancellation-deduction' 发布
-// ═══════════════════════════════════════════════════════════════════════════════
-
-describe('集成测试 — EventBus m3:cancellation-deduction (Req 5.3)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('有注销数据时调用 publishCancellationDeduction → emit 事件', () => {
-    const cancelRows = JSON.stringify([
-      { batchName: '2024批次', cancelAmount: 2000000, deductCapital: 800000, deductReserve: 1200000 },
-    ])
-
-    const responses = createResponses([
-      ['M3-M3-5-cancel-rows', cancelRows],
-    ])
-
-    const { publishCancellationDeduction } = useM3CrossSheet(responses)
-    publishCancellationDeduction()
-
-    expect(eventBus.emit).toHaveBeenCalledWith(
-      'm3:cancellation-deduction',
-      expect.objectContaining({
-        wpCode: 'M3',
-        totalCancellationAmount: 2000000,
-        deductCapitalTotal: 800000,
-        deductReserveTotal: 1200000,
-        remainingDiff: 0,
-      }),
-    )
-  })
-
-  it('无注销业务(合计=0)时不发布事件', () => {
-    const responses = createResponses([
-      ['M3-M3-5-cancel-rows', '[]'],
-    ])
-
-    const { publishCancellationDeduction } = useM3CrossSheet(responses)
-    publishCancellationDeduction()
-
-    expect(eventBus.emit).not.toHaveBeenCalled()
-  })
-
-  it('重复调用不重复发布(变化检测)', () => {
-    const cancelRows = JSON.stringify([
-      { batchName: 'X', cancelAmount: 1000000, deductCapital: 500000, deductReserve: 500000 },
-    ])
-
-    const responses = createResponses([
-      ['M3-M3-5-cancel-rows', cancelRows],
-    ])
-
-    const { publishCancellationDeduction } = useM3CrossSheet(responses)
-    publishCancellationDeduction()
-    publishCancellationDeduction() // 第二次调用
-
-    // 只发布一次
-    expect(eventBus.emit).toHaveBeenCalledTimes(1)
-  })
-
-  it('发布payload包含timestamp和byBatch结构', () => {
-    const cancelRows = JSON.stringify([
-      { batchName: 'A', cancelAmount: 1000, deductCapital: 400, deductReserve: 600 },
-      { batchName: 'B', cancelAmount: 2000, deductCapital: 800, deductReserve: 1200 },
-    ])
-
-    const responses = createResponses([
-      ['M3-M3-5-cancel-rows', cancelRows],
-    ])
-
-    const { publishCancellationDeduction } = useM3CrossSheet(responses)
-    publishCancellationDeduction()
-
-    const emitCall = (eventBus.emit as any).mock.calls[0]
-    expect(emitCall[0]).toBe('m3:cancellation-deduction')
-    const payload = emitCall[1]
-    expect(payload.timestamp).toBeGreaterThan(0)
-    expect(payload.byBatch).toHaveLength(2)
-    expect(payload.byBatch[0]).toMatchObject({
-      batchName: 'A',
-      cancelAmount: 1000,
-      deductCapital: 400,
-      deductReserve: 600,
-    })
-  })
-})
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Section 4: FX Engine 集成流程 (calcFxConverted + calcFxDiff chain)
+// Section 3: FX Engine 集成流程 (calcFxConverted + calcFxDiff chain)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe('集成测试 — FX Engine 外币折算完整流程 (Req 4.2-4.3)', () => {
@@ -367,7 +267,7 @@ describe('集成测试 — FX Engine 外币折算完整流程 (Req 4.2-4.3)', ()
 })
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// Section 5: 回购+注销 完整业务流程集成
+// Section 4: 回购+注销 完整业务流程集成
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe('集成测试 — 回购+注销完整业务流程 (Req 5.2, 5.4)', () => {

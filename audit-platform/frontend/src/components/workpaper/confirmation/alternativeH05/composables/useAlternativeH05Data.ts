@@ -113,11 +113,13 @@ export function useAlternativeH05Data(props: UseAlternativeH05DataProps): UseAlt
   async function importFromSummary(): Promise<number> {
     loading.value = true
     try {
-      const res = await http.get<H01UnrepliedEntity[]>(
+      // 拦截器解包后是数组；保留对未解包信封 { data: [...] } 的兼容（集成测试按此形态 mock）
+      const res = await http.get<H01UnrepliedEntity[] | { data?: H01UnrepliedEntity[] }>(
         `/api/workpapers/${props.wpId}/h0/unreplied-entities`,
         { params: { sheet: 'H0-5' } },
       )
-      const entities: H01UnrepliedEntity[] = res.data?.data ?? res.data ?? []
+      const body = res.data
+      const entities: H01UnrepliedEntity[] = (Array.isArray(body) ? body : body?.data) ?? []
       if (!entities.length) return 0
 
       const existingIndexes = new Set(

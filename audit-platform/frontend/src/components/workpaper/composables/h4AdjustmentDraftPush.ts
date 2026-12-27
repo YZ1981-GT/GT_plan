@@ -3,6 +3,7 @@
  *
  * 各检查表（H4-4/5/6/7/9）生成借贷成对草稿，按 marker 幂等替换后写入 H4-3-rows。
  */
+import { roundCents } from '@/utils/decimal'
 export const H43_ROWS_KEY = 'H4-3-rows'
 
 export const H44_AJE_MARKER = 'H4-4-aje-auto'
@@ -32,7 +33,7 @@ function _num(v: unknown): number {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 function _newId(prefix: string): string {

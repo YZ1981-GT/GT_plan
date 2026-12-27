@@ -327,7 +327,7 @@ async function genRowReason(row: { rowId: string; customerName: string; endBalan
 
 async function genAuditNote() {
   if (props.isReadonly) return
-  const text = await generateAndConfirm('analysis-note', auditNotes.value.explanation, {
+  const text = await generateAndConfirm('longterm-note', auditNotes.value.explanation, {
     task: '超1年合同负债审计说明',
     rowCount: rows.value.length,
     endBalanceTotal: totalRow.value.endBalance,

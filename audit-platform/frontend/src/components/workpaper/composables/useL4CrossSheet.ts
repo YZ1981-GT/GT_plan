@@ -20,6 +20,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { eventBus } from '@/utils/eventBus'
 import type { ChecklistResponse } from './useL4FormData'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -140,7 +141,7 @@ export function useL4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
       detailTotal += endPrincipal + endInterestAdj + parseNum(row.endCostAccrued)
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -175,7 +176,7 @@ export function useL4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     const calcResp = allResponses.value.get('L4-L4-7-calculated-amortized-cost')
     const calcCost = parseNum(calcResp?.remark)
 
-    const diff = parseFloat((bookCost - calcCost).toFixed(2))
+    const diff = roundCents(bookCost - calcCost)
     return {
       diff,
       isMatch: Math.abs(diff) < MATCH_THRESHOLD,
@@ -204,7 +205,7 @@ export function useL4CrossSheet(allResponses: Ref<Map<string, ChecklistResponse>
     }
 
     return {
-      totalInterest: parseFloat(totalInterest.toFixed(2)),
+      totalInterest: roundCents(totalInterest),
     }
   })
 

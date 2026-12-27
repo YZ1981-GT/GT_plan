@@ -103,7 +103,7 @@
       <el-table :data="totalSummary.materialityWarnings" size="small" border>
         <el-table-column prop="assetName" label="资产名称" min-width="140" />
         <el-table-column prop="direction" label="方向" width="120">
-          <template #default="{ row }">{{ DIRECTION_LABELS[row.direction] }}</template>
+          <template #default="{ row }">{{ directionLabel(row.direction) }}</template>
         </el-table-column>
         <el-table-column prop="amount" label="转换金额" min-width="120" align="right">
           <template #default="{ row }">
@@ -312,6 +312,10 @@ const DIRECTION_LABELS: Record<TransferDirection, string> = {
   inventoryToInvest: '存货→投资',
 }
 
+function directionLabel(direction: TransferDirection): string {
+  return DIRECTION_LABELS[direction]
+}
+
 const props = defineProps<{
   wpId: string
   projectId: string
@@ -329,7 +333,8 @@ const openReviewDialog = inject<(section: string) => void>('openReviewDialog', (
 const { getValue, setValue, saveImmediate } = useH3FormData({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
-  measurementModel: toRef(props, 'measurementModel') as any,
+  allResponses: toRef(props, 'allResponses'),
+  measurementModel: toRef(props, 'measurementModel'),
 })
 
 const {

@@ -888,12 +888,12 @@ function handleSaveAndSync(): void {
   syncAllToG714()
 }
 
-function consistencyTagType(value: string): '' | 'success' | 'danger' | 'info' {
+function consistencyTagType(value: string): 'primary' | 'success' | 'danger' | 'info' {
   switch (value) {
     case '一致': return 'success'
     case '不一致': return 'danger'
     case '不适用': return 'info'
-    default: return ''
+    default: return 'primary'
   }
 }
 

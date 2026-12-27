@@ -21,6 +21,7 @@ import {
   calcUnitPrice,
 } from './useH4FormulaEngine'
 import { applyH43AjeBackToDetails, mergeH42AjeIntoH43 } from './h4AjeSyncModel'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -194,7 +195,7 @@ export function recomputeH4DetailRow(row: H4DetailRow): H4DetailRow {
     bookValueBegin,
     bookValueEnd,
     auditedBookValue,
-    bookValueDiff: Math.round((bookValueEnd - auditedBookValue) * 100) / 100,
+    bookValueDiff: roundCents(bookValueEnd - auditedBookValue),
   }
 }
 
@@ -304,14 +305,14 @@ export function buildCategorySubtotals(rows: H4DetailRow[]): H4CategorySubtotal[
   }
   return [...map.values()].map(c => ({
     ...c,
-    beginAmount: Math.round(c.beginAmount * 100) / 100,
-    increaseSubtotal: Math.round(c.increaseSubtotal * 100) / 100,
-    decreaseTotal: Math.round(c.decreaseTotal * 100) / 100,
-    endAmount: Math.round(c.endAmount * 100) / 100,
-    impairEnd: Math.round(c.impairEnd * 100) / 100,
-    bookValueEnd: Math.round(c.bookValueEnd * 100) / 100,
-    auditedBookValue: Math.round(c.auditedBookValue * 100) / 100,
-    bookValueDiff: Math.round(c.bookValueDiff * 100) / 100,
+    beginAmount: roundCents(c.beginAmount),
+    increaseSubtotal: roundCents(c.increaseSubtotal),
+    decreaseTotal: roundCents(c.decreaseTotal),
+    endAmount: roundCents(c.endAmount),
+    impairEnd: roundCents(c.impairEnd),
+    bookValueEnd: roundCents(c.bookValueEnd),
+    auditedBookValue: roundCents(c.auditedBookValue),
+    bookValueDiff: roundCents(c.bookValueDiff),
   }))
 }
 

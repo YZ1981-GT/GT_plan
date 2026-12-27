@@ -344,7 +344,7 @@
         :row-class-name="rowClass"
         data-testid="g10-disclosure-derivative-table"
       >
-        <el-table-column :label="dis.colLabels.value.derivative.item" prop="label" min-width="180">
+        <el-table-column :label="dis.colLabels.value.derivative?.item" prop="label" min-width="180">
           <template #default="{ row }">
             <el-input
               v-if="!row.isTotal && !isReadonly"
@@ -355,7 +355,7 @@
             <span v-else>{{ row.label }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="dis.colLabels.value.derivative.current" width="130" align="right">
+        <el-table-column :label="dis.colLabels.value.derivative?.current" width="130" align="right">
           <template #default="{ row }">
             <WpAmountInput
               v-if="!row.isTotal && !isReadonly"
@@ -366,7 +366,7 @@
             <span v-else class="formula-cell">{{ fmt(row.currentAmount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="dis.colLabels.value.derivative.prior" width="130" align="right">
+        <el-table-column :label="dis.colLabels.value.derivative?.prior" width="130" align="right">
           <template #default="{ row }">
             <WpAmountInput
               v-if="!row.isTotal && !isReadonly"
@@ -412,8 +412,8 @@
         :row-class-name="rowClass"
         data-testid="g10-disclosure-balance-table"
       >
-        <el-table-column :label="dis.colLabels.value.balance.item" prop="label" min-width="220" fixed />
-        <el-table-column :label="dis.colLabels.value.balance.current" width="130" align="right">
+        <el-table-column :label="dis.colLabels.value.balance?.item" prop="label" min-width="220" fixed />
+        <el-table-column :label="dis.colLabels.value.balance?.current" width="130" align="right">
           <template #default="{ row }">
             <WpAmountInput
               v-if="!row.isTotal && !row.isParent && !isReadonly"
@@ -424,7 +424,7 @@
             <span v-else class="formula-cell">{{ fmt(row.currentAmount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="dis.colLabels.value.balance.prior" width="130" align="right">
+        <el-table-column :label="dis.colLabels.value.balance?.prior" width="130" align="right">
           <template #default="{ row }">
             <WpAmountInput
               v-if="!row.isTotal && !row.isParent && !isReadonly"
@@ -633,7 +633,7 @@ const isSyncing = ref(false)
 const router = useRouter()
 // 跳转回附注模块（披露表 → 附注为单向推送；此处仅导航，方便相互编辑确认）
 function jumpToNote(target: DisclosureVariant): void {
-  const route = buildNoteJumpRoute(props.projectId, 'G10', target)
+  const route = buildNoteJumpRoute(props.projectId || '', 'G10', target)
   if (!route) { ElMessage.warning('未找到对应的附注章节'); return }
   router.push(route)
 }

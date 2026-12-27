@@ -9,7 +9,7 @@ import WpAmountInput from '../../shared/WpAmountInput.vue'
  */
 import { ref, computed, inject, watch, onBeforeUnmount, toRef } from 'vue'
 import { registerPendingFlusher } from '@/components/workpaper/sync/pendingWrites'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type CheckboxValueType } from 'element-plus'
 import { useD4ImportExport } from '../../composables/useD4ImportExport'
 import { parseNum, calcSubtotal, calcAnomalyRate, calcCoverageRate } from '../../composables/useD4FormulaEngine'
 import GtIndexChip from '../../GtIndexChip.vue'
@@ -259,7 +259,7 @@ defineExpose({ handleExportTemplate, handleExportData, handleImportClick })
       <el-table-column label="支持性文件" min-width="90"><template #default="{ row }"><el-input v-model="row.supportDoc" size="small" :disabled="isReadonly" @change="updateRow(row.id,'supportDoc',row.supportDoc)" /></template></el-table-column>
       <!-- 核对内容6子列 -->
       <el-table-column label="核对内容" align="center" class-name="col-check">
-        <el-table-column v-for="i in 6" :key="i" :label="String(i)" width="35" align="center"><template #default="{ row }"><el-checkbox :model-value="(row as any)['check'+i]==='√'" :disabled="isReadonly" @change="(v:boolean)=>updateRow(row.id,('check'+i) as any,v?'√':'')">&#8203;</el-checkbox></template></el-table-column>
+        <el-table-column v-for="i in 6" :key="i" :label="String(i)" width="35" align="center"><template #default="{ row }"><el-checkbox :model-value="(row as any)['check'+i]==='√'" :disabled="isReadonly" @change="(v: CheckboxValueType)=>updateRow(row.id,('check'+i) as any,v?'√':'')">&#8203;</el-checkbox></template></el-table-column>
       </el-table-column>
       <el-table-column label="索引" width="60"><template #default="{ row }"><el-input v-model="row.indexRef" size="small" :disabled="isReadonly" @change="updateRow(row.id,'indexRef',row.indexRef)" /></template></el-table-column>
       <el-table-column label="异常" width="55" align="center"><template #default="{ row }"><el-select v-model="row.isAnomalous" size="small" :disabled="isReadonly" placeholder="—" @change="updateRow(row.id,'isAnomalous',row.isAnomalous)"><el-option label="是" value="是" /><el-option label="否" value="否" /></el-select></template></el-table-column>

@@ -29,6 +29,7 @@ import {
   I3_ADJ_NOTE_KEY,
   I3_ADJ_CONCLUSION_KEY,
 } from './i3AdjudicationModel'
+import { roundCents } from '@/utils/decimal'
 
 export type I3AdjudicationRow = I3AdjudicationRowModel
 
@@ -203,7 +204,7 @@ export function useI3Adjudication(
         accountCode: accountCodes.value[0] || '',
         audited: auditedTotal,
         tbAmount: tbUnadj,
-        difference: Math.round((auditedTotal - tbUnadj) * 100) / 100,
+        difference: roundCents(auditedTotal - tbUnadj),
       },
     ]
   })
@@ -283,7 +284,7 @@ export function useI3Adjudication(
       if (totalBegin > 0) {
         rows.value = rows.value.map((row) => recalcI3AdjudicationRow({
           ...row,
-          unadjusted: Math.round((row.beginBalance / totalBegin) * tbUnadjustedTotal * 100) / 100,
+          unadjusted: roundCents((row.beginBalance / totalBegin) * tbUnadjustedTotal),
         }))
       }
     }

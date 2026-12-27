@@ -52,7 +52,8 @@ import type { ChecklistResponse } from '../useF1FormData'
 function createResponseHarness() {
   const responses = new Map<string, ChecklistResponse>()
   const save = (id: string, data: Partial<ChecklistResponse>) => {
-    const prev = responses.get(id) ?? {}
+    // 新条目按真实回复形态补齐（未填的列为 null，与后端返回一致）
+    const prev: ChecklistResponse = responses.get(id) ?? { item_id: id, conclusion: null, remark: null }
     responses.set(id, { ...prev, ...data })
   }
   return { responses, save }

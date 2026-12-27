@@ -90,6 +90,8 @@ export interface PreviewSummary {
   conflict_count: number
   pending_total: number
   changed_projects?: string[]
+  /** P1-3：冲突项目列表（后端 formula_settings.engine 按冲突数降序下发） */
+  conflict_projects?: Array<{ project_id: string; name: string; conflict_count: number; conflict_slots: string[] }>
 }
 export interface ChangeRow {
   slot_key: string

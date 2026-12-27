@@ -48,7 +48,7 @@
       <el-radio-group
         :model-value="activeSegment"
         size="small"
-        @change="switchSegment"
+        @change="(v: string | number | boolean | undefined) => switchSegment(v as DetailSegment)"
       >
         <el-radio-button
           v-for="seg in DETAIL_SEGMENTS"
@@ -453,7 +453,7 @@
 import { computed, inject, onMounted, reactive, ref, toRef, type Ref } from 'vue'
 import type { useL1FormData } from '@/composables/useL1FormData'
 import type { DetailRow } from '@/composables/useL1FormData'
-import { useL1Detail, DETAIL_SEGMENTS } from '@/composables/useL1Detail'
+import { useL1Detail, DETAIL_SEGMENTS, type DetailSegment } from '@/composables/useL1Detail'
 import { useL1ImportExport } from '@/composables/useL1ImportExport'
 import { useL1AiNote } from '@/composables/useL1AiNote'
 import type { AdjudicationVsDetailResult } from '@/composables/useL1CrossSheet'
@@ -657,9 +657,12 @@ onMounted(() => {
 
 // ─── 表格数据（含合计行） ────────────────────────────────────────────────────
 
-interface DisplayRow extends DetailRow {
-  _isTotal: boolean
-}
+/** 合计行只带页面显示的列，不是一条明细（无 rowId 等字段） */
+type TotalDisplayRow = Pick<DetailRow,
+  'bank' | 'contractNo' | 'loanType' | 'amount' | 'rate' | 'startDate' | 'endDate' | 'purpose'
+  | 'guarantee' | 'beginning' | 'creditAmount' | 'debitAmount' | 'endBalance' | 'currency'
+> & { _isTotal: true }
+type DisplayRow = (DetailRow & { _isTotal: false }) | TotalDisplayRow
 
 const displayRows = computed<DisplayRow[]>(() => {
   const rows: DisplayRow[] = filteredRows.value.map(row => {
@@ -670,7 +673,7 @@ const displayRows = computed<DisplayRow[]>(() => {
     return {
       ...row,
       endBalance: computed?.endBalance ?? row.endBalance,
-      _isTotal: false,
+      _isTotal: false as const,
     }
   })
 

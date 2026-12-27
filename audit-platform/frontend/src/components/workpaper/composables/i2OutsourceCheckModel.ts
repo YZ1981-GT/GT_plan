@@ -1,4 +1,5 @@
 import { sumI27Outsource } from './i2EnhancementHelpers'
+import { roundCents } from '@/utils/decimal'
 
 /**
  * I2-11 委外研发检查表 — 纯模型
@@ -239,7 +240,7 @@ export function summarizeI2Outsource(
   periodTotal: number,
 ): I2OutsourceSummary {
   const sampleCount = rows.length
-  const checkedTotal = Math.round(rows.reduce((s, r) => s + _num(r.amount), 0) * 100) / 100
+  const checkedTotal = roundCents(rows.reduce((s, r) => s + _num(r.amount), 0))
   const anomalyCount = rows.filter((r) => {
     const v = (r.isAbnormal || '').trim()
     return v !== '' && v !== '否'
@@ -250,7 +251,7 @@ export function summarizeI2Outsource(
 
   let coverageRate: number | null = null
   if (periodTotal > 0) {
-    coverageRate = Math.round((checkedTotal / periodTotal) * 10000) / 100
+    coverageRate = roundCents((checkedTotal / periodTotal) * 100)
   }
 
   return {

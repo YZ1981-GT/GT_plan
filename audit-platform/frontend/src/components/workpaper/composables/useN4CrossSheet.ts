@@ -12,7 +12,7 @@
  *
  * 联动方向：
  *   N2应交税费 → 'tax-accrual:updated' → n4VsN2Accrual 刷新
- *   N4审定 → 'expense:taxes-surcharges-updated' → A利润表
+ *   N4审定 → 审定数经 publish-to-tb 写 6403（A利润表「税金及附加」行）
  *   N4-1审定合计 ↔ N4-2明细合计 → adjudicationVsDetail
  *
  * 科目：6403 税金及附加（借方/损益类！取发生额）
@@ -24,6 +24,7 @@ import { resolveWorkpaperByCode } from '@/services/resolveWorkpaperByCode'
 import { parseNum } from './useN4FormulaEngine'
 import { payloadJson } from './shared/checklistPayload'
 import { calcExpenseDiff } from './useN4MultiTaxEngine'
+import { roundCents } from '@/utils/decimal'
 
 /**
  * 从 `allResponses` 读取某 item 的数值（`remark` 优先，回退 `conclusion`）。
@@ -287,7 +288,7 @@ export function useN4CrossSheet(
       detailTotal = getResponseNum(allResponses.value, 'N4-2-subtotal')
     }
 
-    const diff = parseFloat((adjTotal - detailTotal).toFixed(2))
+    const diff = roundCents(adjTotal - detailTotal)
     const isMatch = Math.abs(diff) < 0.01
 
     return { diff, isMatch }
@@ -346,7 +347,7 @@ export function useN4CrossSheet(
     } else {
       amount = getResponseNum(allResponses.value, 'N4-1-audited-total')
     }
-    return { amount: parseFloat(amount.toFixed(2)) }
+    return { amount: roundCents(amount) }
   })
 
   // ─── 4. 逐税种差异追踪（供N4-2明细表红色高亮） ────────────────────────────
@@ -412,27 +413,7 @@ export function useN4CrossSheet(
     }
   }
 
-  // ─── 6. publishTaxesSurchargesUpdated — 通知A利润表勾稽 ────────────────────
-
-  /**
-   * 发布 'expense:taxes-surcharges-updated' 事件到 EventBus
-   * 供A类利润表"税金及附加"行勾稽
-   *
-   * 载荷：审定合计金额 + 各税种明细
-   */
-  function publishTaxesSurchargesUpdated(): void {
-    const { amount } = toIncomeStatement.value
-    const details = n4VsN2Accrual.value.map(({ tax, expense }) => ({ tax, amount: expense }))
-
-    eventBus.emit('expense:taxes-surcharges-updated', {
-      wpCode: 'N4',
-      amount,
-      details,
-      timestamp: Date.now(),
-    })
-  }
-
-  // ─── 7. 跨底稿引用定义 ────────────────────────────────────────────────────
+  // ─── 6. 跨底稿引用定义 ────────────────────────────────────────────────────
 
   /** N4 税金及附加 cross_wp_references */
   const crossWpReferences: CrossWpReference[] = [
@@ -465,8 +446,6 @@ export function useN4CrossSheet(
     taxDiffHighlights,
     // 手动刷新N2数据
     refreshN2AccrualData,
-    // 发布A利润表勾稽事件
-    publishTaxesSurchargesUpdated,
     // 跨底稿引用
     crossWpReferences,
     // 税种常量（供外部使用）

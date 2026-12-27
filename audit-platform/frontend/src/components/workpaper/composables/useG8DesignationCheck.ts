@@ -18,6 +18,7 @@ import {
   matchG8InvesteeKey,
   reconcileG8FvWithDesignation,
 } from './g8CrossHelpers'
+import { roundCents } from '@/utils/decimal'
 
 export type G8Yn = 'yes' | 'no' | 'na' | ''
 
@@ -349,7 +350,7 @@ export function useG8DesignationCheck(opts: {
     const missingInDesignation = [...detailNames].filter((n) => !desigNames.has(n))
     const missingInDetail = [...desigNames].filter((n) => !detailNames.has(n))
     const detailTotal = details.reduce((s, d) => s + d.closingBookValue, 0)
-    const bookDiff = Math.round((totalBookValue.value - detailTotal) * 100) / 100
+    const bookDiff = roundCents(totalBookValue.value - detailTotal)
     return { hasDetail: true, missingInDesignation, missingInDetail, bookDiff, detailTotal }
   })
 

@@ -29,6 +29,7 @@ import {
 import type { G2SoeSyncSnapshot } from './g2DisclosureSyncPayload'
 
 import { G2_ITEM_IDS } from './g2StorageContract'
+import { roundCents } from '@/utils/decimal'
 
 const ITEM_ROWS = 'G2-note-soe-rows'
 const ITEM_NOTE = 'G2-note-soe-note'
@@ -129,7 +130,7 @@ export function useG2DisclosureSoe(opts: {
   const provisionTieOut = computed(() => {
     const a = classProvisionEnd.value
     const b = eclClosingTotal.value
-    const diff = Math.round((a - b) * 100) / 100
+    const diff = roundCents(a - b)
     return { classProvision: a, eclClosing: b, diff, matched: Math.abs(diff) < 0.01 }
   })
 

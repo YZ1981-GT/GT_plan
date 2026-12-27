@@ -416,7 +416,7 @@ describe('Property 23 ④：E1-10 账户清单行身份', () => {
 
 describe('反向自检：下标身份必须被判据拒绝', () => {
   it('把 id 换成数组下标后，「id 含账号」与「跨 variant 逐项相等」不再同时成立', () => {
-    const indexed = bankSeed('multi').map((row, index) => ({ ...row, id: String(index) }))
+    const indexed = bankSeed('multi').map((row, index): RowJson => ({ ...row, id: String(index) }))
     const violates = indexed.some((row, index) => !String(row.id).includes(String(row.accountNo)) || String(row.id) === String(index))
     expect(violates, '反例应当违反身份判据').toBe(true)
   })

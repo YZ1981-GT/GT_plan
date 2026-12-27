@@ -22,6 +22,7 @@ import type {
   DiffReconcilePayload,
 } from '../diffReconcileTypes'
 import { fetchMaterialityConfig, hasUsablePm } from './fetchMaterialityConfig'
+import { roundCents } from '@/utils/decimal'
 
 // ─── ID 生成工具 ─────────────────────────────────────────────────────────────
 
@@ -193,7 +194,7 @@ export function useDiffReconcileData(props: UseDiffReconcileDataProps): UseDiffR
     const sent = row.sent_amount ?? 0
     const reply = row.reply_amount ?? 0
     // 精确小数：乘 100 整数运算后除回（避免浮点漂移）
-    return Math.round((sent - reply) * 100) / 100
+    return roundCents(sent - reply)
   }
 
   // ─── CRUD ──────────────────────────────────────────────────────────────────
@@ -263,10 +264,10 @@ export function useDiffReconcileData(props: UseDiffReconcileDataProps): UseDiffR
       abs_difference += Math.abs(diff)
     }
     return {
-      sent: Math.round(sent * 100) / 100,
-      reply: Math.round(reply * 100) / 100,
-      difference: Math.round(difference * 100) / 100,
-      abs_difference: Math.round(abs_difference * 100) / 100,
+      sent: roundCents(sent),
+      reply: roundCents(reply),
+      difference: roundCents(difference),
+      abs_difference: roundCents(abs_difference),
     }
   })
 
@@ -301,10 +302,10 @@ export function useDiffReconcileData(props: UseDiffReconcileDataProps): UseDiffR
     }
     return [...map.values()].map((g) => ({
       ...g,
-      sent_total: Math.round(g.sent_total * 100) / 100,
-      reply_total: Math.round(g.reply_total * 100) / 100,
-      difference_total: Math.round(g.difference_total * 100) / 100,
-      difference_abs_total: Math.round(g.difference_abs_total * 100) / 100,
+      sent_total: roundCents(g.sent_total),
+      reply_total: roundCents(g.reply_total),
+      difference_total: roundCents(g.difference_total),
+      difference_abs_total: roundCents(g.difference_abs_total),
     }))
   })
 
@@ -341,9 +342,9 @@ export function useDiffReconcileData(props: UseDiffReconcileDataProps): UseDiffR
     const distribution: DiffAnalysisGroup[] = [...typeMap.entries()].map(([dt, g]) => ({
       diff_type: dt,
       count: g.count,
-      net_amount: Math.round(g.net * 100) / 100,
-      abs_amount: Math.round(g.abs * 100) / 100,
-      percentage: Math.round((g.abs / totalAbs) * 10000) / 100,
+      net_amount: roundCents(g.net),
+      abs_amount: roundCents(g.abs),
+      percentage: roundCents((g.abs / totalAbs) * 100),
       note: analysisNotes.value[dt]?.note,
       action: analysisNotes.value[dt]?.action,
     }))
@@ -352,9 +353,9 @@ export function useDiffReconcileData(props: UseDiffReconcileDataProps): UseDiffR
       total_count: total,
       difference_net_total: totals.value.difference,
       difference_abs_total: totals.value.abs_difference,
-      analyzed_rate: total > 0 ? Math.round((analyzed / total) * 10000) / 100 : 0,
+      analyzed_rate: total > 0 ? roundCents((analyzed / total) * 100) : 0,
       adjustment_count: adjRows.length,
-      adjustment_amount: Math.round(adjAmount * 100) / 100,
+      adjustment_amount: roundCents(adjAmount),
       over_materiality_count: overMat,
       type_distribution: distribution,
     }

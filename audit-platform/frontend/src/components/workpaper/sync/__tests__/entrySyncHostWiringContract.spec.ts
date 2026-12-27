@@ -129,7 +129,8 @@ for (const entry of WORKPAPER_SYNC_MANIFEST) {
   list.push(entry)
   manifestByHost.set(entry.hostPath, list)
 }
-const manifestIds = new Set(WORKPAPER_SYNC_MANIFEST.map((e) => e.entryId))
+// 按 string 收：宿主源码里扫出的 id 是任意字符串，`has()` 正是要判它在不在清单里。
+const manifestIds = new Set<string>(WORKPAPER_SYNC_MANIFEST.map((e) => e.entryId))
 
 describe('宿主接线契约', () => {
   it('分母非空，且标签截取器没退化（否则下面三条恒绿）', () => {

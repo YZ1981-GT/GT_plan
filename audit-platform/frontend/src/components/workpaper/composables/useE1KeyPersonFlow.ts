@@ -7,7 +7,7 @@
  */
 import { newUuid } from '@/utils/uuid'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { UseE1BaseOptions, ChecklistItem } from './useE1Adjudication'
+import type { UseE1BaseOptions, ChecklistResponse } from './useE1Adjudication'
 import { parseNum } from './useE1FormulaEngine'
 
 export const E1_KEYPERSON_FLOW_PACK_KEY = 'E1-keyperson-flow-pack'
@@ -285,7 +285,7 @@ export function useE1KeyPersonFlow(options: UseE1BaseOptions) {
         try {
           const parsed = JSON.parse(raw)
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            const persons = Array.isArray(parsed.persons) && parsed.persons.length
+            const persons: KeyPersonBlock[] = Array.isArray(parsed.persons) && parsed.persons.length
               ? parsed.persons.map((p: any) => normalizePerson(p))
               : [createEmptyPerson()]
             const activeId = String(parsed.activePersonId || persons[0].id)
@@ -378,7 +378,7 @@ export function useE1KeyPersonFlow(options: UseE1BaseOptions) {
   }
 
   function persist(): void {
-    const item: ChecklistItem = {
+    const item: ChecklistResponse = {
       item_id: E1_KEYPERSON_FLOW_PACK_KEY,
       conclusion: null,
       remark: JSON.stringify(pack.value),

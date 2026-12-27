@@ -145,7 +145,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     ],
     "l2-1.adjudication-vs-detail": [
         ("审定表期末合计 − 明细表期末审定合计",
-         "const diff = parseFloat((adjTotal - detailTotal).toFixed(2))", None),
+         "const diff = roundCents(adjTotal - detailTotal)", None),
         ("明细表期末审定合计",
          "detailTotal += parseNum(row.audited != null ? row.audited : row.endBalance)", None),
     ],

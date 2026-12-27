@@ -19,6 +19,7 @@ import type {
   ChecklistConclusion,
   DiffChecklistPayload,
 } from '../diffChecklistTypes'
+import { roundCents } from '@/utils/decimal'
 
 // ─── ID 生成工具 ─────────────────────────────────────────────────────────────
 
@@ -28,7 +29,7 @@ function generateRowId(): string {
 
 /** 精确小数：乘 100 整数运算后除回（避免浮点漂移） */
 function precise2(val: number): number {
-  return Math.round(val * 100) / 100
+  return roundCents(val)
 }
 
 // ─── Props 接口 ──────────────────────────────────────────────────────────────

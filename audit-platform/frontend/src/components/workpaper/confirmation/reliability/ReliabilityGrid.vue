@@ -620,7 +620,7 @@ function getRowClassName({ row }: { row: ReliabilityRow }) {
 
 // ─── 结论标签颜色 ────────────────────────────────────────────────────────────
 
-function conclusionTagType(status: string): string {
+function conclusionTagType(status: string): 'success' | 'warning' | 'danger' | 'info' {
   if (status === '可靠') return 'success'
   if (status === '部分可靠需补充') return 'warning'
   if (status === '不可靠') return 'danger'

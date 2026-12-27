@@ -57,6 +57,23 @@ export const AUTO_FILL_MAP: Record<string, (p: ProjectContext) => { conclusion?:
   },
 }
 
+/** 按项目信息算出要自动填充的条目：已有记录的不填，提取值全空的不填（属性测试直接测这份） */
+export function autoFillItems(ctx: ProjectContext, existingItemIds: ReadonlySet<string>): Record<string, ChecklistResponseItem> {
+  const out: Record<string, ChecklistResponseItem> = {}
+  for (const [itemId, extractor] of Object.entries(AUTO_FILL_MAP)) {
+    if (existingItemIds.has(itemId)) continue
+    const fillValues = extractor(ctx)
+    if (!fillValues.conclusion && !fillValues.remark && !fillValues.wp_ref) continue
+    out[itemId] = {
+      item_id: itemId,
+      conclusion: fillValues.conclusion ?? null,
+      remark: fillValues.remark ?? null,
+      wp_ref: fillValues.wp_ref ?? null,
+    }
+  }
+  return out
+}
+
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 export function useA111FormData(wpId: Ref<string>, projectId: Ref<string>) {
@@ -109,22 +126,7 @@ export function useA111FormData(wpId: Ref<string>, projectId: Ref<string>) {
   function applyAutoFill(): void {
     const ctx = projectContext.value
     if (!ctx || Object.keys(ctx).length === 0) return
-
-    for (const [itemId, extractor] of Object.entries(AUTO_FILL_MAP)) {
-      // 仅无已有记录时填充
-      if (existingItemIds.has(itemId)) continue
-
-      const fillValues = extractor(ctx)
-      // 如果提取的值全为空，不填充
-      if (!fillValues.conclusion && !fillValues.remark && !fillValues.wp_ref) continue
-
-      formData.value[itemId] = {
-        item_id: itemId,
-        conclusion: fillValues.conclusion ?? null,
-        remark: fillValues.remark ?? null,
-        wp_ref: fillValues.wp_ref ?? null,
-      }
-    }
+    Object.assign(formData.value, autoFillItems(ctx, existingItemIds))
   }
 
   async function loadAll(): Promise<void> {

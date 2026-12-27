@@ -66,6 +66,8 @@ export interface ContractOption {
 
 export interface ScheduleValidation {
 
+  /** 末期余额尾差在 ±1 元内 */
+  isValid: boolean
 
   tailDiff: number
 

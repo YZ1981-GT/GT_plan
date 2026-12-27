@@ -208,7 +208,7 @@ describe('mergeG13SourceSeeds', () => {
       sourceIndex: 'wp:G1-1',
       remark: '带入',
     }]
-    const result = mergeG13SourceSeeds([], seeds, enrich as any, () => 'id1')
+    const result = mergeG13SourceSeeds<G13MergeTargetRow>([], seeds, enrich as any, () => 'id1')
     expect(result.added).toBe(1)
     expect(result.rows[0].crossVerification).toBe('consistent')
     expect(result.touchedRowIds).toContain('id1')

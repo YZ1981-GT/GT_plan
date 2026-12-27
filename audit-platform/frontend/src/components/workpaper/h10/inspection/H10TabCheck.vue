@@ -157,7 +157,7 @@
 <script setup lang="ts">
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import { ref, toRef, computed, onMounted, inject, defineAsyncComponent, type Ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type CheckboxValueType } from 'element-plus'
 import { useH10Check, H10_CHECK_MIN_SAMPLE_RATIO, type H10CheckRow } from '../../composables/useH10Check'
 import type { ChecklistResponse } from '../../composables/useF1FormData'
 import GtReviewTrigger from '../../GtReviewTrigger.vue'
@@ -217,8 +217,10 @@ const sampleReasons = ref<string[]>([])
 const showSamplingDialog = ref(false)
 const samplingYear = computed<number | null>(() => props.year ?? null)
 
-function saveSampleReasons(val: string[]): void {
+/** el-checkbox-group 的 change 按宽类型声明；勾选项的值都是字符串 */
+function saveSampleReasons(checked: CheckboxValueType[]): void {
   if (props.isReadonly) return
+  const val = checked.filter((v): v is string => typeof v === 'string')
   sampleReasons.value = val
   const remark = JSON.stringify(val)
   props.allResponses.set(SAMPLE_KEY, { item_id: SAMPLE_KEY, conclusion: null, remark })

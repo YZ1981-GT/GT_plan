@@ -17,8 +17,10 @@ import {
   type ImpairmentAging,
 } from './useF2ImpairmentReversalFormulas'
 
-/** @deprecated 兼容旧引用 */
-export type ImpairmentReversalRow = ImpairmentReversalItem & { rowId?: string }
+/**
+ * @deprecated 兼容旧引用。bookCost = 旧行模型的账面成本（新模型存期初单价，updateRow 按数量折算）
+ */
+export type ImpairmentReversalRow = ImpairmentReversalItem & { rowId?: string; bookCost?: number }
 
 const ROWS_KEY = 'F2-49-rows'
 const NOTE_KEY = 'F2-49-note'

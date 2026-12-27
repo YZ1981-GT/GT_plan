@@ -26,8 +26,7 @@
  *  - tb_sync.py             `/{project_id}/{year}/sync-from-workpaper`（试算表）    ← allowlist
  *
  * 不受约束：
- *  - `eventBus.emit('sync-from-workpaper'` 事件信号（D6 useD6Disclosure，非 HTTP URL）——
- *    无 `/api/` 故天然不命中；
+ *  - 不含 `/api/` 的同名字符串（如事件名）—— 非 HTTP URL，天然不命中；
  *  - 纯注释行 —— 注释不执行，不构成运行时缺陷；且历史形态常被写在注释里作「已废弃」说明，
  *    若一并计入会把文档变成违规。以行首 `//` `*` `/*` 判定。
  */

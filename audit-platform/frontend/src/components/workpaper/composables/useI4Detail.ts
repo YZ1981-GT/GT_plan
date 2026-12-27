@@ -24,6 +24,7 @@ import {
   calcRemainingMonths,
   calcAmortizationRate,
 } from './useI4AmortizationEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -203,7 +204,7 @@ function _str(v: unknown): string {
 }
 
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 function generateRowId(): string {

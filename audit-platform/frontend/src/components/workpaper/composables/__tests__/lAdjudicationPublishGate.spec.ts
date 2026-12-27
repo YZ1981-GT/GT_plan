@@ -95,6 +95,9 @@ const L_CASES: LCase[] = [
     callWriteback: (fd, amt) => fd.writebackTB(amt),
     makeAdjudication: (fd) => useL2Adjudication({
       allResponses: fd.allResponses,
+      // 选项里声明了 wpId / projectId 但 useL2Adjudication 内部不读（发布走 formData.writebackTB）
+      wpId: ref(''),
+      projectId: ref(''),
       saveField: fd.saveField,
       debouncedSave: fd.debouncedSave,
       writebackTB: fd.writebackTB,

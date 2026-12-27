@@ -8,6 +8,7 @@
  * 科目 1606 固定资产清理：借方=转入清理(增加净值)，贷方=结转损益/冲减(减少)
  */
 import { api } from '@/services/apiProxy'
+import { roundCents } from '@/utils/decimal'
 
 export interface H6LedgerEntry {
   voucher_no?: string
@@ -103,9 +104,9 @@ export async function pullH6LedgerEntries(
     if (Math.abs(agg.debit) < 0.005 && Math.abs(agg.credit) < 0.005) continue
     rows.push({
       accountName: name,
-      debitTotal: Math.round(agg.debit * 100) / 100,
-      creditTotal: Math.round(agg.credit * 100) / 100,
-      netBalance: Math.round((agg.debit - agg.credit) * 100) / 100,
+      debitTotal: roundCents(agg.debit),
+      creditTotal: roundCents(agg.credit),
+      netBalance: roundCents(agg.debit - agg.credit),
       entryCount: agg.count,
       source: '序时账导入',
     })

@@ -5,6 +5,7 @@
 import { ref, onBeforeUnmount, type Ref } from 'vue'
 import http from '@/utils/http'
 import { eventBus } from '@/utils/eventBus'
+import { roundCents } from '@/utils/decimal'
 
 export function useCutoffMaterialityHint(projectId: Ref<string>) {
   const suggestedThreshold = ref<number | null>(null)
@@ -20,7 +21,7 @@ export function useCutoffMaterialityHint(projectId: Ref<string>) {
       const overall = Number(data?.overall_materiality ?? data?.overallMateriality ?? 0)
       const base = perf > 0 ? perf : overall
       if (base > 0) {
-        suggestedThreshold.value = Math.round(base * 0.05 * 100) / 100
+        suggestedThreshold.value = roundCents(base * 0.05)
         return suggestedThreshold.value
       }
     } catch { /* silent */ } finally {

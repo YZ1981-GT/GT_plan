@@ -7,6 +7,7 @@
  */
 
 import { calcSubtotal } from './useH4FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Options ─────────────────────────────────────────────────────────────────
 
@@ -169,7 +170,7 @@ function _normChecksFromRow(raw: any): H4AdditionChecks {
  * @owner useH4AdditionCheck
  */
 export function calcInvoiceDiff(row: Pick<H4AdditionCheckRow, 'amount' | 'invoiceAmount'>): number {
-  return Math.round((_num(row.amount) - _num(row.invoiceAmount)) * 100) / 100
+  return roundCents(_num(row.amount) - _num(row.invoiceAmount))
 }
 
 /**
@@ -186,7 +187,7 @@ export function calcInvoiceDiff(row: Pick<H4AdditionCheckRow, 'amount' | 'invoic
  */
 export function calcCoverageRate(checkedAmount: number, population: number): number {
   if (population <= 0) return 0
-  return Math.min(100, Math.round((checkedAmount / population) * 10000) / 100)
+  return Math.min(100, roundCents((checkedAmount / population) * 100))
 }
 
 export function createEmptySamplingParams(): H4AdditionSamplingParams {
@@ -327,11 +328,11 @@ export function sumDetailIncrease(detailRows: any[]): LinkedAdditionTotal {
       purchase += _num(r.increaseSubtotal)
     }
   }
-  const amount = Math.round((purchase + otherIncrease) * 100) / 100
+  const amount = roundCents(purchase + otherIncrease)
   return {
     amount,
-    purchase: Math.round(purchase * 100) / 100,
-    otherIncrease: Math.round(otherIncrease * 100) / 100,
+    purchase: roundCents(purchase),
+    otherIncrease: roundCents(otherIncrease),
     source: amount > 0 ? 'H4-2' : '',
   }
 }

@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import logging
 from typing import Any, Sequence
+from app.services._decimal_helpers import round_cents
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,8 @@ _EPS = 0.005
 
 
 def _round2(n: float) -> float:
-    return round(float(n or 0) * 100) / 100
+    """前端 ``roundCents``（按分 half-up）；空值按 0。"""
+    return round_cents(float(n or 0))
 
 
 def _fixed_row(category: str, label: str, **over: float) -> dict:

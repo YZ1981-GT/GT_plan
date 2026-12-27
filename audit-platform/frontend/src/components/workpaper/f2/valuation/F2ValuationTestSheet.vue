@@ -47,7 +47,7 @@
 
     <!-- 工具栏 -->
     <div class="toolbar">
-      <GtVoucherSamplingEngine
+      <GtVoucherSamplingEngine hide-idle-table
         v-if="wpId && projectId && !isReadonly && auditYear != null"
         :project-id="projectId"
         :workpaper-id="wpId"
@@ -227,7 +227,7 @@ const tableMaxHeight = computed(() => props.displayRows.length > 50 ? 560 : 420)
 
 // spec: voucher-attach-account-mapping-closure（批次 3b，任务 10）
 // inject → f2InventoryQueryCodes 三层降级：gross → gross_standard → 兜底 1401~1412
-const tbSourceCodes = inject<Ref<TbSourceCodes | null>>('tbSourceCodes', null)
+const tbSourceCodes = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
 const valuationAccountCodes = computed(() =>
   f2InventoryQueryCodes(tbSourceCodes?.value ?? null),
 )

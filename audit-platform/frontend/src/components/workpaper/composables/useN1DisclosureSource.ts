@@ -20,6 +20,7 @@ import {
   isCompensationExpired,
 } from './useN1LossCompensationEngine'
 import { calcAuditedAmount, parseNum } from './useN1FormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Storage keys（真源，与 useN1Detail / useN1LossCheck 保持一致） ───────────
 
@@ -90,7 +91,7 @@ type ResponseLike = { conclusion?: string | null; remark?: string | null } | und
 
 /** 两位小数四舍五入（避免浮点累积误差） */
 function _round2(n: number): number {
-  return Math.round(n * 100) / 100
+  return roundCents(n)
 }
 
 // ─── 纯函数 ──────────────────────────────────────────────────────────────────
@@ -128,10 +129,10 @@ export function deriveDisclosureDetailRows(
   const rows = _parseRows(allResponses.get(N1_DETAIL_ROWS_KEY))
   return rows.map((r: any) => {
     const beginDeferredTax =
-      Math.round(calcDeferredTax(parseNum(r.beginDiff), parseNum(r.beginTaxRate)) * 100) / 100
+      roundCents(calcDeferredTax(parseNum(r.beginDiff), parseNum(r.beginTaxRate)))
     const deductibleDiff = resolveDeductibleDiff(r)
     const endDeferredTax =
-      Math.round(calcDeferredTax(deductibleDiff, parseNum(r.endTaxRate)) * 100) / 100
+      roundCents(calcDeferredTax(deductibleDiff, parseNum(r.endTaxRate)))
     return {
       item: r.itemName || r.item || r.projectName || '—',
       category: r.category || '其他',
@@ -446,10 +447,10 @@ export function deriveUnrecognizedFromLoss(
     const rate = r.recognizableAsset > 0 && recognizedBase > 0
       ? r.recognizableAsset / recognizedBase
       : taxRateFallback
-    asset += Math.round(unrecognizedBase * rate * 100) / 100
+    asset += roundCents(unrecognizedBase * rate)
   }
   return {
-    unrecognizedLossAmount: Math.round(amount * 100) / 100,
-    unrecognizedLossAsset: Math.round(asset * 100) / 100,
+    unrecognizedLossAmount: roundCents(amount),
+    unrecognizedLossAsset: roundCents(asset),
   }
 }

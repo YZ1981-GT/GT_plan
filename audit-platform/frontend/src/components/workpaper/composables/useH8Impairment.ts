@@ -19,6 +19,7 @@ import {
   calcSubtotal,
 } from './useH8FormulaEngine'
 import { safeParseRows } from './h8RecoverableModel'
+import { roundCents } from '@/utils/decimal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -681,7 +682,7 @@ export function useH8Impairment(options: {
         k11Reconcile.value = { ...empty, message: 'K11 未取到使用权资产减值金额', source }
         return k11Reconcile.value
       }
-      const diff = Math.round((h10Supplement - k11Amount) * 100) / 100
+      const diff = roundCents(h10Supplement - k11Amount)
       const isMatch = Math.abs(diff) < 0.01
       k11Reconcile.value = {
         h10Supplement,

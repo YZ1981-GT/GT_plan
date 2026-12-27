@@ -70,7 +70,7 @@ const barText = computed(() => {
   return '暂无可比对数据'
 })
 
-const LEVEL_META: Record<string, { label: string; type: string }> = {
+const LEVEL_META: Record<string, { label: string; type: 'danger' | 'warning' | 'success' | 'info' }> = {
   error: { label: '异常', type: 'danger' },
   warn: { label: '提示', type: 'warning' },
   ok: { label: '通过', type: 'success' },

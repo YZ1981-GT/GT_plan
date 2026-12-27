@@ -426,13 +426,14 @@ import CheckBlock from '../alternativeD05/CheckBlock.vue'
 const GtGridSheet = defineAsyncComponent(() => import('../../GtGridSheet.vue'))
 const GtIndexChip = defineAsyncComponent(() => import('../../GtIndexChip.vue'))
 
-const props = defineProps<{
+// readonly 缺省 false：与 Vue 对未传布尔 prop 的运行时取值一致，只是让类型不再含 undefined
+const props = withDefaults(defineProps<{
   htmlData: Record<string, any> | null
   sheetName: string
   wpId: string
   projectId: string
   readonly?: boolean
-}>()
+}>(), { readonly: false })
 
 const wpIdRef = computed(() => props.wpId ?? '')
 const projectIdRef = computed(() => props.projectId ?? '')

@@ -295,8 +295,10 @@ describe('useF2DisclosureListed', () => {
     ])
     // 待删表名不得与本次推送表名相交（否则后端会被要求删刚推的表）
     const pushed = new Set(Object.keys(byAging).filter((k) => !k.startsWith('_')))
-    for (const k of byAging._removed_table_keys as string[]) {
-      expect(pushed.has(k)).toBe(false)
+    // F2SubTableData 的索引签名把元数据键也标成行数组；_removed_table_keys 实际是表名字符串（上面 toEqual 已钉死）
+    const removedKeys: unknown[] = byAging._removed_table_keys
+    for (const k of removedKeys) {
+      expect(pushed.has(String(k))).toBe(false)
     }
   })
 })

@@ -100,6 +100,11 @@ vi.mock('@/services/commonApi', () => ({
 }))
 vi.mock('@/services/staffApi', () => ({ listAssignments: mocks.listAssignments }))
 vi.mock('@/services/workpaperApi', () => ({ listWorkpapersAll: mocks.listWorkpapersAll }))
+// loadProcedures 与 C 类裁剪状态查询并发；不 mock 就真发请求（同 delegationSuggestionApply 两例恒红的成因）
+vi.mock('@/services/cClassTrimApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/cClassTrimApi')>()),
+  fetchCClassTrimActive: vi.fn(async () => false),
+}))
 vi.mock('@/utils/errorHandler', () => ({ handleApiError: vi.fn() }))
 vi.mock('@/utils/http', () => ({ default: { get: mocks.httpGet, post: mocks.httpPost } }))
 vi.mock('@/composables/usePermissionMatrix', () => ({
@@ -714,5 +719,41 @@ describe('[D] 非恒真自检：两个方向各有一组真正起判别作用的
     expect(t1, '三维全可用时不应有任何降级标注').toBe('')
     expect(t2.length, '两维不可用时应有标注').toBeGreaterThan(0)
     expect(t1).not.toBe(t2)
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════════════
+// B50 完成度徽标读取真实响应形态（2026-12-26 类型债清零时发现的真缺陷）
+// ═══════════════════════════════════════════════════════════════════════════
+describe('B50 完成度徽标读响应的 accounts 字段', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  /** /api/b60/b50-risk-rows 经 fetchB50RiskRows 归一后的真实形态。 */
+  function b50Envelope(accounts: unknown[]) {
+    return { fs_risks: [], assertion_risks: [], accounts }
+  }
+
+  const ARM = {
+    materiality: MATERIALITY,
+    risk: JSON.parse(JSON.stringify(RISK_PRESENT)),
+    risk_dimension_available: true,
+    degradations: [],
+  }
+
+  it('B50 全部科目已评估 ⇒ 徽标为「已完成」（原先存整个响应对象，恒判「未开始」）', async () => {
+    mocks.fetchB50RiskRows.mockResolvedValueOnce(
+      b50Envelope([{ account: '应收账款', cells: { completeness: { rmm: 'H' } } }]),
+    )
+    const wrapper = await mountWithContext(ARM)
+    const bar = wrapper.find('.gt-proc-b50-bar')
+    expect(bar.exists()).toBe(true)
+    expect(bar.classes()).toContain('is-completed')
+    expect(bar.text()).toContain('已导入 1 个科目')
+  })
+
+  it('accounts 为空 ⇒ 徽标为「未开始」（对照组）', async () => {
+    mocks.fetchB50RiskRows.mockResolvedValueOnce(b50Envelope([]))
+    const wrapper = await mountWithContext(ARM)
+    expect(wrapper.find('.gt-proc-b50-bar').classes()).toContain('is-not_started')
   })
 })

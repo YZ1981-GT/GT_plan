@@ -36,6 +36,7 @@ import {
   type D4TransposeCategory,
   D4_DEFAULT_CATEGORIES,
 } from './d4DisclosureModel'
+import { roundCents } from '@/utils/decimal'
 
 export type D4DisclosureVariant = 'listed' | 'soe'
 
@@ -161,7 +162,7 @@ function sumNullable(vals: readonly NullableAmount[]): NullableAmount {
     has = true
     total += v
   }
-  return has ? Math.round(total * 100) / 100 : null
+  return has ? roundCents(total) : null
 }
 
 /**

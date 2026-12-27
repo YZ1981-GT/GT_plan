@@ -21,6 +21,7 @@ import {
   type N2SoeRowLike,
 } from '../nCycleTaxConsistency'
 import { summarizeChecks } from '../shared/disclosureConsistency'
+import { roundCents } from '@/utils/decimal'
 
 // ─── N2 上市 ─────────────────────────────────────────────────────────────────
 
@@ -197,7 +198,7 @@ describe('PBT', () => {
   it('P4 N2 国企恒等式：end 取真值恒 ok', () => {
     fc.assert(
       fc.property(amount, amount, amount, (opening, payable, paid) => {
-        const end = Math.round((opening + payable - paid) * 100) / 100
+        const end = roundCents(opening + payable - paid)
         const r = runN2SoeChecks(
           [{ item: 'X', opening, payable, paid, end }],
           { opening, payable, paid, end },
@@ -212,7 +213,7 @@ describe('PBT', () => {
     fc.assert(
       fc.property(amount, amount, amount, fc.integer({ min: 1, max: 5000 }),
         (opening, payable, paid, delta) => {
-          const end = Math.round((opening + payable - paid) * 100) / 100 + delta
+          const end = roundCents(opening + payable - paid) + delta
           const r = runN2SoeChecks(
             [{ item: 'X', opening, payable, paid, end }],
             { opening, payable, paid, end },

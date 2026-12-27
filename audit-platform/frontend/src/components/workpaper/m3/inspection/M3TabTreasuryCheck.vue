@@ -167,9 +167,6 @@
             <el-button size="small" :disabled="isReadonly" type="primary" @click="handleAddCancelRow">
               <el-icon><Plus /></el-icon> 新增
             </el-button>
-            <el-button size="small" type="warning" :disabled="isReadonly" @click="handlePublishCancellation">
-              联动M2/M4
-            </el-button>
             <el-button size="small" :loading="aiLoading === 'cancel-check'" :disabled="isReadonly" @click="handleAI('cancel-check')">
               <el-icon><MagicStick /></el-icon> AI
             </el-button>
@@ -339,9 +336,9 @@
           <span class="checklist-text">{{ item.item }}</span>
           <el-radio-group
             v-if="!isReadonly"
-            :model-value="item.passed"
+            :model-value="item.passed ?? undefined"
             size="small"
-            @change="(val: boolean | null) => check.updateChecklistItem(idx, 'passed', val)"
+            @change="(val: string | number | boolean | undefined) => check.updateChecklistItem(idx, 'passed', val as boolean)"
           >
             <el-radio-button :value="true">通过</el-radio-button>
             <el-radio-button :value="false">不通过</el-radio-button>
@@ -461,12 +458,6 @@ function handleAddRepurchaseRow() {
 
 function handleAddCancelRow() {
   check.addCancelRow()
-}
-
-/** 发布注销冲减事件到M2/M4（联动） */
-function handlePublishCancellation() {
-  check.publishCancellationDeduction()
-  ElMessage.success('已发布注销冲减联动通知至M2/M4')
 }
 
 /** 一键推送建议AJE至M3-3调整分录 */

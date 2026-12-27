@@ -2,6 +2,7 @@
  * G7-11 处置（非一揽子）— 纯函数行模型
  */
 import { calcDisposalGain, parseNum } from '../../composables/useG7SubFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 
 export interface G7DisposalSingleRow {
   id: string
@@ -75,11 +76,9 @@ export function calcConsolidatedDisposalGain(
   consolidationAdjustment: number,
   consolidatedNetAssetShare: number,
 ): number {
-  return Math.round(
-    (parseNum(individualGain)
+  return roundCents(parseNum(individualGain)
       + parseNum(consolidationAdjustment)
-      - parseNum(consolidatedNetAssetShare)) * 100,
-  ) / 100
+      - parseNum(consolidatedNetAssetShare))
 }
 
 export function recalcDisposalSingleRow(row: G7DisposalSingleRow): void {
@@ -184,7 +183,7 @@ export function calcRemainingBookAfterPartialDisposal(row: Record<string, any>):
   if (original > 0 && reduced >= 0) {
     const remainRatio = 1 - reduced / original
     if (Number.isFinite(remainRatio) && remainRatio >= 0) {
-      return Math.round(book * remainRatio * 100) / 100
+      return roundCents(book * remainRatio)
     }
   }
   return book

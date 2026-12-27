@@ -171,6 +171,10 @@ export function useL4Subsequent(
    */
   function publishInterestCalculated(): void {
     const payload = {
+      // 🔴 事件契约字段（Events['l4:interest-calculated']）：L8 订阅方读 periodInterest ?? totalInterest。
+      //    原先只发 totalInterestExpense / currentPeriodInterest，L8 收到的 L4 利息恒为 0。
+      totalInterest: totalInterestExpense.value,
+      periodInterest: currentPeriodInterest.value,
       totalInterestExpense: totalInterestExpense.value,
       currentPeriodInterest: currentPeriodInterest.value,
       branch: bondBranch.value,

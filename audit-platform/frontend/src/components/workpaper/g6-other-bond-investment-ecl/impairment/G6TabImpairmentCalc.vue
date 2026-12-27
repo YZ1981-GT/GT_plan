@@ -507,6 +507,7 @@ import {
   useG6EclImpairmentCalc,
   createEmptyImpairmentRow,
   collectEclRateUpdates,
+  type StageGroup,
 } from '../../composables/useG6EclImpairmentCalc'
 import { useG6EclFormData, type ImpairmentCalcRow } from '../../composables/useG6EclFormData'
 import { useG6EclAiGenerate } from '../../composables/useG6EclAiGenerate'
@@ -571,7 +572,7 @@ const displayRows = computed<DisplayRow[]>(() => {
   const grouped = calc.groupedRows.value
   const result: DisplayRow[] = []
 
-  function pushGroup(label: string, group: { rows: ImpairmentCalcRow[]; subtotal: Record<string, number> }) {
+  function pushGroup(label: string, group: StageGroup) {
     if (!group.rows.length) return
     for (const r of group.rows) result.push(r as DisplayRow)
     result.push({

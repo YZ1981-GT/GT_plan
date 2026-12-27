@@ -536,8 +536,9 @@ export function useH1Adjudication(
     const item = allResponses.value.get('H1-3-rows')
     let raw: any[] = []
     try {
-      const r = item?.remark
-      raw = typeof r === 'string' ? JSON.parse(r || '[]') : (r as any[]) || []
+      // remark 声明为 string | null；运行期若被写成已解析的数组也照样接受（非数组一律按空处理，下方同样会提前返回）
+      const r: unknown = item?.remark
+      raw = typeof r === 'string' ? JSON.parse(r || '[]') : Array.isArray(r) ? r : []
     } catch {
       raw = []
     }
