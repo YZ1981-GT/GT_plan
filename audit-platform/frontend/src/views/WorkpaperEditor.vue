@@ -242,9 +242,9 @@
     <!-- Univer 编辑器核心：归类加载完再挂（HTML 册不先挂再卸载），取到的详情交回 Shell（R1） -->
     <UniverEditorCore
       v-if="modeResolved"
-      ref="univerEditorCoreRef"
+      ref="univerEditorCoreRef" :key="univerReloadEpoch"
       :project-id="projectId" :project-year="projectYear"
-      :wp-id="wpId" :initial-sheet="initialSheetFromQuery" :initial-cell="typeof route.query.cell === 'string' ? route.query.cell : undefined"
+      :wp-id="wpId" :initial-sheet="reloadSheet ?? initialSheetFromQuery" :initial-cell="typeof route.query.cell === 'string' ? route.query.cell : undefined"
       :wp-detail="wpDetail!"
       :can-edit="effectiveCanEdit"
       :sheet-nav-facade="sheetNavFacade"
@@ -306,7 +306,7 @@
     </template>
   </WorkpaperCapabilityShell>
 
-  <!-- 底稿复核对话 Drawer（由 useReviewDialogProvider 驱动，子组件 inject 触发） -->
+  <!-- 底稿复核对话 Drawer（由 useWorkpaperReviewProvide 驱动，子组件 inject 触发） -->
   <GtReviewDialogLazy
     v-if="reviewPanelOpen && reviewActivation"
     :wp-id="reviewActivation.wpId || wpId"
@@ -343,7 +343,7 @@
     ref="versionTrailRef"
     :workpaper-id="wpId"
     :project-id="projectId"
-    @rollback-completed="onVersionTrailRollbackCompleted"
+    @rollback-completed="onServerRolledBack"
   />
 
   <AuditNavDialog
@@ -366,7 +366,7 @@
   <WpImportDialog
     v-model="showWpImportEnhanced"
     :project-id="projectId"
-    @imported="onWpImportEnhanced"
+    @imported="onServerImported"
   />
 
   <!-- R7-S3-05 Task 25：底稿右栏面板（抽屉模式）— 提到 HTML/Univer 共用，供 AttachmentTabPanel → Drawer_Host -->
@@ -434,7 +434,8 @@ import { warnIgnoredPrograms } from '@/composables/useProgramRowControl'
 import { prerequisiteWpCode, usePrerequisiteStatus } from '@/composables/usePrerequisiteStatus'
 import { useWorkpaperRefresh } from '@/composables/useWorkpaperRefresh'
 import { useWorkpaperReviewMarkers, type ReviewMarkerTicket } from '@/composables/useWorkpaperReviewMarkers'
-import { useReviewDialogProvider } from '@/composables/useReviewDialogProvider'
+import { useWorkpaperReviewProvide } from '@/components/workpaper/composables/useWorkpaperReviewProvide'
+import { useEditorServerReload } from './workpaper-editor/useEditorServerReload'
 import { EDITOR_CONTEXT_KEY, type EditorContextData } from '@/composables/useEditorContext'
 import { getWorkpaper, type WorkpaperDetail } from '@/services/workpaperApi'
 import { api as httpApi } from '@/services/apiProxy'
@@ -476,26 +477,14 @@ const route = useRoute()
 const router = useRouter()
 const { canEdit, isArchived } = useAuditContext()
 
-// ─── 全局复核对话 provider（驱动右侧面板 + GtWpReviewRail + 子组件 inject） ──
-const { isOpen: reviewPanelOpen, activationParams: reviewActivation, openReviewDialog: openReview, closeReviewDialog: closeReview } = useReviewDialogProvider()
-
-/** Shell 右侧 rail trigger 点击时触发复核对话 Drawer */
-function onShellOpenReview(): void {
-  openReview({
-    wpId: wpId.value,
-    sectionId: 'general',
-    sectionLabel: wpDetail.value?.wp_name || '底稿复核',
-    currentUser: { id: '', name: 'admin', role: '审计助理' },
-    relatedData: { wpCode: wpDetail.value?.wp_code, projectId: projectId.value },
-  })
-}
-
-/** Shell / GtReviewDialog 关闭时同步清理 */
-function onShellCloseReview(): void {
-  closeReview()
-}
 const projectId = computed(() => route.params.projectId as string)
 const wpId = computed(() => route.params.wpId as string)
+// ─── 全局复核对话 provider（右侧面板 + GtWpReviewRail + 子组件 inject；身份取当前登录用户） ──
+const { isOpen: reviewPanelOpen, activationParams: reviewActivation, openReview, closeReviewDialog: onShellCloseReview } = useWorkpaperReviewProvide({ wpId, projectId })
+function openReviewSection(sectionId: string, sectionLabel: string): void {
+  openReview({ sectionId, sectionLabel, relatedData: { wpCode: wpDetail.value?.wp_code, projectId: projectId.value } })
+}
+const onShellOpenReview = () => openReviewSection('general', wpDetail.value?.wp_name || '底稿复核')
 // 深链 ?sheet= 初始激活底稿页签（无 ?cell= 的纯 Tab 导航，如附注→披露表跳转）。
 // GtWpRenderer 仅 initialSheet + locate-cell 事件切页；此前未接线导致纯 ?sheet= 被忽略回退底稿目录。
 const initialSheetFromQuery = computed<string | undefined>(() => {
@@ -558,21 +547,15 @@ async function loadReviewThreadList() {
 }
 
 function onOpenReviewThread(item: { section_id: string }) {
-  // 触发 provide 下的 openReviewDialog（通过 eventBus）
-  eventBus.emit('review-dialog:open', {
-    wpId: wpId.value,
-    sectionId: item.section_id,
-    sectionLabel: item.section_id,
-  })
+  openReviewSection(item.section_id, item.section_id)
 }
 const univerEditorCoreRef = ref<InstanceType<typeof UniverEditorCore> | null>(null)
 const wpRendererRef = ref<InstanceType<typeof GtWpRenderer> | null>(null)
 const versionTrailRef = ref<InstanceType<typeof GtWpVersionTrail> | null>(null)
 
-function onWpImportEnhanced() {
-  showWpImportEnhanced.value = false
-  eventBus.emit('workpaper-refresh')
-}
+const { univerReloadEpoch, reloadSheet, onServerImported, onServerRolledBack } = useEditorServerReload({
+  projectId, wpId, wpDetail, dirty, importDialogVisible: showWpImportEnhanced, currentSheet: () => activeSheetContext.value.sheetName,
+})
 
 // ─── 模式分发（useEditorMode） ──────────────────────────────────────────────
 const {
@@ -879,22 +862,6 @@ function onShowVersions() {
   else versionTrailRef.value?.openDrawer()
 }
 
-/** 版本回滚完成后刷新底稿数据 */
-async function onVersionTrailRollbackCompleted() {
-  // 重新加载底稿详情
-  try {
-    const d = await getWorkpaper(projectId.value, wpId.value)
-    if (d) wpDetail.value = d
-  } catch { /* ignore */ }
-  // 通知子组件/事件总线刷新
-  eventBus.emit('workpaper-refresh')
-  eventBus.emit('workpaper:saved', {
-    projectId: projectId.value,
-    wpId: wpId.value,
-  } as WorkpaperSavedPayload)
-  ElMessage.success('底稿数据已刷新')
-}
-
 function onVersionSearchJump(payload: { versionId: string; sheet: string; cellRef: string }) {
   if (!payload.cellRef || !wpId.value) return
   eventBus.emit('workpaper:locate-cell', {
@@ -984,9 +951,8 @@ const { sidePanelDecisionTrace, guidanceContextReady } = useEditorRendererFacts(
 const shellLocation = computed<CanonicalWorkpaperLocation | null>(() => {
   if (!wpDetail.value || projectYear.value == null) return null // 未设置审计年度：页面不渲染底稿，没有可定位的年度
   const ctx = activeSheetContext.value
-  const host = (ctx.host === 'onlyoffice' || ctx.host === 'word' || ctx.host === 'grid' || ctx.host === 'html' || ctx.host === 'univer')
-    ? ctx.host
-    : 'html'
+  const rawHost: string = ctx.host // 声明三种，运行时按定位契约五种宿主白名单兜底
+  const host: CanonicalWorkpaperLocation['host'] = (rawHost === 'onlyoffice' || rawHost === 'word' || rawHost === 'grid' || rawHost === 'html' || rawHost === 'univer') ? rawHost : 'html'
   // G-ID: never invent sheetUid from display name; fall back to page/whole-workbook.
   const sheetUid = ctx.sheetUid?.trim() || null
   return {

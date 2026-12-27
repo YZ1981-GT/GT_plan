@@ -14,6 +14,47 @@ import { eventBus, type SyncEventPayload } from '@/utils/eventBus'
 // ── Types ───────────────────────────────────────────────────────────────────
 
 export type SenderRole = '审计助理' | '现场经理' | '业务合伙人' | '质量控制复核合伙人' | 'EQCR技术复核人'
+
+/**
+ * 系统角色（users.role）→ 复核对话角色。与后端 `review_dialog._ROLE_MAP` 同一张表：消息的 sender_role
+ * 由后端按它写入，两边不一致会让「我发的消息」与权限判断对不上（守卫 reviewSenderRole.spec.ts 比对）。
+ */
+export const SYSTEM_ROLE_TO_SENDER_ROLE: Readonly<Record<string, SenderRole>> = {
+  admin: '业务合伙人',
+  partner: '业务合伙人',
+  manager: '现场经理',
+  auditor: '审计助理',
+  qc: '质量控制复核合伙人',
+  eqcr: 'EQCR技术复核人',
+}
+
+/** 认不出的系统角色按审计助理（后端同样回退）。原先 S 循环宿主把 `auditor` 原样当复核角色传入，输入框永不显示 */
+export function senderRoleOf(systemRole: string | null | undefined): SenderRole {
+  return systemRole && Object.prototype.hasOwnProperty.call(SYSTEM_ROLE_TO_SENDER_ROLE, systemRole)
+    ? SYSTEM_ROLE_TO_SENDER_ROLE[systemRole]
+    : '审计助理'
+}
+
+/** 复核对话里的当前用户。`readOnly`：系统只读账号，不能发消息（后端 create_message 同样 403） */
+export interface ReviewCurrentUser {
+  id: string
+  name: string
+  role: SenderRole
+  readOnly?: boolean
+}
+
+/** 登录用户 → 复核对话当前用户；所有宿主 / provider 都从这里取，别再各自拼 */
+export function reviewUserOf(
+  user: { id?: string | null; full_name?: string | null; username?: string | null; role?: string | null } | null | undefined,
+  fallbackName = '当前用户',
+): ReviewCurrentUser {
+  return {
+    id: user?.id ?? '',
+    name: user?.full_name || user?.username || fallbackName,
+    role: senderRoleOf(user?.role),
+    readOnly: user?.role === 'readonly',
+  }
+}
 export type MessageType = 'text' | 'system' | 'quote' | 'private'
 export type ThreadStatus = 'open' | 'closed'
 
@@ -43,7 +84,7 @@ export interface GtReviewDialogProps {
   wpId: string
   sectionId: string
   sectionLabel?: string
-  currentUser: { id: string; name: string; role: SenderRole }
+  currentUser: ReviewCurrentUser
   relatedData?: {
     wpCode?: string
     wpTitle?: string
@@ -111,6 +152,11 @@ export function buildRemarkMetadata(
   }
 }
 
+/** 能否发消息：只读账号一律不能，其余按复核角色 */
+export function canWriteReview(user: ReviewCurrentUser): boolean {
+  return !user.readOnly && WRITE_ROLES.includes(user.role)
+}
+
 export function getRolePermissions(role: SenderRole): { canWrite: boolean; canRead: boolean } {
   if (WRITE_ROLES.includes(role)) return { canWrite: true, canRead: true }
   if (READ_ONLY_ROLES.includes(role)) return { canWrite: false, canRead: true }
@@ -150,7 +196,7 @@ export function useReviewDialog(props: GtReviewDialogProps) {
   const isAiGenerating = ref(false)
 
   // ─ Permission
-  const canWrite = computed(() => WRITE_ROLES.includes(props.currentUser.role))
+  const canWrite = computed(() => canWriteReview(props.currentUser))
   const canRead = computed(() => [...WRITE_ROLES, ...READ_ONLY_ROLES].includes(props.currentUser.role))
 
   // ─ Unread

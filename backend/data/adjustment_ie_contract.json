@@ -4000,7 +4000,7 @@
           "col": "索引",
           "letter": "I",
           "field": null,
-          "gap": "N5-3 行模型 JournalEntry 无索引字段 —— 平台三种既有写法（L2-3 的 indexRef、N1-3 / N3-3 的 refIndex、N2-3 的 indexNo）本张一个都没有，界面表格同样没有「索引」列 ⇒ I 列在前端无落点。导出写空保列序，导入忽略；本张的跨底稿追溯由 EventBus 'adjustment:entries-updated' 与集中调整登记承担，不依赖该列"
+          "gap": "N5-3 行模型 JournalEntry 无索引字段 —— 平台三种既有写法（L2-3 的 indexRef、N1-3 / N3-3 的 refIndex、N2-3 的 indexNo）本张一个都没有，界面表格同样没有「索引」列 ⇒ I 列在前端无落点。导出写空保列序，导入忽略；本张的跨底稿追溯由集中调整登记（页面「同步到集中登记」）承担，不依赖该列"
         },
         {
           "col": "备注",
@@ -4120,7 +4120,7 @@
         "at": "2026-08-13",
         "note": null
       },
-      "notes": "🔴 族前缀是**单前缀** `N5-3-`：useN5FormData.setField 拼 `${ITEM_PREFIX}${sheet}-${field}`，ITEM_PREFIX = 'N5-'（不是批次 1 的 `M3-M3-3-` 双前缀）⇒ 任务 4.1 的键必须逐 sheet 从本清单取，禁按 `N5-N5-3-` 套公式。🔴 **占位列 6 个（B / C / E / F / I / J）—— 16 张里最多**：本张行模型 JournalEntry 只有 8 个字段（其余 3 张 N 族是 11~12 个），10 列里仅 A（description，界面标签「摘要」）/ D（accountName）/ G（debit）/ H（credit）四列有前端字段。六个占位各自的理由已逐列写在 column_map[i].gap，**没有复制同一句**；全程未为凑列数登记任何前端不存在的键（那会让导入值在读回时无处安放 = 往返丢数据）。⚠️ 借贷两列字段名是 `debit` / `credit`（**不带 Amount 后缀**，与其余 15 张的 debitAmount / creditAmount 不同）⇒ 任务 4.1 的 field_keys 必须逐 sheet 取。sample_row = null（第 6 行 openpyxl 实读空行）。跨 sheet 写入留痕（不属本表键族）：saveEntries 尾部按 6801 汇总 AJE / RJE 净额后 setField('1', 'current-row', {…, aje, rje}) 回写 N5-1，并发 'adjustment:entries-updated' 给 A13 —— 后端直写导入不经这两处，导入后需在界面触发一次改动才回写 N5-1（与 N1-3 同型，属已知行为差异，登记不修）"
+      "notes": "🔴 族前缀是**单前缀** `N5-3-`：useN5FormData.setField 拼 `${ITEM_PREFIX}${sheet}-${field}`，ITEM_PREFIX = 'N5-'（不是批次 1 的 `M3-M3-3-` 双前缀）⇒ 任务 4.1 的键必须逐 sheet 从本清单取，禁按 `N5-N5-3-` 套公式。🔴 **占位列 6 个（B / C / E / F / I / J）—— 16 张里最多**：本张行模型 JournalEntry 只有 8 个字段（其余 3 张 N 族是 11~12 个），10 列里仅 A（description，界面标签「摘要」）/ D（accountName）/ G（debit）/ H（credit）四列有前端字段。六个占位各自的理由已逐列写在 column_map[i].gap，**没有复制同一句**；全程未为凑列数登记任何前端不存在的键（那会让导入值在读回时无处安放 = 往返丢数据）。⚠️ 借贷两列字段名是 `debit` / `credit`（**不带 Amount 后缀**，与其余 15 张的 debitAmount / creditAmount 不同）⇒ 任务 4.1 的 field_keys 必须逐 sheet 取。sample_row = null（第 6 行 openpyxl 实读空行）。跨 sheet 写入留痕（不属本表键族）：saveEntries 尾部按 6801 汇总 AJE / RJE 净额后 setField('1', 'current-row', {…, aje, rje}) 回写 N5-1 —— 后端直写导入不经这一处，导入后需在界面触发一次改动才回写 N5-1（与 N1-3 同型，属已知行为差异，登记不修）"
     }
   },
   "exempt": {

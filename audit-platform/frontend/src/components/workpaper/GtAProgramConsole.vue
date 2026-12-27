@@ -674,6 +674,7 @@ import { useAProgramData } from '@/composables/useAProgramData'
 import { useAProgramPopups } from '@/composables/useAProgramPopups'
 import { useProgramOverrideTarget } from '@/composables/useProgramOverrideTarget'
 import { normalizeAProgramRows } from '@/components/workpaper/composables/parseProgramSubSteps'
+import { categoryTagType, statusTagType, statusLabel, historyItemType, parseLinkedWorkpapers } from '@/components/workpaper/composables/aProgramConsoleFormat'
 import { displayedProgramRows, isDerivedTrim } from '@/components/workpaper/composables/trimRowVisibility'
 import { injectTrimHiddenByDefault, showTrimmedToggle } from '@/composables/trimmedSheets'
 import { INLINE_POPUP_WP_CODES } from '@/components/workpaper/wpPopupDocxConfigs'
@@ -753,7 +754,7 @@ interface AProgramSchema {
   [key: string]: any
 }
 
-interface AProgramHtmlData {
+export interface AProgramHtmlData {
   programs: ProgramRow[]
   trim_decisions: TrimDecision[]
   signatures?: Array<{ role: string; name: string; date: string }>
@@ -767,8 +768,8 @@ interface AProgramHtmlData {
 const props = withDefaults(defineProps<{
   wpId: string
   sheetName: string
-  schema: AProgramSchema
-  htmlData: AProgramHtmlData
+  schema?: AProgramSchema // 组件内不读；嵌入式宿主不传
+  htmlData?: AProgramHtmlData // 不传或 programs 为空时按 render-config 自加载（selfLoad）
   readonly?: boolean
   hideCategories?: boolean
   /** 循环底稿 *A 程序表（D4A 样式）：隐藏类别筛选/类别列/五项认定列 */
@@ -1120,72 +1121,9 @@ function progressFormat(percentage: number): string {
   return `${completedCount.value}/${Math.max(total, 0)} (${percentage}%)`
 }
 
-function categoryTagType(category: string): 'primary' | 'success' | 'warning' | 'danger' | 'info' {
-  switch (category) {
-    case '常规★': return 'primary'
-    case 'IPO 加项': return 'warning'
-    case '备选程序':
-    case '备选': return 'info'
-    case '舞弊应对': return 'danger'
-    default:
-      if (category.includes('IPO') || category.includes('舞弊')) return 'warning'
-      return 'info'
-  }
-}
-
-function statusTagType(status: string): 'primary' | 'success' | 'warning' | 'danger' | 'info' {
-  switch (status) {
-    case 'completed': return 'success'
-    case 'in_progress': return 'warning'
-    case 'not_applicable': return 'info'
-    default: return 'primary'
-  }
-}
-
-function statusLabel(status: string): string {
-  switch (status) {
-    case 'completed': return '已完成'
-    case 'in_progress': return '执行中'
-    case 'not_applicable': return '已裁剪'
-    default: return '待执行'
-  }
-}
-
-function historyItemType(action: string): 'primary' | 'success' | 'warning' | 'danger' | 'info' {
-  if (action.includes('完成')) return 'success'
-  if (action.includes('裁剪')) return 'info'
-  if (action.includes('执行')) return 'warning'
-  return 'primary'
-}
-
 function isRowSelectable(row: ProgramRow): boolean {
   // Only allow selecting rows that are not already trimmed
   return row.status !== 'not_applicable' && row.status !== 'completed'
-}
-
-function parseLinkedWorkpapers(value: string): string[] {
-  if (!value) return []
-  // Split by common separators (EN + CN): / , ; 、 ， ； and newline
-  const parts = value.split(/[/,;、，；\n]/).map(s => s.trim()).filter(Boolean)
-  const out: string[] = []
-
-  for (const token of parts) {
-    // 支持区间写法：D1-13至D1-16 / D1-13到16 / D1-13~16 / D1-13～D1-16
-    const m = token.match(/^([A-Z]\d+)-(\d+)\s*(?:到|至|~|～|-)\s*(?:([A-Z]\d+)-)?(\d+)$/i)
-    if (m) {
-      const base1 = (m[1] || '').toUpperCase()
-      const start = Number(m[2])
-      const base2 = (m[3] || base1).toUpperCase()
-      const end = Number(m[4])
-      if (base1 === base2 && Number.isFinite(start) && Number.isFinite(end) && end >= start && end - start <= 50) {
-        for (let i = start; i <= end; i += 1) out.push(`${base1}-${i}`)
-        continue
-      }
-    }
-    out.push(token)
-  }
-  // 去重（保序）
-  return out.filter((v, i) => out.indexOf(v) === i)
 }
 
 function handleExpandChange(row: ProgramRow, expandedRows: ProgramRow[]) {
@@ -1474,7 +1412,7 @@ function rowWorkflowLabel(row: ProgramRow): string {
 }
 
 function rowWorkflowTagType(row: ProgramRow) {
-  return workflowTagType((row as unknown as OverlayRow).workflow_status)
+  return workflowTagType((row as unknown as OverlayRow).workflow_status) || undefined // '' 不是合法 el-tag 类型，同按 primary 渲染
 }
 
 function staffName(id: string | null | undefined): string {

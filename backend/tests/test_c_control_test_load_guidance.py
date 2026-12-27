@@ -51,9 +51,9 @@ class TestLoadGuidanceUnit:
         assert "sections" in result
         assert isinstance(result["sections"], list)
         assert len(result["sections"]) >= 1
-        # 每个 section 含 heading/content
+        # 每个 section 含 title/content（数据真源键是 title；heading 是历史接口名，数据里没有）
         for sec in result["sections"]:
-            assert "heading" in sec
+            assert "title" in sec
             assert "content" in sec
 
     def test_missing_file_returns_none(self):

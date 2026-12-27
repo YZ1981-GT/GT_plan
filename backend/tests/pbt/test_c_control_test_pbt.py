@@ -31,7 +31,7 @@ CYCLE_NUMBERS = list(range(2, 16))
 # C2~C15 允许的 conclusion 值（与 checklist_responses.py 白名单一致）
 C_CONTROL_ALLOWED_CONCLUSIONS = (
     "控制有效运行", "控制存在偏差但可接受", "控制无效",
-    "控制有效", "构成控制缺陷",
+    "控制有效", "控制部分有效", "构成控制缺陷",
     "有效", "偏差", "不适用",
     "全部有效", "部分偏差", "控制失效",
     "询问", "观察", "检查", "重新执行",

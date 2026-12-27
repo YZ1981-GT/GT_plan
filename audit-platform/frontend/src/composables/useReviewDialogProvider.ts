@@ -9,7 +9,7 @@
  * @see .kiro/specs/audit-review-dialog/design.md §全局激活机制设计
  */
 import { ref, provide, inject, type Ref, type InjectionKey } from 'vue'
-import type { SenderRole } from './useReviewDialog'
+import type { ReviewCurrentUser, SenderRole } from './useReviewDialog'
 
 // ── 激活参数接口 ─────────────────────────────────────────────────────────────
 
@@ -17,7 +17,7 @@ export interface ReviewDialogActivation {
   wpId: string
   sectionId: string
   sectionLabel: string
-  currentUser: { id: string; name: string; role: SenderRole }
+  currentUser: ReviewCurrentUser
   relatedData?: Record<string, unknown>
 }
 

@@ -138,9 +138,14 @@ def _load_raw(wp_code: str) -> dict:
 class TestProperty2GuidanceSectionCompleteRender:
     """Feature: c-control-test-popup-enhance, Property 2: Guidance section 完整渲染.
 
-    对任意 GuidanceData（N 个 section，N≥1），渲染结构恰好含 N 对 heading-content，
-    且每对与源 section 的 heading/content 一致。后端等价校验：加载后 sections 数量守恒，
-    每个 section 的 heading 与 content 均为非空字符串。
+    对任意 GuidanceData（N 个 section，N≥1），渲染结构恰好含 N 对 标题-content，
+    且每对与源 section 的 标题/content 一致。后端等价校验：加载后 sections 数量守恒，
+    每个 section 的 标题与 content 均为非空字符串。
+
+    🔴 标题键跟随数据真源（2026-12-27 修正）：wp_guidance/*.json 的 section 标题键是
+    ``title``（402 文件 1272 个 section 全为 title、heading 0 个），历史需求 2.2 写的
+    ``heading`` 与数据脱节 → 前端照抄 heading 导致琥珀块标题恒空（已改读 title 兜底
+    heading）。本测试断言 title 键存在且非空；heading 键仍兼容（原样透传不改数据）。
 
     **Validates: Requirements 2.1, 2.3, 4.4, 5.3, 7.1, 7.2**
     """
@@ -148,7 +153,7 @@ class TestProperty2GuidanceSectionCompleteRender:
     @settings(max_examples=5)
     @given(n=st.integers(min_value=2, max_value=15))
     def test_l1_guidance_sections_complete(self, n: int):
-        """C{n}.json：section 数量守恒 + 每个 section heading/content 非空."""
+        """C{n}.json：section 数量守恒 + 每个 section title/content 非空."""
         ctx = _make_ctx(f"C{n}")
         result = asyncio.run(render(ctx))
         guidance = result["guidance"]
@@ -159,20 +164,20 @@ class TestProperty2GuidanceSectionCompleteRender:
         assert len(guidance["sections"]) == len(raw["sections"]) >= 1
 
         for i, sec in enumerate(guidance["sections"]):
-            assert isinstance(sec.get("heading"), str) and sec["heading"].strip(), (
-                f"C{n} section[{i}] heading 应为非空字符串"
+            assert isinstance(sec.get("title"), str) and sec["title"].strip(), (
+                f"C{n} section[{i}] title 应为非空字符串（数据真源键，前端琥珀块标题读它）"
             )
             assert isinstance(sec.get("content"), str) and sec["content"].strip(), (
                 f"C{n} section[{i}] content 应为非空字符串"
             )
-            # 与源文件逐项一致（heading/content 完整保留）
-            assert sec["heading"] == raw["sections"][i]["heading"]
+            # 与源文件逐项一致（title/content 完整保留）
+            assert sec["title"] == raw["sections"][i]["title"]
             assert sec["content"] == raw["sections"][i]["content"]
 
     @settings(max_examples=5)
     @given(n=st.integers(min_value=2, max_value=15))
     def test_cx2_guidance_sections_complete(self, n: int):
-        """C{n}-2.json：section 数量守恒 + 每个 section heading/content 非空."""
+        """C{n}-2.json：section 数量守恒 + 每个 section title/content 非空."""
         ctx = _make_ctx(f"C{n}")
         result = asyncio.run(render(ctx))
         guidance = result["guidance_cx2"]
@@ -182,7 +187,7 @@ class TestProperty2GuidanceSectionCompleteRender:
         assert len(guidance["sections"]) == len(raw["sections"]) >= 1
 
         for i, sec in enumerate(guidance["sections"]):
-            assert isinstance(sec.get("heading"), str) and sec["heading"].strip()
+            assert isinstance(sec.get("title"), str) and sec["title"].strip()
             assert isinstance(sec.get("content"), str) and sec["content"].strip()
-            assert sec["heading"] == raw["sections"][i]["heading"]
+            assert sec["title"] == raw["sections"][i]["title"]
             assert sec["content"] == raw["sections"][i]["content"]

@@ -29,6 +29,7 @@ describe('SSEEventType', () => {
       'ledger.dataset_activated',
       'ledger.dataset_rolled_back',
       'sync.failed',
+      'sync.completed',
       'workpaper.assigned',
       'presence.joined',
       'presence.left',

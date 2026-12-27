@@ -70,16 +70,15 @@ describe('useEditingLock — force_acquired SSE handling', () => {
     expect(result.isMine.value).toBe(false)
   })
 
-  it('emits editing-lock:taken-over event on force_acquired', async () => {
+  it('switches to forced readonly with the new holder name on force_acquired', async () => {
     const resourceId = ref('wp-200')
-    mountComposable(() =>
+    const { result } = mountComposable(() =>
       useEditingLock({ resourceId, resourceType: 'workpaper' })
     )
 
     await vi.advanceTimersByTimeAsync(0)
-
-    const takenOverHandler = vi.fn()
-    eventBus.on('editing-lock:taken-over', takenOverHandler)
+    expect(result.isMine.value).toBe(true)
+    expect(result.forcedReadonly.value).toBe(false)
 
     eventBus.emit('sse:sync-event', {
       event_type: 'editing_lock.force_acquired',
@@ -90,12 +89,9 @@ describe('useEditingLock — force_acquired SSE handling', () => {
     })
 
     await nextTick()
-    expect(takenOverHandler).toHaveBeenCalledWith(
-      expect.objectContaining({
-        wp_id: 'wp-200',
-        new_holder_name: '王五',
-      })
-    )
+    expect(result.forcedReadonly.value).toBe(true)
+    expect(result.isMine.value).toBe(false)
+    expect(result.lockedBy.value).toBe('王五')
   })
 
   it('ignores force_acquired event for different wp_id', async () => {
@@ -133,9 +129,9 @@ describe('useEditingLock — force_acquired SSE handling', () => {
 
     await vi.advanceTimersByTimeAsync(0)
     expect(result.isMine.value).toBe(false)
-
-    const takenOverHandler = vi.fn()
-    eventBus.on('editing-lock:taken-over', takenOverHandler)
+    // 409 冲突本身已进入只读、显示当前持锁人
+    expect(result.forcedReadonly.value).toBe(true)
+    expect(result.lockedBy.value).toBe('张三')
 
     eventBus.emit('sse:sync-event', {
       event_type: 'editing_lock.force_acquired',
@@ -146,6 +142,8 @@ describe('useEditingLock — force_acquired SSE handling', () => {
     })
 
     await nextTick()
-    expect(takenOverHandler).not.toHaveBeenCalled()
+    expect(result.forcedReadonly.value).toBe(true)
+    expect(result.isMine.value).toBe(false)
+    expect(result.lockedBy.value).toBe('张三') // 未持锁时不处理他人之间互抢
   })
 })

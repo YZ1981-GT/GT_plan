@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import math
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, getcontext
 
 # 精度上下文：28 位（Python decimal 默认），覆盖 10^15 量级金额 + 0.0001 分位
@@ -112,3 +113,24 @@ def amount_tolerance(
 
     # ≥ 100万：按 ratio（默认千分之一）
     return abs_amount * ratio
+
+
+def round_cents(value: float) -> float:
+    """float 金额按分 half-up（远离 0）取整，与前端 ``utils/decimal.ts`` 的 ``roundCents`` 同算法。
+
+    替代 ``round(x * 100) / 100``（银行家舍入，0.125 → 0.12）与 ``floor(x * 100 + 0.5) / 100``
+    （二进制先乘 100，1.005 → 1.00）。做法同前端：先把二进制精确值按 15 位有效数字 half-up
+    （= JS ``toPrecision(15)``，去掉 0.03 * 5.5 = 0.16499999999999998 这类运算尾差），再在十进制上取整到分；
+    |x| ≥ 1e12 时 15 位留不够 3 位小数，直接用最短表示（``repr`` = JS ``String``）；|x| ≥ 1e15 与非有限值原样返回；
+    结果不出现 -0.0。前后端对同一份样例 ``backend/tests/fixtures/round_cents_cases.json`` 断言。
+    """
+    if not math.isfinite(value) or abs(value) >= 1e15:
+        return value
+    a = abs(value)
+    if a < 1e12:
+        exact = Decimal(a)
+        d = exact if exact == 0 else exact.quantize(Decimal(1).scaleb(exact.adjusted() - 14), rounding=ROUND_HALF_UP)
+    else:
+        d = Decimal(repr(a))
+    cents = int(d.scaleb(2).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return (-cents if value < 0 else cents) / 100  # int 0 取负仍是 0，不会出 -0.0

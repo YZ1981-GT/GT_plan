@@ -386,8 +386,8 @@ describe('GtWpRenderer Runtime Boundary', () => {
         not_applicable: true,
       })
       await nextTick()
+      expect(wrapper.find('.gt-wp-renderer__not-applicable').exists()).toBe(true)
       const overlay = wrapper.get('.gt-wp-renderer__not-applicable')
-      expect(overlay.exists()).toBe(true)
       expect(overlay.get('.el-result-stub__title').text()).toBe('不适用')
 
       // 旧的 applicable_when/business_category/project_context 路径即使冲突，也不再驱动覆盖层。

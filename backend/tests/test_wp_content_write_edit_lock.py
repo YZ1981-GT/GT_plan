@@ -23,6 +23,7 @@ import app.routers._wp_gate as wp_gate
 from app.models.base import Base
 from app.routers._wp_edit_lock_scope import EditLockScope, edit_lock_scope
 from app.models.editing_lock_models import EditingLock
+from app.models.workpaper_models import WorkingPaper
 from app.services.editing_lock_service import find_blocking_lock
 
 if hasattr(SQLiteTypeCompiler, "visit_uuid"):
@@ -49,9 +50,20 @@ WIN_B = "window-b"
 @pytest_asyncio.fixture
 async def db():
     async with _engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all, tables=[EditingLock.__table__])
-        await conn.run_sync(Base.metadata.create_all, tables=[EditingLock.__table__])
+        await conn.run_sync(Base.metadata.drop_all, tables=[EditingLock.__table__, WorkingPaper.__table__])
+        await conn.run_sync(Base.metadata.create_all, tables=[EditingLock.__table__, WorkingPaper.__table__])
     async with _Session() as session:
+        # 冻结门（raise_if_workpaper_frozen，f73449c3b 起 gate 链第一步）要读 working_paper 行：
+        # 预插一张非冻结底稿，status=draft（不在 TERMINAL_CONTENT_STATUSES）⇒ 冻结门放行，本文件只测编辑锁。
+        session.add(WorkingPaper(
+            id=WP,
+            project_id=uuid.UUID("cccccccc-0000-4000-8000-000000000001"),
+            wp_index_id=uuid.UUID("dddddddd-0000-4000-8000-000000000001"),
+            file_path="tmp/test_edit_lock.xlsx",
+            source_type="upload",
+            status="draft",
+        ))
+        await session.flush()
         yield session
 
 

@@ -57,6 +57,14 @@ REGISTRY: tuple[Entry, ...] = (
           "D1-review-sign", ("Y",)),
     Entry("D2-", "composables/useD2Review.ts", "literal", "setLocal('D2-review-sign', 'Y'",
           "D2-review-sign", ("Y",)),
+    # C2~C15 循环整体结论（frontend-type-debt-zero 任务 34：「控制部分有效」曾不在
+    # 后端白名单 ⇒ 选它保存整批 422；守卫登记防同型复发）
+    Entry("C", "GtCControlTest.vue", "literal", 'value="控制有效"',
+          "C{n}-cycle-conclusion", ("控制有效",)),
+    Entry("C", "GtCControlTest.vue", "literal", 'value="控制部分有效"',
+          "C{n}-cycle-conclusion", ("控制部分有效",)),
+    Entry("C", "GtCControlTest.vue", "literal", 'value="控制无效"',
+          "C{n}-cycle-conclusion", ("控制无效",)),
 )
 
 # 扫描命中但不是「把新值写进 conclusion」的文件
@@ -70,14 +78,48 @@ SCAN_EXEMPT: dict[str, str] = {
 
 
 def _is_startswith(test: ast.expr, prefix: str) -> bool:
-    return (
-        isinstance(test, ast.Call)
-        and isinstance(test.func, ast.Attribute)
-        and test.func.attr == "startswith"
-        and len(test.args) == 1
-        and isinstance(test.args[0], ast.Constant)
-        and test.args[0].value == prefix
-    )
+    """匹配 ``item.item_id.startswith(prefix)``，兼容三种分支写法。
+
+    1. 普通字符串 ``startswith("D1-")``（If 的 test 直接是 Call）
+    2. f-string ``startswith(f"C{n}-")``（C2~C15 控制测试，AST 是 JoinedStr）
+    3. 生成器包一层 ``any(startswith(...) for n in range(...))``（同 2 的包裹形态）
+    """
+    if isinstance(test, ast.Call):
+        func = test.func
+        # 形态 1/2：直接 Call
+        if isinstance(func, ast.Attribute) and func.attr == "startswith" and len(test.args) == 1:
+            return _arg_matches(test.args[0], prefix)
+        # 形态 3：any(...) 里包着 startswith
+        if isinstance(func, ast.Name) and func.id == "any" and len(test.args) == 1:
+            gen = test.args[0]
+            if isinstance(gen, ast.GeneratorExp):
+                elt = gen.elt
+                if (
+                    isinstance(elt, ast.Call)
+                    and isinstance(elt.func, ast.Attribute)
+                    and elt.func.attr == "startswith"
+                    and len(elt.args) == 1
+                ):
+                    return _arg_matches(elt.args[0], prefix)
+    return False
+
+
+def _arg_matches(arg: ast.expr, prefix: str) -> bool:
+    if isinstance(arg, ast.Constant):
+        return arg.value == prefix
+    if isinstance(arg, ast.JoinedStr) and prefix == "C":
+        # f"C{n}-"：**第一个动态段（{n}）之前**的字面量段拼接须等于 prefix
+        #（f'C{n}-' 的全部字面量段是 'C' 和 '-'，整体拼接 'C-' 恒不等于 prefix）
+        literal_head = ""
+        for v in arg.values:
+            if isinstance(v, ast.Constant):
+                literal_head += str(v.value)
+            elif isinstance(v, ast.FormattedValue):
+                break
+            else:
+                return False
+        return literal_head == prefix
+    return False
 
 
 def backend_allowed(source: str, prefix: str) -> set[str]:
@@ -150,8 +192,12 @@ def test_mutation_drop_one_whitelist_value_turns_red(entry: Entry) -> None:
     value = sorted(frontend_values(entry))[0]
     allowed = backend_allowed(source, entry.prefix)
     assert value in allowed
-    # 只删 prefix 分支里的那一处：定位分支起点后替换第一次出现
-    start = source.index(f'item.item_id.startswith("{entry.prefix}")')
+    # 只删 prefix 分支里的那一处：定位分支起点后替换第一次出现。
+    # 分支起点两种形态：普通字符串 startswith("D1-") 与 f-string startswith(f"C{n}-")。
+    anchors = [f'item.item_id.startswith("{entry.prefix}")']
+    if entry.prefix == "C":
+        anchors.append('item.item_id.startswith(f"C{n}-")')
+    start = min(source.index(a) for a in anchors if a in source)
     head, tail = source[:start], source[start:]
     mutated = head + tail.replace(f'"{value}",', "", 1)
     assert value not in backend_allowed(mutated, entry.prefix)
@@ -170,6 +216,8 @@ def _scan_files() -> list[Path]:
             or re.match(r"GtD[12][A-Z]", rel)
         ):
             files.append(p)
+    # C 循环控制测试宿主（REGISTRY 里 C 前缀登记的 writer_file）
+    files.append(WP_SRC / "GtCControlTest.vue")
     return files
 
 
@@ -196,10 +244,20 @@ def test_registry_covers_all_conclusion_writers() -> None:
 
 
 def test_scan_detects_registered_writers() -> None:
-    """扫描器自检：登记表里的文件（除透传/字面量 setLocal 外）必须能被扫描命中，防扫描恒空假绿。"""
+    """扫描器自检：登记表里的文件（除透传/字面量 setLocal 外）必须能被扫描命中，防扫描恒空假绿。
+
+    C 循环宿主的写入形态是 el-option 字面量（kind=literal），不经
+    _OBJ_WRITE / _SETLOCAL_WRITE 两条对象字面量模式 ⇒ 用 literal 片段单独验证命中。
+    """
     hits = set()
     for p in _scan_files():
         text = _strip_comments(p.read_text(encoding="utf-8"))
         if _OBJ_WRITE.search(text) or _SETLOCAL_WRITE.search(text):
             hits.add(p.relative_to(WP_SRC).as_posix())
+    for e in REGISTRY:
+        if e.kind == "literal":
+            assert e.name in _strip_comments((WP_SRC / e.file).read_text(encoding="utf-8")), (
+                f"{e.file} 找不到 literal 片段 {e.name!r}"
+            )
+            hits.add(e.writer_file)
     assert {e.writer_file for e in REGISTRY} <= hits

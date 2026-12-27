@@ -2112,3 +2112,4 @@ backend/scripts/gen/gen_formula_meta.py  1580
 
 #   test_bulk_async_runner.py -- bulk async runner expanded with transaction boundary + note mode tests
 backend/tests/test_bulk_async_runner.py 850
+audit-platform/frontend/src/components/workpaper/n2/calc/N2TabVatCalc.vue  1990

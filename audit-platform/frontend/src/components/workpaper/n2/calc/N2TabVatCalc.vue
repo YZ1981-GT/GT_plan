@@ -745,6 +745,16 @@
             {{ fmtAmount(vatCalc.declarationCheck.value.diff) }}
           </span>
         </div>
+        <template v-if="exportNonDeductible !== null">
+          <div class="decl-item" data-test="n2-7-non-deductible">
+            <span class="decl-label">N2-7 出口退税不予免征和抵扣税额（应作进项转出）：</span>
+            <span class="decl-value">{{ fmtAmount(exportNonDeductible) }}</span>
+          </div>
+          <div class="decl-item">
+            <span class="decl-label">本表进项转出合计：</span>
+            <span class="decl-value">{{ fmtAmount(vatCalc.annualSummary.value.totalInputTransferOut) }}</span>
+          </div>
+        </template>
       </div>
     </el-card>
     </div>
@@ -800,7 +810,7 @@
  *
  * 两处跨段差异公式：F30 = C17 − F28 − F29；F39 = F35 − F36 − F37 − F38 − C18。
  */
-import { ref, computed, inject, onMounted, watch } from 'vue'
+import { ref, computed, inject, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { MagicStick, ChatDotSquare, Plus, Delete } from '@element-plus/icons-vue'
 import GtIndexChip from '@/components/workpaper/GtIndexChip.vue'
@@ -820,6 +830,9 @@ import {
   N2_VAT_RATE_OPTIONS,
   type N2VatInputAdjust,
 } from '../../composables/useN2VatSourceEngine'
+import { roundCents } from '@/utils/decimal'
+import { eventBus } from '@/utils/eventBus'
+import { readNonDeductibleFromExport } from '../../composables/useN2ExportRefund'
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -1490,7 +1503,7 @@ function getSummaryRow({ columns, data }: { columns: any[]; data: any[] }) {
  */
 async function syncVatPayableToCrossSheet(): Promise<void> {
   if (isReadonly.value) return
-  const next = parseFloat(sourceCalc.vatPayable.value.toFixed(2))
+  const next = roundCents(sourceCalc.vatPayable.value)
   // 键缺失（null）与「值相同」是两种情形：前者必须写一次把键建起来，供 N2-8 取数。
   const storedRaw = formData.getField('6', 'vat-payable')
   const stored = storedRaw == null || storedRaw === '' ? null : Number(storedRaw)
@@ -1517,7 +1530,15 @@ watch(
 
 // ─── 数据恢复 ────────────────────────────────────────────────────────────────
 
+/** N2-7 出口退税栏6「不予免征和抵扣税额」：应计入进项转出，这里只作参考显示，不改用户填的进项转出 */
+const exportNonDeductible = ref<number | null>(null)
+
+function onExportNonDeductibleUpdated(payload: { total: number }): void {
+  exportNonDeductible.value = Number.isFinite(payload.total) ? payload.total : null
+}
+
 function restoreData(): void {
+  exportNonDeductible.value = readNonDeductibleFromExport(formData.allResponses.value)
   const noteResp = formData.allResponses.value.get('N2-6-note')
   if (noteResp?.remark) auditNote.value = noteResp.remark
   const conclusionResp = formData.allResponses.value.get('N2-6-conclusion')
@@ -1527,8 +1548,13 @@ function restoreData(): void {
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
 onMounted(async () => {
+  eventBus.on('export-refund:non-deductible-updated', onExportNonDeductibleUpdated)
   await formData.loadData()
   restoreData()
+})
+
+onBeforeUnmount(() => {
+  eventBus.off('export-refund:non-deductible-updated', onExportNonDeductibleUpdated)
 })
 </script>
 

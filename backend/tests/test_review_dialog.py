@@ -379,3 +379,43 @@ class TestPermissionGuard:
             )
 
         assert resp.status_code == 403
+
+
+# ─── 只读账号不能发复核消息（frontend-type-debt-zero 任务 27） ──────────────
+
+
+class _FakeReadonly:
+    id = _USER_ID
+    username = "viewer"
+    role = UserRole.readonly
+
+
+class TestReadonlyCannotPost:
+    """系统只读账号只能查看；原先只校验项目成员，只读账号也能发消息。"""
+
+    @pytest.mark.asyncio
+    async def test_readonly_user_gets_403_before_any_db_access(self):
+        db = _mock_db()
+        db.execute = AsyncMock(side_effect=AssertionError("只读账号不应走到查库"))
+        app = _make_app(db, user=_FakeReadonly())
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+            resp = await c.post(
+                f"/api/review-threads/{_THREAD_ID}/messages",
+                json={"content": "看一下", "message_type": "text"},
+            )
+        assert resp.status_code == 403
+        assert "只读账号" in resp.json()["detail"]
+        db.commit.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_auditor_still_reaches_thread_lookup(self):
+        """对照组：审计员照常进入线程查询（线程不存在 ⇒ 404，而不是 403）。"""
+        db = _mock_db()
+        db.execute = AsyncMock(side_effect=[_result(None)])
+        app = _make_app(db)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+            resp = await c.post(
+                f"/api/review-threads/{_THREAD_ID}/messages",
+                json={"content": "看一下", "message_type": "text"},
+            )
+        assert resp.status_code == 404

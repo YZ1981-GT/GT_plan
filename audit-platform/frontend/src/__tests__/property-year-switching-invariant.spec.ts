@@ -6,11 +6,11 @@
  *
  * 测试策略：
  * - 用 fast-check 生成随机的 (projectId, year) 切换序列
- * - 通过 useAuditContext 注册 onContextChange 回调，观测回调与事件 emit
+ * - 通过 useAuditContext 注册 onContextChange 回调，观测回调触发
  * - 业务不变量：
- *   (P5-a) 路由变化（projectId 或 year）经 50ms debounce 后必有事件 emit
+ *   (P5-a) 路由变化（projectId 或 year）经 50ms debounce 后必调用回调
  *   (P5-b) 注册的 onContextChange 回调收到的 (projectId, year) 等于触发时刻 projectStore 的当前值
- *   (P5-c) 同一 tick 多次变化只 emit 一次（debounce 合并）
+ *   (P5-c) 同一 tick 多次变化只调用一次（debounce 合并）
  *   (P5-d) 7 核心视图源码必同时含 `useAuditContext` 与 `onContextChange`（静态保证 5.1 不被回退）
  *
  * 反例期望：
@@ -103,8 +103,8 @@ describe('Property 5: 年度切换响应不变量', () => {
   })
 
   /**
-   * P5-a：路由变化经 debounce 后必有事件 emit + 回调触发
-   * 反例：emit / 回调未触发 = onContextChange 链路 bug
+   * P5-a：路由变化经 debounce 后必有回调触发
+   * 反例：回调未触发 = onContextChange 链路 bug
    */
   it('Property 5a: 路由变化（projectId/year）必触发 onContextChange 回调', async () => {
     await fc.assert(
@@ -292,58 +292,6 @@ describe('Property 5: 年度切换响应不变量', () => {
       }),
       // 7 视图穷举即可，numRuns 设为 7（fast-check 可能采样重复，足够覆盖）
       { numRuns: 14 },
-    )
-  })
-
-  /**
-   * P5-e（事件总线兜底）：audit-context:changed 事件 payload 结构不变
-   * 反例：emit payload 缺失字段 = 事件契约破坏
-   */
-  it('Property 5e: audit-context:changed 事件 payload 含 projectId/year/applicableStandard/before', async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        fc.record({
-          pid: fc.constantFrom('p-1', 'p-2', 'p-3'),
-          y: fc.integer({ min: 2020, max: 2028 }),
-        }),
-        async ({ pid, y }) => {
-          vi.useFakeTimers()
-          testPinia = createPinia()
-          setActivePinia(testPinia)
-          eventBus.all.clear()
-
-          mockRoute.params.projectId = 'proj-ev'
-          mockRoute.query.year = '2024'
-
-          const handler = vi.fn()
-          eventBus.on('audit-context:changed', handler)
-
-          const { wrapper } = withSetup(() => useAuditContext())
-
-          mockRoute.params.projectId = pid
-          mockRoute.query.year = String(y)
-          await flushAuditContext()
-
-          // 不变量：handler 至少触发一次，且 payload 结构完整
-          expect(handler).toHaveBeenCalled()
-          const lastPayload = handler.mock.calls.at(-1)?.[0]
-          expect(lastPayload).toMatchObject({
-            projectId: expect.any(String),
-            year: expect.any(Number),
-            applicableStandard: expect.any(String),
-            before: {
-              projectId: expect.any(String),
-              year: expect.any(Number),
-              applicableStandard: expect.any(String),
-            },
-          })
-
-          eventBus.off('audit-context:changed', handler)
-          wrapper.unmount()
-          vi.useRealTimers()
-        },
-      ),
-      { numRuns: 15 },
     )
   })
 })

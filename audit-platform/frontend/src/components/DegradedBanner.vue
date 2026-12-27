@@ -10,13 +10,14 @@
  * - critical: SSE 断 > 60s / 5xx 率 > 60% / outbox lag > 300s / worker miss > 1
  *
  * 订阅源：
- * - SSE 断线（旧逻辑保留）
+ * - SSE 级联降级事件 linkage.cascade_degraded（60s 自动消失）
+ * - sse:disconnected：项目事件流重连超过上限、已降级为 TTL 兜底（不会自行恢复，换项目或刷新页面才重连）
  * - http.ts 5xx 率（recent5xxRate）
  * - /event-cascade/health 60s 轮询（独立 axios 实例 D5，避免递归触发自身降级）
  *
  * 仅 admin/partner 看到详细信息（D3 隔离）。
  */
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import axios from 'axios'
 import { eventBus, type SyncEventPayload } from '@/utils/eventBus'
 import { recent5xxRate, getRecentNetworkStats } from '@/utils/http'
@@ -50,10 +51,19 @@ function handleSSE(payload: SyncEventPayload) {
   }
 }
 
+/** 随 5 秒刷新推进的「当前时间」：Date.now() 不是响应式，直接写在 computed 里秒数永远停在 0 */
+const now = ref(Date.now())
+
 const sseDisconnectedSeconds = computed(() => {
   if (!sseDegradedAt.value) return 0
-  return Math.round((Date.now() - sseDegradedAt.value) / 1000)
+  return Math.max(0, Math.round((now.value - sseDegradedAt.value) / 1000))
 })
+
+// ─── 状态源 1b：项目事件流已降级（重连失败超过上限，停止重试） ──
+const transportDegraded = ref(false)
+function onTransportDegraded() {
+  transportDegraded.value = true
+}
 
 // ─── 状态源 2：5xx 比率（来自 http.ts） ────────────────────
 const xx5Rate = ref(0)
@@ -61,6 +71,7 @@ let xx5Timer: ReturnType<typeof setInterval> | null = null
 
 function refreshXx5Rate() {
   xx5Rate.value = recent5xxRate()
+  now.value = Date.now()
 }
 
 // ─── 状态源 3：/event-cascade/health 轮询（admin/partner only） ──
@@ -83,6 +94,9 @@ const isAdminOrPartner = computed(() => {
 const projectId = computed(() => {
   return (route.params?.projectId as string) || ''
 })
+
+// 换项目时布局为新项目重新建事件流，旧项目的降级状态作废
+watch(projectId, () => { transportDegraded.value = false })
 
 async function pollHealth() {
   if (!projectId.value || !auth.token) return
@@ -110,14 +124,21 @@ const level = computed<Level>(() => {
   // degraded 次之
   if (xx5Rate.value > 0.3) return 'degraded'
   if (cascadeHealth.value?.status === 'degraded') return 'degraded'
-  if (sseDisconnectedSeconds.value > 0) return 'degraded'
+  if (sseDegradedAt.value !== null) return 'degraded'
+  if (transportDegraded.value) return 'degraded'
 
   return 'hidden'
 })
 
+/** degraded 档里只有「实时更新中断」这一个原因（没有 5xx / 级联降级） */
+const onlyTransportDegraded = computed(() =>
+  transportDegraded.value && xx5Rate.value <= 0.3 && cascadeHealth.value?.status !== 'degraded'
+  && sseDegradedAt.value === null,
+)
+
 const message = computed(() => {
   if (level.value === 'critical') return '部分功能暂时不可用'
-  if (level.value === 'degraded') return '服务响应较慢'
+  if (level.value === 'degraded') return onlyTransportDegraded.value ? '实时更新已中断' : '服务响应较慢'
   return ''
 })
 
@@ -149,8 +170,11 @@ const detailLines = computed(() => {
       lines.push('Redis 监控不可用（业务可能正常）')
     }
   }
-  if (sseDisconnectedSeconds.value > 0) {
+  if (sseDegradedAt.value !== null) {
     lines.push(`SSE 断开：${sseDisconnectedSeconds.value}s`)
+  }
+  if (transportDegraded.value) {
+    lines.push('项目事件流重连失败已停止重试（各页面按 TTL 兜底刷新）')
   }
   return lines
 })
@@ -185,6 +209,7 @@ const visible = computed(() => level.value !== 'hidden' && !dismissed.value)
 onMounted(() => {
   checkDismissed()
   eventBus.on('sse:sync-event', handleSSE)
+  eventBus.on('sse:disconnected', onTransportDegraded)
   // 5xx 率每 5s 刷新一次
   xx5Timer = setInterval(refreshXx5Rate, 5_000)
   // health 端点 60s 轮询（仅 admin/partner，普通用户也轮询但只看 status）
@@ -196,6 +221,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   eventBus.off('sse:sync-event', handleSSE)
+  eventBus.off('sse:disconnected', onTransportDegraded)
   if (sseDismissTimer) clearTimeout(sseDismissTimer)
   if (xx5Timer) clearInterval(xx5Timer)
   if (healthTimer) clearInterval(healthTimer)
@@ -218,6 +244,9 @@ onUnmounted(() => {
       <div class="gt-degraded-default">
         <span v-if="level === 'critical'">
           后端服务异常，建议稍后重试或联系运维。
+        </span>
+        <span v-else-if="onlyTransportDegraded">
+          与服务器的实时连接多次重试仍失败，页面数据不会自动更新，请刷新页面。
         </span>
         <span v-else>
           系统响应较慢，部分操作可能延迟，您仍可正常使用。

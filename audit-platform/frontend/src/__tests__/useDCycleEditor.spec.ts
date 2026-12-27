@@ -48,6 +48,7 @@ function makeSheetNavMock(): SheetNavFacadeAPI {
     totalCount: computed(() => 0),
     switchTo: vi.fn(),
     refresh: vi.fn(),
+    bindUniverApi: vi.fn(),
     applyForeignCurrencyVisibility: vi.fn(),
     flatSheets: computed(() => []),
     hCycleNav: {} as any,

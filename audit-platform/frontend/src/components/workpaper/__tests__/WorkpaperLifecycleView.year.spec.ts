@@ -68,7 +68,10 @@ describe('一键生成底稿+附注的年度', () => {
     useProjectStore().year = 2025
     await (w.vm as any).onGenerateChain()
     expect(executeFullChain).toHaveBeenCalledTimes(1)
-    expect(executeFullChain).toHaveBeenCalledWith(2025, undefined, true)
+    expect(executeFullChain).toHaveBeenCalledWith(2025, [
+      'generate_workpapers', 'generate_reports', 'generate_notes',
+      'link_workpapers', 'push_formulas', 'refresh_notes',
+    ], true)
     expect(warn).not.toHaveBeenCalled()
     // 提交刚返回，链路才开始：此时刷新只会拿到旧列表
     expect(w.emitted('refresh')).toBeUndefined()

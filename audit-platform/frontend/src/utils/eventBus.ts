@@ -14,6 +14,7 @@ import type { CanonicalWorkpaperLocation } from '@/shared/contracts/gc0'
 import type { WorkpaperCapabilitySnapshot } from '@/shell/formula/workpaperCapabilitySnapshot'
 import type { FormulaManagerSession } from '@/shell/formula/openFormulaManagerCommand'
 import type { QueryEntryRequest } from '@/components/query/queryEntryContext'
+import type { ConfirmationCompletedPayload } from '@/components/workpaper/confirmation/coordination/emitConfirmationCompleted'
 
 // Re-export SSEEventType for convenience
 export type { SSEEventType } from '@/types/sse'
@@ -244,14 +245,6 @@ export interface YearChangedPayload {
   previousYear?: number
 }
 
-/** 审计上下文变更（Req 5：useAuditContext 检测到任一字段变化） */
-export interface AuditContextChangedPayload {
-  projectId: string
-  year: number | null
-  applicableStandard: 'soe' | 'listed'
-  before: { projectId: string; year: number | null; applicableStandard: 'soe' | 'listed' }
-}
-
 /** 底稿单元格定位（R8-S2-02：自检失败项 → Univer 定位 / wp-locate-foundation: 穿透定位） */
 export interface WorkpaperLocateCellPayload {
   wpId: string
@@ -378,36 +371,6 @@ export interface ControlTestConcludedPayload {
   defectSummary: string
 }
 
-// ─── C1 企业层面控制结论 / 缺陷联动（c1-entity-level-control Task 7.3） ──────────
-
-/**
- * C1 企业层面控制整体结论变更（GtC1EntityControl → B50 风险评估订阅）。
- * 铁律：仅在结论实际变更（新旧值不同）时发布（Requirement 11.1/11.4）。
- */
-export interface C1EntityControlConclusionPayload {
-  projectId: string
-  wpId: string
-  wpCode?: string
-  /** 新的整体结论（有效/部分有效/无效，或清空为 ''） */
-  conclusion: string
-  /** 变更前的整体结论（供订阅方判断迁移方向） */
-  previousConclusion: string
-}
-
-/**
- * C1 识别出企业层面控制缺陷 → 一键跳转 A14 缺陷评价并带入缺陷摘要（Requirement 11.2）。
- * GtIndexChip 跳转 A14 时同时发布，供 A14 缺陷评价底稿预填缺陷摘要。
- */
-export interface C1DefectToA14Payload {
-  projectId: string
-  wpId: string
-  wpCode?: string
-  /** 缺陷摘要文本 */
-  defectSummary: string
-  /** 来源缺陷 item_id（C1-defect-{d}-summary） */
-  itemId: string
-}
-
 // ─── 事件映射表 ───────────────────────────────────────────────────────────────
 
 export type Events = {
@@ -444,14 +407,9 @@ export type Events = {
   // SSE 同步状态
   'sse:sync-event': SyncEventPayload
   'sse:sync-failed': SyncEventPayload
-  'sse:connected': void
   'sse:disconnected': void
   /** 项目切换时清理项目级状态。 */
   'project:reset': { reason: string; projectId: string }
-  /** 项目/年度切换时停止旧 SSE 订阅。 */
-  'sse:disconnect': { reason: string }
-  /** 年度切换后重建 SSE 订阅。 */
-  'sse:reconnect': { projectId: string; year: number }
   /** 账表导入已提交：导入进度轮询立即查一次（没有任务时轮询降到 30 秒，见 useAdaptivePoll） */
   'ledger-import:submitted': { projectId: string }
 
@@ -540,6 +498,23 @@ export type Events = {
     timestamp: number
   }
 
+  // 减值计提 → K11 资产减值损失（经 crossWpEventBridge 双通道；各源底稿金额字段名不一，桥接时互填）
+  'impairment:calculated': {
+    wpCode?: string
+    wp_code?: string
+    totalRequiredProvision?: number
+    amount?: number
+    supplement?: number
+    accountCode?: string
+    timestamp?: number
+    [key: string]: unknown
+  }
+
+  // H8 宿主订阅的刷新信号（目前全仓无 eventBus 发布方）
+  'tb:updated': void
+  'h9:liability-updated': void
+  'h9:lease-payment-updated': void
+
   // useStaleSummaryFull 订阅的细粒度事件（payload 不强约束，由 SSE bridge / 业务方按需 emit）
   'adjustment:created': {
     wpCode: string
@@ -564,14 +539,6 @@ export type Events = {
   'adjustment:sync-arrived': { projectId: string; year?: number; wp_code?: string }
   'dataset:activated': void
 
-  // 编辑锁强抢通知（useEditingLock → SSE force_acquired 反射）
-  'editing-lock:taken-over': {
-    wp_id: string
-    new_holder_id: string
-    new_holder_name: string
-    previous_holder_id?: string
-  }
-
   // 全局打开自定义查询（Dashboard 快捷操作 / 侧栏 / 模板页 → ThreeColumnLayout 打开弹窗）
   // entry：业务页行级「按此查询明细」的上下文（W6，ADR-AQL-20；由 queryEntryContext.buildQueryEntry 生成）
   'open-custom-query': {
@@ -581,15 +548,14 @@ export type Events = {
   // 年度切换（R8-S1-04）
   'year:changed': YearChangedPayload
 
-  // 审计上下文变更（Req 5）
-  'audit-context:changed': AuditContextChangedPayload
-
   // E1 Sprint 2 Task 2.33: 数据刷新 6 种事件
   'trial-balance:updated': TrialBalanceUpdatedPayload
   'adjustment:saved': AdjustmentSavedPayload
   'project:updated': ProjectUpdatedPayload
   'confirmation:received': ConfirmationReceivedPayload
   'confirmation:updated': ConfirmationUpdatedPayload
+  /** 函证完成回写科目底稿（emitConfirmationCompleted 同时发 window CustomEvent，见其文件头） */
+  'confirmation:completed': ConfirmationCompletedPayload
   'prior-year:imported': PriorYearImportedPayload
   'manual-refresh': { projectId?: string; wpId?: string }
 
@@ -608,10 +574,6 @@ export type Events = {
   // C2~C15 控制测试结论联动（c-control-test-refresh Task 5.1）
   'control:test-concluded': ControlTestConcludedPayload
 
-  // C1 企业层面控制结论 / 缺陷联动（c1-entity-level-control Task 7.3）
-  'c1:entity-control-conclusion': C1EntityControlConclusionPayload
-  'c1:defect-identified': C1DefectToA14Payload
-
   // L1 短期借款利息测算联动 L2/L8（l1-short-term-loans Task 3.2）
   'l1:interest-calculated': {
     wpCode: string
@@ -626,17 +588,10 @@ export type Events = {
     wpCode: string
     totalInterest: number
     financialExpenseInterest: number
-    byContract: Array<{ contractNo: string; interest: number }>
-    timestamp: number
-  }
-
-  // L2 应付利息计提核对联动 L8 财务费用（l2-interest-payable Task 6.1）
-  'l2:accrual-calculated': {
-    wpCode: string
-    /** L2 本期计提利息合计（L8 利息支出取数来源） */
-    totalAccrued: number
-    /** 按来源分类：短期借款/长期借款/应付债券 */
-    bySource: Array<{ source: string; amount: number }>
+    /** L3-5 利息测算表（useL3InterestCalc）额外带出：测算与账载差异合计 */
+    totalDiff?: number
+    byContract: Array<{ contractNo: string; interest: number; principal?: number; diff?: number }>
+    cross_wp_ref?: string[]
     timestamp: number
   }
 
@@ -661,22 +616,6 @@ export type Events = {
     wpCode: string
     totalFxDiff: number
     byInvestor: Array<{ investor: string; fxDiff: number }>
-    timestamp: number
-  }
-
-  // M3 库存股注销冲减 → M2/M4
-  'm3:cancellation-deduction': {
-    wpCode: string
-    totalCancellationAmount: number
-    deductCapitalTotal: number
-    deductReserveTotal: number
-    remainingDiff: number
-    byBatch: Array<{
-      batchName: string
-      cancelAmount: number
-      deductCapital: number
-      deductReserve: number
-    }>
     timestamp: number
   }
 
@@ -713,14 +652,6 @@ export type Events = {
     timestamp: number
   }
 
-  // M7 专项储备资本化支出 → H1 固定资产
-  'm7:capital-exp-to-h1': {
-    wpCode: string
-    capitalExpAmount: number
-    items?: string[]
-    timestamp: number
-  }
-
   // J3 权益结算股份支付 → M4 资本公积（订阅侧已用）
   'j3:equity-settled': {
     wpCode?: string
@@ -743,35 +674,6 @@ export type Events = {
     wpCode: string
     accruals: Array<{ tax: string; amount: number }>
     totalAccrual: number
-    timestamp: number
-  }
-
-  // N4 税金及附加审定 → A 类利润表勾稽（发布方：useN4CrossSheet / useN4FormData）
-  'expense:taxes-surcharges-updated': {
-    wpCode: string
-    amount: number
-    details: Array<{ tax: string; amount: number }>
-    /** 旧发布方兼容字段；新消费方以 amount/details 为准 */
-    accountCode?: string
-    auditedAmount?: number
-    timestamp: number
-  }
-
-  // N5 所得税费用更新（当期/递延/有效税率；算不出有限值（如利润总额为 0）时为 null）
-  'income-tax:updated': {
-    wpCode: string
-    currentTax: number
-    deferredTax: number
-    totalIncomeTax: number
-    effectiveTaxRate: number | null
-    timestamp: number
-  }
-
-  // N1-4 测算表递延税负债合计 → N3
-  'deferred-tax:liability-from-n1': {
-    liabilityTotal: number
-    wpCode: string
-    source?: string
     timestamp: number
   }
 
@@ -798,9 +700,6 @@ export type Events = {
   'a17-audit-summary-completed': { projectId?: string }
   'a1-11-signing-completed': { projectId?: string }
 
-  // A17-2-1 KAM 更新（联动 A17-1 第十二章）
-  'kam:updated': { count: number; summaries: { index: number; basic: string }[] }
-
   // N 税费循环递延所得税联动（n1-deferred-tax-assets / n3-deferred-tax-liabilities Task 6.1）
   'deferred-tax:asset-updated': {
     wpCode: string
@@ -822,6 +721,14 @@ export type Events = {
     timestamp: number
   }
 
+  // N2 出口退税栏6「不予免征和抵扣税额」→ N2-6 进项转出参考值（发布方 useN2ExportRefund；N2TabVatCalc 订阅，
+  // 未同时打开时 N2-6 恢复数据读持久化键 N2-6-non-deductible-from-export）
+  'export-refund:non-deductible-updated': {
+    total: number
+    wpCode: string
+    timestamp: number
+  }
+
   // D~N 附注刷新通知（主入口订阅 → selfLoad 重新加载数据）
   'disclosure:refresh': {
     wpCode?: string
@@ -835,15 +742,7 @@ export type Events = {
   'shortcut:undo': void
   'shortcut:redo': void
   'shortcut:search': void
-  'shortcut:goto': void
-  'shortcut:export': void
-  'shortcut:submit': void
-  'shortcut:escape': void
-  'shortcut:refresh': void
   'shortcut:help': void
-  'shortcut:tab-focus': void
-  'shortcut:list-up': void
-  'shortcut:list-down': void
 }
 
 // ─── 导出单例 ─────────────────────────────────────────────────────────────────

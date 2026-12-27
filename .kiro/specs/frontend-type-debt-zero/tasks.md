@@ -1,0 +1,113 @@
+# 前端类型债清零 — 任务
+
+- [x] 1. 真缺陷类错误先修并补测试（见 design「真缺陷优先」）
+  - 全量 1106 → 1029、新增 0（`tmp_type_debt/diff_r1.txt`）；守卫 `src/__tests__/typeDebtRealBugs.spec.ts` + `setupOrderAndSharedResponses.guard.spec.ts` 抽凭引擎 :year 条
+  - 修掉的真缺陷：G6 `effectivePdHorizonMonths` 被误删（G6-13 传阶段即抛错）· G1-14 抽凭引擎漏传 year · H8 国企校对附注遍历不存在的 `block.items` · I5 浏览模式审定期末按字符串判区段 · 公式弹窗按行次审核端点取错表 · H5 折耗差异字段名 · H4 四表库按钮条件名 · B50 徽标常量漏导入 · M10 只读拦截读到 Vue 的 `isReadonly()` · D4 行级复核点缺 `getRowDot` · K1-5 AI 名称字段 · G1-6 名称键兜底字段 · 前端 SSE 类型漏 `sync.completed`
+- [x] 2. B01-wp-composables-tests（93）— 子代理，0/0，1111 passed
+- [x] 3. B02-wp-composables（135）— 子代理，0/0；真缺陷 L4-7 利息事件缺契约字段（L8 收到 0），`useL4SubsequentInterestPayload.spec.ts`
+- [x] 4. B03-wp-tests（76）— 子代理，0/0，933 passed
+- [x] 5. B04-wp-sync（48）— 子代理，0/0，816 passed
+- [x] 6. B05-wp-confirmation（44）— 子代理，0/0；真缺陷 D0-4b 重要性字符串未转数值，`diffChecklistMaterialityAutoFetch.spec.ts`
+- [x] 7. B06-wp-abc（106）— 子代理，0/0（未交报告，主会话批检查与全量复核）
+- [x] 8. B07-wp-d（65）— 子代理，0/0；真缺陷 8 项（D1-8 max-height、D2-1 AI null 覆盖、D3-3 推 A13、D4-1 改名、D7-7 导入按钮恒禁用、D3 目录页准则数组、D2 导入导出 sheet 过滤、6 个 AI section 后端未登记），`dCycleTypeDebtDefects.spec.ts`，变异 10/10
+- [x] 9. B08-wp-ef（29）— 主会话（并入 B18）；真缺陷 E1-3/E1-6/E1-7 审计说明结论模板传 ref 致保存抛错、F2-2 AI 写回同型、F1-7 AI section 后端未登记，`E1TabAnalysis.narrativeSave.spec.ts` 变异 2 红
+- [x] 10. B09-wp-g（70）— 子代理，0/0（未交报告，主会话批检查与全量复核）
+- [x] 11. B10-wp-h（64）— 子代理，0/0；顺带去掉 h3 17 处 `as any`（未交报告，主会话审计确认）
+- [x] 12. B11-wp-ij（23）— 主会话（并入 B18）；真缺陷 I1-9 回写按钮把点击事件当 silent
+- [x] 13. B12-wp-k（48）— 子代理，0/0；真缺陷 4 项（K2 复核入口、K12 取数按钮、K8/K9/K11 带入行名、K4 事件 accountCode），`kCycleWiringDefects.spec.ts`，2372 passed
+- [x] 14. B13-wp-other（128）— 子代理，0/0（未交报告，主会话批检查与全量复核）
+- [x] 15. B14-views（57）— 子代理（并入 B19）；真缺陷 程序裁剪页 B50 徽标恒「未开始」
+- [x] 16. B15-core（42）— 子代理（并入 B19）；真缺陷 属性抽样快捷表建议文本恒空
+- [x] 17. B16-components（72）— 子代理 + 主会话收尾，0/0；真缺陷 合并附注明细模板建议行丢 category
+- [x] 18. B17-misc（6）— 主会话（并入 B18）
+- [x] 19. 全量 vue-tsc 0 错误 + 改动相关 vitest 回归（预存红单列）
+  - 全量 vue-tsc（40GB 堆）0 错误、退出码 0（`tmp_type_debt/full_r4.log`，修完回归后复跑）
+  - 全量 vitest 13734 文件 / 44585 用例：22 例失败，逐个与 HEAD worktree 同文件对跑归因（`tmp_type_debt/vt_full_r1_summary.txt`、`vt_head_baseline.txt`）
+    - 本轮引入已修：B23 导入的 `import type … from 'exceljs'` 被 Excel 单一入口守卫拦（改本地最小结构类型）· WorkpaperEditor 瘦 1 行后行数棘轮下调到 1340 · DisclosureEditor 可选链后源码守卫改为接受 `?.`；复跑 121/121
+    - HEAD 同红（预存）：delegationSuggestionApply 2 · formulaPaths barrel 1 · large_component_guard（GtAProgramConsole HEAD 即 1904 行）1 · cycleImportExportRegistry 死前缀计数 1
+    - 并发会话改动所致（撤回本轮唯一改动仍红）：FormulaManagerDialog.surfacedDrill 6 + PageWiring 1（「隐藏只读说明」默认开启）
+    - 随机 PBT 在全量负载下失败、单独复跑通过：DefaultLayoutNavigation（`valueOf` 反例）· useG4EclFormulaEngine · useD7AgingLifecycle
+
+每批完成判据：`python tmp_type_debt/check_batch.py <批号>` 输出本批 0、其他文件新增 0。
+
+## 后续修复（2026-12-27，类型清零暴露的遗留）
+
+- [x] 20. D5/D6/D7 的 12 个 AI 按钮 section 与后端对齐（`tmp_type_debt/b07_ai_mismatch.txt`）：语义等价的改前端调用名，没有对应项的后端补登记 + prompt；守卫覆盖全部 D 循环调用点
+  - 改调用名 11 处：D5 变动分析→`adj-explanation`、公允价值说明→`fv-rate-analysis`；D6 变动分析→`adj-explanation`、计提充分性→`adj-impairment-eval`、长期挂账→`adj-long-term`、D6-3 说明→`impairment-explanation`、D6-5 说明→`related-party`；D7 变动分析→`adj-explanation`、账龄说明→`adj-aging-explanation`、D7-4 说明 / 结论→`analysis-explanation` / `analysis-conclusion`
+  - 后端补登记：D7 `longterm-note`（D7-5 审计说明）、`related-party`（D7-6 审计说明）；扩展扫描新发现 D4 两个按钮也 400，补 `contract-conclusion`（D4-12）、`walkthrough-analysis`（D4-14 穿行分析）
+  - `D5/D6/D7AiSection` 联合类型改为与后端 `_SUPPORTED_SECTIONS` 一致；守卫 `dCycleTypeDebtDefects.spec.ts` 新增 d1~d7 全量扫描（`generateAndConfirm('x'` + 直接 `post(…/dN/ai-generate, { section: 'x'`）+ 联合类型 ⊆ 后端，25 passed；变异 4/4 打红（D7TabLongTerm / useD6AiGenerate 换回 HEAD、D5 调用名改回、D4 后端删登记）
+  - 全前端直接 post 扫描 62 处 0 未登记（`tmp_type_debt/ai_direct_posts.txt`）；E1/K8/K11/H3 走通用 `/ai/generate-text`（接受任意 section），H3 专属映射 5 个值均已登记
+- [x] 21. 4 个只发不收的事件接上功能：`wp:review-request`、`workpaper-refresh`、`review-dialog:open`、`d6:writeoff-confirmed`
+  - `review-dialog:open`（工具栏复核线程点击）：改直接调用复核 provider；WorkpaperEditor 的 provider 换成 `useWorkpaperReviewProvide`，顺带修掉写死的 `currentUser: { id: '', name: 'admin' }`（身份改取登录用户，子组件按字符串 / 对象传参都能用）
+  - `workpaper-refresh`（增强导入 / 版本回滚后）：新伴生 `views/workpaper-editor/useEditorServerReload.ts`，递增 UniverEditorCore 的 `:key` 重挂、按服务端新文件建工作簿；导入的文件属于另一张底稿时不重载并提示；有未保存修改先确认。原先回滚后提示「底稿数据已刷新」但页面没变
+  - `wp:review-request`（H0-1 下区复核）：`GtConfirmationSummary` 改 inject `openReviewDialog`，无 provider 给提示；复核按钮不再随只读禁用（只读的质控 / EQCR 才是用它的人）
+  - `d6:writeoff-confirmed`：D6-3 / D6-9 都直接读同一份 allResponses，勾稽在 D6-9 现算，没有需要刷新的状态 ⇒ 删掉死 emit；四个事件类型从 `eventBus.ts` 删除
+  - Shell 1340→1307 行，`SHELL_RATCHET` 按协议下调；测试：`h0LowerReviewWiring.spec.ts` 3 + `useEditorServerReload.spec.ts` 5 + `WorkpaperEditorShell.spec.ts` 新增 2，变异 3/3 打红（三个文件换回 HEAD）；相关 8 个目录 17615 passed / 0 failed
+  - 现扫另有 33 个只发不收事件（`tmp_type_debt/event_scan.txt`，含扫描未覆盖的订阅写法），不在本 spec 范围，列入待拍板
+- [x] 22. 全量 vitest 预存红修复：apiPaths barrel 漏 re-export、cycleImportExportRegistry 死前缀计数、GtAProgramConsole 行数守卫、delegationSuggestionApply 2 例
+  - `apiPaths/index.ts` 补 re-export `formulaCustomFunctions` / `formulaDiffSelfcheck` / `formulaSnippets`（12-20 提交 edeaa36fb 只加进 formula.ts，从 barrel 取会是 undefined）
+  - `cycleImportExportRegistry.spec.ts` 跟上后端 12-25 删 10 个 M 循环死工厂模块后的口径：读 `_DELETED_M_FACTORY_PREFIXES`，历史死集 = 在仓 9 + 已删 10，收缩量 = X-3 短前缀 − 已删 M 前缀，并断言已删模块文件确实不在
+  - `GtAProgramConsole.vue` 1904→1842 行：5 个纯展示函数抽到 `composables/aProgramConsoleFormat.ts`（+3 例单测）
+  - `delegationSuggestionApply.spec.ts` 两例：根因是测试没 mock 后来新增的 `fetchCClassTrimActive`，挂载后真发请求、`loading` 一直为真，`saveTrim` 首行就返回 ⇒ 补 mock；同类还有 `trimAdequacyReview` / `trimDegradationConsistency` 两个文件也真发这条请求，但不依赖 loading，目前不红
+  - 选集 12 项 132 passed + delegationSuggestionApply 64 passed
+- [x] 23. 属性测试的真实反例：DefaultLayoutNavigation（`valueOf`）、useG4EclFormulaEngine、useD7AgingLifecycle
+  - DefaultLayout `tabToRoute`：生产缺陷，`map[tab]` 对 `valueOf` 等原型键返回 Object.prototype 上的函数，拼出函数源码路径 ⇒ 改为只认自有键；导航纯逻辑抽到 `layouts/defaultLayoutNavigation.ts`，属性测试改测这份（原测试抄了一份，项目切换还停在「回退当前项目年度」旧口径）；变异（还原 `map[tab] ||`）打红
+  - G4 ECL Property 4：不是生产缺陷。两条取整路径允许差 1 分，但 846365.86 − 846365.85 在浮点里是 0.010000000009 ⇒ 测试改按「差几分」比较（同文件 3 处），反例写进 `examples`；变异（改回 `≤ 0.01`）打红
+  - D7 Property 6：测试缺陷。`beforeAll` 里 `overOneYearKeys.value.sort()` 原地改掉 computed 缓存，`importFromD72` 按字母序取「首个最大段」，超1年段并列时 label 不符 ⇒ 先复制再排序并断言顺序未变，两个并列反例写进 `examples`；同型写法 `useD7Enhancement.spec.ts` 1 处一并改；变异打红
+- [x] 24. FormulaManagerDialog 两个测试文件 7 例（「隐藏只读说明」默认开启后断言未跟上；先确认并发会话已停）
+  - 核实：`FormulaManagerDialog.vue` 最后修改 01:28，近 60 分钟只有本会话在改；「全部」默认隐藏只读说明是 12-26 的产品改动，并发会话已把另两个测试文件改成先关掉隐藏
+  - `FormulaManagerDialog.surfacedDrill.spec.ts`：`mountWith` 里 `hideReadonlyNotes = false`（测的是投影行本身的展示）；`FormulaManagerPageWiring.spec.ts`：重开后断言默认隐藏仍开、只读说明 1 行、其余 3 行可见。16 passed
+- [x] 25. 全量 vue-tsc 仍为 0 + 全量 vitest 复跑归因
+  - 全量 vue-tsc 退出码 0、0 个错误（`tmp_type_debt/full_r7.log`，任务 20~24 改完后最后一轮）
+  - 全量 vitest：13742 个文件 / 44606 例，44592 passed、**0 failed**（`tmp_type_debt/full_vt_r5_summary.txt`；上一轮 22 例失败全部清零）；之后只改了 `WorkpaperEditorShell.spec.ts` 的取值写法，单文件 12 passed
+  - 压制写法审计：净增只剩 4 个并发会话文件（useChainExecution 两个、VoucherSamplingLedgerDialog、surfacedCurrentValue.spec），本 spec 改动 0 新增
+  - 运行中后端实测（`tmp_type_debt/ai_api_probe*.txt`）：改名 / 新增的 10 个 section 全部 200 且有正文，旧名 4 个仍 400
+
+## 复盘修复（2026-12-27，复盘现查的问题逐一修）
+
+- [x] 26. S 循环 10 个宿主复核对话角色：系统角色原样 `as any` 传入，不在可写角色里 ⇒ 输入框不显示；改用统一映射并去掉 `as any`
+  - `useReviewDialog.ts` 新增 `SYSTEM_ROLE_TO_SENDER_ROLE` / `senderRoleOf` / `reviewUserOf` / `canWriteReview`，映射表与后端 `review_dialog._ROLE_MAP` 一致（admin 原先前端算审计助理、后端算业务合伙人）
+  - 10 个 S 宿主的 `role: (authStore.user?.role || '审计助理') as any` 改为 `reviewUserOf(authStore.user, '')`（删 10 处 `as any`）；另 6 份各自的 `mapUserRole` 拷贝（WorkpaperEditor 用的 useWorkpaperReviewProvide、F2 在用、D4/D6/D7/G1 零消费方）统一改用 `reviewUserOf`
+  - 守卫 `reviewSenderRole.spec.ts`：映射表 = 后端表、原型键回退、真实角色可写性、全仓禁止把系统角色原样塞进 role、禁止再出现 mapUserRole 拷贝；变异 2/2 打红（GtS6 换回 HEAD、admin 映射改回审计助理）；相关 16 个目录 2860 passed
+- [x] 27. 复核角色映射对只读用户的处理（先核后端是否拦写）
+  - 核实：后端 `create_message` 只校验项目成员，系统只读账号（真库 5 人）能发复核消息；平台权限矩阵对 readonly 的口径是「只能查看」
+  - 后端 `create_message` 开头拒绝 readonly（403「只读账号不能发送复核消息」，不查库）+ 2 例测试（只读 403 且未查库 / 审计员对照照常进入线程查询），`test_review_dialog.py` 9 passed；前端 `reviewUserOf` 给只读账号带 `readOnly`，`canWriteReview` 不显示输入框
+- [x] 28. AI section 前后端对齐固化为后端 pytest（全部 `use*AiGenerate` 联合类型 + 直接 post 的字面量）
+  - 新增 `backend/tests/test_frontend_ai_sections_registered.py`（37 例）：后端 AI 路由按 AST 取「`if x not in _NAME`」的校验集合并 import 取值；①34 个 `use*AiGenerate.ts` 的联合类型 ⊆ 所调端点的集合（无联合类型只允许走通用 `/ai/generate-text`）②组件直接 post 的字面量 section ⊆ 后端集合（扫描面 ≥50）③H3 映射到专属端点的值已登记；另有扫描面非空与判据非空转自检
+  - 变异 3/3 打红（useD7AiGenerate 换回 HEAD、D4 后端改登记名、H3 映射值改名）
+- [x] 29. 真发网络请求的测试补 mock（`trimAdequacyReview` / `trimDegradationConsistency`）
+  - `trimAdequacyReview.spec.ts` / `trimDegradationConsistency.spec.ts` 补 `fetchCClassTrimActive` 的 mock（保留模块其余真实导出）；连同 delegationSuggestionApply 三个文件 154 passed
+- [x] 30. 抄生产逻辑的测试逐个核对，能导入生产函数的改导入
+  - 复盘列的 3 个文件：合并报表地址那份是「生产函数 vs 独立参照实现」的正当对拍，保留；A1-11 自动填充：生产抽出 `autoFillItems`（`applyAutoFill` 改为调用它），属性测试改测它；a13 阈值穿越：前端根本没有这段生产逻辑（真逻辑在后端 `check_materiality_threshold`，已有测试），整文件只测自己定义的函数 ⇒ 删除
+  - 顺带查到并处理：D4 动态行添加属性测试改为挂载生产 `useD4RevenueDetail` 调 `addRow`（加只读分支）；`useD1Adjudication.spec.ts` 整文件测的是复刻的旧解析 + 12-07 已有意删除的 `adjustment:created` 累加 ⇒ 删除（生产模型另有 d1AdjudicationModel / SyncParity 测试）
+  - 变异 2/2 打红（`autoFillItems` 不再跳过已有记录、D4 新行 product 非空）；相关 3 文件 50 passed
+  - 全前端另有 69 个测试文件带「模拟 / 复刻」标记（`tmp_type_debt/copy_tests_scan.txt`，含模拟用户输入等误报），多为早期 spec 的 property 测试，需逐个判定，列入待拍板
+- [x] 31. 增强导入 / 版本回滚重载后保留当前 sheet
+  - `useEditorServerReload` 新增 `currentSheet` 选项与 `reloadSheet` 返回值：重载前记下当前 sheet（取不到时沿用上一次），`WorkpaperEditor.vue` 把 `:initial-sheet` 改成 `reloadSheet ?? initialSheetFromQuery`，重挂的 Univer 回到原页签而不是链接里的初始页签；Shell 仍 1307 行（不抬行数门）
+  - 测试：composable 单测「重载后回到重载前所在的 sheet；取不到当前 sheet 时沿用上一次」+ Shell 回滚 / 导入后重挂断言 initial-sheet；两文件 18 passed
+  - 变异 2/2 打红：composable 里 `reloadSheet.value = undefined`、模板里去掉 `reloadSheet ??`
+- [x] 32. 前端金额取整统一为与后端 ROUND_HALF_UP 一致的 `roundCents`，替换各自定义的 `Math.round(x*100)/100`
+  - `utils/decimal.ts` 新增 `roundCents`：先按 15 位有效数字去浮点尾差（0.03×5.5=0.16499999999999998 → 0.165，与 Excel 同），再在十进制文本上移两位取整，half-up 远离 0；≥1e12 用最短表示，≥1e15 与非有限值原样返回，不出 -0
+  - 前端替换：`Math.round(x*100)/100` 727 处 + `Math.round(x*10000)/100`（百分比两位）74 处，共 272 个文件；`Math.round(金额*百分比)/100` 4 处手改；`parseFloat/Number(x.toFixed(2))` 189 处（toFixed 按二进制值舍入，1.005 → 1.00）；测试里复刻旧写法的对拍口径 54 处同步；G4/G6 引擎文件头说明改写
+  - 后端同口径：`_decimal_helpers.round_cents`（同算法，十进制精确值按 15 位 half-up = JS toPrecision）；8 个复刻前端取整的 float 辅助函数改走它（f_cycle_common.js_round2、checklist_f3_sources._round2、d1_extra_checks._cents、k1_calc / balance_adj_calc / k1 的 _round2、k1_detail_seed._round2、_k1_import_export._k1_1_round2；其中 4 个原是银行家舍入 0.125 → 0.12，与页面本就不一致）；前后端共用样例 backend/tests/fixtures/round_cents_cases.json（317 条，expected 由 Decimal 精确值得出）两侧各自断言
+  - 公式钉：87 条代码片段按同一改写规则更新、G7 两条跨行片段手改；顺带查出前序任务给 computeF4DetailRow 补的 8 行把实现推出了钉的 80 行窗口 ⇒ projectLegacyFlatAging 按期间返回精确字段名（LEGACY_FLAT_FIELD as const），删掉那 8 行；K1 parity 舍入边界用例改为新口径（1.005 → 1.01、1.015 → 1.02、合计 3.03）
+  - 测试：roundCents.spec 11 例（含共用样例与 decimal.js 对照属性）+ roundCentsCallSites.spec 3 例（G8 调用点 + 源码守卫：生产代码不得再有三种旧写法，守卫自检 8 条）+ 后端 test_round_cents 7 例；变异：前端 4/4、调用点 2/2、后端 5/5 全红（Python 侧 -0 分支经变异证实为死代码，已删）
+  - 验证：全量 vitest 44614 例 2 红均为任务 26/31 的旧断言（复核用户多了 readOnly、Univer initial-sheet 绑定改了），已改；vue-tsc 0；gen_formula_meta --check 0；formula_management / formula_hub / 镜像相关 231 文件 5405 passed，余下失败均为基线（不存在的 PG 库、test_disclosure_source_binding 3 例 HEAD 同红、test_note_edit_stamp_writers 顺序相关单跑全绿）
+  - 未做（待拍板）：后端另有 925 处 `round(x, 2)`（二进制值银行家舍入）未动，需单独 spec；四位小数比率 `Math.round(x*10000)/10000` 与界面文案里的 toFixed(2) 不在本次范围
+- [x] 33. 只发不收的事件逐个甄别：接通订阅或删除死 emit
+  - 33 个只发不收事件逐个甄别（三路子代理并行通读全部订阅写法：on/once、useEventBus 系、数组、映射对象、window CustomEvent、crossWpEventBridge 桥接）：
+  - - 19 组死 emit 已删（emit + EventMap 条目 + 专属函数 + 测试断言）：shortcut:*×8（registerDefaultShortcuts 从未被调用，全部不可达）、sse:connected、sse:disconnect/reconnect（连接由 ThreeColumnLayout 按项目管，store 事件多余）、audit-context:changed（onContextChange 回调已在）、editing-lock:taken-over（forcedReadonly 响应式已在）、sync-from-workpaper（disclosure:note-text-updated 已在）、adjustment:entries-updated、analytical:significant-change、risk:identified、c1×2、c22（A14 无消费方且跳转先于挂载）、deferred-tax:liability-from-n1（按钮文案改「保存负债合计」）、expense:taxes-surcharges-updated（利润表经 publish-to-tb 写 6403）、income-tax:updated（publishIncomeTaxUpdated 删、REALTIME 1 条删、meta 重生成）、k1:adj-sync-k11、kam:updated、l2:accrual-calculated（@formula 挪到 subtotalRow）、m3:cancellation-deduction（联动按钮删）、m7:capital-exp-to-h1
+  - - 4 个真缺口接通：①control:test-concluded——GtCControlTest 循环结论下拉框绑本地 ref（选了不保存、刷新即丢），改走 updateCycleConclusion；事件加入 BRIDGED_EVENTS（D1/H2 只听 window）；H2 认页面口径「控制无效」；②sse:disconnected——DegradedBanner 订阅后提示实时更新中断；顺带修断开秒数（Date.now 不响应式，级联降级横幅从不出现）；③export-refund:non-deductible-updated——N2-6 恢复时读持久化键 + 订阅事件，显示 N2-7 不予免征抵扣参考值；④h1:disposal-completed 载荷里 H1 发 disposalMethod 而 H6 读 disposalReason ⇒ 处置原因恒空，映射抽 h6FromH1Disposal.ts 修掉
+  - - 新守卫 src/utils/__tests__/orphanEvents.spec.ts：非测试源码 emit 无订阅即打红（棘轮现为空）；变异：新造死 emit 红
+  - - 测试：新增/改写 8 个 spec 共 40+ 例，相关全绿；变异 9/9 打红（桥接集合、H2 口径、下拉框接线、H6 映射、N2-6 恢复读键、横幅订阅、秒数判据、棘轮）
+  - - 连带：后端说明/契约文字 4 处同步（wp_surfaced_l.py L2、wp_surfaced_n/m、adjustment_ie_contract.json、n4 yaml event_bus）；l2/m7/n5 formula_meta 重生成，gen --check 0
+  - 🔴 事故与恢复：N2TabVatCalc.vue 13:25 被并发会话进程清空（0 字节，git numstat 0/1964），已按 round_backup（=10:47 工作区态）还原并重放本批 2 处编辑（roundCents + N2-6 接通），diff 28/2
+  - 待拍板：69 个带「模拟/复刻」标记的测试文件清单（tmp_type_debt/copy_tests_scan.txt）；后端 925 处 round(x,2) 未动
+- [x] 34. 浏览器实测（复核线程 / 导入重载 / H0 复核 / S 循环复核输入框）+ 全量 vue-tsc / vitest 复跑
+  - 全量验证（上一会话已完成）：vitest 44620 例 0 失败（fv34_summary.txt，node 用系统 v24 非 fnm v26）；vue-tsc 全量 0 错（full_r34.log，npm run typecheck 内置 40GB 堆）；gen_formula_meta --check 0；压制写法审计 4 文件均为并发会话既有
+  - 浏览器实测（陕西华氏 admin 无头，tmp_type_debt/e2e34.mjs，两轮 4/4 PASS，e2e34.json）：①S3 复核对话输入框可见（admin 经 reviewUserOf 映射可写）②H0 下区复核按钮打开复核对话 ③C7 循环整体结论选中即保存、刷新回显 ④N2-3 增值税核对表打开无新增 console/page 错误
+  - 🔴 实测抓出真缺陷并修复：C7「控制部分有效」保存必 422——后端 checklist_responses.py C2~C15 分支白名单缺页面下拉的 3 个选项之一（「控制有效」在、「控制部分有效」不在）；任务 33 把下拉从本地 ref 改接 updateCycleConclusion 后，原先被「不保存」掩盖的 422 暴露。修法=后端白名单加值 + 两份白名单副本测试同步（test_c_control_test_refresh_contract expected 补值与「是/否」、pbt C_CONTROL_ALLOWED_CONCLUSIONS 补值）+ 守卫 test_checklist_conclusion_options_whitelisted.py 扩到 C 循环（AST 兼容 any(...startswith(f'C{n}-')) 生成器包裹与 f-string 前缀判定，变异 3/3 KILLED：后端删值/前端新值/AST 失明）
+  - 顺带修掉 refresh_contract 两处预存红：C{n}-2 映射断言仍写 skip（47505cfc3 于 2026-07-06 已改 c-control-test，测试未跟）+ expected 缺「是/否」二字；干净 HEAD 对照坐实同红
+  - e2e 脚本坑（记录）：S3 不带 sheet 参数落「表头」OO 兜底页（无复核按钮）须带 sheet=审定表；/复核/ 正则会先命中工具栏「本页AI复核/批量AI复核」须 exact 匹配；token 在 sessionStorage 'token' 键（非 gt_token）；无头浏览器结束前先离开底稿页，否则编辑锁 409 挡下轮（N2 的 409 即上轮残留，判据按噪声排除）；el-select 相同值不触发 change ⇒ 重复验证前先经接口清空
+  - C7 测试数据已还原（C7-cycle-conclusion conclusion=null，与实测前一致）；后端 9980 热重载已加载修复（真实 PUT 200 复验）
+  - 复盘二批把 HEAD 预存红一并清零（87 passed）：①guidance 断言脱节实为真缺陷——前端琥珀块读 `sec.heading` 而 402 个 `wp_guidance/*.json` 1272 个 section 全为 `title` 键 ⇒ C 控制测试 L1/Cx-2 编制提示标题恒空；前端改 `title ?? heading` + 新守卫 `cControlTestGuidanceTitle.spec.ts`（变异 1/1 KILLED）+ 两份后端断言跟随数据真源（load_guidance / render_integration 28 passed）②编辑锁 7 例两根因：`abandon_conflicts`（b9b7a5b57 11-16 引入）漏登记 `UNGATED_WRITE_DECISIONS`（补登记，scope guard 15 passed）+ 测试世界缺 `working_paper` 表（f73449c3b 11-06 起冻结门是 gate 链第一步；夹具补建表+预插 draft 底稿，21 passed；回退夹具变异打红证明非绕开）

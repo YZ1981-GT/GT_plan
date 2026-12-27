@@ -5,7 +5,7 @@ Validates: Requirements 1.5
 
 mirror 自 test_c25_c26_registration_contract.py 模式：
 断言 C2~C15 wp_code_overrides 映射 → c-control-test，
-C2-2~C15-2 映射 → skip（偏差评价子文件），
+C2-2~C15-2 映射 → c-control-test（偏差评价并入控制测试宿主页签），
 componentType ∈ VALID_COMPONENT_TYPES，已注册于 RENDERER_DISPATCH，
 validate_overrides 校验通过。
 另：历史数据兼容测试（item_id 格式解析 + 新旧共存 + 结论白名单覆盖）。
@@ -55,21 +55,25 @@ class TestWhitelistContract:
             )
 
     def test_c2_2_to_c15_2_override_maps_to_skip(self):
-        """C2-2~C15-2（偏差评价子文件）在 wp_code_overrides 中全部映射到 skip."""
+        """C2-2~C15-2（偏差评价子文件）在 wp_code_overrides 中全部映射到 c-control-test.
+
+        历史：47505cfc3（2026-07-06）把 C{n}-2 从 skip 改成 c-control-test
+        （偏差评价并入控制测试宿主的 Cx-2 页签渲染），本测试未跟着改，长期红。
+        """
         data = _load_overrides()
         for n in CYCLE_NUMBERS:
             wp_code = f"C{n}-2"
-            assert data.get(wp_code) == "skip", (
-                f"{wp_code} 应映射到 skip，实际为 {data.get(wp_code)}"
+            assert data.get(wp_code) == COMPONENT_TYPE, (
+                f"{wp_code} 应映射到 {COMPONENT_TYPE}，实际为 {data.get(wp_code)}"
             )
 
     def test_validate_overrides_passes(self):
         """validate_overrides 对 C2~C15 映射及完整线上 overrides 均校验通过."""
         from app.services.wp_code_override_loader import validate_overrides
 
-        # C2~C15 单独映射校验
+        # C2~C15 单独映射校验（C{n}-2 现映射 c-control-test，与线上一致）
         subset = {f"C{n}": COMPONENT_TYPE for n in CYCLE_NUMBERS}
-        subset.update({f"C{n}-2": "skip" for n in CYCLE_NUMBERS})
+        subset.update({f"C{n}-2": COMPONENT_TYPE for n in CYCLE_NUMBERS})
         validate_overrides(subset)
 
         # 完整线上 overrides 整体校验
@@ -231,12 +235,13 @@ class TestHistoricalDataCompatibility:
 
         expected = {
             "控制有效运行", "控制存在偏差但可接受", "控制无效",
-            "控制有效", "构成控制缺陷",
+            "控制有效", "控制部分有效", "构成控制缺陷",
             "有效", "偏差", "不适用",
             "全部有效", "部分偏差", "控制失效",
             "询问", "观察", "检查", "重新执行",
             "系统性偏差", "人为偏差", "随机性偏差",
             "扩大样本量", "直接认定为偏差",
+            "是", "否",
             "Y", "N",
         }
         assert source_allowed == expected, (

@@ -156,8 +156,8 @@ CATALOG: dict[str, dict[str, list[SheetFormula]]] = {
              "审定验证区段（adjustedEnd=calcLiabilityEndBalance）", "useL2Detail"),
             ("按来源小计", "按 source 分组 Σ 期末应付", "计算",
              "供与审定表 L2-1 交叉验证（subtotalBySource）", "useL2Detail"),
-            ("本期计提 → L8 联动", "Σ 各行本期计提 + 按来源分类", "取数",
-             "EventBus 'l2:accrual-calculated' 供 L8 财务费用（明细 accrued 变化时广播）", "useL2Detail"),
+            ("本期计提合计", "Σ 各行本期计提", "取数",
+             "明细合计行的本期计提列（subtotalRow）", "useL2Detail"),
         ],
         # L2-3 调整分录汇总表
         "L2-3": [

@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **869** = 活跃 **0** + 已归档 **869**；
+> **统计**：全部 spec **871** = 活跃 **2** + 已归档 **869**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -20,13 +20,13 @@
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 36 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 113 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 521 | `backend/app/services/auto_data_resolvers` | — |
-| **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 26 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
-| **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 28 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 522 | `backend/app/services/auto_data_resolvers` | — |
+| **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 27 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
+| **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 29 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 31 | `backend/app/services/procedure_trim_engine.py` | — |
-| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 167 | `backend/app/core/startup_registry.py` | — |
+| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 168 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
 | （未归类） | 0 | — | — |
 
@@ -437,7 +437,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（521 个）
+## A~S 循环底稿业务（科目/程序/检查表）（522 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -897,6 +897,7 @@
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
+| 🟢活跃 | [`voucher-sampling-ledger-evidence`](voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
 | 📦已归档 | [`workpaper-account-multifile-aggregation`](_archive/05-business-features/workpaper-account-multifile-aggregation/requirements.md) | 55/56 | 需求文档：科目底稿多文件聚合、联动与行业可扩展 |
 | 📦已归档 | [`workpaper-account-package-d1-d2-pilot`](_archive/05-business-features/workpaper-account-package-d1-d2-pilot/requirements.md) | 81/81 | 需求文档：D1/D2 科目工作包试点 |
 | 📦已归档 | [`workpaper-adjustment-centralization`](_archive/05-business-features/workpaper-adjustment-centralization/requirements.md) | 13/13 | Requirements Document |
@@ -966,7 +967,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-voucher"></a>
-## 凭证 / 序时账 / 抽样审计（26 个）
+## 凭证 / 序时账 / 抽样审计（27 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -996,11 +997,12 @@
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
+| 🟢活跃 | [`voucher-sampling-ledger-evidence`](voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
 
 [↑ 返回概览](#top)
 
 <a id="domain-attachment"></a>
-## 附件 / 证据 / 归档与交付件（28 个）
+## 附件 / 证据 / 归档与交付件（29 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1031,6 +1033,7 @@
 | 📦已归档 | [`phase13-word-export`](_archive/01-phase-foundation/phase13-word-export/requirements.md) | 119/119 | Phase 13: 审计报告·报表·附注生成与导出 - 需求文档 |
 | 📦已归档 | [`phase16-evidence-package-and-versionline`](_archive/01-phase-foundation/phase16-evidence-package-and-versionline/requirements.md) | 126/126 | Phase 16: 取证包与版本链闭环 - 需求文档 |
 | 📦已归档 | [`platform-evidence-knowledge-ai-governance`](_archive/04-infra-architecture/platform-evidence-knowledge-ai-governance/requirements.md) ⧉attachment+platform | 101/101 | 需求文档：附件证据、知识库与 AI 治理闭环 |
+| 🟢活跃 | [`voucher-sampling-ledger-evidence`](voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
 | 📦已归档 | [`wp-evidence-collection`](_archive/05-business-features/wp-evidence-collection/requirements.md) ⧉cycle | 19/19 | 需求文档：审计证据收集体系（wp-evidence-collection） |
 
 [↑ 返回概览](#top)
@@ -1126,7 +1129,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-platform"></a>
-## 平台基建 / 性能 / 治理 / 发布（167 个）
+## 平台基建 / 性能 / 治理 / 发布（168 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1197,6 +1200,7 @@
 | 📦已归档 | [`frontend-excel-io-single-entry-convergence`](_archive/06-engineering-governance/frontend-excel-io-single-entry-convergence/requirements.md) ⧉writeback | 15/15 | Requirements Document |
 | 📦已归档 | [`frontend-sse-connection-consolidation`](_archive/04-infra-architecture/frontend-sse-connection-consolidation/requirements.md) ⧉platform | 24/24 | Requirements Document |
 | 📦已归档 | [`frontend-test-network-isolation-and-load-dedup`](_archive/55-batch-2026-10-21/frontend-test-network-isolation-and-load-dedup/requirements.md) | 10/10 | 需求文档：前端单测网络隔离与并发加载合并 |
+| 🟢活跃 | [`frontend-type-debt-zero`](frontend-type-debt-zero/requirements.md) | 34/34 | 前端类型债清零 — 需求 |
 | 📦已归档 | [`g1-trading-financial-assets`](_archive/05-business-features/g1-trading-financial-assets/requirements.md) ⧉platform | 49/50 | Requirements Document |
 | 📦已归档 | [`global-linkage-bus`](_archive/04-infra-architecture/global-linkage-bus/requirements.md) ⧉platform | 52/52 | 全局联动总线（Unified Linkage Bus）— 需求文档 |
 | 📦已归档 | [`global-modules-cleanup`](_archive/04-infra-architecture/global-modules-cleanup/design.md) ⧉platform | 10/10 | 设计文档：global-modules-cleanup（全局模块多源澄清 + 死文件清理 + 联动补全） |

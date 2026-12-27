@@ -273,6 +273,10 @@ async def create_message(
     current_user: User = Depends(get_current_user),
 ) -> ReviewMessageResponse:
     """发送消息 + broadcast_raw SSE 推送。"""
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    if role_val == "readonly":
+        # 系统只读账号只能查看（前端 permission-matrix / reviewUserOf 同口径）；原先只校验项目成员，只读账号也能发
+        raise HTTPException(status_code=403, detail="只读账号不能发送复核消息")
     trow = (await db.execute(
         text("SELECT id, status, project_id FROM review_threads WHERE id = :tid"),
         {"tid": thread_id},

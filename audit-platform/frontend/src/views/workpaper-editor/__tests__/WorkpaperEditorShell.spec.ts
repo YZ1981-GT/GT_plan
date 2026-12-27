@@ -322,7 +322,7 @@ describe('WorkpaperEditorShell', () => {
     routeLeaveGuard = null
   })
 
-  function mountShell() {
+  function mountShell(extraStubs: Record<string, unknown> = {}) {
     return shallowMount(WorkpaperEditor, {
       global: {
         stubs: {
@@ -387,6 +387,7 @@ describe('WorkpaperEditorShell', () => {
           ElDrawer: { template: '<div><slot /></div>' },
           ElIcon: { template: '<span><slot /></span>' },
           Loading: { template: '<span />' },
+          ...extraStubs,
         },
         directives: {
           permission: () => { /* noop */ },
@@ -394,6 +395,64 @@ describe('WorkpaperEditorShell', () => {
       },
     })
   }
+
+  // frontend-type-debt-zero 任务 21：原先这两处只发 review-dialog:open / workpaper-refresh 事件，全仓无订阅方
+  type ShellProbe = {
+    onOpenReviewThread: (item: { section_id: string }) => void
+    onServerRolledBack: () => Promise<void>
+    onServerImported: (result: { wp_id?: string }) => Promise<void>
+    reviewPanelOpen: boolean
+    reviewActivation: unknown
+    reloadSheet: string | undefined
+  }
+  // <script setup> 的绑定经组件实例代理可读，但不在类型里 ⇒ 运行时确认本用例要用的键后收窄，不用 any
+  function probe<K extends keyof ShellProbe>(w: ReturnType<typeof mountShell>, keys: K[]): Pick<ShellProbe, K> {
+    const vm: object = w.vm
+    const has = (x: object): x is Pick<ShellProbe, K> => keys.every((k) => k in x)
+    if (!has(vm)) throw new Error(`Shell 未暴露预期的 setup 绑定：${keys.join(', ')}`)
+    return vm
+  }
+  describe('只发不收的事件改为直接调用', () => {
+    test('工具栏复核线程点击打开复核对话，身份取当前登录用户（原写死 admin / 空 id）', async () => {
+      const wrapper = mountShell()
+      await flushPromises()
+      const vm = probe(wrapper, ['onOpenReviewThread', 'reviewPanelOpen', 'reviewActivation'])
+      vm.onOpenReviewThread({ section_id: 'D2-1-note' })
+      await flushPromises()
+      expect(vm.reviewPanelOpen).toBe(true)
+      expect(vm.reviewActivation).toMatchObject({
+        wpId: 'wp-1',
+        sectionId: 'D2-1-note',
+        currentUser: { id: 'u1', name: 'test' },
+      })
+      wrapper.unmount()
+    })
+
+    test('版本回滚 / 增强导入后重新挂载 UniverEditorCore（按服务端新文件建工作簿）', async () => {
+      let mounts = 0
+      const wrapper = mountShell({
+        UniverEditorCore: defineComponent({
+          name: 'UniverEditorCore',
+          setup() { mounts += 1; return () => h('div', { class: 'stub-univer-editor-core' }) },
+        }),
+      })
+      await flushPromises()
+      expect(mounts).toBe(1)
+      const vm = probe(wrapper, ['onServerRolledBack', 'onServerImported'])
+      await vm.onServerRolledBack()
+      await flushPromises()
+      expect(mounts).toBe(2)
+      await vm.onServerImported({ wp_id: 'wp-1' })
+      await flushPromises()
+      expect(mounts).toBe(3)
+      // 重挂的核心拿到重载前所在的 sheet（Shell 把 reloadSheet 作为 initial-sheet 传下去）
+      const st = probe(wrapper, ['reloadSheet'])
+      st.reloadSheet = '应收账款明细表D2-2'
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'UniverEditorCore' }).attributes('initial-sheet')).toBe('应收账款明细表D2-2')
+      wrapper.unmount()
+    })
+  })
 
   describe('子 SFC 编排正确性', () => {
     test('UniverEditorCore 渲染', async () => {

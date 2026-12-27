@@ -63,7 +63,7 @@
             <summary>编制提示</summary>
             <div class="amber-context__body">
               <div v-for="(sec, i) in guidanceCx2.sections" :key="i" class="amber-context__section">
-                <strong>{{ sec.heading }}</strong>
+                <strong>{{ guidanceSectionTitle(sec) }}</strong>
                 <p style="white-space: pre-wrap;">{{ sec.content }}</p>
               </div>
             </div>
@@ -185,9 +185,10 @@
         </template>
         <div class="cct-conclusion-body">
           <el-select
-            v-model="cycleConclusion"
+            :model-value="state.cycleConclusion"
             :disabled="isReadonly"
             placeholder="选择结论"
+            @change="updateCycleConclusion"
             style="width: 240px;"
           >
             <el-option label="控制有效" value="控制有效" />
@@ -210,7 +211,7 @@
           <p>3. 样本规模参照致同 2025 修订版样本规模区间表确定（频率×次数→最小样本量），可根据职业判断调整。</p>
           <p>4. 抽样结果中标记为「偏差」的项目，需在 Cx-2 偏差评价决策树中进一步分析其性质并推导结论。</p>
           <p>5. 如决策树推导至「控制缺陷」，应联动 A14 内控缺陷评价底稿进行缺陷等级评价。</p>
-          <p>6. 循环整体结论变更时通过 EventBus 通知 B50 更新控制风险评估。</p>
+          <p>6. 循环整体结论选择后立即保存；同时打开的在建工程（H2，C7 结论）、应收票据（D1，C2 结论）底稿会同步前置状态。</p>
         </div>
       </details>
 
@@ -385,7 +386,7 @@
         <summary>编制提示</summary>
         <div class="amber-context__body">
           <div v-for="(sec, i) in guidanceL1.sections" :key="i" class="amber-context__section">
-            <strong>{{ sec.heading }}</strong>
+            <strong>{{ guidanceSectionTitle(sec) }}</strong>
             <p style="white-space: pre-wrap;">{{ sec.content }}</p>
           </div>
         </div>
@@ -443,7 +444,7 @@
         <summary>编制提示</summary>
         <div class="amber-context__body">
           <div v-for="(sec, i) in guidanceCx2.sections" :key="i" class="amber-context__section">
-            <strong>{{ sec.heading }}</strong>
+            <strong>{{ guidanceSectionTitle(sec) }}</strong>
             <p style="white-space: pre-wrap;">{{ sec.content }}</p>
           </div>
         </div>
@@ -494,7 +495,7 @@
 import { ref, computed, toRef, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { InfoFilled, Plus, WarningFilled, MagicStick, Upload } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, type UploadRawFile } from 'element-plus'
 import { useProjectStore } from '@/stores/project'
 import { useCControlTestData } from '@/composables/useCControlTestData'
 import { createEmptyState, type DecisionTreeState } from '@/composables/useDeviationDecisionTree'
@@ -596,18 +597,24 @@ const { state, loading, selfLoad, flushPendingSaves,
   addControlPoint, removeControlPoint,
   updateCtrlPageText, updateCtrlPageEnum, updateCtrlPageSampleSize,
   addSample, removeSample, updateSampleDescription, updateSampleResult,
-  updateDeviationStep, ensureDeviationSlots, writebackDefect, buildDefectSummary } =
+  updateDeviationStep, ensureDeviationSlots, writebackDefect, buildDefectSummary,
+  updateCycleConclusion } =
   useCControlTestData(wpIdRef, projectIdRef, effectiveWpCodeRef, isReadonly)
 
 // ─── Guidance (编制提示琥珀块) ────────────────────────────────────────────────
 
 /**
  * render-config `html_data.guidance` 琥珀块的**本地** section 形状
- * —— 不是 G-C0 wire 的 `GuidanceSection`（字段口径不同：这里是 heading/content，
- * C0 wire 是 key/title/... ）。故显式命名，避免本地重复声明 C0 顶层符号。
+ * —— 不是 G-C0 wire 的 `GuidanceSection`（字段口径不同）。故显式命名，避免本地重复声明 C0 顶层符号。
+ *
+ * 🔴 数据真源（backend/data/wp_guidance/*.json）section 键是 title/content；
+ * 历史接口设计写 heading（spec c-control-test-popup-enhance 需求 2.2），前端照抄了
+ * heading ⇒ 打开 L1/Cx-2 琥珀块标题恒为空（2026-12-27 实测 402 个 JSON 0 个 heading 键）。
+ * 读 title 兜底 heading 兼容两代数据。
  */
 interface RenderConfigGuidanceSection {
-  heading: string
+  heading?: string
+  title?: string
   content: string
 }
 interface GuidanceData {
@@ -615,6 +622,11 @@ interface GuidanceData {
   title: string
   sections: RenderConfigGuidanceSection[]
   source: string
+}
+
+/** 取 section 标题：数据真源键是 title，heading 为历史接口名兜底 */
+function guidanceSectionTitle(sec: RenderConfigGuidanceSection): string {
+  return sec.title ?? sec.heading ?? ''
 }
 
 /** L1 Dialog 编制提示（来自 render-config html_data.guidance） */
@@ -745,9 +757,6 @@ const activeControlIndex = ref(0)
 /** L2 偏差评价弹窗 */
 const deviationDialogVisible = ref(false)
 const activeDeviationIndex = ref(0)
-
-/** 循环整体结论 */
-const cycleConclusion = ref<string>('')
 
 /** Cx-2 偏差评价双模式切换 */
 const deviationViewMode = ref<'structured' | 'online-edit'>('structured')
@@ -1231,9 +1240,10 @@ function applyEditFormToRow(idx: number, form: EditFormData) {
 
 import http from '@/utils/http'
 
+/** 作为 el-upload 的 file-list 回传，raw 用 el-upload 自己的文件类型（File + uid） */
 interface EditAttachFile {
   name: string
-  raw?: File
+  raw?: UploadRawFile
   uid?: number
 }
 

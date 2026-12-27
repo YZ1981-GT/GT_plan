@@ -161,6 +161,7 @@ UNGATED_WRITE_DECISIONS: dict[tuple[str, str], tuple[bool, str]] = {
             "/rooms/{room_id}/participants/{participant_id}/leave",
             "/operations/{operation_id}/resolve",
             "/operations/{operation_id}/retry",
+            "/operations/{operation_id}/abandon",
             "/recovery-cases/{case_id}/claim",
             "/recovery-cases/{case_id}/download-only",
         )

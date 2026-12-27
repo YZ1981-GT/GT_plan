@@ -50,12 +50,22 @@ vi.mock('@/utils/http', () => ({
 }))
 
 import DegradedBanner from '../DegradedBanner.vue'
+import { eventBus } from '@/utils/eventBus'
+
+/** 组件挂载时向（mock 的）eventBus 注册的处理函数 */
+function handlerOf(event: string): (payload?: unknown) => void {
+  const call = vi.mocked(eventBus.on).mock.calls.find((c) => c[0] === event)
+  if (!call) throw new Error(`没有订阅 ${event}`)
+  return call[1] as (payload?: unknown) => void
+}
 
 describe('DegradedBanner 三档', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     mockXx5Rate = 0
     mockBannerGet.mockReset()
+    vi.mocked(eventBus.on).mockClear()
+    vi.mocked(eventBus.off).mockClear()
     mockBannerGet.mockResolvedValue({ data: { status: 'healthy', lag_seconds: 0 } })
     vi.useFakeTimers()
   })
@@ -89,5 +99,31 @@ describe('DegradedBanner 三档', () => {
     await flushPromises()
     // critical 级别文案（含"后端服务异常"）
     expect(wrapper.text()).toContain('后端服务异常')
+  })
+
+  it('项目事件流降级（sse:disconnected）：提示实时更新已中断、请刷新页面', async () => {
+    const wrapper = mount(DegradedBanner)
+    await flushPromises()
+    expect(wrapper.find('.gt-degraded-banner').exists()).toBe(false)
+    handlerOf('sse:disconnected')()
+    await flushPromises()
+    expect(wrapper.find('.gt-degraded-degraded').exists()).toBe(true)
+    expect(wrapper.text()).toContain('实时连接多次重试仍失败')
+    expect(wrapper.text()).toContain('请刷新页面')
+  })
+
+  it('卸载时退订 sse:disconnected（同一个处理函数）', async () => {
+    const wrapper = mount(DegradedBanner)
+    const handler = handlerOf('sse:disconnected')
+    wrapper.unmount()
+    expect(vi.mocked(eventBus.off)).toHaveBeenCalledWith('sse:disconnected', handler)
+  })
+
+  it('级联降级事件到达即显示横幅（原先断开秒数恒为 0，横幅从不出现）', async () => {
+    const wrapper = mount(DegradedBanner)
+    await flushPromises()
+    handlerOf('sse:sync-event')({ event_type: 'linkage.cascade_degraded' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('响应较慢')
   })
 })

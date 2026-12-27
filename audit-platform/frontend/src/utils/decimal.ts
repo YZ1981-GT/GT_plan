@@ -169,3 +169,22 @@ export function amountEquals(
 
   return diff.lessThanOrEqualTo(tol)
 }
+
+/**
+ * 保留两位小数，按分四舍五入（half-up，远离 0），与后端 Decimal ROUND_HALF_UP 同口径。
+ *
+ * 替代 `Math.round(x * 100) / 100`：后者在二进制上先乘 100，1.005 → 1、0.285 → 0.28、-1.005 → -1。
+ * 做法：先按 15 位有效数字去掉浮点运算尾差（3.35 * 0.3 = 1.0049999999999999 → 1.005，与 Excel 同），
+ * 再在十进制文本上移两位取整。|x| ≥ 1e12 时 15 位留不够 3 位小数，直接用最短表示；
+ * |x| ≥ 1e15 时双精度已表示不了分，原样返回。
+ * 非有限值原样返回（与原写法一致，调用方自行处理 NaN）；结果不出现 -0。
+ */
+export function roundCents(x: number): number {
+  const abs = Math.abs(x)
+  if (!Number.isFinite(x) || abs >= 1e15) return x
+  const norm = abs < 1e12 ? Number(abs.toPrecision(15)) : abs
+  const text = String(norm)
+  const cents = Math.round(text.includes('e') ? norm * 100 : Number(`${text}e2`))
+  if (cents === 0) return 0
+  return (x < 0 ? -cents : cents) / 100
+}
