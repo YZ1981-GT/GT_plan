@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **871** = 活跃 **0** + 已归档 **871**；
+> **统计**：全部 spec **872** = 活跃 **0** + 已归档 **872**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 89 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
-| **[合并 / 集团 / 三码企业树](#domain-consol)** | 36 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
+| **[合并 / 集团 / 三码企业树](#domain-consol)** | 37 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 113 | `backend/app/services/workpaper_sync` | — |
 | **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 522 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 27 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
@@ -272,7 +272,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-consol"></a>
-## 合并 / 集团 / 三码企业树（36 个）
+## 合并 / 集团 / 三码企业树（37 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -292,6 +292,7 @@
 | 📦已归档 | [`210-consol-standalone-linkage-gaps`](_archive/210-consol-standalone-linkage-gaps/requirements.md) | 3/3 | 合并与单体联动断点修复 — 需求 |
 | 📦已归档 | [`241-consol-note-d1-refresh-integrity`](_archive/241-consol-note-d1-refresh-integrity/requirements.md) ⧉note+formula | 18/18 | D1 单体刷新与集团合并附注需求评审稿 |
 | 📦已归档 | [`242-consol-note-agg-rules-three-tiers`](_archive/242-consol-note-agg-rules-three-tiers/requirements.md) ⧉note | 12/12 | 合并附注汇总三档规则 — 需求 |
+| 📦已归档 | [`251-consol-b-class-virtual-detail-row`](_archive/251-consol-b-class-virtual-detail-row/requirements.md) | 2/7 | 需求：B 类表差额户虚拟明细行（consol-b-class-virtual-detail-row） |
 | 📦已归档 | [`27-consol-tree-three-code-autobuild`](_archive/27-consol-tree-three-code-autobuild/requirements.md) | 70/70 | 需求文档：合并企业树按三码自动构建（consol-tree-three-code-autobuild） |
 | 📦已归档 | [`64-partner-manager-edit-permission`](_archive/64-partner-manager-edit-permission/requirements.md) ⧉procedure | 110/110 | Requirements Document |
 | 📦已归档 | [`72-consol-autotree-linkage-closure`](_archive/72-consol-autotree-linkage-closure/requirements.md) | 24/24 | 需求：合并模块自动建树、左树联动与四维表收口 |

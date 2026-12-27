@@ -311,6 +311,7 @@ OVERRIDES: list[tuple[str, list[str]]] = [
     (r"^(\d+-)?d1-formula-center-value-and-binding-closure$", ["formula", "cycle"]),
     (r"^(\d+-)?formula-hub-data-chain-closure$", ["formula", "cycle"]),
     (r"^(\d+-)?ocr-unified-source-closure$", ["attachment"]),
+    (r"^(\d+-)?frontend-type-debt-zero$", ["platform"]),  # 前端 vue-tsc 类型债清零（归档前后都命中）
 ]
 
 
@@ -353,6 +354,7 @@ OVERRIDES += [
     (r"^45-d2-inspection", ["writeback", "cycle"]),
     (r"^72-consol|^73-consol", ["consol"]),
     (r"^74-audit-year", ["platform", "cycle"]),
+    (r"^251-consol-b-class", ["consol"]),
     (r"^79-post-push", ["platform"]),
     (r"^linkage-panorama", ["global-modules", "platform"]),
     (r"^post-enhancement", ["platform"]),
