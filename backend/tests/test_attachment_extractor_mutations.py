@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path("app/services/attachment_content_extractor.py").read_text(encoding="utf-8")
+SRC = Path(__file__).resolve().parents[1].joinpath("app/services/attachment_content_extractor.py").read_text(encoding="utf-8")
 
 
 def _build_module(mutated: str) -> types.ModuleType:

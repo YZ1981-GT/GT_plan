@@ -246,8 +246,8 @@ def _bulk_app():
     """只挂 bulk 路由的最小应用；鉴权与会话在内层依赖处替换，路由自身逻辑照常执行。"""
     from fastapi import FastAPI, HTTPException
 
-    from app.core.database import get_db
-    from app.deps import get_current_user
+    from app.core.database import get_db, get_sync_db
+    from app.deps import get_current_user, get_current_user_stream
     from app.middleware.error_handler import http_exception_handler
     from app.models.base import UserRole
     from app.routers import wp_bulk_router
@@ -260,6 +260,11 @@ def _bulk_app():
     project = SimpleNamespace(name="测试项目", short_name=None, audit_year=2025)
     db = MagicMock()
     db.get = AsyncMock(return_value=project)
+    # export-data 异常路径会 `await db.rollback()` / `await db.commit()`（AsyncSession 是真协程，
+    # MagicMock 的返回值不是）—— 替身必须可 await，否则 503 被 TypeError 盖掉
+    db.rollback = AsyncMock()
+    db.commit = AsyncMock()
+    db.flush = AsyncMock()
     db.get_bind = MagicMock(return_value=SimpleNamespace(dialect=SimpleNamespace(name="sqlite")))
 
     async def _db():
@@ -267,6 +272,9 @@ def _bulk_app():
 
     app.dependency_overrides[get_db] = _db
     app.dependency_overrides[get_current_user] = lambda: user
+    # 导出端点走 require_project_access_stream（内层是 get_current_user_stream，
+    # get_db 也带 scope="function"）—— 只覆盖 get_current_user 会 401（Phase 8 教训同款）
+    app.dependency_overrides[get_current_user_stream] = lambda: user
     return app
 
 
