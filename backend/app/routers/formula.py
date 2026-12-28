@@ -92,7 +92,7 @@ async def register_custom_function(
     校验失败（同名 / 内置冲突 / 参数重复 / 语法不合法 / 循环引用）⇒ 422；
     存储不可用 ⇒ 503。服务层 ``register_persisted`` 同事务落库 + 更新进程内缓存。
     """
-    from app.services.formula_custom_functions import register_persisted
+    from app.services.formula_custom_functions import activate_persisted, register_persisted
 
     try:
         result = register_persisted(
@@ -116,6 +116,7 @@ async def register_custom_function(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=_CUSTOM_FUNCTION_DB_UNAVAILABLE,
         ) from exc
+    activate_persisted(result)
     return {"registered": True, "name": result["name"]}
 
 
@@ -131,23 +132,15 @@ async def unregister_custom_function(
 
     name_upper = name.strip().upper()
     try:
-        from app.models.formula_custom_function_models import FormulaCustomFunctionRow
-        import sqlalchemy as sa
-        row = (await db.execute(
-            sa.select(FormulaCustomFunctionRow).where(FormulaCustomFunctionRow.name == name_upper)
-        )).scalar_one_or_none()
-        if row is None:
+        from app.services.formula_custom_functions import commit_unregister
+        if not await commit_unregister(db, name_upper):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail={"error_code": "FORMULA_CUSTOM_FUNCTION_NOT_FOUND",
                         "message": f"自定义函数 {name} 不存在"},
             )
-        unregister_persisted(name)
-        from app.services.formula_custom_functions import commit_unregister
-        await commit_unregister(db, name_upper)
         await db.commit()
-    except HTTPException:
-        raise
+        unregister_persisted(name_upper)
     except SQLAlchemyError as exc:
         await db.rollback()
         raise HTTPException(

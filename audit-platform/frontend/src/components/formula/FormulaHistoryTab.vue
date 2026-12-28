@@ -67,12 +67,17 @@
               <span class="gt-fh-result">{{ entry.result_value }}</span>
             </div>
             <!-- 一键回滚按钮（仅 update/delete 且有 old_formula 时显示） -->
+            <div v-if="entry.current_formula != null" class="gt-fh-formula-diff">
+              <span class="gt-fh-label">当前生效（项目版本 {{ entry.current_version }}）：</span>
+              <code>{{ entry.current_formula || '空公式' }}</code>
+            </div>
             <div v-if="canRollback(entry)" class="gt-fh-entry-actions">
               <el-button
                 size="small"
                 type="warning"
                 text
                 :loading="rollingBack === entry.id"
+                :disabled="rollingBack !== null"
                 @click="onRollback(entry)"
               >
                 ↺ 一键回滚
@@ -103,7 +108,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { formulaPanels } from '@/services/apiPaths/formula'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import { api } from '@/services/apiProxy'
@@ -133,6 +139,10 @@ interface HistoryEntry {
   rollback_blocked_reason?: string | null
   /** 服务端计算：对应公式位在本项目的当前修订号（回滚请求的 expected_version，需求 13.1） */
   current_version?: number | null
+  domain?: string
+  slot_key?: string
+  current_formula?: string | null
+  restore_formula?: string | null
 }
 
 const props = defineProps<{
@@ -143,7 +153,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'rollback-applied', rowCode: string, formula: string): void
+  (e: 'rollback-applied', rowCode: string, formula: string, domain?: string): void
 }>()
 
 const loading = ref(false)
@@ -235,7 +245,39 @@ function canRollback(entry: HistoryEntry): boolean {
   return entry.rollbackable === true
 }
 
+let rollbackRevision = 0
+function invalidateRollback() {
+  rollbackRevision++
+  rollingBack.value = null
+}
+onBeforeUnmount(invalidateRollback)
+watch(() => [props.projectId, props.year, canRollbackByRole.value], invalidateRollback)
+
+async function impactText(projectId: string, entry: HistoryEntry): Promise<string> {
+  if (entry.domain !== 'report' || !entry.slot_key) return '该记录暂不支持依赖分析，请人工核对影响范围。'
+  try {
+    const data = await api.get(formulaPanels.dependencies(projectId), {
+      params: { addr_id: `report:${entry.slot_key}` }, _silent: true,
+    } as any)
+    if (!Array.isArray(data?.downstream) || !Number.isInteger(data.downstream_total)) throw new Error()
+    const labels = data.downstream.slice(0, 5).map((r: { label: string }) => r.label).join('、')
+    const missing = data.unavailable_domains?.map((r: { label: string }) => r.label).join('、')
+    const indirect = Number.isInteger(data.transitive_downstream_total) ? data.transitive_downstream_total : 0
+    const deep = Number.isInteger(data.transitive_downstream_depth) ? data.transitive_downstream_depth : 0
+    const warnings = Array.isArray(data.dependency_warnings) ? data.dependency_warnings.slice(0, 2).join('；') : ''
+    return `识别到直接引用 ${data.downstream_total} 项${labels ? `：${labels}` : ''}${data.downstream_total > 5 ? '等' : ''}。`
+      + (indirect ? `间接引用 ${indirect} 项（最深 ${deep} 层）。` : '未识别到间接引用。')
+      + (warnings ? `分析限制：${warnings}。` : '')
+      + (missing ? `未纳入：${missing}。` : '')
+      + '以上仅为引用关系，不代表恢复后的金额变化。'
+  } catch {
+    return '依赖查询失败，影响范围未知，请人工核对。'
+  }
+}
+
 async function onRollback(entry: HistoryEntry) {
+  if (rollingBack.value !== null || !canRollback(entry)) return
+  const projectId = props.projectId
   // 项目没填审计年度：先说明，不让用户确认一个发不出去的回滚
   const year = props.year
   if (year == null) {
@@ -244,24 +286,31 @@ async function onRollback(entry: HistoryEntry) {
   }
   // ADR-FHIC-10：回滚目标由服务端从 old_definition 快照读取，条目没有展示用的 old_formula 也能回滚
   // （原先 `if (!entry.old_formula) return` 会把这类条目挡在确认框之前）
-  const oldFormula = entry.old_formula || '（服务端快照恢复）'
+  const oldFormula = entry.restore_formula ?? entry.old_formula ?? '（服务端快照恢复）'
   // 需求 13.1：回滚必带当前修订号（后端缺版本恒 428）；列表没给出版本就不发请求
   const expectedVersion = entry.current_version
   if (expectedVersion == null) {
     ElMessage.warning('无法确定该公式的当前版本，请刷新后重试')
     return
   }
+  const revision = ++rollbackRevision
+  const current = () => revision === rollbackRevision && props.projectId === projectId && props.year === year && canRollback(entry)
+  rollingBack.value = entry.id
   try {
+    const impact = await impactText(projectId, entry)
+    if (!current()) return
     await ElMessageBox.confirm(
-      `确认将行次 "${entry.row_code}" 的公式回滚为历史版本？\n\n旧公式：${oldFormula}\n\n此操作将覆盖当前公式。`,
+      `本项目 ${year} 年 · ${entry.slot_key || entry.row_code} · 项目版本 ${expectedVersion}\n`
+      + `当前生效：${entry.current_formula == null ? '未取得' : entry.current_formula || '空公式'}\n`
+      + `拟恢复：${oldFormula || '空公式'}\n${impact}\n确认恢复变更前的定义并生成新版本？`,
       '一键回滚确认',
       { confirmButtonText: '确认回滚', cancelButtonText: '取消', type: 'warning' },
     )
   } catch {
+    if (current()) rollingBack.value = null
     return
   }
-
-  rollingBack.value = entry.id
+  if (!current()) return
   try {
     // ADR-FHIC-10：不传 target_formula，回滚目标由服务端从 old_definition 读取
     // 年度用上面收窄过的局部 `year`（props.year 是 number | null，直接传会是类型错）
@@ -272,23 +321,25 @@ async function onRollback(entry: HistoryEntry) {
       expected_version: expectedVersion,
     })
     // 按状态码判成功（需求 15.3）
+    if (!current()) return
     if (resp && resp.ok) {
       ElMessage.success(`已回滚行次 "${entry.row_code}" 的公式`)
-      emit('rollback-applied', entry.row_code, resp.restored_formula || oldFormula)
+      emit('rollback-applied', entry.row_code, resp.restored_formula ?? oldFormula, resp.domain ?? entry.domain)
     }
     await loadHistory()
   } catch (e: any) {
+    if (!current()) return
     const status = e?.response?.status || e?.status
     if (status === 428) {
       ElMessage.warning('回滚需要提供版本号，请刷新后重试')
     } else if (status === 409) {
-      ElMessage.warning('版本冲突，公式已被修改，请刷新后重试')
+      ElMessage.warning(formulaErrorText(e, '公式版本或项目状态已变化，请刷新后重试'))
     } else {
       handleApiError(e, '回滚失败')
     }
     await loadHistory()
   } finally {
-    rollingBack.value = null
+    if (current()) rollingBack.value = null
   }
 }
 

@@ -39,6 +39,12 @@
         </el-tag>
       </div>
 
+      <div v-if="original" class="gt-fd-comparison">
+        <span>原公式：<code>{{ originalFormula }}</code></span>
+        <span>{{ original.ok ? `原公式试算 ${original.value ?? '—'}` : '原公式试算失败，无法比较' }}</span>
+        <strong v-if="difference !== null">差额 {{ difference }}</strong>
+      </div>
+
       <!-- 错误信息 -->
       <div v-if="failureReason(result)" class="gt-fd-errors" data-testid="formula-debug-failure-reason">
         <div class="gt-fd-error-item">
@@ -93,12 +99,14 @@
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { api } from '@/services/apiProxy'
 import { formulaDebug } from '@/services/apiPaths/formula'
+import { toDecimal } from '@/utils/decimal'
 import { formulaErrorText } from '@/composables/formula/useFormulaSettings'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 
 const props = defineProps<{
   /** 外部传入的公式文本（来自 FormulaEditDialog 的编辑区） */
   formula?: string
+  originalFormula?: string
   projectId?: string
   /** 审计年度；项目没填为 null ⇒ 运行时在面板里提示去填 */
   year?: number | null
@@ -118,6 +126,19 @@ const emit = defineEmits<{
 const localFormula = ref('')
 const running = ref(false)
 const result = ref<any>(null)
+const original = ref<{ ok: boolean; value?: string | number } | null>(null)
+const difference = computed(() => {
+  if (!original.value?.ok || !result.value?.ok) return null
+  try {
+    const before = toDecimal(original.value.value)
+    const after = toDecimal(result.value.value)
+    if (!before || !after) return null
+    const delta = after.minus(before).toString()
+    return delta.startsWith('-') || delta === '0' ? delta : `+${delta}`
+  } catch {
+    return null
+  }
+})
 
 // 自动试算的防抖 timer 与请求序号：卸载/新请求时清旧 timer，过期响应以序号判弃（spec formula-ux-improvement-batch D1）
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -130,9 +151,13 @@ watch(() => props.formula, (v) => {
 
 // autoRun：公式变化时防抖调度自动试算（projectId / 年度 / 公式有效性在 onRun 内把关）
 // immediate：挂载即调度一次——编辑对话框打开时公式已有值，用户不改也应看到试算结果
-watch(() => [props.formula, props.autoRun, props.projectId, props.year] as const, () => {
-  if (!props.autoRun) return
+watch(() => [props.formula, props.originalFormula, props.autoRun, props.projectId, props.year, props.scope] as const, () => {
+  reqSeq++
+  running.value = false
+  result.value = null
+  original.value = null
   if (debounceTimer) clearTimeout(debounceTimer)
+  if (!props.autoRun) return
   // 年度缺失不调度：模板里常驻提示（autoRunYearMissing），避免每次编辑刷同一提示
   if (props.year == null) return
   debounceTimer = setTimeout(() => { debounceTimer = null; onRun() }, props.debounceMs ?? 800)
@@ -161,14 +186,20 @@ async function onRun() {
   result.value = null
   try {
     // 错误由本面板自己显示：请求带 _silent，免得全局拦截器先弹一次
-    const data = await api.post(formulaDebug.run(), {
-      formula: f,
+    const evaluate = (expression: string) => api.post<any>(formulaDebug.run(), {
+      formula: expression,
       project_id: props.projectId,
       year: props.year,
       scope: props.scope || 'report',
     }, { _silent: true } as any)
+    const baseline = props.originalFormula?.trim()
+    const [data, previous] = await Promise.all([
+      evaluate(f),
+      baseline && baseline !== f ? evaluate(baseline).catch(() => ({ ok: false })) : null,
+    ])
     // 期间又发了新请求 ⇒ 本响应已过期，丢弃（以最后一次输入为准）
     if (my !== reqSeq) return
+    original.value = previous
     result.value = data
     emit('ran', data)
   } catch (e: any) {
@@ -205,6 +236,7 @@ function isErrorStep(step: string) {
 .gt-fd-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .gt-fd-title { font-weight: 600; font-size: var(--gt-font-size-sm); }
 .gt-fd-input { margin-bottom: 8px; }
+.gt-fd-comparison { display: flex; gap: 12px; flex-wrap: wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .gt-fd-value-bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 4px; margin-bottom: 6px; }
 .gt-fd-ok { background: var(--gt-bg-success-light, #f0f9eb); }
 .gt-fd-error { background: var(--gt-bg-danger-light, #fef0f0); }

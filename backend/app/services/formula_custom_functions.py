@@ -116,6 +116,13 @@ def register_custom_function(
     Raises:
         ValueError: 名称为空、与内置冲突、参数名重复、表达式不合法、存在循环引用。
     """
+    name, meta = _validated_function(name, expression, description, param_names)
+    _register_handler(name, meta)
+    return {"registered": True, "name": name}
+
+
+def _validated_function(name: str, expression: str, description: str,
+                        param_names: tuple[str, ...] | list[str]) -> tuple[str, dict[str, Any]]:
     if not name or not name.strip():
         raise ValueError("函数名不能为空")
 
@@ -142,12 +149,15 @@ def register_custom_function(
     if cycle_reason:
         raise ValueError(cycle_reason)
 
+    return name, {"expression": expr, "description": description, "param_names": pnames}
+
+
+def _register_handler(name: str, meta: dict[str, Any]) -> None:
+    """把一条已校验的元数据注册成引擎 handler（register_custom_function 的 handler 构造抽出来共用）。"""
+    eng = _engine()
+    expr, pnames, description = meta['expression'], meta['param_names'], meta['description']
     # 存入进程内表（DB 落库由调用方 register_persisted 负责；此处只建 handler）
-    _custom_registry[name] = {
-        "expression": expr,
-        "description": description,
-        "param_names": list(pnames),
-    }
+    _custom_registry[name] = meta
 
     # 构造 handler 并注册到 _REGISTRY
     def _handler(args: list[Any], ctx: "eng.FormulaContext", trace: list[str]) -> Decimal:
@@ -178,7 +188,6 @@ def register_custom_function(
     eng._REGISTRY.register(
         name, _handler, description=description, syntax="", category="自定义",
     )
-    return {"registered": True, "name": name}
 
 
 def unregister_custom_function(name: str) -> bool:
@@ -230,7 +239,6 @@ def load_from_db() -> int:
     不让一个坏行阻断整个注册表（宁缺勿造：坏行不进缓存，路由写接口仍可用）。
     """
     global _db_available
-    _custom_registry.clear()
     count = 0
     try:
         from app.models.formula_custom_function_models import FormulaCustomFunctionRow
@@ -238,17 +246,14 @@ def load_from_db() -> int:
         db = engine.connect()
         try:
             rows = db.execute(sa.select(FormulaCustomFunctionRow)).all()
+            for name in list(_custom_registry):
+                unregister_custom_function(name)
             for row in rows:
-                name = (row.name or "").strip().upper()
-                if not name:
+                try:
+                    register_custom_function(row.name, row.expression, row.description or '', row.param_names or [])
+                except (ValueError, TypeError):
+                    logger.warning('跳过无效的自定义函数：%s', row.name)
                     continue
-                meta = {
-                    "expression": row.expression or "",
-                    "description": row.description or "",
-                    "param_names": list(row.param_names or []),
-                }
-                _custom_registry[name] = meta
-                _register_handler(name, meta)
                 count += 1
             _db_available = True
         finally:
@@ -262,36 +267,8 @@ def load_from_db() -> int:
     return count
 
 
-def _register_handler(name: str, meta: dict[str, Any]) -> None:
-    """把一条已校验的元数据注册成引擎 handler（register_custom_function 的 handler 构造抽出来共用）。"""
-    eng = _engine()
-    expr = meta.get("expression", "")
-    pnames = list(meta.get("param_names") or [])
-    description = meta.get("description", "")
-
-    def _handler(args: list[Any], ctx: "eng.FormulaContext", trace: list[str]) -> Decimal:
-        depth = _nesting_depth.get(0)
-        if depth >= _MAX_NESTING:
-            raise eng.FormulaEvalError(f"自定义函数 {name} 嵌套深度超过上限 {_MAX_NESTING}")
-        expected = len(pnames)
-        if expected > 0 and len(args) != expected:
-            raise eng.FormulaEvalError(
-                f"{name}() 参数个数不符：需要 {expected} 个参数，实际 {len(args)} 个"
-            )
-        token = _nesting_depth.set(depth + 1)
-        try:
-            result = eng.execute(expr, ctx)
-            if not result.ok or result.value is None:
-                reason = result.errors[0] if result.errors else f"{name}() 内层求值失败"
-                raise eng.FormulaEvalError(reason)
-            trace.append(f"{name}(...) = {result.value} (custom)")
-            return result.value
-        finally:
-            _nesting_depth.reset(token)
-
-    eng._REGISTRY.register(
-        name, _handler, description=description, syntax="", category="自定义",
-    )
+def activate_persisted(payload: dict) -> None:
+    _register_handler(payload['name'], payload['_meta'])
 
 
 def register_persisted(
@@ -313,9 +290,7 @@ def register_persisted(
         RuntimeError: DB 不可用（表缺失/连接失败）——路由层转 503。
     """
     # 先跑完整校验 + 进程内注册（失败不落库）
-    result = register_custom_function(name, expression, description, param_names)
-    name_upper = result["name"]
-    meta = _custom_registry[name_upper]
+    name_upper, meta = _validated_function(name, expression, description, param_names)
     # 🔴 不再用模块级 _db_available 拦落库：它只反映「启动加载」状态，测试夹具用独立
     # 引擎建表、settings 引擎无表，_db_available 恒 False 会误拦。落库成败由路由层
     # commit_register 的 SQLAlchemyError 决定（缺表/连接失败 ⇒ 503），这里只返回待落库元数据。

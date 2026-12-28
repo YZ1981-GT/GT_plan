@@ -5047,6 +5047,10 @@
           "soe": "八、23"
         },
         "table": "工程物资",
+        "table_by_template": {
+          "listed": "工程物资",
+          "soe": "在建工程"
+        },
         "rows": "h4_note_main",
         "fields": [
           "end_amount",
@@ -5325,6 +5329,10 @@
           "soe": "八、67"
         },
         "table": "研发费用（按费用性质列示）",
+        "table_by_template": {
+          "soe": "研发费用（按费用性质列示）",
+          "listed": "研发费用（按费用性质列示）"
+        },
         "rows": "i6_note_main",
         "fields": [
           "end_amount",
@@ -7299,8 +7307,7 @@
       "target": {
         "domain": "note",
         "section_by_template": {
-          "listed": "五、57",
-          "soe": "八、79"
+          "listed": "五、57"
         },
         "table": "其他综合收益",
         "rows": "m9_note_main",
@@ -7320,7 +7327,7 @@
         "WORKPAPER_SAVED",
         "manual"
       ],
-      "description": "其他综合收益附注主表推送（listed 五、57 / soe 八、79）期末 / 期初数；批 D 附注直推族 binding"
+      "description": "其他综合收益附注主表推送（listed 五、57）期末 / 期初数；国企八、79 披露发生额及所得税影响，不推科目余额"
     },
     {
       "rule_id": "N1.tb_amount",

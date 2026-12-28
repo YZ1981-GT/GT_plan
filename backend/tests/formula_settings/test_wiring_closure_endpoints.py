@@ -22,9 +22,10 @@ from app.core.database import get_db
 from app.deps import get_current_user
 from app.models.core import User
 from app.models.workpaper_models import DraftRefreshAudit
+import sqlalchemy as sa
 from app.models.wp_optimization_models import CrossCheckResult as CrossCheckResultRow
 
-from ._env import BS, STD, add_global_row, add_member, add_project, add_user, make_db
+from ._env import BS, STD, add_global_row, add_member, add_project, add_project_row, add_user, make_db
 
 # ═══════════════════════════════════════════════════════════════════════════
 # §1 coverage.compute — 纯函数
@@ -281,6 +282,49 @@ class TestDependencies:
                 await formula_dependencies(db, env["pid"], "BS-999")
 
     @pytest.mark.asyncio
+    @pytest.mark.asyncio
+    async def test_transitive_downstream_is_deduplicated_and_cycle_safe(self, env):
+        from app.services.formula_settings.dependencies import formula_dependencies
+        from app.services.formula_settings.project_ops import save_overrides
+
+        async with env['factory']() as db:
+            await add_project_row(db, env['pid'], 'BS-030', "ROW('BS-010') + ROW('BS-002')")
+            await add_project_row(db, env['pid'], 'BS-040', "ROW('BS-030') + ROW('BS-010')")
+            await add_project_row(db, env['pid'], 'BS-050', "ROW('BS-040')")
+            await add_project_row(db, env['pid'], 'BS-060', "ROW('BS-050') + ROW('BS-030')")
+            await db.commit()
+            result = await formula_dependencies(db, env['pid'], 'balance_sheet:BS-002')
+
+        assert result['downstream_total'] >= 3
+        assert result['transitive_downstream_total'] >= 3
+        assert result['transitive_downstream_depth'] >= 2
+        ids = [row['addr_id'] for row in result['transitive_downstream']]
+        assert len(ids) == len(set(ids))
+        assert 'report:balance_sheet:BS-050' in ids
+        assert 'report:balance_sheet:BS-060' in ids
+        assert result['dependency_warnings'] == []
+
+    @pytest.mark.asyncio
+    async def test_dynamic_custom_reference_is_reported_as_unresolved(self, env, monkeypatch):
+        from sqlalchemy import update
+        from app.models.report_models import ReportConfig
+        from app.services.formula_settings.dependencies import formula_dependencies
+        from app.services import formula_custom_functions
+
+        monkeypatch.setitem(formula_custom_functions._custom_registry, 'DYNAMIC_ROW', {
+            'expression': "ROW(account_code)", 'description': '', 'param_names': ['account_code'],
+        })
+        monkeypatch.setattr('app.services.formula_custom_functions.get_custom_registry',
+                            lambda: formula_custom_functions._custom_registry)
+        async with env['factory']() as db:
+            await db.execute(update(ReportConfig).where(ReportConfig.row_code == 'BS-020')
+                             .values(formula="DYNAMIC_ROW('BS-010')"))
+            await db.commit()
+            result = await formula_dependencies(db, env['pid'], 'balance_sheet:BS-002')
+
+        assert any('动态' in warning for warning in result['dependency_warnings'])
+        assert result['transitive_downstream_total'] == 0
+
     async def test_unavailable_domains_reported(self, env):
         """非报表域读不到时，unavailable_domains 如实报告（不崩）。"""
         from app.services.formula_settings.dependencies import formula_dependencies

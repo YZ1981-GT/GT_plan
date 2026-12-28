@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import FormulaManagerDialog from '@/components/formula/FormulaManagerDialog.vue'
+import FormulaDashboardDialog from '@/components/formula/FormulaDashboardDialog.vue'
 
 const { get, httpGet, scopeGetRows, acnrListSheets, addressState, scopeState } = vi.hoisted(() => ({
   get: vi.fn(),
@@ -31,7 +32,9 @@ const { get, httpGet, scopeGetRows, acnrListSheets, addressState, scopeState } =
 
 vi.mock('@/services/apiProxy', () => ({ api: { get } }))
 vi.mock('@/utils/http', () => ({ default: { get: httpGet } }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+const { push, route, locate } = vi.hoisted(() => ({ push: vi.fn(), route: { name: '', params: { projectId: 'project-1', wpId: '' } }, locate: vi.fn() }))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push, currentRoute: { value: route } }) }))
+vi.mock('@/utils/eventBus', () => ({ eventBus: { emit: locate, on: vi.fn(), off: vi.fn() } }))
 vi.mock('@/components/formula/FormulaEditDialog.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/components/formula/FormulaHistoryTab.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/components/shared/SharedTemplatePicker.vue', () => ({ default: { template: '<div />' } }))
@@ -141,6 +144,10 @@ describe('公式看板：跨域总览不再恒空', () => {
     httpGet.mockReset(); httpGet.mockResolvedValue({ data: { scopes: {} } })
     acnrListSheets.mockReset(); acnrListSheets.mockResolvedValue([])
     scopeGetRows.mockReset(); scopeGetRows.mockReturnValue([])
+    push.mockReset()
+    locate.mockReset()
+    route.name = ''
+    route.params.wpId = ''
     scopeState.rows = []
     addressState.loaded = false
     addressState.tbAddresses = []
@@ -165,6 +172,78 @@ describe('公式看板：跨域总览不再恒空', () => {
     const project = rows.filter((r) => r._level === '项目级')
     expect(project).toHaveLength(1)
     expect(project[0]).toMatchObject({ _domainLabel: '底稿', row_code: 'E10', row_name: 'D2-1' })
+    w.unmount()
+  })
+
+  const wpId = '2f829546-0000-4000-8000-000000000001'
+  const issue = { ...SCOPE_ROWS[0], wpId, issueDescription: '取数缺失' }
+
+  it('看板保留异常和坐标，跨底稿打开编辑器，不跳到同名目录节点', async () => {
+    scopeState.rows = [issue]
+    const w = await openBoard()
+    const vm = state(w)
+    const row = vm.allFormulaRows.find((r: any) => r.id === issue.id)
+    expect(row._issue).toBe('取数缺失')
+    get.mockResolvedValueOnce({ project_id: 'project-1', wp_id: wpId })
+    await vm.onDashboardLocate(row)
+    expect(push).toHaveBeenCalledWith({ name: 'WorkpaperEditor', params: { projectId: 'project-1', wpId }, query: { sheet: 'D2-1', cell: 'E10' } })
+    expect(w.emitted('update:modelValue')).toContainEqual([false])
+    w.unmount()
+  })
+
+  it('有问题说明只筛出明确问题，不把普通提示和报表说明当成异常', async () => {
+    scopeState.rows = [issue, { ...issue, id: 'hint', issueDescription: ' ', hintText: '普通提示' }]
+    const w = await openBoard()
+    const dashboard = shallowMount(FormulaDashboardDialog, {
+      props: { rows: state(w).allFormulaRows, loading: false, coverageText: '', categoryLabel: String, categoryTagType: () => '', fmt: String },
+      global: { plugins: [ElementPlus] },
+    })
+    const vm = (dashboard.vm as any).$.setupState
+    vm.filterCategorized = 'issue'
+    expect(vm.filteredRows.map((r: any) => r.id)).toEqual([issue.id])
+    dashboard.unmount()
+    w.unmount()
+  })
+
+  it.each(['关闭看板', '卸载组件'])('%s 后不再执行延迟返回的定位', async (action) => {
+    const w = await openBoard()
+    let complete!: (value: unknown) => void
+    get.mockReturnValueOnce(new Promise(resolve => { complete = resolve }))
+    const pending = state(w).locateProjectFormula(issue)
+    if (action === '卸载组件') w.unmount()
+    else {
+      state(w).showFormulaDashboard = false
+      await w.vm.$nextTick()
+    }
+    complete({ project_id: 'project-1', wp_id: wpId })
+    await pending
+    expect(push).not.toHaveBeenCalled()
+    if (action !== '卸载组件') w.unmount()
+  })
+
+  it('同底稿直接通知渲染器，缺页签不猜当前页', async () => {
+    const w = await openBoard()
+    route.name = 'WorkpaperEditor'
+    route.params.wpId = wpId
+    await state(w).locateProjectFormula({ ...issue, sheetName: null })
+    expect(locate).not.toHaveBeenCalledWith('workpaper:locate-cell', expect.anything())
+    expect(state(w).showFormulaDashboard).toBe(true)
+    await state(w).locateProjectFormula(issue)
+    expect(locate).toHaveBeenCalledWith('workpaper:locate-cell', { wpId, sheetName: 'D2-1', cellRef: 'E10' })
+    expect(push).not.toHaveBeenCalled()
+    w.unmount()
+  })
+
+  it('底稿属于其他项目或导航被取消时保留看板', async () => {
+    const w = await openBoard()
+    get.mockResolvedValueOnce({ project_id: 'other', wp_id: wpId })
+    await state(w).locateProjectFormula(issue)
+    expect(push).not.toHaveBeenCalled()
+    get.mockResolvedValueOnce({ project_id: 'project-1', wp_id: wpId })
+    push.mockResolvedValueOnce(new Error('cancelled'))
+    await state(w).locateProjectFormula(issue)
+    expect(push).toHaveBeenCalledOnce()
+    expect(state(w).showFormulaDashboard).toBe(true)
     w.unmount()
   })
 
@@ -326,6 +405,10 @@ describe('全局公式：7 域全列 + 说明预设归属', () => {
     httpGet.mockReset(); httpGet.mockResolvedValue({ data: { scopes: {} } })
     acnrListSheets.mockReset(); acnrListSheets.mockResolvedValue([])
     scopeGetRows.mockReset(); scopeGetRows.mockReturnValue([])
+    push.mockReset()
+    locate.mockReset()
+    route.name = ''
+    route.params.wpId = ''
     scopeState.rows = []
   })
 

@@ -23,6 +23,7 @@ from app.services.formula_settings.errors import (
     FormulaSettingError, NotFound, VersionConflict, VersionRequired,
 )
 from app.services.formula_settings.project_ops import save_overrides
+from app.services.formula_settings.project_year_guard import matches_project_year
 from app.services.formula_settings.stores import get_store, report_slot_key
 
 _MODULE_TO_DOMAIN = {"report": "report", "consol": "report", "tb_detail": "tb_detail", "wp": "wp",
@@ -60,9 +61,9 @@ async def _locate(db: AsyncSession, project_id: uuid.UUID, object_id: uuid.UUID 
     if slot_cache is None:
         report_keys = list(await effective_slots(db, "report", project_id))
     else:  # 列表一次请求内多条旧条目共用一次有效公式位查询
-        if "report_keys" not in slot_cache:
-            slot_cache["report_keys"] = list(await effective_slots(db, "report", project_id))
-        report_keys = slot_cache["report_keys"]
+        if "report" not in slot_cache:
+            slot_cache["report"] = await effective_slots(db, "report", project_id)
+        report_keys = list(slot_cache["report"])
     hits = [k for k in report_keys if k.partition(":")[2] == code]
     if len(hits) != 1:
         raise NotFound("无法定位这条历史对应的报表行（行次不存在或不唯一）")
@@ -105,7 +106,7 @@ def can_rollback(domain: str, payload: dict[str, Any]) -> tuple[bool, str]:
 
 async def current_version_for_entry(db: AsyncSession, project_id: uuid.UUID, *, object_id: uuid.UUID | None,
                                     payload: dict[str, Any],
-                                    local_cache: dict[str, dict[str, Any]]) -> tuple[int | None, str]:
+                                    local_cache: dict[str, dict[str, Any]]) -> tuple[int | None, str, dict[str, Any]]:
     """历史条目对应公式位在本项目的当前修订号，供界面回滚带 ``expected_version``（需求 13.1）。
 
     没有本项目适配 ⇒ 0（与 :func:`save_overrides` 的「新建须为 0 或不带」同口径）；
@@ -114,18 +115,23 @@ async def current_version_for_entry(db: AsyncSession, project_id: uuid.UUID, *, 
     """
     try:
         domain, slot = await _locate(db, project_id, object_id, payload,
-                                     slot_cache=local_cache.setdefault("_locate", {}))
+                                     slot_cache=local_cache)
     except NotFound as exc:
-        return None, exc.message
+        return None, exc.message, {}
     if domain not in local_cache:
-        local_cache[domain] = await get_store(domain).list_project(db, project_id)
-    local = local_cache[domain].get(slot)
-    return (local.version if local is not None else 0), ""
+        local_cache[domain] = await effective_slots(db, domain, project_id)
+    effective = local_cache[domain].get(slot)
+    local = effective.local if effective else None
+    return (local.version if local is not None else 0), "", {
+        "domain": domain, "slot_key": slot,
+        "current_formula": display_formula(domain, effective.definition) if effective else None,
+        "restore_formula": display_formula(domain, _extract_old_definition(domain, payload)),
+    }
 
 
 async def rollback_from_log(db: AsyncSession, *, project_id: uuid.UUID, source_log_id: str,
                             expected_version: int | None,
-                            user_id: uuid.UUID | None) -> dict[str, Any]:
+                            user_id: uuid.UUID | None, year: int | None = None) -> dict[str, Any]:
     """从审计日志的 old_definition 取快照回滚（ADR-FHIC-10）。
 
     ``expected_version`` 必填（缺则 428），不符 409。不再从请求体取 ``target_formula``。
@@ -140,7 +146,15 @@ async def rollback_from_log(db: AsyncSession, *, project_id: uuid.UUID, source_l
     payload = _payload(entry) if entry is not None else {}
     if entry is None or entry.action_type != "formula.changed" or payload.get("project_id") != str(project_id):
         raise NotFound("找不到这条公式历史")
+    if year is not None:
+        if payload.get('year') is not None and str(payload['year']) != str(year):
+            raise NotFound('找不到本年度的公式历史')
+        if not await matches_project_year(db, project_id, year, lock=True):
+            raise VersionConflict('项目审计年度或状态已变化，请刷新后重试')
     domain, slot = await _locate(db, project_id, entry.object_id, payload)
+    allowed, reason = can_rollback(domain, payload)
+    if not allowed:
+        raise FormulaSettingError(reason)
 
     # 从条目读取旧定义（ADR-FHIC-10）
     target_definition = _extract_old_definition(domain, payload)

@@ -61,6 +61,7 @@ async def _scenario(monkeypatch) -> dict:
     if engine.dialect.name != "postgresql":
         pytest.skip(f"K2 canary 需要 PostgreSQL，当前方言为 {engine.dialect.name}")
 
+    await engine.dispose(close=False)
     schema = f"tmp_formula_push_k2_{uuid.uuid4().hex[:10]}"
     project_id = uuid.uuid4()
     wp_index_id = uuid.uuid4()
@@ -87,12 +88,11 @@ async def _scenario(monkeypatch) -> dict:
 
     monkeypatch.setattr(push_persistence, "_broadcast", lambda result: None)
 
-    async with engine.begin() as admin:
-        await admin.execute(sa.text(f'CREATE SCHEMA "{schema}"'))
-
     try:
         async with engine.connect() as conn:
-            await conn.execute(sa.text(f'SET search_path TO "{schema}", public'))
+            await conn.begin()
+            await conn.execute(sa.text(f'CREATE SCHEMA "{schema}"'))
+            await conn.execute(sa.text(f'SET LOCAL search_path TO "{schema}", public'))
             db_identity = (await conn.execute(sa.text(
                 "SELECT current_database(), current_user, current_schema(), version()"
             ))).one()
@@ -248,9 +248,7 @@ async def _scenario(monkeypatch) -> dict:
                     "id": uuid.uuid4(), "p": project_id, "w": wp_id,
                     "item": item_id, "remark": remark,
                 })
-            await conn.commit()
-
-            session = AsyncSession(bind=conn, expire_on_commit=False)
+            session = AsyncSession(bind=conn, expire_on_commit=False, join_transaction_mode="create_savepoint")
             try:
                 # 显式读取两条真实 PG source，给 canary 留下可检查的取数证据。
                 tb_snapshot = await push_sources.load_tb_audited(
@@ -298,7 +296,9 @@ async def _scenario(monkeypatch) -> dict:
                 await session.close()
 
             # 结束当前连接事务，确保 DROP SCHEMA 不受查询事务持锁影响。
+            assert conn.in_transaction()
             await conn.rollback()
+            assert await conn.scalar(sa.text('SELECT to_regnamespace(:name) IS NULL'), {'name': schema})
 
             return {
                 "db_identity": tuple(db_identity),
@@ -318,12 +318,8 @@ async def _scenario(monkeypatch) -> dict:
                 "run_count": run_count,
             }
     finally:
-        try:
-            async with engine.begin() as admin:
-                await admin.execute(sa.text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
-        finally:
-            # 连接池绑在本次 asyncio.run 的事件循环上，用完释放（见 test_formula_push_k1_d4_canary_pg 同处说明）
-            await engine.dispose()
+        # 连接池绑在本次 asyncio.run 的事件循环上，用完释放（见 test_formula_push_k1_d4_canary_pg 同处说明）
+        await engine.dispose()
 
 
 def test_k2_canary_real_postgres(monkeypatch):

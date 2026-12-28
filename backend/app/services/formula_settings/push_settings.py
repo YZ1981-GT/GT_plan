@@ -15,6 +15,7 @@ from __future__ import annotations
 import dataclasses
 import re
 import uuid
+from contextvars import ContextVar
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +41,10 @@ _CODE_CALL_RE = re.compile(r"(?<![A-Za-z0-9_])(TB|ADJ)\(")
 _CODE_ARG_RE = re.compile(r"\s*(['\"])(.*?)\1")
 
 _cache: dict[str, Any] = {"rules": None, "by_id": {}, "presets": {}}
+#: :func:`effective_push_rules` 一次调用内固定同一份规则清单：它自己读一次，``effective_slots`` 的系统预设、
+#: 全局、本项目三层又各读一次。每读一次要比对规则文件与公式元数据目录的修改时间（约 80 个文件），底稿披露同步
+#: 每节都调它，离屏附注刷新 4 家并行时这一项占后端 CPU 约六分之一（2026-12-26 py-spy）。
+_pinned: ContextVar[dict[str, Any] | None] = ContextVar("push_settings_pinned_rules", default=None)
 
 
 def canon_expression(value: Any) -> str:
@@ -67,6 +72,9 @@ def _preset(rule: Any) -> SlotRecord:
 
 def _loaded() -> dict[str, Any]:
     """规则清单（按清单元组身份缓存：文件或 binding 变了 ``load_push_rules`` 才返回新元组）。"""
+    pinned = _pinned.get()
+    if pinned is not None:
+        return pinned
     from app.services.formula_push.engine import load_push_rules
 
     rules = load_push_rules()
@@ -220,7 +228,11 @@ async def effective_push_rules(db: AsyncSession, project_id: uuid.UUID, *,
 
     loaded = _loaded()
     if slots is None:
-        slots = await effective_slots(db, DOMAIN, project_id)
+        token = _pinned.set(loaded)
+        try:
+            slots = await effective_slots(db, DOMAIN, project_id)
+        finally:
+            _pinned.reset(token)
     out: list[Any] = []
     issues: list[tuple[str, str]] = []
     for rule in loaded["rules"]:

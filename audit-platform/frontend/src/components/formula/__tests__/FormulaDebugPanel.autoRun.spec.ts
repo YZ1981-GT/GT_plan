@@ -27,6 +27,22 @@ describe('FormulaDebugPanel autoRun 自动试算', () => {
   })
   afterEach(() => vi.useRealTimers())
 
+  it('同项目试算差异，清空公式时不保留旧结果', async () => {
+    post.mockResolvedValueOnce({ ok: true, value: '112.25' }).mockResolvedValueOnce({ ok: true, value: '100' })
+    const w = shallowMount(FormulaDebugPanel, {
+      props: { formula: 'B', originalFormula: 'A', projectId: 'p1', year: 2025, autoRun: true },
+      global: { plugins: [ElementPlus] },
+    })
+    vi.advanceTimersByTime(800)
+    await flushPromises()
+    expect(w.text()).toContain('原公式试算 100')
+    expect(w.text()).toContain('差额 +12.25')
+    await w.setProps({ formula: '' })
+    expect(state(w).result).toBeNull()
+    expect(w.text()).not.toContain('12.25')
+    w.unmount()
+  })
+
   it('autoRun 默认 false：改 formula prop 不发请求', async () => {
     post.mockResolvedValue({ ok: true, state: 'ok', value: 1, trace: [] })
     const w = shallowMount(FormulaDebugPanel, {

@@ -155,7 +155,9 @@ def test_k6_note_rows():
     }
 
     rule = _k_note_rule("K6")
-    rows = binding.note_rows({}, "soe", rule)
+    assets = binding.note_rows({}, "soe", rule)
+    assert [(r['ending'], r['opening']) for r in assets if r['is_total']] == [(220000, 180000)]
+    rows = binding.note_rows({}, "listed", rule)
 
     # 双科目码 → 2 数据行 + 1 合计行
     assert len(rows) == 3

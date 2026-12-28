@@ -32,7 +32,7 @@ function route(url: string) {
   if (url.includes('/refresh-scopes')) return { items: [{ key: 'report', label: '报表' }, { key: 'note', label: '附注' }] }
   if (url.includes('/refresh/job-1')) return { job: { job_id: 'job-1', status: 'succeeded', progress_current: 2, progress_total: 2,
     result_ref: { status: 'completed', order: ['recalc_tb', 'push_formulas'],
-      steps: { recalc_tb: { status: 'completed', label: '重算试算表' }, push_formulas: { status: 'completed', label: '公式推送' } } } } }
+      steps: { recalc_tb: { status: 'completed', label: '重算试算表' }, push_formulas: { status: 'completed', label: '公式推送', summary: { skip_categories: { config: 3, design: 10 }, review_reasons: [{ category: 'config', reason: '期末列无法定位', count: 3 }] } } } } } }
   if (url.endsWith('/trial-balance')) return [{ standard_account_code: '1002', account_name: '银行存款' }]
   if (url.endsWith('/formula-hub/sources')) return { wp_id: 'wp-1', wp_code: 'D1', items: [
     { domain: 'wp', key: 'wp:wp-1:D1-adj-rows:gross-bank:current-aud', label: 'D1-1 审定表 · 原值 · 银行承兑汇票 · 期末审定',
@@ -71,6 +71,23 @@ describe('FormulaHubPanel', () => {
     expect((w.vm as any).$?.setupState?.pickedSteps ?? null).not.toBeNull()
   })
 
+  it('覆盖确认仅对当前运行范围和本次提交有效', async () => {
+    const w = mountPanel()
+    await flushPromises()
+    const state = (w.vm as any).$.setupState
+    state.pickedSteps = ['apply_runtime']
+    await flushPromises()
+    state.confirmOverwrite = true
+    state.pickedScopes = ['D2']
+    await flushPromises()
+    expect(state.confirmOverwrite).toBe(false)
+    state.confirmOverwrite = true
+    await state.onSubmit()
+    expect(post.mock.calls[0][1].confirm_overwrite).toBe(true)
+    expect(state.confirmOverwrite).toBe(false)
+    w.unmount()
+  })
+
   it('提交统一刷新：唯一入口 /formula-hub/refresh，并轮询到结束', async () => {
     const w = mountPanel()
     await flushPromises()
@@ -80,7 +97,8 @@ describe('FormulaHubPanel', () => {
     expect(url).toBe('/api/projects/p1/formula-hub/refresh')
     expect(body).toMatchObject({ year: 2025, steps: ['recalc_tb', 'push_formulas'], runtime_scopes: [] })
     expect(body.operation_id).toBeTruthy()
-    expect(w.find('[data-testid="hub-job"]').text()).toContain('刷新完成')
+    expect(w.find('[data-testid="hub-job"]').text()).toContain('刷新完成，待检查：配置缺口 3 项')
+    expect(w.get('[data-testid="hub-review"]').text()).toContain('期末列无法定位')
     expect(w.emitted('refreshed')).toBeTruthy()
   })
 

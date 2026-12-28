@@ -161,10 +161,6 @@ event_bus:
       payload: { wpCode: 'N4', accountCode: '6403', ajeAmount, rjeAmount }
       description: N4-3调整分录→A13汇总
 
-    - event: expense:taxes-surcharges-updated
-      trigger: writebackTB
-      payload: { accountCode: '6403', wpCode: 'N4', amount }
-      description: N4审定合计→A类利润表"税金及附加"行勾稽
 
   subscribe:
     - event: tax-accrual:updated

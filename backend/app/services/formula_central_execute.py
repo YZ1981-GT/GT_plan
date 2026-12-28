@@ -49,11 +49,28 @@ _UNKNOWN_REASON = "未注册的函数（不是平台取数函数、内置函数�
 # ─── ① 预检 ───────────────────────────────────────────────────────────────────
 
 
+def _custom_bodies(formula: str | None) -> dict[str, str]:
+    from app.services.formula_custom_functions import get_custom_registry
+
+    registry = get_custom_registry()
+    bodies: dict[str, str] = {}
+    pending = called_function_names(formula) if registry else []
+    while pending:
+        name = pending.pop()
+        if name in registry and name not in bodies:
+            bodies[name] = registry[name]['expression']
+            pending.extend(called_function_names(bodies[name]))
+    return bodies
+
+
 def precheck_issues(formula: str | None) -> list[dict[str, str]]:
     """逐个函数调用名分类，返回不放行的（空列表 = 放行）。"""
     custom = {name.upper() for name in _REGISTRY.known_function_names()} - BUILTIN_FUNCTION_NAMES
     issues: list[dict[str, str]] = []
-    for name in called_function_names(formula):
+    names = dict.fromkeys(called_function_names(formula))
+    for body in _custom_bodies(formula).values():
+        names.update(dict.fromkeys(called_function_names(body)))
+    for name in names:
         if name in FUNCTIONS:
             try:
                 require_function_support(name, EXECUTOR)
@@ -156,11 +173,18 @@ async def execute_central(db: AsyncSession, project_id: uuid.UUID, year: int, fo
     if not text.strip():
         return {"value": 0.0, "ok": True, "state": "ok", "errors": [], "warnings": [], "formula": text, "error": None}
     gaps: list[str] = []
+    bodies = _custom_bodies(text)
+    formulas = [text, *bodies.values()]
     with formula_warnings.collect() as collected:
         presence: dict[str, bool] = {}
-        ctx = await preload(db, project_id, year, [text], adj_exclude_origins=frozenset(), gaps=gaps,
+        ctx = await preload(db, project_id, year, formulas, adj_exclude_origins=frozenset(), gaps=gaps,
                             tb_presence=presence)
-        missing = await missing_account_codes(db, project_id, year, text, known=presence)
+        missing = []
+        for expression in formulas:
+            missing.extend(await missing_account_codes(db, project_id, year, expression, known=presence))
+        if bodies != _custom_bodies(text):
+            return {'value': None, 'ok': False, 'state': 'error', 'errors': ['自定义函数已变更，请重新计算'],
+                    'warnings': [], 'formula': text, 'error': '自定义函数已变更，请重新计算'}
         result = execute(text, ctx)
     absent = [f"{scope_for_year(year)}无科目 {code}" for code in missing]
     ok = result.ok and result.value is not None and not gaps and not absent

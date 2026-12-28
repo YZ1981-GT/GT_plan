@@ -174,6 +174,8 @@ def fallback_target(table: note_writer.NoteTable, note_rows: list[dict], rule: P
                  for row in table.rows)
     if values and all(v in (None, 0) for v in values) and others:
         return None, "本科目取数为 0，表里已有其他明细行，合计按本表其他行计算"
+    if table.table_key == '在建工程' and rule.rule_id in ('H2.note.main', 'H4.note.main'):
+        return None, '在建工程与工程物资共用合计行，不能用单一科目余额覆盖'
     return pick_fallback_total(table.rows)
 
 

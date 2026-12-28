@@ -395,6 +395,9 @@ class BalanceAdjudicationBinding:
         from app.services.formula_push.bindings.note_direct import code_note_rows
 
         account_name = _load_account_name(spec.wp_code)
+        if spec.wp_code == "K6" and template_type == "soe" and rule.rule_id == "K6.note.main":
+            asset = code_note_rows("K6", "持有待售资产", ("1481",), tb_data, self._last_prior_pl)[0]
+            return [asset, {**asset, "key": "K6-note-total", "is_total": True}]
         if spec.note_skip_when and str(entries.get(spec.note_skip_when[0]) or "") == spec.note_skip_when[1]:
             return []
         if spec.note_lines:

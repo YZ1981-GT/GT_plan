@@ -24,6 +24,51 @@ EXPENSE_COLS = [
 ]
 
 
+def test_grouped_gross_targets_follow_declared_period_and_measure():
+    for name, end, prior in [('在建工程', 'end_book', 'begin_book'), ('债权投资情况', 'end_gross', 'prior_gross'),
+                             ('持有待售资产', 'end_gross', 'prior_gross')]:
+        cols = [dict(key='label', is_label=True), dict(key=prior, label='账面余额', group='期初数'),
+                dict(key='end_net', label='账面价值', group='期末数'), dict(key=end, label='账面余额', group='期末数')]
+        row = {prior: 5, end: 10, 'end_net': 8}
+        table, _ = note_writer.locate_table(_section(cols, [row], name), name)
+        note_writer.write_table_cell(table, row, 'prior_amount', 20)
+        note_writer.write_table_cell(table, row, 'end_amount', 30)
+        assert row == {prior: 20, end: 30, 'end_net': 8}
+        duplicate = [*cols, dict(key='another', label='账面余额', group='期末数')]
+        table, _ = note_writer.locate_table(_section(duplicate, [row], name), name)
+        assert note_writer.cell_key(table, 'end_amount') is None
+        cols[-1]['label'] = '账面价值'
+        table, _ = note_writer.locate_table(_section(cols, [row], name), name)
+        assert note_writer.cell_key(table, 'end_amount') is None
+
+
+def test_capital_and_equity_opening_do_not_target_ratio_or_movements():
+    cols = [dict(key='label', is_label=True), dict(key='begin_ratio', label='所占比例', group='年初余额'),
+            dict(key='begin_amount', label='投资金额', group='年初余额'), dict(key='end_amount', label='投资金额', group='期末余额')]
+    table, _ = note_writer.locate_table(_section(cols, [], '实收资本'), '实收资本')
+    assert note_writer.cell_key(table, 'prior_amount') == 'begin_amount'
+    row = {'values': [9, 4, 13], '_cell_modes': {'0': 'manual'}}
+    data = {'name': '长期股权投资分类', 'headers': ['项目', '年初余额', '本期增加', '期末余额'], 'rows': [row],
+            'columns': [{'key': key} for key in ['label', 'opening', 'increase', 'closing']]}
+    table, _ = note_writer.locate_table({'_tables': [data]}, data['name'], exact=True)
+    assert note_writer.read_table_cell(table, row, 'opening') == (True, 9, 'manual')
+    assert note_writer.read_table_cell(table, row, 'prior_amount') == (True, 9, 'manual')
+
+
+def test_soe_k6_asset_total_excludes_liability():
+    from decimal import Decimal
+    from app.services.formula_push.bindings import get_binding
+    from app.services.formula_push.engine import load_push_rules
+
+    binding = get_binding('K6')
+    binding._last_tb_data = {code: {'期末余额': Decimal(n), '年初余额': Decimal(n - 1)}
+                             for code, n in [('1481', 100), ('2245', 35)]}
+    rule = next(r for r in load_push_rules() if r.rule_id == 'K6.note.main')
+    rows = binding.note_rows({}, 'soe', rule)
+    assert [(r['ending'], r['opening']) for r in rows if r['is_total']] == [(100, 99)]
+    assert all(r['ending'] != 35 for r in rows)
+
+
 def test_profit_loss_table_maps_end_amount_to_current_amount():
     rows = [
         {"label": "职工薪酬", "current_amount": 0, "prior_amount": 0},

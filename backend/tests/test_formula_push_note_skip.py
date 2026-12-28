@@ -1712,6 +1712,14 @@ class TestFinalTotalFallback:
         assert items["end"][0] == "fallback_to_total"
         assert items["prior"][0] == "skipped" and "没有上年项目" in items["prior"][1]
 
+        assert '取数为 0' not in items['prior'][1]
+
+    def test_missing_row_without_total_keeps_unresolved_reason(self):
+        written, items = self._run_rows([{'label': '税种甲'}], self._NO_PRIOR)
+        assert not written
+        assert '没有上年项目' in items['prior'][1]
+        assert '取数为 0' not in items['prior'][1]
+
     def test_matched_row_unresolved_field_uses_row_reason(self):
         rows = [{"label": "应交税费", "end_amount": None, "prior_amount": None},
                 {"label": "合计", "end_amount": None, "prior_amount": None, "is_total": True, "row_type": "total"}]
@@ -1805,6 +1813,62 @@ class TestExpectedSectionTitle:
         rule = self._rule(rule_id)
         table_name = rule.target.resolve_table(template_type) or rule.target.table
         assert engine_mod._expected_section_title(rule, template_type, table_name) == expected
+
+    def test_soe_oci_tax_schedule_is_not_a_balance_target(self):
+        rule = self._rule('M9.note.main')
+        assert rule.target.sections == {'listed': '五、57'}
+
+    def test_materials_target_construction_summary(self):
+        rule = self._rule('H4.note.main')
+        assert rule.target.resolve_table('soe') == '在建工程'
+        assert rule.target.resolve_table('listed') == '工程物资'
+        for template in ('soe', 'listed'):
+            assert engine_mod._expected_section_title(rule, template, rule.target.resolve_table(template)) == '在建工程'
+
+    @pytest.mark.parametrize('code', ['H2', 'H4'])
+    def test_shared_construction_total_never_takes_one_account(self, code):
+        from app.services.formula_push import note_total_push, note_writer
+
+        rule = self._rule(f'{code}.note.main')
+        table = note_writer.NoteTable([{'label': '合计', 'is_total': True}], [], False, table_key='在建工程')
+        source = {'ending': 123, 'ending_resolved': True, 'is_total': False}
+        index, reason = note_total_push.fallback_target(table, [source], rule, _make_binding([source]))
+        assert index is None and '共用' in reason
+
+    def test_materials_missing_summary_never_writes_construction_detail(self):
+        data = _sub_table_data('（1）在建工程情况', [{'label': '合计', 'is_total': True}], source='workpaper')
+        data['_tables'] = [{'name': '（1）在建工程情况'}]
+        note = _make_note_mock(note_section='八、23', section_title='在建工程', table_data=data)
+        ctx = _make_ctx(db=_setup_db_for_single_note(note))
+        binding = _make_binding([dict(label='工程物资', note_label='工程物资', is_total=False, is_memo=False,
+                                      ending=23, opening=12, ending_resolved=True, opening_resolved=True)])
+        result = asyncio.run(engine_mod._push_note(
+            ctx, rule=self._rule('H4.note.main'), binding=binding, overlay={},
+            sources=_make_sources('soe'), paper=_make_paper(),
+        ))
+        assert result is None and note.table_data == data
+        assert not binding.note_rows.called
+        assert '没有「在建工程」表' in ctx.result.items[0].reason
+
+    def test_missing_payable_projection_does_not_write_hidden_template(self):
+        data = _sub_table_data('其他应付款', [], source='workpaper')
+        data['_tables'] = [{'name': '按款项性质列示', 'rows': [{'label': '合计', 'is_total': True}]}]
+        note = _make_note_mock(note_section='八、42', section_title='其他应付款', table_data=data)
+        ctx = _make_ctx(db=_setup_db_for_single_note(note))
+        result = asyncio.run(engine_mod._push_note(
+            ctx, rule=self._rule('K3.note.subtable_4'), binding=_make_binding([]), overlay={},
+            sources=_make_sources('soe'), paper=_make_paper(),
+        ))
+        assert result is None and note.table_data == data
+        assert '重新同步' in ctx.result.items[0].reason
+        assert '按款项性质列示' in ctx.result.items[0].reason
+
+    def test_research_costs_distinguish_section_and_table(self):
+        rule = self._rule('I6.note.main')
+        for template in ('soe', 'listed'):
+            name = rule.target.resolve_table(template)
+            assert name == '研发费用（按费用性质列示）'
+            assert engine_mod._expected_section_title(rule, template, name) == '研发费用'
 
     def test_missing_seed_section_falls_back_to_generic_table(self):
         rule = _make_rule(table="营业收入和营业成本", sections={"soe": "八、999"},

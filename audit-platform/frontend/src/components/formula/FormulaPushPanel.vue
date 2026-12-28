@@ -585,7 +585,7 @@ watch(outcomeFilter, () => { if (selectedRunId.value) loadRunItems() })
 
 onMounted(loadAll)
 onMounted(loadRunHistory)
-// 恢复本人进行中的推送任务进度（任一入口发起的都算：底稿管理「刷新全部公式」、本面板「全部推送」）
+// 恢复本人进行中的推送任务进度（任一入口发起的都算：底稿管理「仅推送公式」、本面板「全部推送」）
 onMounted(async () => {
   if (!props.projectId || activeJobId.value) return
   const job = await getActiveFormulaPushJob(props.projectId)

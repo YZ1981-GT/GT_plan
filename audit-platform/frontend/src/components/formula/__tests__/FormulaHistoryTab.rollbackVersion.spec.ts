@@ -73,6 +73,71 @@ describe('公式历史回滚：点按钮发出的请求带 expected_version', ()
     w.unmount()
   })
 
+  it('确认时比较实际生效公式和恢复快照，并显示直接影响与未覆盖域', async () => {
+    get.mockResolvedValueOnce([{ ...ENTRY, current_version: 4, domain: 'report', slot_key: 'balance_sheet:BS-001',
+      current_formula: 'CURRENT', restore_formula: 'SNAPSHOT' }]).mockResolvedValueOnce({
+      downstream_total: 1, downstream: [{ label: '报表 资产合计' }], unavailable_domains: [{ label: '附注' }],
+    })
+    confirm.mockRejectedValueOnce('cancel')
+    const w = mountTab()
+    await flushPromises()
+    await rollbackButtons(w)[0].trigger('click')
+    await flushPromises()
+    expect(get.mock.calls[1][1].params.addr_id).toBe('report:balance_sheet:BS-001')
+    for (const text of ['CURRENT', 'SNAPSHOT', '资产合计', '附注', '版本 4']) expect(confirm.mock.calls[0][0]).toContain(text)
+    expect(post).not.toHaveBeenCalled()
+    w.unmount()
+  })
+
+  it('确认时显示间接引用层数及动态引用分析限制', async () => {
+    get.mockResolvedValueOnce([{ ...ENTRY, current_version: 5, domain: 'report', slot_key: 'balance_sheet:BS-001',
+      current_formula: 'CURRENT', restore_formula: 'SNAPSHOT' }]).mockResolvedValueOnce({
+      downstream_total: 1, downstream: [{ label: '报表 流动资产合计' }],
+      transitive_downstream_total: 3, transitive_downstream_depth: 2,
+      dependency_warnings: ['自定义函数 DYNAMIC_ROW 含动态引用，无法静态定位'],
+    })
+    confirm.mockRejectedValueOnce('cancel')
+    const w = mountTab()
+    await flushPromises()
+    await rollbackButtons(w)[0].trigger('click')
+    await flushPromises()
+    const text = confirm.mock.calls[0][0] as string
+    for (const part of ['流动资产合计', '间接引用 3 项（最深 2 层）', 'DYNAMIC_ROW', '不代表恢复后的金额变化']) {
+      expect(text).toContain(part)
+    }
+    expect(post).not.toHaveBeenCalled()
+    w.unmount()
+  })
+
+  it('依赖读取失败时不显示零影响，重复点击只弹一次确认', async () => {
+    get.mockResolvedValueOnce([{ ...ENTRY, current_version: 2, domain: 'report', slot_key: 'balance_sheet:BS-001' }])
+      .mockRejectedValueOnce(new Error('offline'))
+    confirm.mockRejectedValueOnce('cancel')
+    const w = mountTab()
+    await flushPromises()
+    const button = rollbackButtons(w)[0]
+    await Promise.all([button.trigger('click'), button.trigger('click')])
+    await flushPromises()
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(confirm.mock.calls[0][0]).toContain('影响范围未知')
+    expect(post).not.toHaveBeenCalled()
+    w.unmount()
+  })
+
+  it('确认期间切换项目后不能提交旧回滚', async () => {
+    get.mockResolvedValue([{ ...ENTRY, current_version: 2 }])
+    let accept!: () => void
+    confirm.mockReturnValueOnce(new Promise<void>(resolve => { accept = resolve }))
+    const w = mountTab()
+    await flushPromises()
+    await rollbackButtons(w)[0].trigger('click')
+    await w.setProps({ projectId: 'p2' })
+    accept()
+    await flushPromises()
+    expect(post).not.toHaveBeenCalled()
+    w.unmount()
+  })
+
   it('当前版本 0（本项目无适配）也照样带上', async () => {
     get.mockResolvedValue([{ ...ENTRY, current_version: 0 }])
     post.mockResolvedValue({ ok: true })

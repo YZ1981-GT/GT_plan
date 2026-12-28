@@ -62,6 +62,11 @@ async def test_list_version_drives_rollback_and_stale_or_missing_version_is_reje
         async with http_client(db, admin) as http:
             [entry] = [i for i in await history(http, pid, 2025) if i["operation"] == "adapt"]
             assert (entry["rollbackable"], entry["current_version"]) == (True, version)
+            assert (entry['slot_key'], entry['current_formula'], entry['restore_formula']) == (SLOT, MINE, OLD)
+            wrong_year = await http.post(f'/api/formula-audit-log/{pid}/2024/rollback', json={
+                'source_log_id': entry['id'], 'expected_version': version,
+                'row_code': entry['row_code'], 'module': entry['module']})
+            assert wrong_year.status_code == 404
 
             stale = await _rollback(http, pid, entry, expected_version=version + 1)
             assert stale.status_code == 409, stale.text
@@ -80,9 +85,27 @@ async def test_list_version_drives_rollback_and_stale_or_missing_version_is_reje
             assert (row.formula, row.formula_version) == (OLD, version + 1), "回滚写回条目的变更前定义（本项目新版本）"
             [after] = [i for i in await history(http, pid, 2025) if i["operation"] == "rollback"]
             assert after["current_version"] == version + 1
+            original = next(i for i in await history(http, pid, 2025) if i['id'] == entry['id'])
+            assert original['current_formula'] == OLD and original['new_formula'] == MINE
             # 回滚后原条目的版本号已过期：再用它回滚得 409
             again = await _rollback(http, pid, entry, expected_version=version)
             assert again.status_code == 409, again.text
+
+
+async def test_rollback_rechecks_project_year_after_confirmation(events):
+    from app.models.core import Project
+
+    async with make_db() as factory, factory() as db:
+        admin, pid, version = await _seed_adapted(db)
+        async with http_client(db, admin) as http:
+            [entry] = await history(http, pid, 2025)
+            project = await db.get(Project, pid)
+            project.audit_year = 2026
+            await db.commit()
+            response = await _rollback(http, pid, entry, expected_version=version)
+            assert response.status_code == 409
+            assert (await project_rows(db, pid))['BS-001'].formula == MINE
+            assert not events
 
 
 async def test_entry_without_local_adaptation_rolls_back_with_version_zero(events):

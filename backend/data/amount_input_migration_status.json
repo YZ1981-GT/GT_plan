@@ -1,7 +1,7 @@
 {
-  "scanned_files": 1898,
+  "scanned_files": 1905,
   "totals": {
-    "el_input_number": 3006,
+    "el_input_number": 3007,
     "el_input_number_with_formatter": 18,
     "wp_amount_input": 1921
   },
@@ -152,7 +152,7 @@
     },
     {
       "file": "d4/core/D4TabAdjudication.vue",
-      "line": 430,
+      "line": 440,
       "label": "未审数",
       "full_label": "本期 / 未审数",
       "control": "el-input-number",
@@ -165,7 +165,7 @@
     },
     {
       "file": "d4/core/D4TabAdjudication.vue",
-      "line": 471,
+      "line": 481,
       "label": "账项调整",
       "full_label": "本期 / 账项调整",
       "control": "el-input-number",
@@ -178,7 +178,7 @@
     },
     {
       "file": "d4/core/D4TabAdjudication.vue",
-      "line": 484,
+      "line": 494,
       "label": "重分类调整",
       "full_label": "本期 / 重分类调整",
       "control": "el-input-number",
@@ -191,7 +191,7 @@
     },
     {
       "file": "d4/core/D4TabAdjudication.vue",
-      "line": 506,
+      "line": 516,
       "label": "未审数",
       "full_label": "上期 / 未审数",
       "control": "el-input-number",
@@ -204,7 +204,7 @@
     },
     {
       "file": "d4/core/D4TabAdjudication.vue",
-      "line": 546,
+      "line": 556,
       "label": "账项调整",
       "full_label": "上期 / 账项调整",
       "control": "el-input-number",
@@ -217,7 +217,7 @@
     },
     {
       "file": "d4/core/D4TabAdjudication.vue",
-      "line": 559,
+      "line": 569,
       "label": "重分类调整",
       "full_label": "上期 / 重分类调整",
       "control": "el-input-number",
@@ -1179,7 +1179,7 @@
     },
     {
       "file": "GtB50RiskAssessment.vue",
-      "line": 1627,
+      "line": 1631,
       "label": "余额/金额",
       "full_label": "余额/金额",
       "control": "el-input-number",
@@ -1218,7 +1218,7 @@
     },
     {
       "file": "h5/core/H5TabDetail.vue",
-      "line": 84,
+      "line": 101,
       "label": "期初原值",
       "full_label": "期初原值",
       "control": "el-input-number",
@@ -1231,7 +1231,7 @@
     },
     {
       "file": "h5/core/H5TabDetail.vue",
-      "line": 91,
+      "line": 108,
       "label": "本期增加",
       "full_label": "本期增加",
       "control": "el-input-number",
@@ -1244,7 +1244,7 @@
     },
     {
       "file": "h5/core/H5TabDetail.vue",
-      "line": 98,
+      "line": 115,
       "label": "本期减少",
       "full_label": "本期减少",
       "control": "el-input-number",
@@ -1257,7 +1257,7 @@
     },
     {
       "file": "h5/core/H5TabDetail.vue",
-      "line": 129,
+      "line": 146,
       "label": "本期计提",
       "full_label": "本期计提",
       "control": "el-input-number",
@@ -2206,7 +2206,7 @@
     },
     {
       "file": "j2/J2TabDisclosureListed.vue",
-      "line": 357,
+      "line": 366,
       "label": "期末数(%)",
       "full_label": "期末数(%)",
       "control": "el-input-number",
@@ -2219,7 +2219,7 @@
     },
     {
       "file": "j2/J2TabDisclosureListed.vue",
-      "line": 363,
+      "line": 372,
       "label": "期初数(%)",
       "full_label": "期初数(%)",
       "control": "el-input-number",
@@ -2232,7 +2232,7 @@
     },
     {
       "file": "j2/J2TabDisclosureSoe.vue",
-      "line": 567,
+      "line": 576,
       "label": "期末数(%)",
       "full_label": "期末数(%)",
       "control": "el-input-number",
@@ -2245,7 +2245,7 @@
     },
     {
       "file": "j2/J2TabDisclosureSoe.vue",
-      "line": 573,
+      "line": 582,
       "label": "期初数(%)",
       "full_label": "期初数(%)",
       "control": "el-input-number",
@@ -8043,7 +8043,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 292,
+      "line": 291,
       "label": "发行总额",
       "full_label": "发行总额",
       "control": "el-input-number",
@@ -8056,7 +8056,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 298,
+      "line": 297,
       "label": "发行费用",
       "full_label": "发行费用",
       "control": "el-input-number",
@@ -8069,7 +8069,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 346,
+      "line": 345,
       "label": "发行总额",
       "full_label": "发行总额",
       "control": "el-input-number",
@@ -8082,7 +8082,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 352,
+      "line": 351,
       "label": "发行费用",
       "full_label": "发行费用",
       "control": "el-input-number",
@@ -8095,7 +8095,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 400,
+      "line": 399,
       "label": "发行总额",
       "full_label": "发行总额",
       "control": "el-input-number",
@@ -8108,7 +8108,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 406,
+      "line": 405,
       "label": "发行费用",
       "full_label": "发行费用",
       "control": "el-input-number",
@@ -8121,7 +8121,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 451,
+      "line": 450,
       "label": "AJE",
       "full_label": "AJE",
       "control": "el-input-number",
@@ -8134,7 +8134,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 457,
+      "line": 456,
       "label": "RJE",
       "full_label": "RJE",
       "control": "el-input-number",
@@ -8147,7 +8147,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 521,
+      "line": 520,
       "label": "AJE",
       "full_label": "AJE",
       "control": "el-input-number",
@@ -8160,7 +8160,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 527,
+      "line": 526,
       "label": "RJE",
       "full_label": "RJE",
       "control": "el-input-number",
@@ -8173,7 +8173,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 591,
+      "line": 590,
       "label": "AJE",
       "full_label": "AJE",
       "control": "el-input-number",
@@ -8186,7 +8186,7 @@
     },
     {
       "file": "m10/core/M10TabDetail.vue",
-      "line": 597,
+      "line": 596,
       "label": "RJE",
       "full_label": "RJE",
       "control": "el-input-number",
@@ -8667,7 +8667,7 @@
     },
     {
       "file": "m3/inspection/M3TabTreasuryCheck.vue",
-      "line": 246,
+      "line": 243,
       "label": "注销金额",
       "full_label": "注销金额",
       "control": "el-input-number",
@@ -10906,7 +10906,7 @@
     },
     {
       "file": "d1/D1TabInterestCheck.vue",
-      "line": 222,
+      "line": 227,
       "label": "col.label",
       "full_label": "col.label",
       "control": "el-input-number",
@@ -10971,7 +10971,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 723,
+      "line": 692,
       "label": "endLabel",
       "full_label": "endLabel",
       "control": "WpAmountInput",
@@ -10984,7 +10984,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 740,
+      "line": 709,
       "label": "priorLabel",
       "full_label": "priorLabel",
       "control": "WpAmountInput",
@@ -10997,7 +10997,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1071,
+      "line": 1040,
       "label": "isSoeVariant ? '账面余额' : endLabel",
       "full_label": "isSoeVariant ? '账面余额' : endLabel",
       "control": "WpAmountInput",
@@ -11010,7 +11010,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1083,
+      "line": 1052,
       "label": "priorLabel",
       "full_label": "priorLabel",
       "control": "WpAmountInput",
@@ -11023,7 +11023,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1096,
+      "line": 1065,
       "label": "isSoeVariant ? '坏账准备' : '期末坏账准备'",
       "full_label": "isSoeVariant ? '坏账准备' : '期末坏账准备'",
       "control": "WpAmountInput",
@@ -11036,7 +11036,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1853,
+      "line": 1822,
       "label": "isSoeVariant ? '账面余额' : '应收账款期末余额'",
       "full_label": "isSoeVariant ? '账面余额' : '应收账款期末余额'",
       "control": "WpAmountInput",
@@ -11049,7 +11049,7 @@
     },
     {
       "file": "d2/D2DisclosureNoteBody.vue",
-      "line": 1893,
+      "line": 1862,
       "label": "isSoeVariant ? '坏账准备' : '坏账准备和合同资产减值准备期末余额'",
       "full_label": "isSoeVariant ? '坏账准备' : '坏账准备和合同资产减值准备期末余额'",
       "control": "WpAmountInput",
@@ -11114,7 +11114,7 @@
     },
     {
       "file": "d4/core/D4TabDisclosureSoe.vue",
-      "line": 608,
+      "line": 604,
       "label": "obligationColumns.find((c: any) => c.key === yk)?.label || yk",
       "full_label": "obligationColumns.find((c: any) => c.key === yk)?.label || yk",
       "control": "WpAmountInput",
@@ -11322,7 +11322,7 @@
     },
     {
       "file": "e1/E1TabAnalysis.vue",
-      "line": 116,
+      "line": 117,
       "label": "period === 'prior' ? '上期金额' : '前期金额'",
       "full_label": "period === 'prior' ? '上期金额' : '前期金额'",
       "control": "el-input-number",
@@ -11335,7 +11335,7 @@
     },
     {
       "file": "e1/E1TabAnalysis.vue",
-      "line": 126,
+      "line": 127,
       "label": "period === 'current' ? '本期金额' : period === 'prior' ? '上期金额' : '前期金额'",
       "full_label": "period === 'current' ? '本期金额' : period === 'prior' ? '上期金额' : '前期金额'",
       "control": "el-input-number",
@@ -11348,7 +11348,7 @@
     },
     {
       "file": "e1/E1TabAnalysis.vue",
-      "line": 138,
+      "line": 139,
       "label": "period === 'current' ? '本期' : period === 'prior' ? '上期' : '前期'",
       "full_label": "period === 'current' ? '本期' : period === 'prior' ? '上期' : '前期'",
       "control": "el-input-number",
@@ -11361,7 +11361,7 @@
     },
     {
       "file": "e1/E1TabAnalysis.vue",
-      "line": 162,
+      "line": 163,
       "label": "field === 'opening' ? '期初余额' : field === 'increase' ? '本期增加' : '本期减少'",
       "full_label": "field === 'opening' ? '期初余额' : field === 'increase' ? '本期增加' : '本期减少'",
       "control": "el-input-number",
@@ -11374,7 +11374,7 @@
     },
     {
       "file": "e1/E1TabAnalysis.vue",
-      "line": 172,
+      "line": 173,
       "label": "field === 'ending' ? '期末余额' : '期初余额'",
       "full_label": "field === 'ending' ? '期末余额' : '期初余额'",
       "control": "el-input-number",
@@ -11387,7 +11387,7 @@
     },
     {
       "file": "e1/E1TabAnalysis.vue",
-      "line": 182,
+      "line": 183,
       "label": "field === 'ending' ? '期末金额' : '期初金额'",
       "full_label": "field === 'ending' ? '期末金额' : '期初金额'",
       "control": "el-input-number",
@@ -11803,7 +11803,7 @@
     },
     {
       "file": "f3-notes-payable/F3TabDetail.vue",
-      "line": 260,
+      "line": 278,
       "label": "col.label",
       "full_label": "col.label",
       "control": "el-input-number",
@@ -12090,8 +12090,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 358,
-      "label": "dis.colLabels.value.derivative.current",
-      "full_label": "dis.colLabels.value.derivative.current",
+      "label": "dis.colLabels.value.derivative?.current",
+      "full_label": "dis.colLabels.value.derivative?.current",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",
@@ -12103,8 +12103,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 369,
-      "label": "dis.colLabels.value.derivative.prior",
-      "full_label": "dis.colLabels.value.derivative.prior",
+      "label": "dis.colLabels.value.derivative?.prior",
+      "full_label": "dis.colLabels.value.derivative?.prior",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",
@@ -12116,8 +12116,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 416,
-      "label": "dis.colLabels.value.balance.current",
-      "full_label": "dis.colLabels.value.balance.current",
+      "label": "dis.colLabels.value.balance?.current",
+      "full_label": "dis.colLabels.value.balance?.current",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",
@@ -12129,8 +12129,8 @@
     {
       "file": "g10-trading-financial-liabilities/core/G10TabDisclosureBase.vue",
       "line": 427,
-      "label": "dis.colLabels.value.balance.prior",
-      "full_label": "dis.colLabels.value.balance.prior",
+      "label": "dis.colLabels.value.balance?.prior",
+      "full_label": "dis.colLabels.value.balance?.prior",
       "control": "WpAmountInput",
       "has_formatter": false,
       "semantic": "ambiguous",

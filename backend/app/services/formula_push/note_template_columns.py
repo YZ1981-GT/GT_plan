@@ -35,6 +35,28 @@ def _norm(text: Any) -> str:
     return "".join(str(text or "").split())
 
 
+_GROUPED_BALANCES = {
+    "债权投资情况": ("账面余额", "end_gross", "prior_gross"),
+    "在建工程": ("账面余额", "end_book", "begin_book"),
+    "持有待售资产": ("账面余额", "end_gross", "prior_gross"),
+    "实收资本": ("投资金额", "end_amount", "begin_amount"),
+}
+
+
+def grouped_balance_key(name: str, defs: list[dict], field: str) -> str | None:
+    spec = _GROUPED_BALANCES.get(_norm(name))
+    if not spec:
+        return None
+    measure, end, prior = spec
+    current = field == "end_amount"
+    periods = {"期末余额", "期末数"} if current else {"年初余额", "期初余额", "期初数"}
+    expected = end if current else prior
+    matches = [d for d in defs if _norm(d.get("group")) in periods and _norm(d.get("label")) == measure]
+    if len(matches) != 1 or matches[0].get("key") != expected or matches[0].get("format", "amount") != "amount":
+        return None
+    return expected if sum(d.get("key") == expected for d in defs) == 1 else None
+
+
 def sub_table_template_keys(table_data: Mapping[str, Any], name: str, defs: list[dict],
                             value_keys: Collection[str]) -> dict[str, str | None]:
     """子表（F2）按模板同名表的列定义补认规则字段：模板列 ``{key: end_revenue, group: 本期发生额, label: 收入}``

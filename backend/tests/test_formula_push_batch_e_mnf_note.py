@@ -132,7 +132,8 @@ M_NO_ACCOUNT_CODES = ["M8"]
 ALL_M_CODES = [c for c in ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10") if c not in M_NO_ACCOUNT_CODES]
 
 #: 规则类用例的章节号参数（同步登记表用例仍用全量 M_NOTE_SECTIONS）
-M_PUSH_NOTE_SECTIONS = [t for t in M_NOTE_SECTIONS if t[0] not in M_NO_ACCOUNT_CODES]
+M_PUSH_NOTE_SECTIONS = [(code, listed, None if code == 'M9' else soe)
+                        for code, listed, soe in M_NOTE_SECTIONS if code not in M_NO_ACCOUNT_CODES]
 
 # M3 单独：section_by_template 只有 listed
 M3_LISTED_SECTION = "五、56"
@@ -166,7 +167,7 @@ M_ACCOUNT_CODES = {
 }
 
 # M 循环非对称章节号科目（除 M1 对称、M3 只 listed 外全部非对称；M8 无推送规则）
-M_ASYMMETRIC_CODES = ["M2", "M4", "M5", "M6", "M7", "M9", "M10"]
+M_ASYMMETRIC_CODES = ["M2", "M4", "M5", "M6", "M7", "M10"]
 
 
 # ========================================================================
@@ -259,7 +260,7 @@ ALL_MNF_CODES = ALL_M_CODES + ALL_N_CODES + ALL_F_CODES
 @pytest.mark.parametrize(
     "code,listed,soe", M_PUSH_NOTE_SECTIONS, ids=[t[0] for t in M_PUSH_NOTE_SECTIONS],
 )
-def test_m_note_rule_section_by_template(code: str, listed: str, soe: str):
+def test_m_note_rule_section_by_template(code: str, listed: str, soe: str | None):
     """M1/M2/M4~M7/M9/M10 章节号与前端 m*NoteSectionMap.ts 一致（双侧）。"""
     rule = _note_rule(code)
     sections = rule.target.sections

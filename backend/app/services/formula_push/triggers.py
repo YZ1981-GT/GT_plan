@@ -117,8 +117,9 @@ async def enqueue_note_refresh(project_id: UUID, year: int, *, actor_id: UUID | 
             queued = await enqueue_headless_refresh(db, project_id, int(year), actor_id=actor_id,
                                                     source_event=source_event)
             await db.commit()
-        if queued.get("error"):
-            logger.info("formula_push: 附注刷新未入队 project=%s：%s", project_id, queued["error"])
+        if queued.get("error") or queued.get("skipped"):
+            logger.info("formula_push: 附注刷新未入队 project=%s：%s", project_id,
+                        queued.get("error") or queued["skipped"])
             return False
         wake_worker("platform_job_worker")
         return True

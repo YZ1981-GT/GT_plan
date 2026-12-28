@@ -169,11 +169,12 @@ async def get_audit_log(
         _domain = p.get("domain") or _MODULE_TO_DOMAIN.get(str(p.get("module") or "report"), "report")
         rollbackable, blocked_reason = can_rollback(_domain, p)
         current_version: int | None = None
+        comparison = {}
         if rollbackable:
             if pid_uuid is None:
                 rollbackable, blocked_reason = False, "项目编号无效"
             else:
-                current_version, locate_reason = await current_version_for_entry(
+                current_version, locate_reason, comparison = await current_version_for_entry(
                     db, pid_uuid, object_id=_as_uuid(r[3]), payload=p, local_cache=local_cache)
                 if current_version is None:
                     rollbackable, blocked_reason = False, locate_reason
@@ -192,6 +193,7 @@ async def get_audit_log(
             "rollbackable": rollbackable,
             "rollback_blocked_reason": blocked_reason or None,
             "current_version": current_version,
+            **comparison,
         }
         items.append(item)
     return items
@@ -322,7 +324,7 @@ async def rollback_formula(
     await assert_project_permission(db, current_user, pid, "review")
     try:
         result = await rollback_from_log(db, project_id=pid, source_log_id=body.source_log_id,
-                                         expected_version=body.expected_version, user_id=current_user.id)
+                                         expected_version=body.expected_version, user_id=current_user.id, year=year)
     except FormulaSettingError as exc:
         await db.rollback()
         raise HTTPException(status_code=exc.status_code, detail=exc.to_detail()) from None
@@ -333,6 +335,7 @@ async def rollback_formula(
         "ok": True,
         "row_code": body.row_code,
         "slot_key": result["slot_key"],
+        "domain": result["domain"],
         "restored_formula": result["restored_formula"],
         "previous_formula": result["previous_formula"],
         "created_at": str(datetime.now(timezone.utc)),

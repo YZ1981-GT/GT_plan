@@ -91,7 +91,7 @@ _SKIP_CATEGORIES: dict[str, re.Pattern[str]] = {
     "B": re.compile(r"写入归属矩阵"),
     # 子表规则只按表名精确定位：章节里没有这张表（2026-10-27 起，spec note-pull-followup-closure R2.3）；排在 A 前 ——
     # 表名里可能带「行」（银行承兑汇票…），按 A 的「没有.*行」会认错类
-    "S": re.compile(r"子表规则只按表名精确定位"),
+    "S": re.compile(r"子表规则只按表名精确定位|底稿同步结果里没有「[^」]+」表"),
     # binding 声明的分册在本项目不存在（底稿被裁剪 / 未创建）
     "P": re.compile(r"binding 声明的分册 .* 在本项目不存在"),
     # 取数行对不上明细、表里有多个汇总行 ⇒ 不兜底（2026-10-31 起）；排在 A 前 —— 原因里也有「没有…行」
@@ -105,6 +105,7 @@ _SKIP_CATEGORIES: dict[str, re.Pattern[str]] = {
     # 披露表保持手工填写（宁缺勿造）；或项目附注模板是另一版（国企项目不写上市版披露表）。不是附注行匹配失败；
     # 排在 A 前 —— 原因里也有「没有…行」
     "W": re.compile(r"披露表保持手工填写|不写(上市|国企)版披露表"),
+    "shared_zero": re.compile(r"取数为 0，按实际内容出行，不补空行）；(?:本科目取数为 0，表里已有其他明细行|在建工程与工程物资共用合计行)"),
     "A": re.compile(r"没有.*行"),
     "C": re.compile(r"银行明细|银行存款明细|现金明细|取数.*未完成|明细尚未建立|财务公司分组"),
     "D": re.compile(r"不是「.*」|章节号"),
@@ -131,6 +132,8 @@ def _categorize(reason: str) -> str:
 #: 2026-10-31 现算（spec disclosure-note-template-word-realignment Task 34/35）：S=0 / P=20 / T=23 / Y=15 / Z=6 / A=4 / C=32 /
 #: D=5 / G=6 / I=2 / K=8 / L=12 / M=0 / other=0，合计 133
 _MAX_SKIPPED_BY_CATEGORY: dict[str, int] = {
+    "shared_zero": 6,
+    "prior_breakdown": 2,
     "B": 0,      # real=0（2026-11-04 现算：候选树与 HEAD 逐项 373 条相同、拒写 0）。矩阵推送条目 = 附注推送规则目标，
                  # 真实项目上非 0 = 按标题改投到未声明的章节、或规则表名与矩阵不一致 —— 先查原因再动矩阵，不调高本值
     "S": 4,      # real=0，子表规则：章节里没有这张表
@@ -238,6 +241,13 @@ async def _scenario() -> dict:
         if item.action in _SKIP_ACTIONS:
             reason = item.reason or ""
             cat = _categorize(reason)
+            if cat == 'Y' and item.rule_id == 'D4.note.main' and item.addr_id in {
+                'note://八、64/营业收入、营业成本/其他业务.prior#prior_revenue',
+                'note://八、64/营业收入、营业成本/其他业务.prior#prior_cost',
+            }:
+                cat = 'prior_breakdown'
+            if cat == 'shared_zero':
+                assert item.rule_id in {'G2.note.main', 'H2.note.main', 'M1.note.main'}
             cat_counts[cat] = cat_counts.get(cat, 0) + 1
     out["skip_categories"] = cat_counts
 
@@ -295,6 +305,7 @@ def test_formula_push_skip_reduction_on_real_pg():
 
     # ── 分类别棘轮（spec: formula-push-note-row-matching · 需求 3） ──
     cat_counts = out.get("skip_categories", {})
+    assert cat_counts.get('A', 0) + cat_counts.get('prior_breakdown', 0) <= _MAX_SKIPPED_BY_CATEGORY['A']
     for cat, max_count in _MAX_SKIPPED_BY_CATEGORY.items():
         actual = cat_counts.get(cat, 0)
         assert actual <= max_count, (
@@ -318,6 +329,11 @@ def test_categorize_known_patterns():
     # A: 行匹配失败
     assert _categorize("附注「存货」表中没有「存货_1401」行（公式推送不新建行）") == "A"
     assert _categorize("附注「营业收入和营业成本」表中没有「收入_6001」行（公式推送不新建行）") == "A"
+    zero = '附注「其他应收款」表中没有「应收利息」行（取数为 0，按实际内容出行，不补空行）'
+    assert _categorize(zero + '；本科目取数为 0，表里已有其他明细行，合计按本表其他行计算，附注保持原值') == 'shared_zero'
+    assert _categorize(zero + '；在建工程与工程物资共用合计行，不能用单一科目余额覆盖，附注保持原值') == 'shared_zero'
+    assert _categorize(zero.replace('取数为 0', '公式推送不新建行') + '；在建工程与工程物资共用合计行，不能用单一科目余额覆盖') == 'A'
+    assert _categorize('附注 八、42「其他应付款」的底稿同步结果里没有「按款项性质列示」表，仅旧模板中存在') == 'S'
     # C: 银行/现金明细未建立、财务公司分组
     assert _categorize("E1 银行明细取数未完成") == "C"
     assert _categorize("银行存款明细尚未建立（打开底稿时由四表带入）") == "C"

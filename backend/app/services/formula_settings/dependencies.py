@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections import deque
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -104,6 +105,27 @@ def upstream_refs(formula: str, report_types: dict[str, str]) -> list[dict[str, 
     return out
 
 
+def _unresolved_references(formula: str) -> list[str]:
+    """返回无法静态确定目标的引用，尤其是动态参数和自定义函数。"""
+    if not formula:
+        return []
+    names = {m.group(1).upper() for m in re.finditer(r'(?<![A-Z_])([A-Za-z_][A-Za-z0-9_]*)\s*\(', formula)}
+    warnings: list[str] = []
+    if 'ROW' in names and not _ROW.search(formula):
+        warnings.append('ROW 引用包含动态参数，无法静态定位')
+    try:
+        from app.services.formula_custom_functions import get_custom_registry
+        custom = get_custom_registry()
+        for name in sorted(names & set(custom)):
+            body = str(custom[name].get('expression') or '')
+            calls = {m.group(1).upper() for m in re.finditer(r'(?<![A-Z_])([A-Za-z_][A-Za-z0-9_]*)\s*\(', body)}
+            if 'ROW' in calls and not _ROW.search(body):
+                warnings.append(f'自定义函数 {name} 含动态引用，无法静态定位')
+    except Exception:
+        warnings.append('自定义函数注册表不可用，动态引用未分析')
+    return warnings
+
+
 def references(formula: str, *, row_code: str | None = None, account: str | None = None) -> bool:
     """公式是否精确引用目标行次 / 科目。"""
     if row_code:
@@ -122,6 +144,16 @@ def references(formula: str, *, row_code: str | None = None, account: str | None
             if _in_range(account, a, b):
                 return True
     return False
+
+
+def _referenced_row_codes(formula: str, known: set[str]) -> set[str]:
+    """公式引用的本表行次（与 :func:`references` 同口径，按已知行次展开区间）。"""
+    out = {m.group(2) for m in _ROW.finditer(formula) if m.group(2) in known}
+    out |= {m.group(2) for m in _REPORT.finditer(formula) if m.group(2) in known}
+    for m in _SUM_ROW.finditer(formula):
+        start, end = m.group(2), m.group(4)
+        out |= {code for code in known if _in_range(code, start, end) and _same_prefix(start, code)}
+    return out
 
 
 async def _slots(db: AsyncSession, project_id: uuid.UUID) -> tuple[dict[str, dict[str, Any]], list[str]]:
@@ -172,16 +204,71 @@ async def formula_dependencies(db: AsyncSession, project_id: uuid.UUID, addr_id:
     report_types = {k.partition(":")[2]: k.partition(":")[0] for k in report}
     row_code = slot_key.partition(":")[2] if slot_key else None
     formula = formula_text("report", report[slot_key].definition) if slot_key else ""
-    downstream: list[dict[str, Any]] = []
+    labels: dict[str, str] = {}
+    texts: dict[str, str] = {}
+    dependents: dict[str, list[str]] = {}
+    unresolved_addrs: dict[str, list[str]] = {}
+    report_codes = {key.rpartition(':')[2] for key in report}
     for domain, items in slots.items():
         for key, slot in items.items():
-            if domain == "report" and key == slot_key:
-                continue
+            addr = f"report:{key}" if domain == "report" else f"{domain}:{key}"
+            labels[addr] = f"{DOMAIN_LABELS[domain]} {slot.label or key}"
             text = formula_text(domain, slot.definition)
-            if text and references(text, row_code=row_code, account=account):
-                downstream.append({"type": domain, "label": f"{DOMAIN_LABELS[domain]} {slot.label or key}",
-                                   "addr_id": f"report:{key}" if domain == "report" else f"{domain}:{key}"})
+            if not text:
+                continue
+            texts[addr] = text
+            if unresolved := _unresolved_references(text):
+                unresolved_addrs[addr] = unresolved
+                continue
+            for code in _referenced_row_codes(text, report_codes):
+                dependents.setdefault(code, []).append(addr)
+
+    def children(addr: str) -> list[str]:
+        if not addr.startswith('report:'):
+            return []
+        code = addr.rsplit(':', 1)[1]
+        return [child for child in dependents.get(code, []) if child != addr]
+
+    direct: dict[str, dict[str, Any]] = {}
+    for addr, text in texts.items():
+        if addr == f"report:{slot_key}" or addr in unresolved_addrs:
+            continue
+        if references(text, row_code=row_code, account=account):
+            direct[addr] = {"type": addr.partition(':')[0], "label": labels[addr], "addr_id": addr}
+
+    transitive: list[dict[str, Any]] = []
+    visited = set(direct) | ({f"report:{slot_key}"} if slot_key else set())
+    queue = deque((addr, 1) for addr in direct)
+    deepest = 1
+    max_depth = 8
+    truncated = False
+    while queue:
+        addr, depth = queue.popleft()
+        for child in children(addr):
+            if child in visited:
+                continue
+            visited.add(child)
+            reached = depth + 1
+            if reached > max_depth:
+                truncated = True
+                continue
+            deepest = max(deepest, reached)
+            transitive.append({"addr_id": child, "type": child.partition(':')[0], "label": labels.get(child, child),
+                               "depth": reached})
+            queue.append((child, reached))
+
+    connected = set(direct) | {row['addr_id'] for row in transitive}
+    warnings = [reason for addr in sorted(connected) for reason in unresolved_addrs.get(addr, [])]
+    others = sorted(set(unresolved_addrs) - connected)
+    if others:
+        warnings.append(f'另有 {len(others)} 条公式含动态引用（如 {labels.get(others[0], others[0])}），未纳入依赖链')
+    if truncated:
+        warnings.append(f'依赖链超过 {max_depth} 层，已停止继续展开')
+    warnings = list(dict.fromkeys(warnings))
     return {"addr_id": f"report:{slot_key}" if slot_key else f"tb:{account}", "kind": kind, "formula": formula,
             "upstream": upstream_refs(formula, report_types) if formula else [],
-            "downstream": downstream[:200], "downstream_total": len(downstream),
+            "downstream": list(direct.values())[:200], "downstream_total": len(direct),
+            "transitive_downstream": transitive[:500], "transitive_downstream_total": len(transitive),
+            "transitive_downstream_depth": deepest if transitive else 0,
+            "dependency_warnings": warnings,
             "unavailable_domains": [{"domain": d, "label": DOMAIN_LABELS[d]} for d in unavailable]}

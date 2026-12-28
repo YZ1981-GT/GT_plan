@@ -217,6 +217,25 @@ describe('real FormulaManagerDialog page context', () => {
     w.unmount()
   })
 
+  it('自定义页按预设备份识别覆盖，只允许定位到同页同值的版本化公式', async () => {
+    endpoints.wpFormulas.current = async () => ({ items: [{ ...data('a').items[0], target_cell: 'B5', definition_version: 2 }] })
+    endpoints.userFormulas.current = async () => ({ user_formulas: {
+      '审定表E1-1!B5': { formula: '1', original_preset: '2' },
+    } })
+    const w = create()
+    await w.setProps({ modelValue: true })
+    await flushPromises()
+    const s = state(w)
+    s.activeCategory = 'user_formulas'
+    await flushPromises()
+    const item = s.userFormulasList[0]
+    expect(item.is_preset_override).toBe(true)
+    expect(s.userEditTarget(item)?.definition_version).toBe(2)
+    expect(s.userEditTarget({ ...item, cell_key: '审定表E1-10!B5' })).toBeUndefined()
+    expect(s.userEditTarget({ ...item, formula: '过期' })).toBeUndefined()
+    w.unmount()
+  })
+
   it('uses real wpId for user tab and rejects closed-session response', async () => {
     const w = create()
     await w.setProps({ modelValue: true })
