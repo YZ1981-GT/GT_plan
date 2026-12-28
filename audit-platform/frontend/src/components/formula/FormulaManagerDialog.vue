@@ -278,7 +278,7 @@
           </el-tab-pane>
           <!-- P2-3: 公式变更历史 Tab -->
           <el-tab-pane name="history">
-            <template #label>历史</template>
+            <template #label>变更记录</template>
             <FormulaHistoryTab
               v-if="visible && activeCategory === 'history' && projectId"
               :project-id="projectId"
