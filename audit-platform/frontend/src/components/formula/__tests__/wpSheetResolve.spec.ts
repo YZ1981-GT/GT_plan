@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesSheetIdentity, normalizeWpCode, resolveCurrentWpSheet } from '../wpSheetResolve'
+import { matchesSheetIdentity, matchesWpExtractionSheet, normalizeWpCode, normalizeWpSheetCode, resolveCurrentWpSheet } from '../wpSheetResolve'
 
 const sheets = [
   { domain: 'wp', parent_wp_code: 'D2', sheet_code: 'D2-1', sheet_name: '审定表D2-1' },
@@ -22,5 +22,13 @@ describe('wpSheetResolve', () => {
     expect(resolveCurrentWpSheet(sheets, 'D2', '审定表D2-1', new Set())?.sheet_code).toBe('D2-1')
     expect(resolveCurrentWpSheet(sheets, 'D2', '核实被函证单位信息D0-2', new Set())).toBeNull()
     expect(resolveCurrentWpSheet(sheets, 'D2', '核实被函证单位信息D0-2', new Set(['d0-2']))?.sheet_code).toBe('D0-2')
+  })
+
+  it('sheet 名归一与抽取行归属匹配（边界锚定，禁子串串页）', () => {
+    expect(normalizeWpSheetCode('E1_1', 'E1')).toBe('e1-1')
+    expect(matchesWpExtractionSheet({}, '', 'D2')).toBe(true)
+    expect(matchesWpExtractionSheet({ sheet_name: '审定表D2-1' }, 'D2-1', 'D2')).toBe(true)
+    expect(matchesWpExtractionSheet({ anchor: 'D6-1-tb-amount' }, 'D6-1', 'D6')).toBe(true)
+    expect(matchesWpExtractionSheet({ anchor: 'D6-10-tb-amount' }, 'D6-1', 'D6')).toBe(false)
   })
 })

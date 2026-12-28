@@ -649,7 +649,6 @@
 </template>
 
 <script setup lang="ts">
-import { cycleLabel } from '@/components/workpaper/generation/generationPlanModel'
 import { ref, shallowRef, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -675,7 +674,8 @@ import { consolSheetRows } from './formulaConsolSheetPresets'
 import { countFormulaCategories, filterFormulaRows, rowNeedsFormula as _rowNeedsFormula } from './formulaRowFilter'
 import { formulaHealthDesc, formulaHealthPercent, formulaSuggestionsOf, surfacedCoverageSummaryOf } from './formulaRowInsights'
 import { isPresetFormulaSource, isProjectStandard, rowEditScopeOf } from './formulaRowScope'
-import { normalizeWpCode, resolveCurrentWpSheet } from './wpSheetResolve'
+import { matchesWpExtractionSheet, normalizeWpCode, normalizeWpSheetCode, resolveCurrentWpSheet } from './wpSheetResolve'
+import { buildWpDomainTree } from './wpDomainTree'
 import { STATIC_NOTE_TREE } from './noteStaticTree'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
@@ -703,7 +703,6 @@ import { rowsToCsv } from './formulaCsvExport'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 import { useAddressRegistry } from '@/stores/addressRegistry'
 import { useAcnr, type AcnrSheetEntry } from '@/services/acnr/useAcnr'
-import { wpCodeNaturalCompare, sortSheetsForGroup, groupHeaderLabel } from '@/services/acnr/sheetDisplayName'
 import {
   useFormulaScopeCatalog,
   SCOPE_LABEL_MAP as SCOPE_CATALOG_LABEL_MAP,
@@ -762,7 +761,7 @@ import {
 } from './leftPanelAnchors'
 // 后端声明的独立节点（坐标目录里没有的表，如 D2 截止测试）：左树节点与打开定位
 import {
-  isOwnSheet, ownNodeCurrent, ownNodeTreeChildren, ownNodeTreeKey, parseOwnSheetNodes, type OwnSheetNode,
+  isOwnSheet, ownNodeCurrent, ownNodeTreeKey, parseOwnSheetNodes, type OwnSheetNode,
 } from './ownSheetNodes'
 // formula-settings-wiring-closure T11：提取面板组件
 import FormulaDependencyPanel from './panels/FormulaDependencyPanel.vue'
@@ -1613,64 +1612,6 @@ async function loadAcnrTree() {
   }
 }
 
-/** 从 ACNR sheet 列表按域构建 wp 子树（cycle → parent → sheet）；
- *  显示名读目录 display_label（后端 display.py 单一来源），这里只排序（sortSheetsForGroup，T30） */
-function buildWpDomainTree(sheets: AcnrSheetEntry[], own?: { wpCode: string; nodes: OwnSheetNode[] }) {
-  const ownParent = normalizeWpCode(own?.wpCode || '')
-  // 过滤掉 sheet_code === parent_wp_code 的幻影条目（catalog 中"底稿自身作为子 sheet"的占位，
-  // 如 D1 parent 下有 sheet_code='D1' 与 sheet_code='D1-1' 重复，前者是冗余占位应排除）
-  const wpSheets = sheets.filter(s => s.domain === 'wp' && s.sheet_code !== s.parent_wp_code)
-  // 按 cycle 分组
-  const byCycle = new Map<string, AcnrSheetEntry[]>()
-  for (const s of wpSheets) {
-    const c = s.cycle || s.parent_wp_code?.charAt(0) || '?'
-    if (!byCycle.has(c)) byCycle.set(c, [])
-    byCycle.get(c)!.push(s)
-  }
-  // 每个 cycle 下按 parent_wp_code 再分组（全部自然排序，避免 D10 排在 D2 前）
-  const cycleNodes: any[] = []
-  for (const [cycle, cycleSheets] of [...byCycle.entries()].sort((a, b) => wpCodeNaturalCompare(a[0], b[0]))) {
-    const byParent = new Map<string, AcnrSheetEntry[]>()
-    for (const s of cycleSheets) {
-      const p = s.parent_wp_code
-      if (!byParent.has(p)) byParent.set(p, [])
-      byParent.get(p)!.push(s)
-    }
-    const parentNodes = [...byParent.entries()]
-      .sort((a, b) => wpCodeNaturalCompare(a[0], b[0]))
-      .map(([parentCode, parentSheets]) => {
-        const children = sortSheetsForGroup(parentSheets).map(({ entry, label }) => ({
-          key: `wp_${entry.sheet_code?.replace(/-/g, '_')?.toLowerCase() || entry.addr_id}`,
-          label,
-          icon: '',
-          _addrId: entry.addr_id,
-          _wpCode: parentCode,               // 所属底稿(工作簿)编码，供 wp-id-by-code 解析 wp_id
-          _sheetCode: entry.sheet_code || '', // 具体 sheet 编码（如 E1-1），用于筛选该页公式
-        }))
-        // 宿主底稿下追加后端声明的独立节点（编码表之后，见 ownSheetNodes.ts）
-        const ownChildren = ownParent && normalizeWpCode(parentCode) === ownParent
-          ? ownNodeTreeChildren(parentCode, own!.nodes, children.map((c) => c._sheetCode))
-          : []
-        children.push(...(ownChildren as any[]))
-        return {
-          key: `wp_${parentCode.toLowerCase()}`,
-          // 父节点也带科目简称：如「D2 应收账款」，避免裸编码难辨识
-          label: groupHeaderLabel(parentCode, parentSheets),
-          icon: '',
-          children,
-          _wpCode: parentCode,
-          _sheetCode: '',
-        }
-      })
-    cycleNodes.push({
-      key: `wp_cycle_${cycle.toLowerCase()}`,
-      label: cycleLabel(cycle.toUpperCase()),
-      icon: '',
-      children: parentNodes,
-    })
-  }
-  return cycleNodes
-}
 
 const treeData = computed(() => {
   // Task 3.2 / ADR-FMC-05：当前页上下文（底稿实例页）左栏默认只显精确当前 sheet 的 anchors。
@@ -2038,28 +1979,7 @@ const pushNotNeededReason = computed(() => {
 const selectedWpSheetCode = ref('')
 
 
-function normalizeWpSheetCode(sheetName: string, _wpCode: string): string {
-  return normalizeWpCode(sheetName)
-}
 
-// 右栏「当前页公式」sheet 归属匹配：结构化精确等值 + fail-closed（Task 1.2 / ADR-FMC-01）。
-// 旧 matchSheetCode 的 `a.includes(b) || b.includes(a)` 子串匹配致 E1-1 串入 E1-10/14/15、
-// D2-1 串入 D2-10/12 —— 已删除，替换为 sheetIdentityMatch.ts 的结构化精确等值。
-
-function matchesWpExtractionSheet(row: any, sheetCode: string, _wpCode: string): boolean {
-  if (!sheetCode) return true
-  // 优先用结构身份（stable_sheet_key / sheet_codes / sheet_name）做精确等值匹配。
-  if (row?.stable_sheet_key || (Array.isArray(row?.sheet_codes) && row.sheet_codes.length) || row?.sheet_name) {
-    return matchRowToSelectedSheet(row, sheetCode)
-  }
-  // 兼容部分 D 循环 extractor 只给 anchor（如 D6-1-tb-amount）而无 sheet_name：
-  // 结构化前缀归属（anchor === code 或 anchor 以 `code-` 开头），用边界锚定避免
-  // `D6-10-...` 被 `D6-1` 子串串页（禁 includes）。
-  const anchor = normalizeWpCode(String(row?.anchor || row?.target_cell || ''))
-  const code = normalizeWpCode(sheetCode)
-  if (!anchor || !code) return false
-  return anchor === code || anchor.startsWith(`${code}-`)
-}
 
 /** 宿主 render-config 下发的 sheet 集（归一化）；未下发时为空集 = 退回前缀口径。 */
 const hostSheetCodeSet = computed<Set<string>>(
