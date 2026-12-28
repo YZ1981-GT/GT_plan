@@ -673,6 +673,7 @@ import FormulaTimelinePanel from './FormulaTimelinePanel.vue'
 import FormulaPushPanel from './FormulaPushPanel.vue'
 import { consolSheetRows } from './formulaConsolSheetPresets'
 import { countFormulaCategories, filterFormulaRows, rowNeedsFormula as _rowNeedsFormula } from './formulaRowFilter'
+import { formulaHealthDesc, formulaHealthPercent, formulaSuggestionsOf, surfacedCoverageSummaryOf } from './formulaRowInsights'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
@@ -2987,43 +2988,14 @@ const categoryFilter = ref<'all' | 'auto_calc' | 'logic_check' | 'reasonability'
 // Sprint 5.10: URI search + health
 const uriSearchQuery = ref('')
 
-const healthPercent = computed(() => {
-  const rows = currentRows.value
-  // Task 1.4：只读投影（surfaced/Tier B 溯源）不是可配置公式，从健康度分母剔除，
-  // 否则「说明元数据恒带 formula」会把健康度虚抬成 100%（伪装）。
-  const meaningful = rows.filter(r => _rowNeedsFormula(r) && !isReadonlyProjectionRow(r))
-  if (!meaningful.length) return null
-  const withFormula = meaningful.filter(r => r.formula).length
-  return Math.round((withFormula / meaningful.length) * 100)
-})
-
-const healthDesc = computed(() => {
-  const rows = currentRows.value
-  const meaningful = rows.filter(r => _rowNeedsFormula(r) && !isReadonlyProjectionRow(r))
-  const withFormula = meaningful.filter(r => r.formula).length
-  return `${withFormula}/${meaningful.length} 已配置`
-})
+const healthPercent = computed(() => formulaHealthPercent(currentRows.value))
+const healthDesc = computed(() => formulaHealthDesc(currentRows.value))
 
 // ── 智能公式建议（复盘修复 #9）──────────────────────────────────────────────
 /** 系统预设中有公式、但当前行无公式的那些行 = 建议列表。
  * `_upstream` 是 reportEffectiveRows 提供的全局/预设定义对象；比较摘要另存 `_upstream_snapshot`。 */
 const showSuggestions = ref(false)
-const formulaSuggestions = computed(() => {
-  const rows = currentRows.value
-  if (!rows.length) return []
-  return rows.filter((r: any) =>
-    _rowNeedsFormula(r)
-    && !isReadonlyProjectionRow(r)
-    && !r.formula
-    && r._upstream?.formula,  // 上游（全局或预设）中该行有公式
-  ).map((r: any) => ({
-    row_code: r.row_code,
-    row_name: r.row_name || '',
-    formula: r._upstream.formula,
-    formula_type: r._upstream.formula_category || 'auto_calc',
-    id: r.id,
-  }))
-})
+const formulaSuggestions = computed(() => formulaSuggestionsOf(currentRows.value))
 
 function onApplySuggestion(s: { row_code: string; formula: string; formula_type?: string; id?: string }) {
   const row = currentRows.value.find((r: any) => r.row_code === s.row_code)
@@ -3056,17 +3028,7 @@ const surfacedSourceHealthSummary = computed(() => surfacedSourceHealth(filtered
 
 // spec 公式管理第二轮体检 #3：科目级后端覆盖度（只看带 value_hint / current_value 的公式条目；
 // 只读投影行与无公式行不计入）。无公式条目可统计时返回 null（不显示提示条）。
-const surfacedCoverageSummary = computed(() => {
-  const rows = filteredRows.value.filter((r: any) =>
-    r.formula && !r.readonly && r.formula_source !== '底稿公式(wp_formula)'
-    && (r.value_hint || r.current_value != null || r.current_values || r.check_status))
-  if (!rows.length) return null
-  const withValue = rows.filter((r: any) => r.current_value != null || r.current_values || r.check_status).length
-  const hintRows = rows.filter((r: any) => r.value_hint && typeof r.value_hint === 'object')
-  const realtime = hintRows.filter((r: any) => r.value_hint?.text === '页面计算').length
-  const noRecord = hintRows.filter((r: any) => r.value_hint?.text === '无记录').length
-  return { total: rows.length, withValue, realtime, noRecord }
-})
+const surfacedCoverageSummary = computed(() => surfacedCoverageSummaryOf(filteredRows.value))
 
 // ── 选择 ──
 const selectedRows = ref<any[]>([])
