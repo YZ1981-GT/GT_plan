@@ -15,7 +15,6 @@ import logging
 from typing import Any
 from uuid import UUID, uuid4
 
-import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services import platform_job_service as jobs
@@ -54,7 +53,11 @@ async def enqueue_headless_refresh(
     返回 ``{"job_id": ..., "created": bool, "reused": bool}``。
     """
     from app.services.durable_task_authorization import resolve_task_actor
+    from app.services.note_headless_refresh_service import consolidated_project_reason
 
+    skip = await consolidated_project_reason(db, project_id, year)
+    if skip:
+        return {"job_id": None, "created": False, "reused": False, "skipped": skip}
     if actor_id is None:
         actor_id = await resolve_task_actor(db, project_id)
     if actor_id is None:
@@ -116,9 +119,15 @@ async def execute_headless_note_refresh(
     # 授权主体是 claim.actor_id（入队时已解析），这里只验证权限仍有效
     async with async_session() as db:
         from app.services.durable_task_authorization import _can_edit
+        from app.services.note_headless_refresh_service import consolidated_project_reason
 
         if not await _can_edit(db, claim.actor_id, claim.project_id):
             raise HeadlessJobError("授权主体已不具项目 edit 权限，任务失败")
+        # 入队后项目改成合并口径、或旧版本入队的任务：执行时再判一次
+        skip = await consolidated_project_reason(db, claim.project_id, year)
+    if skip:
+        return ExecutorOutcome(result_ref={"ok": True, "skipped": True, "reason": skip,
+                                           "source_event": payload.get("source_event")})
 
     if not await report(1, 3, "启动离屏附注刷新", "refreshing"):
         raise HeadlessJobLeaseLost("租约已失效")

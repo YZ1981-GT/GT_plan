@@ -140,6 +140,47 @@ async def test_batch_entry_with_consolidated_project_standalone_still_completes(
     assert ("generate_reports", standalone_id) in calls and ("generate_reports", consol_id) not in calls
 
 
+@pytest.mark.asyncio
+async def test_worker_persists_failed_refresh_with_partial_receipt(monkeypatch):
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from app.models.platform_job_models import PlatformJob, PlatformJobAttempt
+    from app.services import platform_job_service as jobs
+    from app.services.formula_hub import refresh_executor  # noqa: F401
+    from app.workers import platform_job_worker as worker
+    from tests.authz_world import sqlite_world
+
+    @asynccontextmanager
+    async def no_lock(*_a, **_kw):
+        yield
+
+    async def fail_notes(*_a):
+        raise RuntimeError('附注回连失败')
+
+    fns = _recording_fns([])
+    fns['refresh_notes'] = fail_notes
+    monkeypatch.setattr(hub_refresh, '_step_fns', lambda: fns)
+    monkeypatch.setattr(hub_refresh, 'project_refresh_lock', no_lock)
+    async with sqlite_world(monkeypatch, extra_tables=(PlatformJob.__table__, PlatformJobAttempt.__table__)) as world:
+        ident = await world.member('edit', 'auditor')
+        sessions = async_sessionmaker(world.db.bind, expire_on_commit=False)
+        monkeypatch.setattr('app.core.database.async_session', sessions)
+        monkeypatch.setattr(worker, 'async_session', sessions)
+        job, _ = await jobs.create_or_get_job(
+            world.db, operation='formula_hub_refresh', project_id=world.target.id,
+            actor_id=ident.user.id, idempotency_key='partial-receipt', payload_ref={'year': YEAR},
+        )
+        jid = job.id
+        await world.db.commit()
+        assert await worker.run_once() is True
+        async with sessions() as db:
+            snapshot = jobs.job_snapshot(await db.get(PlatformJob, jid))
+        assert snapshot['status'] == 'failed'
+        assert snapshot['result_ref']['status'] == 'partially_failed'
+        assert snapshot['result_ref']['steps']['recalc_tb']['status'] == 'completed'
+        assert '附注回连失败' in snapshot['result_ref']['steps']['refresh_notes']['error']
+
+
 # ── 单体报表引擎写入口拒绝合并项目；公式发布传播只标过期 ──────────────────────────────────────
 
 

@@ -38,7 +38,7 @@ from app.services.consol_note_table_totals import fmt_amount, to_decimal
 
 __all__ = [
     "TopNColumns", "TopNEntry", "TopNResult", "apply_topn_refresh", "group_unit_names", "rerank",
-    "section_topn_limit", "topn_columns", "topn_denominator", "topn_denominator_table", "topn_entries", "topn_limit",
+    "section_topn_limit", "topn_columns", "topn_section_ids", "topn_denominator", "topn_denominator_table", "topn_entries", "topn_limit",
     "topn_table", "write_topn",
 ]
 
@@ -70,6 +70,17 @@ def section_topn_limit(template_type: str, section_id: str) -> int | None:
 
     table = find_table(template_type, section_id) or {}
     return topn_limit(table.get("title") or table.get("name"))
+
+
+def topn_section_ids(template_type: str) -> set[str]:
+    """模板里全部前 N 名表的章节号（与逐个 :func:`section_topn_limit` 判定同一口径，只读一次模板）。"""
+    from app.services.consol_note_formula_service import consol_note_tables
+
+    first: dict[str, dict] = {}
+    for table in consol_note_tables(template_type):
+        first.setdefault(str(table.get("section_id") or ""), table)  # find_table 取同号的第一张
+    first.pop("", None)
+    return {sid for sid, t in first.items() if topn_limit(t.get("title") or t.get("name"))}
 
 
 def _norm(text: Any) -> str:

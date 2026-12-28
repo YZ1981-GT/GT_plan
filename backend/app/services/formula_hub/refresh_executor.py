@@ -66,6 +66,11 @@ async def execute_formula_hub_refresh(claim: jobs.PlatformJobClaim, report: Prog
             )
     except RefreshBusy as exc:
         raise FormulaHubRefreshBusyError(str(exc)) from exc
+    status = result["status"]
+    if status != "completed":
+        message = "刷新部分完成，请查看失败步骤" if status == "partially_failed" else "刷新失败，请查看步骤回执"
+        await report(len(steps), len(steps), message, "finished")
+        return ExecutorOutcome(result_ref=result, error_code=f"formula_refresh_{status}", error_message=message)
     await report(len(steps), len(steps), "刷新完成", "finished")
     return ExecutorOutcome(result_ref=result)
 

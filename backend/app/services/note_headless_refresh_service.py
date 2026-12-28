@@ -76,6 +76,22 @@ class HeadlessRefreshFailed(HeadlessRefreshError):
     """子进程报错退出或没有给出结果（502）。"""
 
 
+async def consolidated_project_reason(db: Any, project_id: UUID, year: int) -> str | None:
+    """合并项目不跑离屏附注刷新：原因与统一刷新跳过 ``refresh_notes`` 同一句；单体项目返回 None。
+
+    离屏刷新写的是单体附注（``disclosure_notes``），合并附注在 ``consol_note_data`` 由合并模块生成。原先只有统一刷新
+    跳过合并项目，手工触发端点与底稿写入后的自动入队照跑，底稿同步把已软删的单体附注章节复活（2026-12-21
+    重庆医药集团 八、10 / 八、64 即此复活）。
+    """
+    from app.services.formula_hub.refresh import CONSOLIDATED_SKIP_REASONS
+    from app.services.project_report_scope import consolidated_refresh_hint
+    from app.services.report_engine import is_consolidated_report_project
+
+    if not await is_consolidated_report_project(db, project_id):
+        return None
+    return f"{CONSOLIDATED_SKIP_REASONS['refresh_notes']}；{consolidated_refresh_hint(project_id, year)}"
+
+
 def loopback_api_base(server: Any, default_port: int | None = None) -> str:
     """子进程回连本后端的地址：请求所在服务的端口，主机一律 127.0.0.1（不用 localhost：Windows 先试 ::1 多等约 2s）。"""
     port = None

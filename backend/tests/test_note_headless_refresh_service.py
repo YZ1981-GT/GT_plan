@@ -530,6 +530,24 @@ async def test_endpoint_maps_failures(world, runner, monkeypatch, error, status)
 
 
 @pytest.mark.asyncio
+async def test_endpoint_refuses_consolidated_project_before_spawning(world, runner, monkeypatch):
+    """合并项目不跑离屏附注刷新（会复活单体附注章节）：409 + 中文原因，不拉起子进程。"""
+    import sqlalchemy as sa
+
+    from app.models.core import Project
+
+    identity = await world.edit_member()
+    await world.db.execute(sa.update(Project).where(Project.id == TARGET_PROJECT_ID).values(report_scope="consolidated"))
+    await world.db.commit()
+    child = _use(monkeypatch, FakeChild())
+    async with world.client(note_headless_refresh.router, user=identity.user) as client:
+        resp = await client.post(_URL)
+    assert resp.status_code == 409, resp.text
+    assert "合并附注由合并模块生成" in resp.text and "refresh-all" in resp.text
+    assert not child.calls
+
+
+@pytest.mark.asyncio
 async def test_endpoint_rejects_overlong_section(world, runner, monkeypatch):
     identity = await world.edit_member()
     child = _use(monkeypatch, FakeChild())

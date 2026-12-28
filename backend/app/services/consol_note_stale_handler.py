@@ -272,7 +272,7 @@ async def _affected_consol_sections(
     from app.models.consol_note_mapping_models import ConsolNoteMappingBinding
     from app.services.consol_note_detail_source_service import resolve_section_template_type
     from app.services.consol_note_section_mapping import all_mapped_sections, resolve_mapping_entry
-    from app.services.consol_note_topn import section_topn_limit
+    from app.services.consol_note_topn import topn_section_ids
 
     title_key = "".join(str(section_title or "").split())
     pairs = (await db.execute(
@@ -303,13 +303,19 @@ async def _affected_consol_sections(
 
     # 前 N 名表按单位动态重排，设计上不建 MappingBinding；仅按绑定反查会永远漏掉这些章节。
     # 用该企业在同一合并项目的任一绑定确认项目归属，再按章节映射补入动态表影响面。
+    # 前 N 名表集合每个模板只算一次：逐条映射调 section_topn_limit 每次都读模板文件修改时间并线性找表，
+    # 子企业每存一节附注就要上百次，离屏附注刷新 4 家并行时占后端 CPU 约 15%（2026-12-26 py-spy）。
+    topn_by_template: dict[str, set[str]] = {}
     for consol_pid in {pid for pid, _section in pairs}:
         if consol_pid not in template_types:
             template_types[consol_pid] = await resolve_section_template_type(db, consol_pid)
         template_type = template_types[consol_pid]
+        if template_type not in topn_by_template:
+            topn_by_template[template_type] = topn_section_ids(template_type)
+        topn_ids = topn_by_template[template_type]
         for entry in all_mapped_sections(template_type):
             section_id = str(entry.get("consol_section_id") or "")
-            if not section_id or not section_topn_limit(template_type, section_id):
+            if not section_id or section_id not in topn_ids:
                 continue
             if note_section:
                 same_number = entry.get("standalone_note_section") == note_section

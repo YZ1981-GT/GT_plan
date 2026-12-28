@@ -44,6 +44,9 @@ async def headless_refresh(
     ``refresh`` / ``elapsed_ms``。409 = 本项目本年度正在跑或已达并发上限；503 = 服务器上跑不起来（无 Node / 未构建 /
     构建过期）；504 = 超时已终止；502 = 执行器出错。"""
     user_id = current_user.id
+    reason = await headless.consolidated_project_reason(db, project_id, year)
+    if reason:
+        raise HTTPException(status_code=409, detail=reason)
     # 门禁查询的事务先结束：子进程要跑几十秒，期间不占连接（子进程的请求另取连接）
     await db.commit()
     try:

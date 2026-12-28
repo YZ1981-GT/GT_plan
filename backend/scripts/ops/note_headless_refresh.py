@@ -43,8 +43,9 @@ for _m in pkgutil.walk_packages(app.models.__path__, "app.models."):
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DENIED = 0, 1, 2, 3
 
 
-async def _authorize(username: str, project_id: UUID) -> UUID:
-    """按用户名找在用账号并过附注编辑门禁（与端点同一判定）；返回用户 id。不通过抛 ``PermissionError``（中文原因）。"""
+async def _authorize(username: str, project_id: UUID, year: int) -> UUID:
+    """按用户名找在用账号并过附注编辑门禁（与端点同一判定）；合并项目拒绝（与端点同一判定）；返回用户 id。
+    不通过抛 ``PermissionError``（中文原因）。"""
     async with async_session() as db:
         user = (await db.execute(sa.select(User).where(
             User.username == username, User.is_active == sa.true(), User.is_deleted == sa.false(),
@@ -55,6 +56,8 @@ async def _authorize(username: str, project_id: UUID) -> UUID:
             await assert_note_edit_access(db, user, project_id, consol_lock=False)
         except HTTPException as exc:
             raise PermissionError(f"{username} 不能刷新该项目附注：{note_edit_rejection_reason(exc)}") from None
+        if reason := await headless.consolidated_project_reason(db, project_id, year):
+            raise PermissionError(reason)
         user_id = user.id
     return user_id  # 只读判定：会话关闭即结束事务，执行器跑的几十秒里不占连接
 
@@ -70,7 +73,7 @@ def _emit(text: str) -> None:
 
 async def run(args: argparse.Namespace) -> int:
     try:
-        user_id = await _authorize(args.user, args.project)
+        user_id = await _authorize(args.user, args.project, args.year)
     except PermissionError as exc:
         print(str(exc), file=sys.stderr)
         return EXIT_DENIED
