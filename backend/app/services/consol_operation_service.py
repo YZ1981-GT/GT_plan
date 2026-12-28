@@ -457,7 +457,7 @@ async def record_progress(
         ConsolOperation.status == "running",
         ConsolOperation.revision == claim.revision,
         ConsolOperation.lease_owner == claim.lease_owner,
-    ).with_for_update())).scalar_one_or_none()
+    ).with_for_update(key_share=True))).scalar_one_or_none()
     if operation is None:
         return False
     if steps is not None:
@@ -653,13 +653,15 @@ def legacy_refresh_payload(operation: ConsolOperation) -> dict[str, Any]:
         "fallback_actions": list(fallback_actions),
         "is_full_run": is_full_operation_request(operation.operation_type, actions),
         "current_step": (operation.metrics or {}).get("current_step"),
+        "current": (operation.metrics or {}).get("current", 0),
+        "current_node": (operation.metrics or {}).get("current_node"),
+        "total_steps": (operation.metrics or {}).get("total_steps", 6),
         "steps_completed": refresh.get("steps_completed", [
             row.get("step") for row in operation.steps or [] if row.get("status") == "succeeded"
         ]),
         "steps_skipped": refresh.get("steps_skipped", [
             row.get("step") for row in operation.steps or [] if row.get("status") == "skipped"
         ]),
-        "total_steps": 6,
         "errors": list(operation.errors or []),
         "result": refresh or None,
         "created_at": _iso(operation.created_at),

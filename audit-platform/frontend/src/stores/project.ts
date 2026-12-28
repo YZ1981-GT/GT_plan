@@ -93,6 +93,8 @@ export const useProjectStore = defineStore('project', () => {
   const auditYear = ref<number | null>(null)
   const projectStatus = ref<string>('')
   const auditScope = ref<'standalone' | 'consolidated'>('standalone')
+  const auditScopeReady = ref(false)
+  let projectDetailFailed = false
   const roleInProject = ref<string | null>(null)
 
   // 项目选项列表（供单位切换下拉使用）
@@ -127,7 +129,9 @@ export const useProjectStore = defineStore('project', () => {
     const p = proj as any
     clientName.value = p?.client_name || p?.name || ''
     projectStatus.value = p?.status || ''
-    auditScope.value = p?.audit_scope || (p?.project_type === 'consolidated' ? 'consolidated' : 'standalone')
+    const scope = proj.report_scope ?? p.audit_scope ?? p.project_type
+    auditScope.value = scope === 'consolidated' ? 'consolidated' : 'standalone'
+    auditScopeReady.value = true
     projectAmountUnit.value = normalizeProjectAmountUnit(p?.amount_unit)
   }
 
@@ -148,6 +152,7 @@ export const useProjectStore = defineStore('project', () => {
   async function loadProjectInfo(pid: string, seq: number) {
     const proj = await fetchProjectDetail(pid)
     if (seq !== contextSeq || projectId.value !== pid) return
+    projectDetailFailed = !proj
     if (!proj) {
       projectAmountUnit.value = null
       if (yearStatus.value !== 'ready') yearStatus.value = 'failed'
@@ -164,6 +169,7 @@ export const useProjectStore = defineStore('project', () => {
   async function syncFromRoute(route: RouteLocationNormalizedLoaded) {
     const pid = route.params.projectId as string | undefined
     if (!pid) {
+      auditScopeReady.value = false
       // 非项目页面，清空（年度也清：没有项目就没有审计年度，下一个项目页不会先拿到这个年度）
       contextSeq++
       projectId.value = ''
@@ -186,8 +192,9 @@ export const useProjectStore = defineStore('project', () => {
 
     if (!changed) {
       // 同一项目：路由不带年度时保持当前年度；上次没取到项目信息（failed）⇒ 再导航时重取
-      if (yearStatus.value === 'failed') {
-        yearStatus.value = 'loading'
+      if (projectDetailFailed) {
+        projectDetailFailed = false
+        if (yearStatus.value === 'failed') yearStatus.value = 'loading'
         await loadProjectInfo(pid, ++contextSeq)
       }
       return
@@ -229,6 +236,7 @@ export const useProjectStore = defineStore('project', () => {
     }
     const proj = await fetchProjectDetail(pid)
     if (seq === contextSeq && projectId.value === pid) {
+      projectDetailFailed = !proj
       if (proj) {
         applyProjectInfo(proj)
         const resolved = resolveAuditYearFromProject(proj)
@@ -259,6 +267,8 @@ export const useProjectStore = defineStore('project', () => {
     projectAmountUnit.value = null
     projectStatus.value = ''
     auditScope.value = 'standalone'
+    auditScopeReady.value = false
+    projectDetailFailed = false
     roleInProject.value = null
     auditYear.value = null
 
@@ -360,6 +370,7 @@ export const useProjectStore = defineStore('project', () => {
     auditYear,
     projectStatus,
     auditScope,
+    auditScopeReady,
     roleInProject,
     projectOptions,
     yearOptions,

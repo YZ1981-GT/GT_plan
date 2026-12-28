@@ -85,15 +85,14 @@
             <span v-if="refreshState.note === 'failed' || refreshState.note === 'skipped'" class="gt-consol-refresh-note-status" data-testid="consol-note-refresh-status">
               附注{{ refreshState.note === 'failed' ? '刷新失败' : '已跳过' }}：{{ refreshState.noteReason }}
             </span>
-            <span v-if="refreshProgress.visible && refreshProgress.total" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); margin: 0 8px;">
-              {{ refreshProgress.current }}/{{ refreshProgress.total }} {{ refreshProgress.step }}
-            </span>
+            <span v-if="refreshProgress.visible" role="status" data-testid="consol-refresh-progress" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); margin: 0 8px;">{{ refreshProgress.step }}<template v-if="refreshProgress.total"> · 已完成 {{ refreshProgress.current }}/{{ refreshProgress.total }} 步</template><template v-if="refreshProgress.node"> · {{ refreshProgress.node }}</template></span>
             <el-button size="small" :loading="reaggregateLoading || !!reaggregateJobId" :disabled="!!reaggregateJobId" @click="onReaggregateNotes">📝 重新汇总附注</el-button>
           </template>
         </GtToolbar>
       </template>
     </GtPageHeader>
 
+    <RefreshReceipt v-if="refreshReceipt && !refreshProgress.visible" class="gt-consol-receipt" :summary="refreshReceipt.summary" :details="refreshReceipt.details" :warning="refreshReceipt.warning" />
     <ConsolReadinessBar ref="consolReadinessBarRef"
       :project-id="projectId" :year="effectiveConsolYear()"
       data-testid="consol-readiness-bar" />
@@ -746,6 +745,7 @@ import ReportEquityTable from '@/components/report/ReportEquityTable.vue'
 import { useReportColumns } from '@/views/composables/useReportColumns'
 import { handleApiError } from '@/utils/errorHandler'
 import { downloadFile, isRequestCancelled } from '@/utils/http'
+import RefreshReceipt from '@/components/common/RefreshReceipt.vue'
 import { useNavigationStack } from '@/composables/useNavigationStack'
 import { useProjectEvents } from '@/composables/useProjectEvents'
 import {
@@ -1009,8 +1009,7 @@ const refreshTracking = useConsolRefreshTracking({
   captureRefreshContext: () => captureRefreshContext(),
   getActiveTab: () => activeTab.value,
 })
-const refreshState = refreshTracking.state
-const refreshProgress = refreshTracking.progress
+const { state: refreshState, progress: refreshProgress, receipt: refreshReceipt } = refreshTracking
 
 /**
  * 一键级联刷新全部（需求 9 / Phase 2 A5）。
@@ -1036,7 +1035,7 @@ async function onRefreshAll() {
   const submitSequence = ++refreshSubmitSequence
   refreshAllLoading.value = true
   refreshProgress.visible = true
-  refreshProgress.step = ''
+  refreshProgress.step = '正在提交'
   refreshProgress.current = 0
   refreshProgress.total = 0
   refreshProgress.node = ''
@@ -1058,8 +1057,8 @@ async function onRefreshAll() {
       ElMessage.error('一键刷新返回数据异常，请重试')
       return
     }
-    ElMessage.success('已开始一键刷新，正在更新整棵树的报表与附注…')
-    refreshTracking.start(jobId, context)
+    ElMessage.success(res.status === 'running' ? '正在更新合并结果…' : '已提交合并全量刷新任务')
+    refreshTracking.start(jobId, context, res.status)
     trackingStarted = true
   } catch (e) {
     if (submitSequence !== refreshSubmitSequence || !isRefreshScopeCurrent(context)) return

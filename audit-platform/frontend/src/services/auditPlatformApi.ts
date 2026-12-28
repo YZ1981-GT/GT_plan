@@ -30,6 +30,7 @@
    audit_year?: number | string | null
    audit_period_end?: string | null
    audit_period_start?: string | null
+   report_scope?: string | null
    /** 项目默认金额单位；缺失/非法由 project store 降级，类型上不兜底成 'yuan' */
    amount_unit?: ProjectAmountUnit | null
  }

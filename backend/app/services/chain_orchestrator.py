@@ -750,10 +750,9 @@ class ChainOrchestrator:
         放在生成附注之后，附注章节已存在才推得进去。推送自带提交（含提交后对写入章节跑一次附注公式），
         先提交前面各步：推送失败回滚时不连带丢掉已重算的试算表、已生成的底稿 / 报表 / 附注。
         """
-        from collections import Counter
-
         from app.services.formula_push import engine as push_engine
         from app.services.formula_push.bindings import supported_wp_codes
+        from app.services.formula_push.skip_classification import SKIP_LIKE_ACTIONS, summarize_skip_items
         from app.services.workpaper_detail_auto_seed import seed_empty_details
 
         await db.commit()
@@ -764,25 +763,29 @@ class ChainOrchestrator:
             db, project_id=project_id, year=year, trigger=push_engine.MANUAL,
         )
         summary = result.summary()
-        # 跳过原因按次数归并（「附注尚未生成某章节」「明细尚未建立」等），让用户知道没写进去的为什么
-        reasons = Counter(
-            str(item.reason) for item in result.items
-            if getattr(item, "action", None) == "skipped" and getattr(item, "reason", None)
-        )
-        from app.services.formula_push.skip_classification import summarize_skip_categories
-
-        skip_categories = summarize_skip_categories(
-            [str(item.reason) for item in result.items
-             if getattr(item, "action", None) == "skipped" and getattr(item, "reason", None)]
-        )
+        # 跳过原因按类别 / 次数归并（skipped + conflict + blocked，合计 == skipped_count），
+        # 与运行明细逐项 category 同一分类函数，让用户知道没写进去的为什么。
+        skip_categories, review_reasons, top_skip_reasons = summarize_skip_items(result.items)
+        rules_by_reason: dict[str, set[str]] = {}
+        for item in result.items:
+            action = str(getattr(item, "action", "") or "")
+            reason = str(getattr(item, "reason", "") or "").strip()
+            if action in SKIP_LIKE_ACTIONS and reason and getattr(item, "rule_id", None):
+                rules_by_reason.setdefault(reason, set()).add(str(item.rule_id))
+        skip_review = [
+            {**row, "rules": sorted(rules_by_reason.get(row["reason"], set()))}
+            for row in review_reasons
+        ]
         return {
             "written": summary["written_count"],
             "unchanged": summary["unchanged_count"],
             "kept": summary["kept_count"],
             "skipped": summary["skipped_count"],
             "note_sections": len(summary["note_sections"]),
-            "top_skip_reasons": [{"reason": r, "count": n} for r, n in reasons.most_common(5)],
+            "top_skip_reasons": top_skip_reasons,
             "skip_categories": skip_categories,
+            "review_reasons": review_reasons,
+            "skip_review": skip_review,
             "warnings": summary["warnings"][:5],
             "detail_seed": detail_seed,
         }

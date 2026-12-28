@@ -10,7 +10,7 @@
  *
  * 设计：consol-note-node-refresh-and-formula-orchestration §六
  */
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { consolidation as P_consol } from '@/services/apiPaths'
@@ -83,9 +83,77 @@ export function useConsolRefreshTracking(deps: RefreshTrackingDeps) {
   }
 
   function stop() {
+    receipt.value = null
     generation += 1
     settled = true
     clearTransport()
+  }
+
+  const stepLabels: Record<string, string> = {
+    tree: '构建合并树', worksheet: '刷新合并工作表', trial: '重算合并试算',
+    reconcile: '核对合并结果', report: '生成合并报表', notes: '刷新合并附注',
+  }
+  type RefreshMetrics = {
+    nodes_refreshed?: number
+    duration_ms?: number
+    reconciliation?: { is_reconciled: boolean; diff_count: number } | null
+  }
+  type Terminal = RefreshMetrics & {
+    result?: RefreshMetrics | null
+    operation_status?: string
+    errors?: { step?: string; error?: string; message?: string }[]
+  }
+  const receipt = ref<{ summary: string; details: string[]; warning: boolean } | null>(null)
+
+  function buildReceipt(data: Terminal, ok: boolean, steps: string[], skipped: string[], message?: string) {
+    const { nodes_refreshed: nodes, duration_ms: ms, reconciliation: check } = data.result ?? data
+    const errors = Array.isArray(data.errors) ? data.errors : []
+    const names = Object.keys(stepLabels)
+    const done = names.filter(name => steps.includes(name) && !skipped.includes(name) && !errors.some(e => e.step === name))
+    const partial = data.operation_status === 'partial' || errors.length > 0 || done.length !== names.length
+    const title = !ok ? '全量刷新失败' : partial ? '全量刷新部分完成' : '全量刷新完成'
+    const parts = [title, `${done.length}/${names.length} 步`]
+    if (typeof nodes === 'number') parts.push(`${nodes} 个节点`)
+    const balanced = done.includes('reconcile') && check?.is_reconciled === true && check.diff_count === 0
+    if (balanced) parts.push('对账无差异')
+    else if (done.includes('reconcile') && check && check.diff_count > 0) parts.push(`对账差异 ${check.diff_count} 项`)
+    else parts.push(check?.is_reconciled === false ? '对账未通过' : '无对账结果')
+    if (typeof ms === 'number' && ms >= 0) {
+      const seconds = Math.round(ms / 1000)
+      const minutes = Math.floor(seconds / 60)
+      parts.push(`耗时 ${minutes ? `${minutes} 分 ` : ''}${seconds % 60} 秒`)
+    }
+    const details = names.map(name => {
+      const failure = errors.find(e => e.step === name)
+      const status = failure ? `失败（${failure.error || failure.message || '未知错误'}）`
+        : skipped.includes(name) ? '已跳过' : done.includes(name) ? '已完成' : '未完成'
+      return `${stepLabels[name]}：${status}`
+    })
+    for (const e of errors) {
+      if (!e.step || !names.includes(e.step)) details.push(e.error || e.message || '未知错误')
+    }
+    if (!ok && !errors.length && message) details.push(message)
+    return { summary: parts.join(' · '), details, warning: !ok || partial || !balanced }
+  }
+
+  let latestStep = -1
+  const completedSteps = new Set<string>()
+
+  function updateProgress(data: any) {
+    const queued = data.status === 'queued'
+    const step = data.current_step || data.step || ''
+    const order = queued ? -1 : Object.keys(stepLabels).indexOf(step) + 1
+    if (order < latestStep) return
+    latestStep = order
+    if (Array.isArray(data.steps_completed)) {
+      for (const name of data.steps_completed) completedSteps.add(name)
+    } else if (data.status === 'completed' && step) {
+      completedSteps.add(step)
+    }
+    progress.step = queued ? '等待执行' : stepLabels[step] || '准备执行'
+    progress.current = completedSteps.size
+    progress.total = Number(data.total ?? data.total_steps) || progress.total
+    progress.node = data.current_node || progress.node
   }
 
   /**
@@ -97,6 +165,7 @@ export function useConsolRefreshTracking(deps: RefreshTrackingDeps) {
     stepsCompleted: string[] | undefined, stepsSkipped: string[] | undefined,
     context: RefreshContext,
     token: number,
+    terminal?: Terminal,
   ) {
     if (token !== generation || settled) return
     const settleOuter = () => {
@@ -119,6 +188,9 @@ export function useConsolRefreshTracking(deps: RefreshTrackingDeps) {
     settled = true
     clearTransport()
     progress.visible = false
+    receipt.value = terminal
+      ? buildReceipt(terminal, ok, stepsCompleted ?? [], stepsSkipped ?? [], msg)
+      : { summary: '刷新状态查询超时，执行结果未知', details: ['后台任务可能仍在运行，请核对任务状态后再提交。'], warning: true }
 
     if (!ok) {
       state.tree = 'failed'
@@ -202,7 +274,9 @@ export function useConsolRefreshTracking(deps: RefreshTrackingDeps) {
     // 综合提示
     if (!canContinue()) return
     const noteOk = state.note === 'done' || state.note === 'skipped'
-    if (noteOk) {
+    if (noteOk && receipt.value?.warning) {
+      ElMessage.warning(receipt.value.summary)
+    } else if (noteOk) {
       ElMessage.success(msg || '一键刷新完成')
     } else {
       ElMessage.warning(`一键刷新完成，但附注重读${state.note === 'failed' ? '失败' : '跳过'}：${state.noteReason}`)
@@ -212,14 +286,26 @@ export function useConsolRefreshTracking(deps: RefreshTrackingDeps) {
   }
 
   /** 启动追踪：订阅 SSE 进度 + 轮询兜底。 */
-  function start(jobId: string, context: RefreshContext) {
+  function start(jobId: string, context: RefreshContext, status = 'queued') {
     clearTransport()
     const token = ++generation
     settled = false
+    receipt.value = null
+    latestStep = -1
+    completedSteps.clear()
+    Object.assign(progress, { visible: true, step: status === 'running' ? '准备执行' : '等待执行', current: 0, total: 0, node: '' })
     state.tree = 'pending'
     state.treeReason = ''
     state.note = 'pending'
     state.noteReason = ''
+
+    function settle(data: any, ok: boolean) {
+      const steps = Array.isArray(data.steps_completed) ? data.steps_completed : []
+      const skipped = Array.isArray(data.steps_skipped) ? data.steps_skipped : []
+      const error = data.errors?.[0]
+      const message = ok ? '一键刷新完成' : `一键刷新失败：${data.error || error?.error || error?.message || '未知错误'}`
+      return finish(ok, message, steps, skipped, context, token, data)
+    }
 
     // SSE
     try {
@@ -230,17 +316,9 @@ export function useConsolRefreshTracking(deps: RefreshTrackingDeps) {
         if (data.project_id && String(data.project_id) !== context.projectId) return
         if (data.year && Number(data.year) !== context.year) return
         if (eventName === 'consol.refresh.progress') {
-          progress.step = data.step || ''
-          progress.current = data.current || 0
-          progress.total = data.total || 0
-          progress.node = data.current_node || ''
-        } else if (eventName === 'consol.refresh.completed') {
-          const errCount = Array.isArray(data.errors) ? data.errors.length : 0
-          const steps = Array.isArray(data.steps_completed) ? data.steps_completed : []
-          const sk = Array.isArray(data.steps_skipped) ? data.steps_skipped : []
-          finish(true, errCount > 0 ? `一键刷新完成（${errCount} 步部分失败，请检查）` : '一键刷新完成', steps, sk, context, token).catch(() => {})
-        } else if (eventName === 'consol.refresh.error') {
-          finish(false, `一键刷新失败：${data.error || '未知错误'}`, undefined, undefined, context, token).catch(() => {})
+          if (deps.isContextCurrent(context)) updateProgress(data)
+        } else if (eventName === 'consol.refresh.completed' || eventName === 'consol.refresh.error') {
+          settle(data, eventName === 'consol.refresh.completed').catch(() => {})
         }
       }
       for (const ev of ['consol.refresh.progress', 'consol.refresh.completed', 'consol.refresh.error']) {
@@ -257,16 +335,11 @@ export function useConsolRefreshTracking(deps: RefreshTrackingDeps) {
       try {
         const st: any = await api.get(P_consol.refreshStatus(context.projectId, context.year, jobId))
         if (token !== generation || settled) return
-        if (st?.status === 'completed') {
-          const errCount = Array.isArray(st.errors) ? st.errors.length : 0
-          const steps = Array.isArray(st.steps_completed) ? st.steps_completed : []
-          const sk = Array.isArray(st.steps_skipped) ? st.steps_skipped : []
-          await finish(true, errCount > 0 ? `一键刷新完成（${errCount} 步部分失败，请检查）` : '一键刷新完成', steps, sk, context, token)
-          return
+        if ((st?.status === 'queued' || st?.status === 'running') && deps.isContextCurrent(context)) {
+          updateProgress(st)
         }
-        if (st?.status === 'failed') {
-          const errMsg = Array.isArray(st.errors) && st.errors.length ? st.errors[st.errors.length - 1]?.error : ''
-          await finish(false, `一键刷新失败：${errMsg || '未知错误'}`, undefined, undefined, context, token)
+        if (st?.status === 'completed' || st?.status === 'failed') {
+          await settle(st, st.status === 'completed')
           return
         }
       } catch { /* 单次轮询失败忽略 */ }
@@ -286,5 +359,5 @@ export function useConsolRefreshTracking(deps: RefreshTrackingDeps) {
     pollTimer = setTimeout(poll, 3000)
   }
 
-  return { state, progress, start, stop }
+  return { state, progress, receipt, start, stop }
 }

@@ -11,7 +11,7 @@
  *
  * @module composables/useChainExecution
  */
-import { ref, computed, type Ref } from 'vue'
+import { ref, computed, watch, type Ref } from 'vue'
 import { api } from '@/services/apiProxy'
 import { chainWorkflow } from '@/services/apiPaths'
 import { formulaHub } from '@/services/apiPaths/formula'
@@ -111,7 +111,10 @@ const TERMINAL_JOB_STATUSES = new Set(['succeeded', 'failed', 'cancelled'])
 /** 公式推送步的摘要（后端 chain_orchestrator._step_push_formulas） */
 export function summarizePushStep(summary: any): string {
   if (!summary || typeof summary !== 'object') return ''
-  const parts = [`写入 ${summary.written ?? 0} 项`, `未变化 ${summary.unchanged ?? 0} 项`]
+  if (summary.skipped === true) return ''
+  const parts: string[] = []
+  if (summary.written != null) parts.push(`写入 ${summary.written} 项`)
+  if (summary.unchanged != null) parts.push(`未变化 ${summary.unchanged} 项`)
   if (summary.kept) parts.push(`保留 ${summary.kept} 项`)
   if (summary.skipped) parts.push(`跳过 ${summary.skipped} 项`)
   const top = Array.isArray(summary.top_skip_reasons) ? summary.top_skip_reasons[0] : null
@@ -123,6 +126,8 @@ const SKIP_CATEGORY_LABELS: Record<string, string> = {
   design: '设计性跳过',
   data: '数据缺口',
   config: '配置缺口',
+  conflict: '并发冲突',
+  blocked: '归属拒写',
   other: '其他',
 }
 
@@ -156,6 +161,21 @@ export function summarizeLinkageStep(summary: any): string {
   return parts.join('，')
 }
 
+export function refreshReviewText(steps: Array<{ status?: string; summary?: unknown }>): string {
+  const counts = { data: 0, config: 0, conflict: 0, blocked: 0, other: 0 }
+  let warnings = 0
+  let pending = 0
+  for (const step of steps) {
+    if (step.status !== 'completed' || !step.summary) continue
+    const summary = step.summary as Record<string, unknown>
+    const cats = (summary.skip_categories ?? linkageSkipCategories(summary.results)) as Record<string, number>
+    for (const key of ['data', 'config', 'conflict', 'blocked', 'other'] as const) counts[key] += Number(cats[key]) || 0
+    if (Array.isArray(summary.warnings)) warnings += summary.warnings.length
+    pending += Number(summary.pending_count) || 0
+  }
+  return [summarizeSkipCategories({ skip_categories: counts }), warnings && `告警 ${warnings} 条`, pending && `未接入 ${pending} 张底稿`].filter(Boolean).join('，')
+}
+
 function linkageSkipCategories(results: unknown): Record<string, number> {
   const cats: Record<string, number> = {}
   if (!Array.isArray(results)) return cats
@@ -164,7 +184,8 @@ function linkageSkipCategories(results: unknown): Record<string, number> {
     const status = String((item as { status?: unknown }).status || '')
     if (status !== 'skipped' && status !== 'failed' && status !== 'conflict') continue
     const reason = String((item as { reason?: unknown }).reason || '')
-    const key = reason.includes('未登记') ? 'design'
+    const key = status === 'conflict' ? 'conflict'
+      : reason.includes('未登记') ? 'design'
       : (reason.includes('没有该底稿') || reason.includes('还没有行')) ? 'data'
       : 'other'
     cats[key] = (cats[key] || 0) + 1
@@ -203,7 +224,59 @@ export function summarizeRefreshStep(key: string, summary: any): string {
   return ''
 }
 
-export function useChainExecution(projectId: Ref<string>) {
+export interface FormulaReview {
+  category: 'data' | 'config'
+  reason: string
+  count: number
+  rules: string[]
+}
+
+interface DashboardReceipt {
+  summary: string
+  details: string[]
+  warning: boolean
+  review?: FormulaReview[]
+}
+
+function dashboardReceipt(steps: StepState[], status: string, duration: number | null, error?: string): DashboardReceipt {
+  const rows = DEFAULT_REFRESH_STEPS.map(key => steps.find(s => s.key === key) ?? { key, label: STEP_LABELS[key], status: 'pending' } as StepState)
+  const completed = rows.filter(s => s.status === 'completed')
+  const failed = rows.filter(s => s.status === 'failed').length
+  const skipped = rows.filter(s => s.status === 'skipped').length
+  const success = ['completed', 'succeeded'].includes(status) && completed.length === rows.length
+  const title = status === 'cancelled' ? '已取消' : success ? '完成'
+    : completed.length && completed.length < rows.length ? '部分完成' : '失败'
+  const parts = [`一键刷新${title}`, `${completed.length}/${rows.length} 步`]
+  if (failed) parts.push(`失败 ${failed} 步`)
+  if (skipped) parts.push(`跳过 ${skipped} 步`)
+  const push = completed.find(s => s.key === 'push_formulas')?.summary as Record<string, unknown> | undefined
+  const notes = completed.find(s => s.key === 'refresh_notes')?.summary as Record<string, unknown> | undefined
+  const categories = push?.skipped !== true ? push?.skip_categories as Record<string, number> | undefined : undefined
+  const data = Number(categories?.data) || 0
+  const config = Number(categories?.config) || 0
+  const pending = data + config
+  if (pending) parts.push(`公式待核对 ${pending} 项（数据 ${data}、配置 ${config}）`)
+  if (push && push.skipped !== true) {
+    for (const [key, label] of Object.entries({ written: '公式写入', unchanged: '未变化', kept: '保护保留', skipped: '跳过' })) {
+      if (typeof push[key] === 'number') parts.push(`${label} ${push[key]} 项`)
+    }
+  }
+  if (typeof notes?.synced_sections === 'number') parts.push(`附注写入 ${notes.synced_sections} 章`)
+  if (typeof duration === 'number') parts.push(`耗时 ${(duration / 1000).toFixed(1)} 秒`)
+  const details = rows.map(step => {
+    const state = { completed: '已完成', skipped: '已跳过', failed: '失败', pending: '未返回结果', running: '未完成' }[step.status]
+    const summary = step.key === 'push_formulas' && pending ? { ...push, top_skip_reasons: [] } : step.summary
+    const detail = step.status === 'completed' ? summarizeRefreshStep(step.key, summary) : step.error || step.reason
+    return `${step.label}：${state}${detail ? `（${detail}）` : ''}`
+  })
+  if (error && !rows.some(s => s.error === error)) details.push(error)
+  const review = pending ? (Array.isArray(push?.skip_review) ? push.skip_review : []) : undefined
+  return { summary: parts.join(' · '), details, warning: !success || pending > 0, review }
+}
+
+export function useChainExecution(projectId: Ref<string>, options: { inlineReceipt?: boolean; year?: Ref<number | null> } = {}) {
+  const receipt = ref<ReturnType<typeof dashboardReceipt> | null>(null)
+  let generation = 0
   const executing = ref(false)
   const executionId = ref<string | null>(null)
   const stepStates = ref<StepState[]>(buildInitialSteps())
@@ -224,7 +297,17 @@ export function useChainExecution(projectId: Ref<string>) {
     }))
   }
 
+  if (options.inlineReceipt) {
+    watch([projectId, () => options.year?.value], () => {
+      generation++
+      executing.value = false
+      executionId.value = null
+      resetSteps()
+    }, { flush: 'sync' })
+  }
+
   function resetSteps() {
+    receipt.value = null
     stepStates.value = buildInitialSteps()
     totalDurationMs.value = null
     executionStatus.value = ''
@@ -251,8 +334,9 @@ export function useChainExecution(projectId: Ref<string>) {
    */
   async function executeFullChain(year: number, steps?: StepKey[], force = false) {
     if (!projectId.value) return
-    if (executing.value) return
+    if (executing.value || disposed) return
 
+    const token = ++generation
     executing.value = true
     resetSteps()
     if (steps?.length) {
@@ -274,12 +358,14 @@ export function useChainExecution(projectId: Ref<string>) {
         body,
       )
 
+      if (token !== generation || disposed) return
       executionId.value = result.execution_id
       executionStatus.value = result.status
 
       // spec formula-hub-data-chain-closure R1.5：全链路改为公式管理数据中枢的耐久刷新任务，按 job_id 轮询进度
-      void pollHubJob(result.job_id || result.execution_id)
+      void pollHubJob(result.job_id || result.execution_id, token)
     } catch (err: any) {
+      if (token !== generation || disposed) return
       executing.value = false
       // 处理 409 冲突（项目正在执行中）
       const status = err?.response?.status
@@ -311,7 +397,7 @@ export function useChainExecution(projectId: Ref<string>) {
         return {
           key: known,
           label: STEP_LABELS[known] || (typeof info.label === 'string' ? info.label : key),
-          status: (info.status as StepStatus) || 'pending',
+          status: info.status === 'partially_failed' ? 'failed' : (info.status as StepStatus) || 'pending',
           durationMs: info.duration_ms,
           error: info.error,
           reason: info.reason || undefined,
@@ -326,17 +412,24 @@ export function useChainExecution(projectId: Ref<string>) {
   }
 
   /** 轮询中枢刷新任务直到结束（后台耐久执行，页面离开不影响任务本身） */
-  async function pollHubJob(jobId: string, attempt = 1): Promise<void> {
-    if (!executing.value || disposed || !jobId) return
+  async function pollHubJob(jobId: string, token: number, attempt = 1): Promise<void> {
+    if (!executing.value || disposed || !jobId || token !== generation) return
     try {
       const data: any = await api.get(formulaHub.refreshJob(projectId.value, jobId), { _dedupe: false } as any)
+      if (token !== generation || disposed) return
       const job = data?.job
       applyHubSteps(job)
       if (job && TERMINAL_JOB_STATUSES.has(job.status)) {
         const chainStatus = job.result_ref?.status
-        executionStatus.value = job.status === 'failed' ? 'failed' : (chainStatus || job.status)
+        executionStatus.value = job.status === 'cancelled' ? 'cancelled'
+          : job.status === 'failed' && chainStatus !== 'partially_failed' ? 'failed' : (chainStatus || job.status)
         totalDurationMs.value = job.result_ref?.total_duration_ms ?? null
         consolidatedNotice.value = job.result_ref?.consolidated_notice || ''
+        if (options.inlineReceipt && !consolidatedNotice.value) {
+          executing.value = false
+          receipt.value = dashboardReceipt(stepStates.value, job.status === 'succeeded' ? executionStatus.value : job.status, totalDurationMs.value, job.error_message)
+          return
+        }
         if (job.status === 'failed' && job.error_message) {
           for (const state of stepStates.value) {
             if (state.status === 'pending' || state.status === 'running') {
@@ -351,11 +444,14 @@ export function useChainExecution(projectId: Ref<string>) {
     } catch {
       // 读进度失败：继续按间隔重试，直到上限
     }
+    if (token !== generation || disposed) return
     if (attempt < POLL_MAX_ATTEMPTS) {
-      setTimeout(() => pollHubJob(jobId, attempt + 1), POLL_INTERVAL_MS)
+      setTimeout(() => pollHubJob(jobId, token, attempt + 1), POLL_INTERVAL_MS)
     } else {
       executing.value = false
-      ElMessage.warning('一键生成仍在后台执行，请稍后点「刷新」查看结果')
+      if (options.inlineReceipt) {
+        receipt.value = { summary: '刷新状态查询超时，执行结果未知', details: ['后台任务可能仍在运行，请核对任务状态后再提交。'], warning: true }
+      } else ElMessage.warning('一键生成仍在后台执行，请稍后点「刷新」查看结果')
     }
   }
 
@@ -423,7 +519,14 @@ export function useChainExecution(projectId: Ref<string>) {
     const skipped = stepStates.value.filter(s => s.status === 'skipped').length
     const total = stepStates.value.length
 
-    if (failed === 0 && skipped === 0) {
+    const review = refreshReviewText(stepStates.value)
+    if (executionStatus.value === 'cancelled') {
+      ElMessage.warning('一键刷新已取消')
+    } else if (executionStatus.value === 'failed' && !failed) {
+      ElMessage.error('一键刷新失败，请检查任务回执')
+    } else if (!failed && review) {
+      ElMessage.warning(`一键刷新完成：${completed}/${total} 步成功，待检查：${review}${skipped ? `，${skipped} 步跳过` : ''}`)
+    } else if (failed === 0 && skipped === 0) {
       ElMessage.success(`一键刷新完成：${completed}/${total} 步成功`)
     } else if (failed === 0) {
       ElMessage.warning(`一键刷新完成：${completed} 步成功，${skipped} 步跳过`)
@@ -441,6 +544,7 @@ export function useChainExecution(projectId: Ref<string>) {
 
   return {
     executing,
+    receipt,
     executionId,
     stepStates,
     totalDurationMs,

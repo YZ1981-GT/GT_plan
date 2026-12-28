@@ -11,6 +11,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useProjectStore } from '@/stores/project'
+import { getProject } from '@/services/auditPlatformApi'
 
 // Mock API calls
 vi.mock('@/services/auditPlatformApi', () => ({
@@ -32,6 +33,32 @@ describe('project store - P0-2 ProjectContext facade', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     emitSpy.mockClear()
+  })
+
+  it('loads the consolidation scope from project detail even when the route already has a year', async () => {
+    const store = useProjectStore()
+    vi.mocked(getProject).mockResolvedValueOnce({ id: 'group', report_scope: 'consolidated' })
+    const detail = store.syncFromRoute({ params: { projectId: 'group' }, query: { year: '2025' } } as any)
+    expect(store.auditScopeReady).toBe(false)
+    await detail
+    expect(store.auditScopeReady).toBe(true)
+    expect(store.auditScope).toBe('consolidated')
+  })
+
+  it('retries project scope on the next navigation when the requested year is already known', async () => {
+    const store = useProjectStore()
+    const route = { params: { projectId: 'group' }, query: { year: '2024' } } as any
+    vi.mocked(getProject)
+      .mockRejectedValueOnce(new Error('unavailable'))
+      .mockRejectedValueOnce(new Error('unavailable'))
+      .mockResolvedValueOnce({ id: 'group', report_scope: 'consolidated', audit_year: 2025 })
+
+    await store.syncFromRoute(route)
+    expect(store.auditScopeReady).toBe(false)
+    await store.syncFromRoute(route)
+    expect(store.auditScopeReady).toBe(true)
+    expect(store.auditScope).toBe('consolidated')
+    expect(store.year).toBe(2024)
   })
 
   describe('P0-2.1/2.2: currentProjectContext computed', () => {

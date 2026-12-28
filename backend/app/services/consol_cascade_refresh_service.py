@@ -101,7 +101,7 @@ async def _rollback_quietly(db: AsyncSession) -> None:
         logger.warning("级联刷新：下游步失败后回滚失败（已忽略）", exc_info=True)
 
 
-def _emit(
+async def _emit(
     progress_cb: Callable | None,
     step: str,
     current: int,
@@ -109,11 +109,13 @@ def _emit(
     current_node: str | None,
     status: str,
 ) -> None:
-    """安全调用进度回调（可同步、可为 None）。回调异常不影响编排链路。"""
+    """安全调用进度回调（可同步或异步、可为 None）。回调异常不影响编排链路。"""
     if progress_cb is None:
         return
     try:
-        progress_cb(step, current, total, current_node, status)
+        result = progress_cb(step, current, total, current_node, status)
+        if isinstance(result, Awaitable):
+            await result
     except Exception:  # noqa: BLE001 - 进度回调失败绝不应中断编排
         logger.warning("级联刷新进度回调失败（已忽略）：step=%s status=%s", step, status, exc_info=True)
 
@@ -155,7 +157,7 @@ async def refresh_all(
     resolved_basis: CalcBasis | None = None
 
     # ---- 步骤 1：build_tree（基础，统计节点数）-------------------------------
-    _emit(progress_cb, STEP_TREE, 1, TOTAL_STEPS, None, "running")
+    await _emit(progress_cb, STEP_TREE, 1, TOTAL_STEPS, None, "running")
     try:
         if resolved_tree is None:
             resolved_tree = await build_tree(db, parent_project_id)
@@ -186,17 +188,17 @@ async def refresh_all(
             result.nodes_refreshed = 0
             logger.warning("级联刷新：项目 %s 未找到企业树（build_tree 返回 None）", parent_project_id)
         result.steps_completed.append(STEP_TREE)
-        _emit(progress_cb, STEP_TREE, 1, TOTAL_STEPS, root_node_label, "completed")
+        await _emit(progress_cb, STEP_TREE, 1, TOTAL_STEPS, root_node_label, "completed")
     except Exception as exc:  # noqa: BLE001 - 失败隔离
         # 建树失败：无树则下游全部无意义，中断
         result.errors.append({"step": STEP_TREE, "node": None, "error": str(exc)})
         logger.exception("级联刷新建树失败，中断：项目=%s 年度=%s", parent_project_id, year)
-        _emit(progress_cb, STEP_TREE, 1, TOTAL_STEPS, None, "error")
+        await _emit(progress_cb, STEP_TREE, 1, TOTAL_STEPS, None, "error")
         result.duration_ms = int((time.monotonic() - t0) * 1000)
         return result
 
     # ---- 步骤 2：worksheet recalc_full（关键步，内部自行 commit）-------------
-    _emit(progress_cb, STEP_WORKSHEET, 2, TOTAL_STEPS, root_node_label, "running")
+    await _emit(progress_cb, STEP_WORKSHEET, 2, TOTAL_STEPS, root_node_label, "running")
     try:
         if before_write is not None:
             await before_write()
@@ -209,16 +211,16 @@ async def refresh_all(
             basis=resolved_basis,
         )
         result.steps_completed.append(STEP_WORKSHEET)
-        _emit(progress_cb, STEP_WORKSHEET, 2, TOTAL_STEPS, root_node_label, "completed")
+        await _emit(progress_cb, STEP_WORKSHEET, 2, TOTAL_STEPS, root_node_label, "completed")
     except Exception as exc:  # noqa: BLE001 - 失败隔离
         result.errors.append({"step": STEP_WORKSHEET, "node": root_node_label, "error": str(exc)})
         logger.exception("级联刷新 worksheet 失败（关键步），中断：项目=%s 年度=%s", parent_project_id, year)
-        _emit(progress_cb, STEP_WORKSHEET, 2, TOTAL_STEPS, root_node_label, "error")
+        await _emit(progress_cb, STEP_WORKSHEET, 2, TOTAL_STEPS, root_node_label, "error")
         result.duration_ms = int((time.monotonic() - t0) * 1000)
         return result
 
     # ---- 步骤 3：trial recalculate_trial（关键步，只 flush → 本步后统一 commit）
-    _emit(progress_cb, STEP_TRIAL, 3, TOTAL_STEPS, root_node_label, "running")
+    await _emit(progress_cb, STEP_TRIAL, 3, TOTAL_STEPS, root_node_label, "running")
     try:
         if before_write is not None:
             await before_write()
@@ -234,28 +236,28 @@ async def refresh_all(
         # consol_elimination 落库后 report / notes 读到最新合并数。
         await db.commit()
         result.steps_completed.append(STEP_TRIAL)
-        _emit(progress_cb, STEP_TRIAL, 3, TOTAL_STEPS, root_node_label, "completed")
+        await _emit(progress_cb, STEP_TRIAL, 3, TOTAL_STEPS, root_node_label, "completed")
     except Exception as exc:  # noqa: BLE001 - 失败隔离
         result.errors.append({"step": STEP_TRIAL, "node": root_node_label, "error": str(exc)})
         logger.exception("级联刷新 trial 失败（关键步），中断：项目=%s 年度=%s", parent_project_id, year)
-        _emit(progress_cb, STEP_TRIAL, 3, TOTAL_STEPS, root_node_label, "error")
+        await _emit(progress_cb, STEP_TRIAL, 3, TOTAL_STEPS, root_node_label, "error")
         result.duration_ms = int((time.monotonic() - t0) * 1000)
         return result
 
     # ---- 步骤 4：reconcile（下游观测，永不阻断；仍防御式 try/except）---------
-    _emit(progress_cb, STEP_RECONCILE, 4, TOTAL_STEPS, root_node_label, "running")
+    await _emit(progress_cb, STEP_RECONCILE, 4, TOTAL_STEPS, root_node_label, "running")
     try:
         result.reconciliation = await reconcile_worksheet_vs_trial(db, parent_project_id, year)
         result.steps_completed.append(STEP_RECONCILE)
-        _emit(progress_cb, STEP_RECONCILE, 4, TOTAL_STEPS, root_node_label, "completed")
+        await _emit(progress_cb, STEP_RECONCILE, 4, TOTAL_STEPS, root_node_label, "completed")
     except Exception as exc:  # noqa: BLE001 - 失败隔离（下游步：记录后继续）
         await _rollback_quietly(db)
         result.errors.append({"step": STEP_RECONCILE, "node": root_node_label, "error": str(exc)})
         logger.exception("级联刷新对账失败（下游步，继续）：项目=%s 年度=%s", parent_project_id, year)
-        _emit(progress_cb, STEP_RECONCILE, 4, TOTAL_STEPS, root_node_label, "error")
+        await _emit(progress_cb, STEP_RECONCILE, 4, TOTAL_STEPS, root_node_label, "error")
 
     # ---- 步骤 5：report 生成（下游步，Phase 1 A3 后已 async，需 await；失败记录后继续）----
-    _emit(progress_cb, STEP_REPORT, 5, TOTAL_STEPS, root_node_label, "running")
+    await _emit(progress_cb, STEP_REPORT, 5, TOTAL_STEPS, root_node_label, "running")
     try:
         if before_write is not None:
             await before_write()
@@ -290,17 +292,17 @@ async def refresh_all(
         # 否则 session 退出时会回滚已生成的 financial_report 行。
         await db.commit()
         result.steps_completed.append(STEP_REPORT)
-        _emit(progress_cb, STEP_REPORT, 5, TOTAL_STEPS, root_node_label, "completed")
+        await _emit(progress_cb, STEP_REPORT, 5, TOTAL_STEPS, root_node_label, "completed")
     except Exception as exc:  # noqa: BLE001 - 失败隔离（下游步：记录后继续）
         await _rollback_quietly(db)
         result.errors.append({"step": STEP_REPORT, "node": root_node_label, "error": str(exc)})
         logger.exception("级联刷新报表失败（下游步，继续）：项目=%s 年度=%s", parent_project_id, year)
-        _emit(progress_cb, STEP_REPORT, 5, TOTAL_STEPS, root_node_label, "error")
+        await _emit(progress_cb, STEP_REPORT, 5, TOTAL_STEPS, root_node_label, "error")
 
     # ---- 步骤 6：notes（下游步：与合并推送同一附注刷新、同一把锁；失败记录后继续）--------
     # 尚未待更新的行标 consol_push，再逐节点刷新。拉数行不覆盖：公式值变了改标待重新汇总，
     # 没变且原因只是本次推送则清掉；已有真实原因不覆盖。刷新服务逐节点自行提交。
-    _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "running")
+    await _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "running")
     try:
         stats = await refresh_notes_exclusive(
             db,
@@ -315,23 +317,23 @@ async def refresh_all(
         await _rollback_quietly(db)
         result.errors.append({"step": STEP_NOTES, "node": root_node_label, "error": str(exc)})
         logger.exception("级联刷新合并附注失败（下游步，继续）：项目=%s 年度=%s", parent_project_id, year)
-        _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "error")
+        await _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "error")
     else:
         step_status, detail = note_step_verdict(stats)
         if step_status == "succeeded":
             result.steps_completed.append(STEP_NOTES)
-            _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "completed")
+            await _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "completed")
         elif step_status in ("partial", "failed"):
             result.errors.append({
                 "step": STEP_NOTES,
                 "node": root_node_label,
                 "error": detail,
             })
-            _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "error")
+            await _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "error")
         else:
             result.steps_skipped.append(STEP_NOTES)
             logger.info("级联刷新：合并附注步骤已跳过（项目=%s 统计=%s）", parent_project_id, detail)
-            _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "skipped")
+            await _emit(progress_cb, STEP_NOTES, 6, TOTAL_STEPS, root_node_label, "skipped")
 
     result.duration_ms = int((time.monotonic() - t0) * 1000)
     logger.info(

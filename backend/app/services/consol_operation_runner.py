@@ -272,6 +272,7 @@ async def _execute_refresh(
     tree: Any,
     started: float,
 ) -> ExecutionResult:
+    from app.core.database import async_session
     from app.services.consol_cascade_refresh_service import refresh_all
     from app.services.consol_push_service import _advisory_lock, _assert_target_unlocked
     from app.services.consol_refresh_job_service import SSE_COMPLETED, SSE_ERROR, SSE_PROGRESS
@@ -283,14 +284,29 @@ async def _execute_refresh(
 
     progress: dict[str, dict[str, Any]] = {}
 
-    def publish(step: str, current: int, total: int, current_node: str | None, status: str) -> None:
-        progress[step] = {
+    async def publish(step: str, current: int, total: int, current_node: str | None, status: str) -> None:
+        row = {
             "step": step,
             "status": "succeeded" if status == "completed" else status,
             "current": current,
             "total": total,
             "current_node": current_node,
         }
+        progress[step] = row
+        async with async_session() as progress_db:
+            if not await record_progress(
+                progress_db,
+                claim,
+                steps=list(progress.values()),
+                metrics={
+                    "current_step": step,
+                    "current": current,
+                    "total_steps": total,
+                    "current_node": current_node,
+                },
+            ):
+                return
+            await progress_db.commit()
         event_bus.broadcast_raw(SSE_PROGRESS, {
             "project_id": str(claim.project_id),
             "year": claim.year,
@@ -302,6 +318,7 @@ async def _execute_refresh(
             "total": total,
             "current_node": current_node,
             "status": status,
+            "steps_completed": [name for name, row in progress.items() if row["status"] == "succeeded"],
         })
 
     await _advisory_lock(db, claim.project_id, claim.year)
@@ -411,6 +428,7 @@ async def _execute_refresh(
         "steps_skipped": list(result.steps_skipped),
         "errors": errors,
         "duration_ms": result.duration_ms,
+        "reconciliation": refresh_result["reconciliation"],
     }
     if event == SSE_ERROR:
         payload["error"] = errors[0].get("message") if errors and "message" in errors[0] else (

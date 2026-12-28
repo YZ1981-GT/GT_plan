@@ -198,6 +198,62 @@ async def test_cancel_and_legacy_partial_payload(db: AsyncSession, monkeypatch: 
 
 
 @pytest.mark.asyncio
+async def test_refresh_progress_is_visible_before_operation_finishes(db, monkeypatch):
+    from inspect import isawaitable
+
+    from app.core import database
+    from app.services import consol_operation_runner as runner
+
+    p = project()
+    db.add(p)
+    await db.commit()
+    install_snapshot(monkeypatch)
+    request = await service.request_operation(
+        db, project_id=p.id, year=YEAR, operation_type='refresh_all',
+        idempotency_key='progress-test', trigger_source='manual',
+    )
+    await db.commit()
+    claim = await service.claim_next_operation(db, lease_owner=uuid.uuid4())
+    assert claim is not None
+    await db.commit()
+    reader_factory = async_sessionmaker(db.bind, expire_on_commit=False)
+    monkeypatch.setattr(database, 'async_session', reader_factory)
+
+    async def refresh(*args, progress_cb, **kwargs):
+        for step, index, state in [('tree', 1, 'completed'), ('worksheet', 2, 'running')]:
+            emitted = progress_cb(step, index, 6, '集团', state)
+            if isawaitable(emitted):
+                await emitted
+        async with reader_factory() as reader:
+            operation = await service.get_operation(reader, p.id, YEAR, claim.operation_id)
+            payload = service.legacy_refresh_payload(operation)
+            assert payload['status'] == 'running'
+            assert payload['current_step'] == 'worksheet'
+            assert payload['current_node'] == '集团'
+            assert payload['steps_completed'] == ['tree']
+        return SimpleNamespace(
+            nodes_refreshed=1, steps_completed=['tree', 'worksheet'], steps_skipped=[],
+            errors=[], duration_ms=25, report_run_id=None,
+            reconciliation=SimpleNamespace(is_reconciled=True, diffs=[], max_abs_diff=0),
+        )
+
+    with patch('app.services.consol_cascade_refresh_service.refresh_all', new=refresh), \
+         patch('app.services.consol_push_service._advisory_lock', new=AsyncMock()), \
+         patch('app.services.consol_push_service._assert_target_unlocked', new=AsyncMock()), \
+         patch('app.services.consol_report_run_service.reserve_consol_report_run', new=AsyncMock()), \
+         patch.object(runner, '_post_vector', new=AsyncMock(return_value=vector())), \
+         patch.object(runner, 'complete_operation', new=AsyncMock(return_value=True)):
+        execution = await runner._execute_refresh(
+            db, request.operation, claim,
+            ConsolContext(project_id=p.id, year=YEAR, run_id=claim.operation_id, tree_fingerprint='a' * 64),
+            SimpleNamespace(node_key='ROOT:consol'), 0.0,
+        )
+        assert execution.event_payload['reconciliation'] == {
+            'is_reconciled': True, 'diff_count': 0, 'max_abs_diff': '0',
+        }
+
+
+@pytest.mark.asyncio
 async def test_refresh_runner_publishes_report_run_ref_with_existing_refs_preserved():
     """refresh 最终 CAS 同时写 refresh_result、report_run_id 与 input revision；漏任一项都应失败。"""
     from app.services import consol_operation_runner as runner

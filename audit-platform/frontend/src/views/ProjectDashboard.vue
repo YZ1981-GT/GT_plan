@@ -14,11 +14,13 @@
       <el-button
         type="primary"
         :loading="chainExec.executing.value"
-        :disabled="chainExec.executing.value"
+        :disabled="!projectStore.auditScopeReady || chainExec.executing.value"
         @click="onRefreshAll"
         class="gt-pd-refresh-all-btn"
       >
-        <template v-if="chainExec.executing.value">执行中...</template>
+        <template v-if="!projectStore.auditScopeReady">待确认项目口径</template>
+        <template v-else-if="projectStore.auditScope === 'consolidated'">前往合并全量刷新</template>
+        <template v-else-if="chainExec.executing.value">执行中...</template>
         <template v-else>一键刷新全部</template>
       </el-button>
       <el-button :disabled="chainExec.executing.value" @click="showBatchSampling = true">一键抽凭</el-button>
@@ -26,7 +28,19 @@
     </div>
 
     <!-- 全链路执行进度面板 -->
-    <div v-if="chainExec.executing.value || showChainProgress" class="gt-pd-chain-progress">
+    <RefreshReceipt v-if="receipt" :summary="receipt.summary" :details="receipt.details" :warning="receipt.warning">
+      <section v-if="receipt.review" class="gt-formula-review" aria-label="公式待核对">
+        <p v-if="!receipt.review.length">本次回执未记录逐项原因，下次刷新后可查看。</p>
+        <div v-for="item in receipt.review" :key="item.reason" class="gt-formula-review-row">
+          <strong>{{ item.category === 'data' ? '数据缺口' : '配置缺口' }} {{ item.count }} 项</strong>
+          <span>{{ item.reason }}<small v-if="item.rules.length">规则：{{ item.rules.join('、') }}</small></span>
+          <router-link v-if="reviewTarget(item.reason)" :to="reviewTarget(item.reason)!.to" target="_blank" rel="noopener">
+            {{ reviewTarget(item.reason)!.label }}
+          </router-link>
+        </div>
+      </section>
+    </RefreshReceipt>
+    <div v-else-if="chainExec.executing.value" class="gt-pd-chain-progress">
       <div class="gt-chain-steps">
         <div
           v-for="step in chainExec.stepStates.value"
@@ -64,14 +78,6 @@
           </span>
         </div>
       </div>
-      <el-button
-        v-if="!chainExec.executing.value && showChainProgress"
-        size="small"
-        text
-        @click="showChainProgress = false"
-      >
-        收起
-      </el-button>
     </div>
 
     <el-row :gutter="16">
@@ -172,7 +178,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import * as P from '@/services/apiPaths'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { use } from 'echarts/core'
 import { PieChart, BarChart } from 'echarts/charts'
 import { TitleComponent, TooltipComponent, GridComponent } from 'echarts/components'
@@ -192,30 +198,51 @@ import BatchVoucherSamplingDialog from '@/components/workpaper/voucher-sampling/
 import VoucherSamplingLedgerDialog from '@/components/workpaper/voucher-sampling/VoucherSamplingLedgerDialog.vue'
 import { useChainExecution, summarizeRefreshStep } from '@/composables/useChainExecution'
 import { useProjectStore } from '@/stores/project'
+import RefreshReceipt from '@/components/common/RefreshReceipt.vue'
 
 use([PieChart, BarChart, TitleComponent, TooltipComponent, GridComponent, CanvasRenderer])
 
 const route = useRoute()
+const router = useRouter()
 const projectId = computed(() => route.params.projectId as string)
 const projectStore = useProjectStore()
 const projectYear = computed<number | null>(() => projectStore.year ?? null)
 
 // ── 全链路执行 ──
-const chainExec = useChainExecution(projectId)
-const showChainProgress = ref(false)
+const chainExec = useChainExecution(projectId, { inlineReceipt: true, year: projectYear })
+const receipt = chainExec.receipt
+
+function reviewTarget(reason: string) {
+  const params = { projectId: projectId.value }
+  const query = projectYear.value == null ? {} : { year: String(projectYear.value) }
+  if (/试算表|没有上年项目/.test(reason)) return { label: '核对试算表', to: { name: 'TrialBalance', params, query } }
+  if (/附注|章节/.test(reason)) return { label: '核对附注', to: { name: 'DisclosureNotes', params, query } }
+  if (/科目映射/.test(reason)) return { label: '核对科目映射', to: { name: 'AccountMapping', params, query } }
+  if (/底稿|明细/.test(reason)) return { label: '核对底稿', to: { name: 'WorkpaperList', params, query } }
+}
 const showBatchSampling = ref(false)
 const showSamplingLedger = ref(false)
 
 /** 一键刷新全部按钮点击 */
 async function onRefreshAll() {
+  if (!projectStore.auditScopeReady) return
+  const pid = projectId.value
   const year = projectYear.value
+  if (projectStore.auditScope === 'consolidated') {
+    await router.push({
+      name: 'Consolidation',
+      params: { projectId: projectId.value },
+      query: year == null ? {} : { year: String(year) },
+    })
+    return
+  }
   if (year == null) {
     ElMessage.warning('未设置审计年度，请先在项目基本信息中填写')
     return
   }
   try {
     await ElMessageBox.confirm(
-      '将依次执行：\n1. 重算试算表\n2. 生成报表\n3. 底稿表间关联\n4. 公式推送\n5. 附注从底稿刷新\n\n不会重新生成底稿，也不会新建附注章节。合并项目会跳过只适用于单体的步骤，请改用合并模块的全量刷新。',
+      '将依次执行：\n1. 重算试算表\n2. 生成报表\n3. 底稿表间关联\n4. 公式推送\n5. 附注从底稿刷新\n\n不会重新生成底稿，也不会新建附注章节。',
       '一键刷新全部',
       {
         confirmButtonText: '确认执行',
@@ -227,7 +254,7 @@ async function onRefreshAll() {
     return // 用户取消
   }
 
-  showChainProgress.value = true
+  if (pid !== projectId.value || year !== projectYear.value || !projectStore.auditScopeReady || projectStore.auditScope !== 'standalone') return
   await chainExec.executeFullChain(year)
 }
 
@@ -408,6 +435,20 @@ onMounted(refresh)
 }
 .gt-pd-workflow-bar > :first-child {
   flex: 1;
+}
+.gt-formula-review { max-height: 28vh; overflow: auto; margin-block: 6px; }
+.gt-formula-review-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.gt-formula-review-row small { display: block; color: var(--el-text-color-regular); }
+.gt-formula-review-row a { color: var(--el-color-primary); }
+@media (max-width: 700px) {
+  .gt-refresh-receipt { margin-inline: 24px; }
+  .gt-formula-review-row { grid-template-columns: 1fr; gap: 2px; }
 }
 .gt-pd-refresh-all-btn {
   flex-shrink: 0;

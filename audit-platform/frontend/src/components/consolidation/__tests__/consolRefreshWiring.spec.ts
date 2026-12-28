@@ -28,8 +28,8 @@ describe('一键刷新上下文冻结与校验（需求 6.1 / 设计 §六）', 
     expect(capturePos).toBeLessThan(postPos)
   })
 
-  it('onRefreshAll 使用 composable 的 start 方法', () => {
-    expect(index).toContain('refreshTracking.start(jobId, context)')
+  it('onRefreshAll 将入队回执状态传给刷新追踪', () => {
+    expect(index).toContain('refreshTracking.start(jobId, context, res.status)')
   })
 
   it('composable start 初始化 tree 和 note 状态为 pending', () => {
@@ -269,8 +269,10 @@ describe('刷新追踪已抽成 composable', () => {
     expect(index).toContain('refreshTracking.stop')
   })
 
-  it('composable 导出 start/stop/state/progress', () => {
-    expect(tracking).toContain('return { state, progress, start, stop }')
+  it('合并页展示本次刷新摘要和执行明细', () => {
+    expect(index).toContain('receipt: refreshReceipt')
+    expect(index).toContain('refreshReceipt.summary')
+    expect(index).toContain('refreshReceipt.details')
   })
 
   it('ConsolidationIndex 不再内联 _startRefreshTracking', () => {
