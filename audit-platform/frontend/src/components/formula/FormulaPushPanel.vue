@@ -129,6 +129,12 @@
       >
         <el-table-column type="selection" width="42" :selectable="actionable" />
         <el-table-column label="目标" prop="addr_id" min-width="260" show-overflow-tooltip />
+        <el-table-column label="定位" width="88" align="center">
+          <template #default="{ row }">
+            <el-button v-if="row.domain === 'workpaper'" size="small" text type="primary" @click="locateState(row)">打开底稿</el-button>
+            <span v-else class="gt-fp-muted">—</span>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
             <el-tag size="small" :type="row.state === 'locked' ? 'info' : 'warning'">{{ labelOf(STATE_LABELS, row.state) }}</el-tag>
@@ -223,8 +229,10 @@
  * 展示逻辑在 `formulaPushView.ts`（纯函数）；本组件只做请求与状态。
  */
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { openWorkpaperCell } from '@/services/openWorkpaperCell'
 import { formulaPush } from '@/services/apiPaths'
 import { getActiveFormulaPushJob, type PlatformJobSnapshot } from '@/services/platformJobs'
 import { newUuid } from '@/utils/uuid'
@@ -273,6 +281,15 @@ const dryRunText = computed(() => {
     + `保留 ${d.kept_count ?? 0} 项，跳过 ${d.skipped_count ?? 0} 项（未写入任何数据）`
 })
 const canRun = computed(() => props.canEdit && !!props.projectId && !!props.year && !running.value && !activeJobId.value)
+const router = useRouter()
+
+/** 待处理差异定位：打开对应底稿并定位到工作表（保护值/差异单元格所在页） */
+async function locateState(row: PushStateView) {
+  if (row.domain !== 'workpaper') return
+  const [wpCode, sheet] = String(row.addr_id || '').split('/')
+  const reason = await openWorkpaperCell(router, { projectId: props.projectId, wpCode, sheet })
+  if (reason) ElMessage.warning(reason)
+}
 
 function detailOf(e: any): string {
   const d = e?.response?.data?.detail ?? e?.response?.data?.message ?? e?.message

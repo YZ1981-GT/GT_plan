@@ -26,6 +26,9 @@ vi.mock('@/services/apiProxy', () => ({
   },
 }))
 vi.mock('@/utils/uuid', () => ({ newUuid: () => 'formula-operation-1' }))
+const openCell = vi.hoisted(() => vi.fn(async () => null))
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/services/openWorkpaperCell', () => ({ openWorkpaperCell: openCell }))
 vi.mock('@/components/common/PlatformJobProgress.vue', () => ({ default: { template: '<div data-testid="job-progress" />' } }))
 
 import FormulaPushPanel from '../FormulaPushPanel.vue'
@@ -45,6 +48,7 @@ const NOTE_KEPT = { ...PENDING, addr_id: 'note://五、1/货币资金/银行存�
 
 beforeEach(() => {
   calls.length = 0
+  openCell.mockClear()
   responses['get rules'] = { rules: [RULE] }
   responses['get latest'] = {
     run: { run_id: 'r1', trigger: 'TRIAL_BALANCE_UPDATED', status: 'succeeded', written_count: 20, unchanged_count: 11,
@@ -106,6 +110,16 @@ describe('面板（真挂载）', () => {
       '待确认', '人工修改', '在附注模块中处理', '推送规则（1）', '系统值（总是跟随公式）', '试算表含多个公司编码']) {
       expect(text, s).toContain(s)
     }
+  })
+
+  it('待处理差异的底稿保护值可定位打开对应底稿工作表', async () => {
+    const w = mountPanel()
+    await flushPromises()
+    const locate = w.findAll('button').filter((b) => b.text() === '打开底稿')
+    expect(locate).toHaveLength(1)
+    await locate[0].trigger('click')
+    await flushPromises()
+    expect(openCell).toHaveBeenCalledWith(expect.anything(), { projectId: 'p1', wpCode: 'E1', sheet: 'E1-2' })
   })
 
   it('立即推送 / 试跑：请求体带 year 与 dry_run；试跑不刷新、只展示将写入', async () => {
