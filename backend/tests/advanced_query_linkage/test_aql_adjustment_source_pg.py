@@ -44,10 +44,10 @@ SEED = (
 )
 
 
-async def _seed(session, project: Pick) -> None:
+async def _seed(session, project: Pick, kinds: tuple[str, ...] = ("aje", "rje", "cf")) -> None:
     creator = (await session.execute(sa.text("SELECT id FROM users WHERE username = 'admin'"))).scalar_one()
     groups: dict[str, uuid.UUID] = {}
-    for number, kind, company, account, debit, credit in SEED:
+    for number, kind, company, account, debit, credit in (row for row in SEED if row[1] in kinds):
         await session.execute(sa.text(
             "INSERT INTO adjustments (id, project_id, year, company_code, adjustment_no, adjustment_type, description, "
             "account_code, account_name, debit_amount, credit_amount, entry_group_id, created_by) VALUES "
@@ -65,13 +65,15 @@ async def _count(session, project: Pick, where: str = "", **params) -> int:
         {"pid": project.id, "year": project.audit_year, **params})).scalar_one()
 
 
-async def test_real_aje_rows_match_gold(business, gold, picks) -> None:
-    project = await picks.resolve("adjustments_aje")
-    expected = await gold.rows(
+async def test_real_aje_rows_match_gold(business, writable_project) -> None:
+    """（2026-12-28）真实项目已没有未删除的 AJE，改在自建【测试】项目上造行；金标准用同一会话读。"""
+    project = writable_project
+    await _seed(business.session, project)
+    expected = (await business.session.execute(sa.text(
         "SELECT adjustment_no, account_code, debit_amount, credit_amount, entry_group_id::text FROM adjustments "
         "WHERE project_id = :pid AND year = :year AND NOT is_deleted AND adjustment_type = 'aje' "
-        "ORDER BY adjustment_no, id", pid=project.id, year=project.audit_year)
-    assert expected, f"能力 adjustments_aje 选中 {project} 却查不到 AJE 行 ⇒ 判据与金标准口径不一致"
+        "ORDER BY adjustment_no, id"), {"pid": project.id, "year": project.audit_year})).all()
+    assert expected
     data = await business.ok(project, "adj_aje", limit=2000, filters={"adjustment_type": "AJE"})
     got = [(r["adjustment_no"], r["account_code"], Decimal(str(r["debit_amount"])), Decimal(str(r["credit_amount"])),
             r["entry_group_id"]) for r in data["rows"]]
@@ -81,12 +83,12 @@ async def test_real_aje_rows_match_gold(business, gold, picks) -> None:
 
 
 @pytest.mark.parametrize("source", ["adj_rje", "adj_rcl"])
-async def test_rje_sources_match_gold_on_a_real_project(business, gold, picks, source: str) -> None:
-    """真实项目：RJE 源（含旧键 adj_rcl + 旧值 RCL）行数 = 金标准现算，空与非空都对。"""
-    project = await picks.resolve("adjustments_aje")
-    expected = await gold.scalar(
-        "SELECT count(*) FROM adjustments WHERE project_id = :pid AND year = :year AND NOT is_deleted "
-        "AND adjustment_type = 'rje'", pid=project.id, year=project.audit_year)
+async def test_rje_sources_match_gold_on_a_real_project(business, writable_project, source: str) -> None:
+    """有 RJE 的项目：RJE 源（含旧键 adj_rcl + 旧值 RCL）行数 = 金标准现算（自建项目造行，2026-12-28）。"""
+    project = writable_project
+    await _seed(business.session, project)
+    expected = await _count(business.session, project, "AND adjustment_type::text = 'rje'")
+    assert expected > 0
     data = await business.ok(project, source, limit=2000, filters={"adjustment_type": "RCL"})
     assert data["total"] == len(data["rows"]) == expected, (project, source, data["total"], expected)
     assert {r["adjustment_type"] for r in data["rows"]} <= {"rje"}

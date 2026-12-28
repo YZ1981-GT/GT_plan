@@ -145,8 +145,11 @@ async def create_job(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    level = "readonly" if body.task_kind == "note_batch_prefill" else "review"
-    await assert_project_permission(db, user, project_id, level)
+    # 级别按分支写成字面量，权限清单扫描器才能逐条登记（不要改回变量）
+    if body.task_kind == "note_batch_prefill":
+        await assert_project_permission(db, user, project_id, "readonly")
+    else:
+        await assert_project_permission(db, user, project_id, "review")
     targets = (
         await _note_targets(db, project_id, body.year, body)
         if body.task_kind == "note_batch_prefill"
@@ -190,6 +193,16 @@ async def get_job(
         raise HTTPException(404, "AI 批任务不存在") from exc
 
 
+async def _assert_job_action_permission(db: AsyncSession, user: User, project_id: UUID, job: AiTaskJob) -> None:
+    """取消 / 重试共用：批量复核任务要 review；其他任务本人 readonly、他人 edit（级别写成字面量，见 create_job）。"""
+    if job.task_kind == "workpaper_batch_review":
+        await assert_project_permission(db, user, project_id, "review")
+    elif job.actor_id == user.id:
+        await assert_project_permission(db, user, project_id, "readonly")
+    else:
+        await assert_project_permission(db, user, project_id, "edit")
+
+
 @router.post("/{job_id}/cancel")
 async def cancel_job(
     project_id: UUID,
@@ -202,10 +215,7 @@ async def cancel_job(
     ))).scalar_one_or_none()
     if job is None:
         raise HTTPException(404, "AI 批任务不存在")
-    level = "review" if job.task_kind == "workpaper_batch_review" else (
-        "readonly" if job.actor_id == user.id else "edit"
-    )
-    await assert_project_permission(db, user, project_id, level)
+    await _assert_job_action_permission(db, user, project_id, job)
     result = await request_cancel(db, project_id=project_id, job_id=job_id)
     await db.commit()
     _broadcast_job_update(result)
@@ -225,10 +235,7 @@ async def retry_job_item(
     ))).scalar_one_or_none()
     if job is None:
         raise HTTPException(404, "AI 批任务不存在")
-    level = "review" if job.task_kind == "workpaper_batch_review" else (
-        "readonly" if job.actor_id == user.id else "edit"
-    )
-    await assert_project_permission(db, user, project_id, level)
+    await _assert_job_action_permission(db, user, project_id, job)
     try:
         result = await retry_item(
             db, project_id=project_id, job_id=job_id, item_id=item_id

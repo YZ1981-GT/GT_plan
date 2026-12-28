@@ -266,6 +266,7 @@ def _scan_gate_points(infos: dict[str, gates.ModuleInfo], table: routes.RouteTab
     router_eps = _router_endpoints(table)
     points: list[dict[str, Any]] = []
     seen_sites: set[tuple[str, str, int]] = set()
+    seen_site_levels: set[tuple[tuple[str, str, int], str]] = set()
 
     # ① 从端点出发：路由表中每个端点做 recognize_endpoint（绑定调用方实参）
     for file, info in sorted(infos.items()):
@@ -341,9 +342,10 @@ def _scan_gate_points(infos: dict[str, gates.ModuleInfo], table: routes.RouteTab
                     continue
                 if use.level is None:
                     continue
-                if use.site in seen_sites:
+                # 端点路径已记的调用点跳过；其余按（调用点, 级别）去重——同一辅助函数调用点可绑定成多个级别
+                if use.site in seen_sites or (use.site, use.level) in seen_site_levels:
                     continue
-                seen_sites.add(use.site)
+                seen_site_levels.add((use.site, use.level))
                 point = _make_gate_point(
                     file, qualname, use, info,
                     ep_domain, func_eps, router_eps, note_coverage,
@@ -352,11 +354,10 @@ def _scan_gate_points(infos: dict[str, gates.ModuleInfo], table: routes.RouteTab
                 has_new = True
             for issue in result.issues:
                 if issue.kind == gates.LEVEL_UNDETERMINED:
-                    # 如果这个函数是某个端点的辅助函数（它的 site 已经被端点路径记录了），
-                    # 那么级别无法确定不是问题（由端点路径按调用方绑定）
-                    # 只报那些从未被端点路径覆盖的
+                    # 有同文件调用方（端点或服务层）时级别由调用方绑定后识别，调用方取不到字面量会在调用方报出；
+                    # 只报没有任何同文件调用方的
                     any_covered = any(
-                        (file, caller) in endpoint_functions
+                        caller != qualname
                         for caller in sorted(info.units)
                         for site in info.units[caller].sites
                         if site.kind == "helper" and site.name == qualname.rsplit(".", 1)[-1]

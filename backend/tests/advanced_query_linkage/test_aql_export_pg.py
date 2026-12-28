@@ -226,15 +226,21 @@ async def test_builder_month_export_rows_equal_count(builder, gold, picks):
     assert notes["行数"] == expected and str(project.id) in notes["项目"]
 
 
-async def test_builder_adjustments_export_has_a_valid_sheet_title(builder, gold, picks):
+async def test_builder_adjustments_export_has_a_valid_sheet_title(builder, writable_project):
     """改前 openpyxl ``create_sheet("调整分录（AJE/RJE）")`` 抛 ValueError，构建器导出调整分录恒 500（B7 评审 B7-R1）；
-    枚举列写枚举值（金标准 ``::text``），不是「AdjustmentType.aje」（B7 复测发现）。"""
-    project = await picks.resolve("adjustments_aje")
+    枚举列写枚举值（金标准 ``::text``），不是「AdjustmentType.aje」（B7 复测发现）。
+    （2026-12-28）真实项目已没有未删除的调整分录，改在自建【测试】项目上造 AJE + RJE；金标准用同一会话读。"""
+    import sqlalchemy as sa
+
+    from tests.advanced_query_linkage.test_aql_adjustment_source_pg import _seed
+    project = writable_project
+    await _seed(builder.session, project, kinds=("aje", "rje"))  # cf 不在 ORM 枚举里，导出走 ORM 读不了
     fields = ["adjustment_no", "adjustment_type", "review_status", "account_code"]
-    expected = sorted(tuple(r) for r in await gold.rows(
+    expected = sorted(tuple(r) for r in (await builder.session.execute(sa.text(
         "SELECT adjustment_no, adjustment_type::text, review_status::text, account_code FROM adjustments "
-        "WHERE project_id = :pid AND year = :year AND NOT is_deleted", pid=project.id, year=project.audit_year))
-    assert expected, f"能力 adjustments_aje 选中 {project} 却没有调整分录 ⇒ 判据与金标准口径不一致"
+        "WHERE project_id = :pid AND year = :year AND NOT is_deleted"),
+        {"pid": project.id, "year": project.audit_year})).all())
+    assert {r[1] for r in expected} >= {"aje", "rje"}
     response = await builder.request(builder.admin, "POST", "/export-excel", {
         "table": "adjustments", "fields": fields, "project_id": str(project.id), "year": project.audit_year,
         "limit": 100})

@@ -86,26 +86,40 @@ async def test_each_report_type_follows_the_source_key(business, gold, picks, re
     assert sum(1 for r in rows if r["current_period_amount"] is not None) == with_amount, report_type
 
 
-async def test_warnings_follow_generation_and_staleness(business, gold, picks) -> None:
-    project = await picks.resolve("report_rich")
-    generated = {r[0] for r in await gold.rows(
-        "SELECT DISTINCT report_type::text FROM financial_report WHERE project_id = :pid AND year = :year "
-        "AND NOT is_deleted", pid=project.id, year=project.audit_year)}
-    stale = {r[0] for r in await gold.rows(
-        "SELECT DISTINCT report_type::text FROM financial_report WHERE project_id = :pid AND year = :year "
-        "AND is_stale AND NOT is_deleted", pid=project.id, year=project.audit_year)}
-    assert stale and generated - stale, f"前置：{project} 既有带过期行的报表、也有不带的"
+async def test_warnings_follow_generation_and_staleness(business, picks, new_project) -> None:
+    """回滚事务：复制真实项目的报表到【测试】项目，给利润表打过期标记、删掉现金流量表，三种状态各有一种报表。
+
+    （2026-12-28）真实项目报表全部重生成后过期行为 0，原先「在真实项目里找既有过期、也有不过期的」判据已取不到。
+    """
+    session = business.session
+    source = await picks.resolve("report_rich")
+    project = await new_project("报表告警", audit_year=source.audit_year, report_scope=source.report_scope,
+                                template_type=source.template_type)
+    assert await copy_project_rows(session, "financial_report", target=project.id, source=source.id,
+                                   year=source.audit_year) > 100
+    await session.execute(sa.text("UPDATE financial_report SET is_stale = true WHERE project_id = :pid "
+                                  "AND report_type::text = 'income_statement'"), {"pid": project.id})
+    await session.execute(sa.text("DELETE FROM financial_report WHERE project_id = :pid "
+                                  "AND report_type::text = 'cash_flow_statement'"), {"pid": project.id})
+    rows = (await session.execute(sa.text(
+        "SELECT report_type::text, bool_or(is_stale) FROM financial_report WHERE project_id = :pid AND year = :year "
+        "AND NOT is_deleted GROUP BY 1"), {"pid": project.id, "year": project.audit_year})).all()
+    generated = {r[0] for r in rows}
+    stale = {r[0] for r in rows if r[1]}
+    assert stale == {"income_statement"} and "cash_flow_statement" not in generated and generated - stale
     for report_type in REPORT_TYPES:
         data = await business.ok(project, f"report_{report_type}", limit=1)
         assert _has(data["warnings"], STALE) == (report_type in stale), (report_type, data["warnings"])
         assert _has(data["warnings"], NOT_GENERATED) == (report_type not in generated), (report_type, data["warnings"])
 
 
-async def test_project_without_report_returns_structure_with_empty_amounts(business, gold, picks) -> None:
-    project = await picks.resolve("report_absent")
-    assert await gold.scalar("SELECT count(*) FROM financial_report WHERE project_id = :pid AND NOT is_deleted",
-                             pid=project.id) == 0, f"前置：{project} 没有生成报表"
-    std = await gold.scalar(_STANDARD_SQL, pid=project.id)
+async def test_project_without_report_returns_structure_with_empty_amounts(business, gold, writable_project) -> None:
+    """自建【测试】项目（回滚事务、没有任何报表）：只返回结构、金额全空（2026-12-28 起真实项目都已生成报表）。"""
+    project = writable_project
+    session = business.session
+    assert (await session.execute(sa.text("SELECT count(*) FROM financial_report WHERE project_id = :pid"),
+                                  {"pid": project.id})).scalar_one() == 0
+    std = (await session.execute(sa.text(_STANDARD_SQL), {"pid": project.id})).scalar_one()
     expected = await gold.scalar("SELECT count(*) FROM report_config WHERE applicable_standard = :std "
                                  "AND report_type::text = 'balance_sheet' AND NOT is_deleted", std=std)
     data, rows = await business.all_rows(project, "report_balance_sheet")
@@ -152,7 +166,7 @@ async def test_live_projects_structure_equals_effective_configs(business) -> Non
     """各真实活项目（只读）：报表源 (报表类型, 行次码) 集合 == ``load_effective_report_configs``（含合并项目）。"""
     session = business.session
     live = list((await session.execute(sa.select(Project.id).where(Project.is_deleted.is_(False)))).scalars())
-    assert len(live) > 10
+    assert live, "前置：共享库有活项目"  # 2026-12-28 共享库只剩 8 个真实项目，原先的 > 10 已过期
     mismatches: list[str] = []
     for pid in live:
         std = await ReportConfigService.resolve_applicable_standard(session, pid)

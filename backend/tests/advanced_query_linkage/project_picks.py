@@ -101,8 +101,6 @@ _BANK_AUX_BALANCE_WHERE = "a.account_code LIKE '1002%' AND a.aux_type = '银行�
 _AUX_LEDGER_HAS_1002 = _exists_active("tb_aux_ledger", "x", "x.account_code LIKE '1002%'")
 _AUX_LEDGER_HAS_BANK = _exists_active("tb_aux_ledger", "y", "y.aux_type = '银行账户'")
 _REPORT_TYPES = _report(select="count(DISTINCT f.report_type)")
-_REPORT_STALE_TYPES = _report("f.is_stale", "count(DISTINCT f.report_type)")
-_REPORT_HAS_STALE = _report("f.is_stale", "1")
 _REPORT_BS002_HAS_AMOUNT = _report(
     "f.report_type::text = 'balance_sheet' AND f.row_code = 'BS-002' AND f.current_period_amount IS NOT NULL", "1"
 )
@@ -317,26 +315,14 @@ CAPABILITIES: dict[str, Capability] = {
     "report_rich": Capability(
         name="report_rich",
         description=(
-            "审计年度报表齐备且形态完整：有带过期行的报表类型、也有不带的；资产负债表货币资金（BS-002）"
-            "本期有值；有本期金额 > 1 亿的资产负债表行。报表源对账、过期 / 未生成告警分别落点、"
-            "条件在库内求值三类判据都要这些形态"
+            "审计年度已生成报表：资产负债表货币资金（BS-002）本期有值；有本期金额 > 1 亿的资产负债表行。"
+            "报表源对账、条件在库内求值两类判据都要这些形态。（2026-12-28 去掉「有带过期行的报表类型」："
+            "真实项目报表全部重生成后过期行为 0，过期告警改在回滚事务里给复制来的报表打过期标记验证；"
+            "原「没生成报表」能力 report_absent 同理改用自建空项目）"
         ),
         metric_sql=_REPORT_TYPES,
         extra_sql=(
-            f"{_AUDIT_YEAR_SET} AND EXISTS ({_REPORT_HAS_STALE}) AND ({_REPORT_TYPES}) > ({_REPORT_STALE_TYPES}) "
-            f"AND EXISTS ({_REPORT_BS002_HAS_AMOUNT}) AND EXISTS ({_REPORT_BS_OVER_1E8})"
-        ),
-    ),
-    "report_absent": Capability(
-        name="report_absent",
-        description=(
-            "**没有**生成任何报表但有试算表数据：验「没生成报表时只返回结构、金额全空」。"
-            "度量用试算表行数（越多越像个真实项目），报表行数必须为 0"
-        ),
-        metric_sql=_trial_balance(),
-        extra_sql=(
-            f"{_AUDIT_YEAR_SET} AND NOT EXISTS ("
-            "  SELECT 1 FROM financial_report f WHERE f.project_id = l.id AND NOT f.is_deleted)"
+            f"{_AUDIT_YEAR_SET} AND EXISTS ({_REPORT_BS002_HAS_AMOUNT}) AND EXISTS ({_REPORT_BS_OVER_1E8})"
         ),
     ),
     "financial_report_rows": Capability(
@@ -375,15 +361,6 @@ CAPABILITIES: dict[str, Capability] = {
             "      THEN jsonb_array_length(d.table_data->'_tables') ELSE 0 END >= 2"
             "  AND d.table_data->'_tables'->1->'rows'->-1->>'label' = '合计')"
         ),
-    ),
-    "adjustments_aje": Capability(
-        name="adjustments_aje",
-        description="审计年度有 AJE 调整分录（小写枚举）：调整分录源对真实行逐行对账",
-        metric_sql=(
-            "SELECT count(*) FROM adjustments j WHERE j.project_id = l.id AND j.year = l.audit_year "
-            "AND NOT j.is_deleted AND j.adjustment_type::text = 'aje'"
-        ),
-        extra_sql=_AUDIT_YEAR_SET,
     ),
 }
 

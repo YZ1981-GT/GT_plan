@@ -89,6 +89,8 @@ _NOTE = (("eqcr_exclusion", True), ("operation", "note:edit"))
 _DB = (("db_session", True),)
 _SPECS = (
     GateSpec("require_project_access", "project", Arg("level", 0, "min_permission", "readonly"), factory=True, home=_D),
+    GateSpec("require_project_access_stream", "project", Arg("level", 0, "min_permission", "readonly"), factory=True,
+             home=_D, source="现扫补全：文件 / SSE 下载端点（2026-11-01 新增，此前未登记）"),
     GateSpec("assert_project_permission", "project", _PERM, home=_D),
     GateSpec("require_project_permission", "project", "review", (Arg("permission", 0, "permission"),),
              factory=True, home=_D),

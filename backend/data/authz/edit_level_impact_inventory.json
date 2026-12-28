@@ -28,18 +28,18 @@
     {
       "counted": true,
       "domain": "unregistered",
+      "file": "app/routers/attachments.py",
+      "function": "_resolved_list_capabilities",
+      "levels_by_caller": {},
+      "read": "attribute"
+    },
+    {
+      "counted": true,
+      "domain": "unregistered",
       "file": "app/routers/custom_query.py",
       "function": "_assert_writeback_authorized",
       "levels_by_caller": {},
       "read": "getattr"
-    },
-    {
-      "counted": true,
-      "domain": "system",
-      "file": "app/routers/custom_query.py",
-      "function": "cell_writeback",
-      "levels_by_caller": {},
-      "read": "attribute"
     },
     {
       "counted": true,
@@ -54,6 +54,14 @@
       "domain": "unregistered",
       "file": "app/routers/office_preview.py",
       "function": "_ensure_project_access",
+      "levels_by_caller": {},
+      "read": "attribute"
+    },
+    {
+      "counted": true,
+      "domain": "unregistered",
+      "file": "app/services/adjustment_hall_notify.py",
+      "function": "review_candidates",
       "levels_by_caller": {},
       "read": "attribute"
     },
@@ -78,6 +86,22 @@
       "domain": "unregistered",
       "file": "app/services/custom_query/template_scope_guard.py",
       "function": "template_share_target_ids",
+      "levels_by_caller": {},
+      "read": "attribute"
+    },
+    {
+      "counted": true,
+      "domain": "unregistered",
+      "file": "app/services/project_role_tree_service.py",
+      "function": "get_user_project_role_subtree",
+      "levels_by_caller": {},
+      "read": "attribute"
+    },
+    {
+      "counted": true,
+      "domain": "unregistered",
+      "file": "app/services/staff_account_binding_service.py",
+      "function": "_sod_conflicts",
       "levels_by_caller": {},
       "read": "attribute"
     }
@@ -129,6 +153,30 @@
       "form": "authorize_wp_edit",
       "function": "require_wp_edit_permission.<locals>.dependency",
       "gate_internal": "require_wp_edit_permission",
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": "WORKPAPER_WRITE",
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/a17/independence/import-b3-periods"
+      ],
+      "file": "app/routers/a17_summary.py",
+      "form": "authorize_wp_edit",
+      "function": "independence_import_b3_periods",
+      "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
       "ordinal": 1,
@@ -609,14 +657,350 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/projects/{project_id}/adjustments/{entry_group_id}/client-booking/history"
+      ],
+      "file": "app/routers/adjustment_client_booking.py",
+      "form": "require_project_access",
+      "function": "get_adjustment_client_booking_history",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/adjustments/client-booking/suggestions"
+      ],
+      "file": "app/routers/adjustment_client_booking.py",
+      "form": "require_project_access",
+      "function": "get_adjustment_client_booking_suggestions",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/{entry_group_id}/client-booking"
+      ],
+      "file": "app/routers/adjustment_client_booking.py",
+      "form": "require_project_permission",
+      "function": "mark_adjustment_client_booked",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/{entry_group_id}/client-booking/revoke"
+      ],
+      "file": "app/routers/adjustment_client_booking.py",
+      "form": "require_project_permission",
+      "function": "revoke_adjustment_client_booking",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/import"
+      ],
+      "file": "app/routers/adjustment_import.py",
+      "form": "require_project_permission",
+      "function": "import_adjustments_file",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/import/preview"
+      ],
+      "file": "app/routers/adjustment_import.py",
+      "form": "require_project_access",
+      "function": "preview_adjustment_import",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/adjustments/review-tasks"
+      ],
+      "file": "app/routers/adjustment_review.py",
+      "form": "require_project_access",
+      "function": "list_adjustment_review_tasks",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/adjustments/reviewers"
+      ],
+      "file": "app/routers/adjustment_review.py",
+      "form": "require_project_access",
+      "function": "list_adjustment_reviewers",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/review-batch"
+      ],
+      "file": "app/routers/adjustment_review.py",
+      "form": "require_project_permission",
+      "function": "review_adjustments_batch",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/submit-review"
+      ],
+      "file": "app/routers/adjustment_review.py",
+      "form": "require_project_permission",
+      "function": "submit_adjustments_for_review",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/{entry_group_id}/withdraw-submission"
+      ],
+      "file": "app/routers/adjustment_review.py",
+      "form": "require_project_permission",
+      "function": "withdraw_adjustment_submission",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/adjustments/{entry_group_id}/treatment"
+      ],
+      "file": "app/routers/adjustment_treatment.py",
+      "form": "require_project_access",
+      "function": "get_adjustment_treatment",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/adjustments/{entry_group_id}/treatment/history"
+      ],
+      "file": "app/routers/adjustment_treatment.py",
+      "form": "require_project_access",
+      "function": "get_adjustment_treatment_history",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/{entry_group_id}/treatment/include"
+      ],
+      "file": "app/routers/adjustment_treatment.py",
+      "form": "require_project_permission",
+      "function": "include_adjustment_in_working_tb",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/{entry_group_id}/treatment/unadjusted"
+      ],
+      "file": "app/routers/adjustment_treatment.py",
+      "form": "require_project_permission",
+      "function": "mark_adjustment_unadjusted",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/{entry_group_id}/treatment/withdraw"
+      ],
+      "file": "app/routers/adjustment_treatment.py",
+      "form": "require_project_permission",
+      "function": "withdraw_adjustment_treatment",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "POST /api/projects/{project_id}/adjustments/batch-commit"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "batch_commit",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -633,11 +1017,11 @@
         "POST /api/projects/{project_id}/adjustments/batch-delete"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "batch_delete_adjustments",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -654,11 +1038,11 @@
         "POST /api/projects/{project_id}/adjustments/collaboration/{collaboration_id}/acknowledge"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "collaboration_acknowledge",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -675,11 +1059,11 @@
         "POST /api/projects/{project_id}/adjustments/{entry_group_id}/collaboration/assign"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "collaboration_assign",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -696,11 +1080,11 @@
         "POST /api/projects/{project_id}/adjustments/collaboration/{collaboration_id}/confirm"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "collaboration_confirm",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -717,11 +1101,11 @@
         "POST /api/projects/{project_id}/adjustments/collaboration/{collaboration_id}/contribute"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "collaboration_contribute",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -759,11 +1143,11 @@
         "POST /api/projects/{project_id}/adjustments/collaboration/{collaboration_id}/reject"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "collaboration_reject",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -780,11 +1164,32 @@
         "POST /api/projects/{project_id}/adjustments/{entry_group_id}/convert-to-misstatement"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "convert_adjustment_to_misstatement",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments"
+      ],
+      "file": "app/routers/adjustments.py",
+      "form": "require_project_permission",
+      "function": "create_adjustment",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -801,11 +1206,11 @@
         "DELETE /api/projects/{project_id}/adjustments/{entry_group_id}"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "delete_adjustment",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -822,11 +1227,11 @@
         "GET /api/projects/{project_id}/adjustments/export-summary"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "export_adjustment_summary",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "readonly",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -843,11 +1248,11 @@
         "GET /api/projects/{project_id}/adjustments/export-template"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "export_adjustment_template",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "readonly",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -887,6 +1292,48 @@
       "file": "app/routers/adjustments.py",
       "form": "require_project_access",
       "function": "get_adjustment_by_source_ref",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/adjustments/{entry_group_id}/related-workpapers"
+      ],
+      "file": "app/routers/adjustments.py",
+      "form": "require_project_access",
+      "function": "get_adjustment_related_workpapers",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/adjustments/detail-dims"
+      ],
+      "file": "app/routers/adjustments.py",
+      "form": "require_project_access",
+      "function": "get_detail_dims",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -1050,14 +1497,35 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/sync-from-workpaper"
+      ],
+      "file": "app/routers/adjustments.py",
+      "form": "require_project_permission",
+      "function": "sync_from_workpaper",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "PUT /api/projects/{project_id}/adjustments/{entry_group_id}"
       ],
       "file": "app/routers/adjustments.py",
-      "form": "require_project_access",
+      "form": "require_project_permission",
       "function": "update_adjustment",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -1220,6 +1688,138 @@
       "via_helper": null
     },
     {
+      "conditional": true,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/ai-task-jobs/{job_id}/cancel"
+      ],
+      "file": "app/routers/ai_task_jobs.py",
+      "form": "assert_project_permission",
+      "function": "cancel_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": [
+        "_assert_job_action_permission"
+      ]
+    },
+    {
+      "conditional": true,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/ai-task-jobs/{job_id}/cancel"
+      ],
+      "file": "app/routers/ai_task_jobs.py",
+      "form": "assert_project_permission",
+      "function": "cancel_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": [
+        "_assert_job_action_permission"
+      ]
+    },
+    {
+      "conditional": true,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/ai-task-jobs/{job_id}/cancel"
+      ],
+      "file": "app/routers/ai_task_jobs.py",
+      "form": "assert_project_permission",
+      "function": "cancel_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": [
+        "_assert_job_action_permission"
+      ]
+    },
+    {
+      "conditional": true,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/ai-task-jobs"
+      ],
+      "file": "app/routers/ai_task_jobs.py",
+      "form": "assert_project_permission",
+      "function": "create_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/ai-task-jobs"
+      ],
+      "file": "app/routers/ai_task_jobs.py",
+      "form": "assert_project_permission",
+      "function": "create_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/ai-task-jobs/{job_id}"
+      ],
+      "file": "app/routers/ai_task_jobs.py",
+      "form": "assert_project_permission",
+      "function": "get_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
@@ -1307,11 +1907,118 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
-        "POST /api/projects/{project_id}/attachments"
+        "POST /api/projects/{project_id}/evidence-waivers"
       ],
-      "file": "app/routers/attachments.py",
+      "file": "app/routers/attachment_evidence_metadata.py",
+      "form": "assert_project_permission",
+      "function": "create_evidence_waiver",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": [
+        "_gate_waiver_target"
+      ]
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/attachment-evidence-metadata"
+      ],
+      "file": "app/routers/attachment_evidence_metadata.py",
       "form": "require_project_access",
-      "function": "create_attachment",
+      "function": "list_attachment_evidence_metadata",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "PATCH /api/attachments/{attachment_id:uuid}/evidence-metadata"
+      ],
+      "file": "app/routers/attachment_evidence_metadata.py",
+      "form": "assert_project_permission",
+      "function": "update_attachment_evidence_metadata",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/attachments/{attachment_id}/links"
+      ],
+      "file": "app/routers/attachment_lineage.py",
+      "form": "assert_project_permission",
+      "function": "get_attachment_links",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/attachments/{attachment_id}/link"
+      ],
+      "file": "app/routers/attachment_lineage.py",
+      "form": "assert_project_permission",
+      "function": "link_attachment",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "DELETE /api/attachments/{attachment_id}/link/{link_id}"
+      ],
+      "file": "app/routers/attachment_lineage.py",
+      "form": "assert_project_permission",
+      "function": "unlink_attachment",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -1603,14 +2310,79 @@
       "via_helper": null
     },
     {
+      "conditional": true,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/exports/{task_id}/status"
+      ],
+      "file": "app/routers/batch_export_progress.py",
+      "form": "assert_project_permission",
+      "function": "get_export_status",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": [
+        "_owned_durable_snapshot"
+      ]
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/group-import-template"
+      ],
+      "file": "app/routers/batch_project.py",
+      "form": "require_project_access",
+      "function": "export_group_import_template",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
       "conditional": false,
       "domain": "collaboration",
       "endpoints": [
-        "POST /api/projects/{project_id}/batch-review-pass"
+        "POST /api/projects/{project_id}/batch-review"
       ],
       "file": "app/routers/batch_review.py",
       "form": "require_project_access",
-      "function": "batch_review_pass",
+      "function": "batch_review",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/c-class-trim/status"
+      ],
+      "file": "app/routers/c_class_trim.py",
+      "form": "require_project_access",
+      "function": "c_class_trim_status",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -2050,7 +2822,7 @@
         "GET /api/projects/{project_id}/workflow/progress/{execution_id}"
       ],
       "file": "app/routers/chain_workflow.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "get_progress_stream",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -2468,6 +3240,69 @@
     },
     {
       "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/{entry_group_id}/lock"
+      ],
+      "file": "app/routers/conflict_guard.py",
+      "form": "require_project_access",
+      "function": "acquire_lock",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "PATCH /api/projects/{project_id}/adjustments/{entry_group_id}/lock/heartbeat"
+      ],
+      "file": "app/routers/conflict_guard.py",
+      "form": "require_project_access",
+      "function": "heartbeat_lock",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "DELETE /api/projects/{project_id}/adjustments/{entry_group_id}/lock"
+      ],
+      "file": "app/routers/conflict_guard.py",
+      "form": "require_project_access",
+      "function": "release_lock",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "system",
       "endpoints": [
         "DELETE /api/cell-comments/{project_id}/{year}/{comment_id}"
@@ -2551,6 +3386,29 @@
       "via_helper": null
     },
     {
+      "conditional": true,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/consol-note-templates/{template_id}/versions"
+      ],
+      "file": "app/routers/consol_note_detail_templates.py",
+      "form": "assert_project_permission",
+      "function": "api_add_version",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": [
+        "_gate_template_write"
+      ]
+    },
+    {
       "conditional": false,
       "domain": "system",
       "endpoints": [
@@ -2622,6 +3480,27 @@
       "file": "app/routers/consol_note_detail_templates.py",
       "form": "require_project_access",
       "function": "api_confirm_mapping",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/consol-note-detail-refresh/confirm-mappings"
+      ],
+      "file": "app/routers/consol_note_detail_templates.py",
+      "form": "require_project_access",
+      "function": "api_confirm_mappings",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -2806,6 +3685,153 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "POST /api/projects/{project_id}/consol-note-workbench/confirm"
+      ],
+      "file": "app/routers/consol_note_mapping_workbench.py",
+      "form": "require_project_access",
+      "function": "api_confirm_workbench",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/consol-note-workbench/export"
+      ],
+      "file": "app/routers/consol_note_mapping_workbench.py",
+      "form": "require_project_access",
+      "function": "api_export_workbench",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/consol-note-workbench/generate-target"
+      ],
+      "file": "app/routers/consol_note_mapping_workbench.py",
+      "form": "require_project_access",
+      "function": "api_generate_target",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/consol-note-workbench"
+      ],
+      "file": "app/routers/consol_note_mapping_workbench.py",
+      "form": "require_project_access",
+      "function": "api_get_workbench",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/consol-note-workbench/import"
+      ],
+      "file": "app/routers/consol_note_mapping_workbench.py",
+      "form": "require_project_access",
+      "function": "api_import_workbench",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/consol-note-workbench/row-presets"
+      ],
+      "file": "app/routers/consol_note_mapping_workbench.py",
+      "form": "require_project_access",
+      "function": "api_row_presets",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "PUT /api/projects/{project_id}/consol-note-workbench/draft"
+      ],
+      "file": "app/routers/consol_note_mapping_workbench.py",
+      "form": "require_project_access",
+      "function": "api_save_draft",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "POST /api/consol-note-sections/aggregate/{project_id}/{year}"
       ],
       "file": "app/routers/consol_note_sections.py",
@@ -2974,6 +4000,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/consol-note-sections/source-trace/{project_id}/{year}/{section_id}"
+      ],
+      "file": "app/routers/consol_note_sections.py",
+      "form": "require_project_access",
+      "function": "get_source_trace",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "POST /api/consol-note-sections/refresh/{project_id}/{year}/{section_id}"
       ],
       "file": "app/routers/consol_note_sections.py",
@@ -3003,6 +4050,48 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/consol-note-workbench-templates"
+      ],
+      "file": "app/routers/consol_note_workbench_templates.py",
+      "form": "require_project_access",
+      "function": "api_save_mapping_template",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/consolidation/notes/local-export"
+      ],
+      "file": "app/routers/consol_notes.py",
+      "form": "require_project_access",
+      "function": "export_consol_notes_local",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -3079,6 +4168,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "POST /api/consolidation/notes/{project_id}/{year}/reaggregate-async"
+      ],
+      "file": "app/routers/consol_notes.py",
+      "form": "require_project_access",
+      "function": "reaggregate_consol_notes_async",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "PUT /api/consolidation/notes/{project_id}/config/consol-note-gray"
       ],
       "file": "app/routers/consol_notes.py",
@@ -3087,6 +4197,111 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/consolidation/{project_id}/{year}/operations/{operation_id}/cancel"
+      ],
+      "file": "app/routers/consol_operation.py",
+      "form": "require_project_access",
+      "function": "cancel_operation_route",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/consolidation/{project_id}/{year}/operations"
+      ],
+      "file": "app/routers/consol_operation.py",
+      "form": "require_project_access",
+      "function": "create_operation",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/consolidation/{project_id}/{year}/operations/{operation_id}"
+      ],
+      "file": "app/routers/consol_operation.py",
+      "form": "require_project_access",
+      "function": "get_operation_status",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/consolidation/{project_id}/{year}/operations"
+      ],
+      "file": "app/routers/consol_operation.py",
+      "form": "require_project_access",
+      "function": "get_operations",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/consolidation/post-elimination/{project_id}/{year}"
+      ],
+      "file": "app/routers/consol_post_elimination.py",
+      "form": "require_project_access",
+      "function": "get_post_elimination_projection",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -3163,6 +4378,48 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/consolidation/readiness/{project_id}/{year}"
+      ],
+      "file": "app/routers/consol_readiness.py",
+      "form": "require_project_access",
+      "function": "get_consol_readiness",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/consolidation/readiness/{project_id}/{year}/role-views"
+      ],
+      "file": "app/routers/consol_readiness.py",
+      "form": "require_project_access",
+      "function": "get_consol_role_views",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "GET /api/consolidation/{project_id}/{year}/refresh-status/{job_id}"
       ],
       "file": "app/routers/consol_refresh.py",
@@ -3226,6 +4483,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "POST /api/consolidation/reports/{project_id}/{year}/artifacts"
+      ],
+      "file": "app/routers/consol_report.py",
+      "form": "require_project_access",
+      "function": "create_consol_artifact",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "POST /api/consolidation/reports/{project_id}/{year}/workpaper"
       ],
       "file": "app/routers/consol_report.py",
@@ -3234,6 +4512,27 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/consolidation/reports/{project_id}/{year}/artifacts/{artifact_id}/download"
+      ],
+      "file": "app/routers/consol_report.py",
+      "form": "require_project_access",
+      "function": "download_consol_artifact",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -3541,6 +4840,48 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/consolidation/trial/diff/local-export"
+      ],
+      "file": "app/routers/consol_trial.py",
+      "form": "require_project_access",
+      "function": "export_diff_local",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/consolidation/trial/local-export"
+      ],
+      "file": "app/routers/consol_trial.py",
+      "form": "require_project_access",
+      "function": "export_trial_local",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "GET /api/consolidation/trial/reconciliation"
       ],
       "file": "app/routers/consol_trial.py",
@@ -3609,6 +4950,195 @@
       "file": "app/routers/consol_trial.py",
       "form": "require_project_access",
       "function": "trigger_recalculate",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "PUT /api/consolidation/{project_id}/{year}/workpaper-shell/owner"
+      ],
+      "file": "app/routers/consol_workpaper.py",
+      "form": "require_project_access",
+      "function": "assign_owner",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "PUT /api/consolidation/{project_id}/{year}/workpaper-shell/reviewer"
+      ],
+      "file": "app/routers/consol_workpaper.py",
+      "form": "require_project_access",
+      "function": "assign_reviewer",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/consolidation/{project_id}/{year}/workpaper-shell/ensure"
+      ],
+      "file": "app/routers/consol_workpaper.py",
+      "form": "require_project_access",
+      "function": "ensure_shell",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/consolidation/{project_id}/{year}/workpaper-shell"
+      ],
+      "file": "app/routers/consol_workpaper.py",
+      "form": "require_project_access",
+      "function": "read_shell",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/consolidation/{project_id}/{year}/workpaper-shell/recycle"
+      ],
+      "file": "app/routers/consol_workpaper.py",
+      "form": "require_project_access",
+      "function": "recycle_shell",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/consolidation/{project_id}/{year}/workpaper-shell/evidence-target"
+      ],
+      "file": "app/routers/consol_workpaper.py",
+      "form": "require_project_access",
+      "function": "resolve_evidence_target",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/consolidation/{project_id}/{year}/workpaper-shell/restore"
+      ],
+      "file": "app/routers/consol_workpaper.py",
+      "form": "require_project_access",
+      "function": "restore_shell",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/consolidation/{project_id}/{year}/workpaper-shell/review"
+      ],
+      "file": "app/routers/consol_workpaper.py",
+      "form": "require_project_access",
+      "function": "review_shell",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/consolidation/{project_id}/{year}/workpaper-shell/submit-review"
+      ],
+      "file": "app/routers/consol_workpaper.py",
+      "form": "require_project_access",
+      "function": "submit_review",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -4318,6 +5848,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "POST /api/consolidation/eliminations/worksheet-generate"
+      ],
+      "file": "app/routers/consolidation.py",
+      "form": "require_project_access",
+      "function": "generate_eliminations_from_server_worksheets",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "POST /api/consolidation/eliminations/generate-from-worksheet"
       ],
       "file": "app/routers/consolidation.py",
@@ -4381,6 +5932,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "POST /api/consolidation/eliminations/worksheet-preview"
+      ],
+      "file": "app/routers/consolidation.py",
+      "form": "require_project_access",
+      "function": "preview_eliminations_from_server_worksheets",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "POST /api/consolidation/eliminations/{entry_id}/review"
       ],
       "file": "app/routers/consolidation.py",
@@ -4410,6 +5982,27 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/create-next-year"
+      ],
+      "file": "app/routers/continuous_audit.py",
+      "form": "require_project_access",
+      "function": "create_next_year",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -4582,6 +6175,54 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/custom-query/template-presets/{preset_id}/resolve"
+      ],
+      "file": "app/routers/custom_query.py",
+      "form": "assert_target_accessible",
+      "function": "resolve_template_preset",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/custom-query/templates/{template_id}/resolve"
+      ],
+      "file": "app/routers/custom_query.py",
+      "form": "assert_target_accessible",
+      "function": "resolve_user_template",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "GET /api/custom-query/wp-id-by-code"
       ],
       "file": "app/routers/custom_query.py",
@@ -4628,6 +6269,69 @@
     },
     {
       "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/custom-template-ingestion/artifacts/{artifact_id}/finalize"
+      ],
+      "file": "app/routers/custom_template_ingestion.py",
+      "form": "assert_project_permission",
+      "function": "finalize_unit_authority",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "PUT /api/custom-template-ingestion/artifacts/{artifact_id}/unit-authority"
+      ],
+      "file": "app/routers/custom_template_ingestion.py",
+      "form": "assert_project_permission",
+      "function": "put_unit_authority",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/custom-template-ingestion/publications/instantiate"
+      ],
+      "file": "app/routers/custom_template_publications.py",
+      "form": "assert_project_permission",
+      "function": "instantiate_from_publication",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "collaboration",
       "endpoints": [
         "GET /api/projects/{project_id}/dashboard/summary"
@@ -4638,6 +6342,27 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/import"
+      ],
+      "file": "app/routers/data_import.py",
+      "form": "require_project_access",
+      "function": "upload_and_import",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -4876,6 +6601,27 @@
       "file": "app/routers/disclosure_notes.py",
       "form": "require_project_access",
       "function": "get_auto_pull",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/disclosure-notes/{project_id}/{year}/{note_section}/cell-sources"
+      ],
+      "file": "app/routers/disclosure_notes.py",
+      "form": "require_project_access",
+      "function": "get_cell_sources",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -5755,6 +7501,48 @@
     },
     {
       "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/years/{year}/evidence/attachments"
+      ],
+      "file": "app/routers/evidence_governance/attachments_router.py",
+      "form": "assert_project_permission",
+      "function": "upload_attachment",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/excel-html/confirm-template/{file_stem}"
+      ],
+      "file": "app/routers/excel_html.py",
+      "form": "require_project_access",
+      "function": "confirm_as_template",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "workpaper",
       "endpoints": [
         "POST /api/projects/{project_id}/excel-html/execute-formulas/{file_stem}"
@@ -5762,6 +7550,90 @@
       "file": "app/routers/excel_html.py",
       "form": "require_project_access",
       "function": "execute_formulas",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/excel-html/versions/{file_stem}/rollback/{version}"
+      ],
+      "file": "app/routers/excel_html.py",
+      "form": "require_project_access",
+      "function": "rollback_file_version",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/excel-html/save-edits/{file_stem}"
+      ],
+      "file": "app/routers/excel_html.py",
+      "form": "require_project_access",
+      "function": "save_edits",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/excel-html/sync-from-onlyoffice/{file_stem}"
+      ],
+      "file": "app/routers/excel_html.py",
+      "form": "require_project_access",
+      "function": "sync_from_onlyoffice",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/excel-html/upload-parse"
+      ],
+      "file": "app/routers/excel_html.py",
+      "form": "require_project_access",
+      "function": "upload_and_parse",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -5862,6 +7734,48 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
+        "DELETE /api/formula/snippets/{project_id}"
+      ],
+      "file": "app/routers/formula.py",
+      "form": "require_project_access",
+      "function": "clear_formula_snippets",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "DELETE /api/formula/snippets/{project_id}/{snippet_id}"
+      ],
+      "file": "app/routers/formula.py",
+      "form": "require_project_access",
+      "function": "delete_formula_snippet",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
         "POST /api/formula/execute"
       ],
       "file": "app/routers/formula.py",
@@ -5870,6 +7784,48 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/formula/snippets/{project_id}"
+      ],
+      "file": "app/routers/formula.py",
+      "form": "require_project_access",
+      "function": "list_formula_snippets",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/formula/snippets/{project_id}"
+      ],
+      "file": "app/routers/formula.py",
+      "form": "require_project_access",
+      "function": "save_formula_snippet",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -5933,6 +7889,27 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/formula-catalog/check-rules"
+      ],
+      "file": "app/routers/formula_catalog.py",
+      "form": "assert_project_permission",
+      "function": "check_rules_catalog",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -6030,6 +8007,174 @@
       "conditional": false,
       "domain": "report",
       "endpoints": [
+        "GET /api/projects/{project_id}/formula-hub/refresh/active"
+      ],
+      "file": "app/routers/formula_hub.py",
+      "form": "require_project_access",
+      "function": "active_refresh",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/formula-hub/chain-status"
+      ],
+      "file": "app/routers/formula_hub.py",
+      "form": "require_project_access",
+      "function": "get_chain_status",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/formula-hub/source"
+      ],
+      "file": "app/routers/formula_hub.py",
+      "form": "require_project_access",
+      "function": "get_source",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/formula-hub/linkage"
+      ],
+      "file": "app/routers/formula_hub.py",
+      "form": "require_project_access",
+      "function": "linkage_registry",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/formula-hub/sources"
+      ],
+      "file": "app/routers/formula_hub.py",
+      "form": "require_project_access",
+      "function": "list_sources",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/formula-hub/refresh/{job_id}"
+      ],
+      "file": "app/routers/formula_hub.py",
+      "form": "require_project_access",
+      "function": "refresh_status",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/formula-hub/refresh/steps"
+      ],
+      "file": "app/routers/formula_hub.py",
+      "form": "require_project_access",
+      "function": "refresh_steps",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "POST /api/projects/{project_id}/formula-hub/refresh"
+      ],
+      "file": "app/routers/formula_hub.py",
+      "form": "require_project_access",
+      "function": "submit_refresh",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
         "POST /api/formula-management/import-export/import-data"
       ],
       "file": "app/routers/formula_import_export.py",
@@ -6058,6 +8203,27 @@
       "file": "app/routers/formula_logic_check.py",
       "form": "require_project_access",
       "function": "cross_check_history",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/formula/cross-check-by-row"
+      ],
+      "file": "app/routers/formula_logic_check.py",
+      "form": "require_project_access",
+      "function": "cross_check_status_by_row",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -6124,6 +8290,27 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/formula-push/active-job"
+      ],
+      "file": "app/routers/formula_push.py",
+      "form": "require_project_access",
+      "function": "active_push_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -6454,11 +8641,53 @@
       "conditional": false,
       "domain": "report",
       "endpoints": [
+        "GET /api/projects/{project_id}/formula-settings/formula-coverage"
+      ],
+      "file": "app/routers/formula_settings.py",
+      "form": "require_project_access",
+      "function": "formula_coverage",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
         "GET /api/projects/{project_id}/formula-settings/dependencies"
       ],
       "file": "app/routers/formula_settings.py",
       "form": "require_project_access",
       "function": "formula_dependencies",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/formula-settings/health"
+      ],
+      "file": "app/routers/formula_settings.py",
+      "form": "require_project_access",
+      "function": "formula_health_stats",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -6517,6 +8746,48 @@
       "conditional": false,
       "domain": "report",
       "endpoints": [
+        "GET /api/projects/{project_id}/formula-settings/propagation"
+      ],
+      "file": "app/routers/formula_settings.py",
+      "form": "require_project_access",
+      "function": "get_propagation",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "POST /api/projects/{project_id}/formula-settings/propagation/dead-letters/requeue"
+      ],
+      "file": "app/routers/formula_settings.py",
+      "form": "require_project_access",
+      "function": "requeue_propagation_dead_letters",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
         "POST /api/projects/{project_id}/formula-settings/pending/resolve"
       ],
       "file": "app/routers/formula_settings.py",
@@ -6543,6 +8814,27 @@
       "file": "app/routers/formula_settings.py",
       "form": "require_project_access",
       "function": "restore_global",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "POST /api/projects/{project_id}/formula-settings/propagation/retry"
+      ],
+      "file": "app/routers/formula_settings.py",
+      "form": "require_project_access",
+      "function": "retry_propagation",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -6767,6 +9059,69 @@
     },
     {
       "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/consistency-gate/acknowledgements"
+      ],
+      "file": "app/routers/gate_acknowledgements.py",
+      "form": "require_project_access",
+      "function": "create_acknowledgement",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/consistency-gate/acknowledgements"
+      ],
+      "file": "app/routers/gate_acknowledgements.py",
+      "form": "require_project_access",
+      "function": "list_acknowledgements",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/consistency-gate/acknowledgements/{ack_id}/revoke"
+      ],
+      "file": "app/routers/gate_acknowledgements.py",
+      "form": "require_project_access",
+      "function": "revoke_acknowledgement",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "system",
       "endpoints": [
         "POST /api/consolidation/goodwill"
@@ -6913,6 +9268,99 @@
         "operations": [
           "note:edit"
         ]
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/h5/export-data"
+      ],
+      "file": "app/routers/h5_oil_gas_assets.py",
+      "form": "authorize_wp_read",
+      "function": "h5_export_data",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/h5/export-template"
+      ],
+      "file": "app/routers/h5_oil_gas_assets.py",
+      "form": "authorize_wp_read",
+      "function": "h5_export_template",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/h5/import-data"
+      ],
+      "file": "app/routers/h5_oil_gas_assets.py",
+      "form": "authorize_wp_edit",
+      "function": "h5_import_data",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": "WORKPAPER_WRITE",
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/import-templates/{import_type}/import"
+      ],
+      "file": "app/routers/import_templates.py",
+      "form": "assert_project_permission",
+      "function": "import_data",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
       },
       "via_helper": null
     },
@@ -7109,6 +9557,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "POST /api/knowledge-library/projects/{project_id}/evidence/from-document/{doc_id}"
+      ],
+      "file": "app/routers/knowledge_folders.py",
+      "form": "require_project_access",
+      "function": "promote_document_to_project_evidence",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "POST /api/knowledge-library/projects/{project_id}/upload"
       ],
       "file": "app/routers/knowledge_folders.py",
@@ -7117,6 +9586,69 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/ledger-data/incremental/apply"
+      ],
+      "file": "app/routers/ledger_data.py",
+      "form": "require_project_access",
+      "function": "apply_incremental_endpoint",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/ledger-data/incremental/detect"
+      ],
+      "file": "app/routers/ledger_data.py",
+      "form": "require_project_access",
+      "function": "detect_incremental",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/ledger-data/summary"
+      ],
+      "file": "app/routers/ledger_data.py",
+      "form": "require_project_access",
+      "function": "get_ledger_summary",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -7448,7 +9980,7 @@
         "GET /api/projects/{project_id}/ledger-import/jobs/{job_id}/stream"
       ],
       "file": "app/routers/ledger_import_v2.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "stream_job_progress",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -7550,6 +10082,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/projects/{project_id}/ledger/aux-window-export/{account_code}"
+      ],
+      "file": "app/routers/ledger_penetration.py",
+      "form": "require_project_access",
+      "function": "export_aux_ledger_window",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "GET /api/projects/{project_id}/ledger/export-balance"
       ],
       "file": "app/routers/ledger_penetration.py",
@@ -7576,6 +10129,48 @@
       "file": "app/routers/ledger_penetration.py",
       "form": "require_project_access",
       "function": "export_ledger_excel",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/ledger/window-export/{account_code}"
+      ],
+      "file": "app/routers/ledger_penetration.py",
+      "form": "require_project_access",
+      "function": "export_ledger_window",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/ledger/account-workpapers"
+      ],
+      "file": "app/routers/ledger_penetration.py",
+      "form": "require_project_access",
+      "function": "get_account_workpapers",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -7760,6 +10355,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/projects/{project_id}/ledger/aux-window/{account_code}"
+      ],
+      "file": "app/routers/ledger_penetration.py",
+      "form": "require_project_access",
+      "function": "get_aux_ledger_window",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "GET /api/projects/{project_id}/ledger/years"
       ],
       "file": "app/routers/ledger_penetration.py",
@@ -7849,6 +10465,27 @@
       "file": "app/routers/ledger_penetration.py",
       "form": "require_project_access",
       "function": "get_ledger_entries",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/ledger/window/{account_code}"
+      ],
+      "file": "app/routers/ledger_penetration.py",
+      "form": "require_project_access",
+      "function": "get_ledger_window",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -8351,6 +10988,69 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/metabase/drilldown-url"
+      ],
+      "file": "app/routers/metabase.py",
+      "form": "assert_project_permission",
+      "function": "build_drilldown_url",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "DELETE /api/metabase/cache/{project_id}"
+      ],
+      "file": "app/routers/metabase.py",
+      "form": "require_project_access",
+      "function": "clear_cache",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/metabase/embed-url"
+      ],
+      "file": "app/routers/metabase.py",
+      "form": "assert_project_permission",
+      "function": "get_embed_url",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "POST /api/consolidation/minority-interest"
       ],
       "file": "app/routers/minority_interest.py",
@@ -8401,6 +11101,237 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/misstatements/from-aje/{group_id}"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_permission",
+      "function": "create_from_aje",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/misstatements"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_permission",
+      "function": "create_misstatement",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "DELETE /api/projects/{project_id}/misstatements/{misstatement_id}"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_permission",
+      "function": "delete_misstatement",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/misstatements/communication-draft"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_permission",
+      "function": "generate_communication_draft_endpoint",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/misstatements/for-letter"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_access",
+      "function": "get_for_representation_letter",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/misstatements/{misstatement_id}/related-workpapers"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_access",
+      "function": "get_misstatement_related_workpapers",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/misstatements/summary"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_access",
+      "function": "get_summary",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/misstatements"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_access",
+      "function": "list_misstatements",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/misstatements/{misstatement_id}/mark-reversed"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_permission",
+      "function": "mark_as_reversed",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/misstatements/recheck-threshold"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_access",
+      "function": "recheck_threshold",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "PUT /api/projects/{project_id}/misstatements/{misstatement_id}"
+      ],
+      "file": "app/routers/misstatements.py",
+      "form": "require_project_permission",
+      "function": "update_misstatement",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -9213,6 +12144,29 @@
       "conditional": false,
       "domain": "report",
       "endpoints": [
+        "POST /api/disclosure-notes/{project_id}/{year}/headless-refresh"
+      ],
+      "file": "app/routers/note_headless_refresh.py",
+      "form": "require_note_edit_access",
+      "function": "headless_refresh",
+      "gate_internal": null,
+      "in_note_coverage": true,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": [
+          "note:edit"
+        ]
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
         "POST /api/disclosure-notes/{project_id}/{year}/offline-import/execute"
       ],
       "file": "app/routers/note_offline.py",
@@ -9546,6 +12500,48 @@
       "conditional": false,
       "domain": "report",
       "endpoints": [
+        "GET /api/disclosure-notes/{project_id}/sections"
+      ],
+      "file": "app/routers/note_trim.py",
+      "form": "require_project_access",
+      "function": "get_sections",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/disclosure-notes/{project_id}/sections/trim-scheme"
+      ],
+      "file": "app/routers/note_trim.py",
+      "form": "require_project_access",
+      "function": "get_trim_scheme",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
         "PUT /api/disclosure-notes/{project_id}/sections/trim"
       ],
       "file": "app/routers/note_trim.py",
@@ -9562,6 +12558,27 @@
         "operations": [
           "note:edit"
         ]
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/disclosure-notes/{project_id}/wp-mapping"
+      ],
+      "file": "app/routers/note_wp_mapping.py",
+      "form": "require_project_access",
+      "function": "get_mapping",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
       },
       "via_helper": null
     },
@@ -9787,16 +12804,58 @@
     },
     {
       "conditional": false,
-      "domain": "collaboration",
+      "domain": "system",
       "endpoints": [
-        "POST /api/projects/{project_id}/communications"
+        "POST /api/projects/{project_id}/platform-jobs/{job_id}/cancel"
       ],
-      "file": "app/routers/pm_dashboard.py",
+      "file": "app/routers/platform_jobs.py",
       "form": "require_project_access",
-      "function": "add_communication",
+      "function": "cancel_platform_job",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "edit",
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{project_id}/platform-jobs/{job_id}"
+      ],
+      "file": "app/routers/platform_jobs.py",
+      "form": "require_project_access",
+      "function": "get_platform_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/platform-jobs/{job_id}/retry"
+      ],
+      "file": "app/routers/platform_jobs.py",
+      "form": "require_project_access",
+      "function": "retry_platform_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -9810,14 +12869,14 @@
       "conditional": false,
       "domain": "collaboration",
       "endpoints": [
-        "POST /api/projects/{project_id}/batch-review"
+        "POST /api/projects/{project_id}/communications"
       ],
       "file": "app/routers/pm_dashboard.py",
       "form": "require_project_access",
-      "function": "batch_review",
+      "function": "add_communication",
       "gate_internal": null,
       "in_note_coverage": false,
-      "level": "review",
+      "level": "edit",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -9999,6 +13058,27 @@
       "conditional": false,
       "domain": "collaboration",
       "endpoints": [
+        "GET /api/projects/{project_id}/procedure-scope/generation-plan"
+      ],
+      "file": "app/routers/procedures.py",
+      "form": "require_project_access",
+      "function": "get_generation_plan",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
         "GET /api/projects/{project_id}/procedure-scope/data-availability"
       ],
       "file": "app/routers/procedures.py",
@@ -10025,6 +13105,27 @@
       "file": "app/routers/procedures.py",
       "form": "require_project_access",
       "function": "get_procedures",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/procedure-scope/confirmations"
+      ],
+      "file": "app/routers/procedures.py",
+      "form": "require_project_access",
+      "function": "get_scope_confirmations",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -10169,6 +13270,111 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/projects/{project_id}/config"
+      ],
+      "file": "app/routers/project_config.py",
+      "form": "require_project_access",
+      "function": "get_project_config",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "PUT /api/projects/{project_id}/config"
+      ],
+      "file": "app/routers/project_config.py",
+      "form": "require_project_permission",
+      "function": "update_project_config",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/batch-delete"
+      ],
+      "file": "app/routers/project_wizard.py",
+      "form": "assert_project_permission",
+      "function": "batch_delete_projects",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/wizard/confirm"
+      ],
+      "file": "app/routers/project_wizard.py",
+      "form": "require_project_access",
+      "function": "confirm_project",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "DELETE /api/projects/{project_id}"
+      ],
+      "file": "app/routers/project_wizard.py",
+      "form": "require_project_access",
+      "function": "delete_project",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "GET /api/projects/{project_id}/parent-code-history"
       ],
       "file": "app/routers/project_wizard.py",
@@ -10195,6 +13401,27 @@
       "file": "app/routers/project_wizard.py",
       "form": "require_project_access",
       "function": "update_parent_code",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "PUT /api/projects/{project_id}/wizard/{step}"
+      ],
+      "file": "app/routers/project_wizard.py",
+      "form": "require_project_access",
+      "function": "update_step",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -10303,6 +13530,142 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/qc/vr-heatmap"
+      ],
+      "file": "app/routers/qc_vr_heatmap.py",
+      "form": "require_project_access",
+      "function": "get_vr_heatmap",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/custom-query/artifacts/{artifact_id}"
+      ],
+      "file": "app/routers/query_evidence.py",
+      "form": "assert_target_accessible",
+      "function": "get_artifact",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": [
+        "_check_artifact_access"
+      ]
+    },
+    {
+      "conditional": true,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/custom-query/runs/{run_id}"
+      ],
+      "file": "app/routers/query_evidence.py",
+      "form": "assert_target_accessible",
+      "function": "get_run",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": [
+        "_check_run_access"
+      ]
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/adjustments/reclassification/template"
+      ],
+      "file": "app/routers/reclassification.py",
+      "form": "require_project_access",
+      "function": "export_reclassification_template",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/reclassification/import"
+      ],
+      "file": "app/routers/reclassification.py",
+      "form": "require_project_access",
+      "function": "import_reclassification",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "POST /api/projects/{project_id}/adjustments/reclassification/inline-submit"
+      ],
+      "file": "app/routers/reclassification.py",
+      "form": "require_project_access",
+      "function": "inline_submit_reclassification",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -10952,6 +14315,27 @@
       "conditional": false,
       "domain": "report",
       "endpoints": [
+        "GET /api/report-config/row-note-mapping"
+      ],
+      "file": "app/routers/report_row_note_mapping.py",
+      "form": "assert_project_permission",
+      "function": "get_row_note_mapping",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
         "GET /api/consolidation/{project_id}/lock-status"
       ],
       "file": "app/routers/report_trace.py",
@@ -11036,6 +14420,48 @@
       "conditional": false,
       "domain": "report",
       "endpoints": [
+        "GET /api/consolidation/{project_id}/snapshots/{snapshot_id}/download"
+      ],
+      "file": "app/routers/report_trace.py",
+      "form": "require_project_access",
+      "function": "download_snapshot",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/projects/{project_id}/findings-summary"
+      ],
+      "file": "app/routers/report_trace.py",
+      "form": "require_project_access",
+      "function": "findings_summary",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
         "GET /api/consolidation/{project_id}/module-status"
       ],
       "file": "app/routers/report_trace.py",
@@ -11104,6 +14530,27 @@
       "file": "app/routers/report_trace.py",
       "form": "require_project_access",
       "function": "restore_snapshot",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
+        "GET /api/report-review/{project_id}/trace/{section_number}"
+      ],
+      "file": "app/routers/report_trace.py",
+      "form": "require_project_access",
+      "function": "trace_section",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -11288,6 +14735,27 @@
       "conditional": false,
       "domain": "report",
       "endpoints": [
+        "GET /api/reports/{project_id}/{year}/{report_type}/rows/{row_code}/provenance"
+      ],
+      "file": "app/routers/reports.py",
+      "form": "require_project_access",
+      "function": "get_report_row_provenance",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
         "PUT /api/projects/{project_id}/reports/cell"
       ],
       "file": "app/routers/reports.py",
@@ -11296,6 +14764,177 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/review-config"
+      ],
+      "file": "app/routers/review_config.py",
+      "form": "require_project_access",
+      "function": "get_review_config",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "PUT /api/projects/{project_id}/review-config"
+      ],
+      "file": "app/routers/review_config.py",
+      "form": "require_project_access",
+      "function": "update_review_config",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{pid}/ai-batch-review"
+      ],
+      "file": "app/routers/review_prompt.py",
+      "form": "assert_project_permission",
+      "function": "batch_review",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{pid}/review-export"
+      ],
+      "file": "app/routers/review_prompt.py",
+      "form": "assert_project_permission",
+      "function": "export_review_report",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "GET /api/projects/{pid}/batch-review-progress"
+      ],
+      "file": "app/routers/review_prompt.py",
+      "form": "assert_project_permission",
+      "function": "get_batch_review_progress",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/workpapers/{wp_id}/review"
+      ],
+      "file": "app/routers/review_prompt.py",
+      "form": "assert_project_permission",
+      "function": "review_workpaper",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/workpapers/{wp_id}/review"
+      ],
+      "file": "app/routers/review_prompt.py",
+      "form": "authorize_wp_read",
+      "function": "review_workpaper",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "PATCH /api/review-findings/{finding_id}/status"
+      ],
+      "file": "app/routers/review_prompt.py",
+      "form": "assert_project_permission",
+      "function": "update_finding_status",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -11454,6 +15093,90 @@
     },
     {
       "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/ai-assist/project-summary"
+      ],
+      "file": "app/routers/role_ai_features.py",
+      "form": "require_project_access",
+      "function": "project_summary",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/ai-assist/qc-trend"
+      ],
+      "file": "app/routers/role_ai_features.py",
+      "form": "require_project_access",
+      "function": "qc_trend",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/ai-assist/stale-reminders"
+      ],
+      "file": "app/routers/role_ai_features.py",
+      "form": "require_project_access",
+      "function": "stale_reminders",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/ai-assist/weekly-report"
+      ],
+      "file": "app/routers/role_ai_features.py",
+      "form": "require_project_access",
+      "function": "weekly_report",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "workpaper",
       "endpoints": [
         "POST /api/workpapers/batch-refresh"
@@ -11517,6 +15240,69 @@
           "admin",
           "partner"
         ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/aging-analysis"
+      ],
+      "file": "app/routers/sampling_enhanced.py",
+      "form": "require_project_access",
+      "function": "aging_analysis",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/cutoff-test"
+      ],
+      "file": "app/routers/sampling_enhanced.py",
+      "form": "require_project_access",
+      "function": "cutoff_test",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/monthly-detail"
+      ],
+      "file": "app/routers/sampling_enhanced.py",
+      "form": "require_project_access",
+      "function": "monthly_detail",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
         "operations": []
       },
       "via_helper": null
@@ -12182,6 +15968,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/projects/{project_id}/trial-balance/export"
+      ],
+      "file": "app/routers/trial_balance.py",
+      "form": "require_project_access",
+      "function": "export_trial_balance",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "GET /api/projects/{project_id}/trial-balance/summary-with-adjustments"
       ],
       "file": "app/routers/trial_balance.py",
@@ -12308,6 +16115,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/projects/{project_id}/ledger/workpapers/{wp_id}/attached-voucher-status"
+      ],
+      "file": "app/routers/voucher_links.py",
+      "form": "require_project_access",
+      "function": "attached_voucher_status",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "DELETE /api/projects/{project_id}/ledger/sampled-vouchers/{sampled_id}"
       ],
       "file": "app/routers/voucher_links.py",
@@ -12334,6 +16162,48 @@
       "file": "app/routers/voucher_links.py",
       "form": "require_project_access",
       "function": "list_sampled_vouchers",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/ledger/voucher-conclusions/query"
+      ],
+      "file": "app/routers/voucher_links.py",
+      "form": "require_project_access",
+      "function": "query_voucher_conclusions",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/ledger/voucher-evidence/query"
+      ],
+      "file": "app/routers/voucher_links.py",
+      "form": "require_project_access",
+      "function": "query_voucher_evidence",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -12384,6 +16254,30 @@
         "consol_lock": false,
         "global_capability": null,
         "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{pid}/sampling/voucher-compare"
+      ],
+      "file": "app/routers/voucher_sampling.py",
+      "form": "authorize_wp_read",
+      "function": "voucher_compare",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
         "operations": []
       },
       "via_helper": null
@@ -12462,6 +16356,30 @@
       ]
     },
     {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{pid}/sampling/voucher-history"
+      ],
+      "file": "app/routers/voucher_sampling.py",
+      "form": "authorize_wp_read",
+      "function": "voucher_history",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
       "conditional": true,
       "domain": "workpaper",
       "endpoints": [
@@ -12486,6 +16404,179 @@
       "via_helper": [
         "_authorize_undo"
       ]
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{pid}/sampling/batch-jobs/{job_id}/confirm"
+      ],
+      "file": "app/routers/voucher_sampling_batch.py",
+      "form": "assert_project_permission",
+      "function": "confirm_batch",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{pid}/sampling/batch-targets"
+      ],
+      "file": "app/routers/voucher_sampling_batch.py",
+      "form": "assert_project_permission",
+      "function": "list_batch_targets",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{pid}/sampling/batch-run"
+      ],
+      "file": "app/routers/voucher_sampling_batch.py",
+      "form": "authorize_wp_edit",
+      "function": "run_batch_target",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": "WORKPAPER_WRITE",
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": [
+        "_process_target"
+      ]
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{project_id}/sampling/ledger/export"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "export_ledger",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{project_id}/sampling/ledger"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "get_ledger",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/attachments/match"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "match_attachments",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/recognize"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "recognize",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/attachments"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "upload_attachment",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
     },
     {
       "conditional": false,
@@ -12594,12 +16685,54 @@
     },
     {
       "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/workhours/approval"
+      ],
+      "file": "app/routers/workhour_approval.py",
+      "form": "require_project_access",
+      "function": "list_pending_approvals",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "collaboration",
+      "endpoints": [
+        "GET /api/projects/{project_id}/workhours/budget-vs-actual"
+      ],
+      "file": "app/routers/workhour_budget.py",
+      "form": "require_project_access",
+      "function": "get_budget_compare",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "workpaper",
       "endpoints": [
         "GET /api/projects/{project_id}/working-papers/{wp_id}/download"
       ],
       "file": "app/routers/working_paper.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "download_workpaper",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -12620,7 +16753,7 @@
         "POST /api/projects/{project_id}/working-papers/download-pack"
       ],
       "file": "app/routers/working_paper.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "download_workpaper_pack",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -12664,6 +16797,27 @@
       "file": "app/routers/working_paper.py",
       "form": "require_project_access",
       "function": "get_workpaper_file_info",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{project_id}/working-papers-all"
+      ],
+      "file": "app/routers/working_paper.py",
+      "form": "require_project_access",
+      "function": "list_all_workpapers",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -12804,6 +16958,27 @@
     },
     {
       "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/working-papers/batch-status"
+      ],
+      "file": "app/routers/workpaper_batch_status.py",
+      "form": "assert_project_permission",
+      "function": "batch_status_change",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "system",
       "endpoints": [
         "POST /api/projects/{project_id}/workpapers/escalate-to-partner"
@@ -12840,6 +17015,30 @@
         "consol_lock": false,
         "global_capability": null,
         "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/workpapers/{wp_id}/ai/tsj-review"
+      ],
+      "file": "app/routers/wp_ai.py",
+      "form": "require_wp_edit_permission",
+      "function": "tsj_review",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": "WORKPAPER_WRITE",
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
         "operations": []
       },
       "via_helper": null
@@ -12956,7 +17155,7 @@
         "POST /api/projects/{project_id}/bulk-tab/export-data"
       ],
       "file": "app/routers/wp_bulk_router.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "bulk_export_data",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -12998,7 +17197,7 @@
         "GET /api/projects/{project_id}/bulk-tab/export/{task_id}/download"
       ],
       "file": "app/routers/wp_bulk_router.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "bulk_export_download",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -13019,7 +17218,7 @@
         "POST /api/projects/{project_id}/bulk-tab/export-templates"
       ],
       "file": "app/routers/wp_bulk_router.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "bulk_export_templates",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -13121,10 +17320,31 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
-        "GET /api/projects/{project_id}/bulk-tab/progress/{task_id}"
+        "POST /api/projects/{project_id}/bulk-tab/import/{task_id}/cancel"
       ],
       "file": "app/routers/wp_bulk_router.py",
       "form": "require_project_access",
+      "function": "cancel_bulk_import",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{project_id}/bulk-tab/progress/{task_id}"
+      ],
+      "file": "app/routers/wp_bulk_router.py",
+      "form": "require_project_access_stream",
       "function": "get_bulk_progress_stream",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -13147,6 +17367,27 @@
       "file": "app/routers/wp_bulk_router.py",
       "form": "require_project_access",
       "function": "list_bulk_scenarios",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "cycle_engines",
+      "endpoints": [
+        "POST /api/projects/{project_id}/workpapers/D2/business-pattern-analysis"
+      ],
+      "file": "app/routers/wp_business_pattern.py",
+      "form": "require_project_access",
+      "function": "business_pattern_analysis",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -13192,6 +17433,72 @@
       "file": "app/routers/wp_capability_snapshot.py",
       "form": "authorize_wp_read",
       "function": "get_capability_snapshot",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/workpapers/projects/{project_id}/ai/generate-ledger-analysis"
+      ],
+      "file": "app/routers/wp_chat.py",
+      "form": "require_project_access",
+      "function": "generate_ledger_analysis",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/workpapers/{wp_id}/ai/chat"
+      ],
+      "file": "app/routers/wp_chat.py",
+      "form": "assert_project_permission",
+      "function": "wp_chat",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/workpapers/{wp_id}/client-booked-adjustments"
+      ],
+      "file": "app/routers/wp_client_booked_adjustments.py",
+      "form": "authorize_wp_read",
+      "function": "get_workpaper_client_booked_adjustments",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
@@ -13361,7 +17668,7 @@
         "POST /api/projects/{project_id}/workpapers/download-pack"
       ],
       "file": "app/routers/wp_download.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "download_pack",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -13382,7 +17689,7 @@
         "GET /api/projects/{project_id}/workpapers/{wp_id}/download-file"
       ],
       "file": "app/routers/wp_download.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "download_single",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -13652,6 +17959,27 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
+        "PUT /api/projects/{project_id}/workpapers/{wp_id}/evidence/contract-link"
+      ],
+      "file": "app/routers/wp_evidence.py",
+      "form": "require_project_access",
+      "function": "bind_contract_evidence_endpoint",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
         "POST /api/projects/{project_id}/workpapers/{wp_id}/evidence/link"
       ],
       "file": "app/routers/wp_evidence.py",
@@ -13715,6 +18043,69 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
+        "POST /api/projects/{project_id}/workpapers/{wp_id}/evidence/contract-query"
+      ],
+      "file": "app/routers/wp_evidence.py",
+      "form": "require_project_access",
+      "function": "query_contract_evidence_endpoint",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/workpapers/{wp_id}/evidence/contract-reuse"
+      ],
+      "file": "app/routers/wp_evidence.py",
+      "form": "require_project_access",
+      "function": "reuse_contract_evidence_endpoint",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/workpapers/{wp_id}/evidence/voucher-reuse"
+      ],
+      "file": "app/routers/wp_evidence.py",
+      "form": "require_project_access",
+      "function": "reuse_voucher_evidence_endpoint",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
         "POST /api/projects/{project_id}/workpapers/{wp_id}/evidence/upload"
       ],
       "file": "app/routers/wp_evidence.py",
@@ -13739,7 +18130,7 @@
         "POST /api/projects/{project_id}/workpapers/batch-export-enhanced"
       ],
       "file": "app/routers/wp_export_import_router.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "batch_export_enhanced",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -13760,7 +18151,7 @@
         "POST /api/projects/{project_id}/workpapers/{wp_id}/export-with-metadata"
       ],
       "file": "app/routers/wp_export_import_router.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "export_with_metadata",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -13799,7 +18190,7 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
-        "GET /api/projects/{project_id}/workpapers/{wp_id}/versions"
+        "GET /api/projects/{project_id}/workpapers/{wp_id}/version-archives"
       ],
       "file": "app/routers/wp_export_import_router.py",
       "form": "require_project_access",
@@ -13870,6 +18261,48 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{project_id}/working-papers/{wp_id}/export-word/check-incomplete"
+      ],
+      "file": "app/routers/wp_export_word.py",
+      "form": "require_project_access",
+      "function": "get_check_incomplete",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{project_id}/working-papers/{wp_id}/export-word"
+      ],
+      "file": "app/routers/wp_export_word.py",
+      "form": "require_project_access",
+      "function": "get_export_word",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -14079,6 +18512,25 @@
       "file": "app/routers/wp_g_fair_value.py",
       "form": "require_project_access",
       "function": "g_fair_value_test",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/routers/wp_generation_operation_flow.py",
+      "form": "assert_project_permission",
+      "function": "run_generation_operation",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -14600,6 +19052,90 @@
     },
     {
       "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/workpapers/{project_id}/{year}/misstatement-evaluation"
+      ],
+      "file": "app/routers/wp_misstatement.py",
+      "form": "require_project_access",
+      "function": "get_misstatement_evaluation",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/workpapers/{project_id}/{year}/misstatement-for-letter"
+      ],
+      "file": "app/routers/wp_misstatement.py",
+      "form": "require_project_access",
+      "function": "get_misstatement_for_letter",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/workpapers/{project_id}/{year}/misstatement-summary"
+      ],
+      "file": "app/routers/wp_misstatement.py",
+      "form": "require_project_access",
+      "function": "get_misstatement_summary",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/workpapers/{project_id}/{year}/misstatement-communication"
+      ],
+      "file": "app/routers/wp_misstatement.py",
+      "form": "require_project_permission",
+      "function": "post_misstatement_communication",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "cycle_engines",
       "endpoints": [
         "POST /api/projects/{project_id}/workpapers/{wp_id}/n5/income-tax-calc"
@@ -14988,6 +19524,30 @@
       "file": "app/routers/wp_render_config.py",
       "form": "require_wp_edit_permission",
       "function": "refresh_audit_sheet_from_ledger",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": "WORKPAPER_WRITE",
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/workpapers/{wp_id}/d3/estimate-nature-aging"
+      ],
+      "file": "app/routers/wp_render_strategies/_d3_import_export.py",
+      "form": "require_wp_edit_permission",
+      "function": "d3_estimate_nature_aging",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -15436,6 +19996,51 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
+        "POST /api/projects/{project_id}/workpapers/{wp_id}/sync/entries/{entry_id:path}/operations/{operation_id}/abandon"
+      ],
+      "file": "app/routers/wp_sync_router.py",
+      "form": "require_project_access",
+      "function": "abandon_conflicts",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{project_id}/workpapers/{wp_id}/sync/entry-identity"
+      ],
+      "file": "app/routers/wp_sync_router.py",
+      "form": "authorize_wp_read",
+      "function": "resolve_entry_identity",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
         "POST /api/projects/{project_id}/working-papers/create-custom"
       ],
       "file": "app/routers/wp_template.py",
@@ -15507,6 +20112,27 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{project_id}/working-papers/generation-operations/{operation_id}"
+      ],
+      "file": "app/routers/wp_template.py",
+      "form": "require_project_access",
+      "function": "get_workpaper_generation_operation",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -15630,7 +20256,7 @@
         "GET /api/projects/{project_id}/wp-templates/download-all"
       ],
       "file": "app/routers/wp_template_download.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "download_all_templates",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -15651,7 +20277,7 @@
         "GET /api/projects/{project_id}/wp-templates/{wp_code}/download"
       ],
       "file": "app/routers/wp_template_download.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "download_template_by_code",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -15672,7 +20298,7 @@
         "GET /api/projects/{project_id}/wp-templates/{wp_code}/prefilled-download"
       ],
       "file": "app/routers/wp_template_download.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "download_template_prefilled",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -15714,7 +20340,7 @@
         "GET /api/projects/{project_id}/wp-templates/{wp_code}/preview-pdf"
       ],
       "file": "app/routers/wp_template_download.py",
-      "form": "require_project_access",
+      "form": "require_project_access_stream",
       "function": "preview_template_as_pdf",
       "gate_internal": null,
       "in_note_coverage": false,
@@ -15930,6 +20556,238 @@
       "via_helper": null
     },
     {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/ai_chat/run_resource_service.py",
+      "form": "require_attachment_permission",
+      "function": "AiRunResourceService.authorize_project_attachments",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_execution.py",
+      "form": "assert_project_permission",
+      "function": "apply_validation_plan",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": [
+        "_assert_plan_project_access"
+      ]
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_execution.py",
+      "form": "assert_project_permission",
+      "function": "apply_validation_plan",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 2,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_execution.py",
+      "form": "assert_project_permission",
+      "function": "apply_validation_plan",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 3,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_execution.py",
+      "form": "assert_project_permission",
+      "function": "apply_validation_plan",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": [
+        "_assert_plan_project_access"
+      ]
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_plan.py",
+      "form": "assert_project_permission",
+      "function": "analyze_batch",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_plan.py",
+      "form": "assert_project_permission",
+      "function": "parse_and_import",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_plan.py",
+      "form": "assert_project_permission",
+      "function": "parse_and_import",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_template_origin.py",
+      "form": "assert_project_permission",
+      "function": "validate_template_origin",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_template_origin.py",
+      "form": "assert_project_permission",
+      "function": "validate_template_origin",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 2,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/batch_project_template_origin.py",
+      "form": "assert_project_permission",
+      "function": "validate_template_origin",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/consol_note_reaggregate_executor.py",
+      "form": "assert_project_permission",
+      "function": "execute_consol_note_reaggregate",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
       "conditional": false,
       "domain": "unregistered",
       "endpoints": [],
@@ -15947,6 +20805,44 @@
         "operations": [
           "note:edit"
         ]
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/consol_note_trace_access.py",
+      "form": "assert_project_permission",
+      "function": "SourceAccess.can_read",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/continuous_audit_service.py",
+      "form": "assert_project_permission",
+      "function": "ContinuousAuditService.create_next_year",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
       },
       "via_helper": null
     },
@@ -15990,6 +20886,139 @@
           "admin",
           "partner"
         ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/draft_artifact_facade.py",
+      "form": "assert_project_permission",
+      "function": "apply_note_artifact",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/draft_artifact_facade.py",
+      "form": "assert_project_permission",
+      "function": "apply_note_artifact",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/draft_artifact_facade.py",
+      "form": "assert_project_permission",
+      "function": "reject_artifact",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/draft_artifact_facade.py",
+      "form": "assert_project_permission",
+      "function": "undo_note_artifact",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/draft_artifact_facade.py",
+      "form": "assert_project_permission",
+      "function": "undo_note_artifact",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "review",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/formula_hub/refresh_executor.py",
+      "form": "assert_project_permission",
+      "function": "execute_formula_hub_refresh",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/formula_push/durable_job_executor.py",
+      "form": "assert_project_permission",
+      "function": "execute_formula_push",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
         "operations": []
       },
       "via_helper": null
@@ -16101,6 +21130,63 @@
       "conditional": true,
       "domain": "unregistered",
       "endpoints": [],
+      "file": "app/services/project_creation_coordinator.py",
+      "form": "assert_project_permission",
+      "function": "create_project_for_actor",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/project_subsidiary_attachment_service.py",
+      "form": "assert_project_permission",
+      "function": "attach_subsidiaries",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/project_subsidiary_attachment_service.py",
+      "form": "assert_project_permission",
+      "function": "attach_subsidiaries",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 2,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
       "file": "app/services/shared_config_access.py",
       "form": "assert_project_permission",
       "function": "check_create",
@@ -16134,21 +21220,102 @@
         "operations": []
       },
       "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/voucher_sampling_jobs.py",
+      "form": "assert_project_permission",
+      "function": "_actor",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/voucher_sampling_jobs.py",
+      "form": "assert_project_permission",
+      "function": "enqueue",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/voucher_sampling_ledger_evidence.py",
+      "form": "authorize_wp_edit",
+      "function": "_fill_rows",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": "WORKPAPER_WRITE",
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": [
+        "_writable"
+      ]
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/workpaper_evidence_waivers.py",
+      "form": "assert_project_permission",
+      "function": "can_waive_evidence",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
     }
   ],
   "schema": "edit_level_impact_inventory/v1",
   "subtotals": {
     "collaboration": {
       "direct_comparisons": 0,
-      "endpoints": 51,
-      "files": 20,
-      "gate_points": 54
+      "endpoints": 75,
+      "files": 30,
+      "gate_points": 81
     },
     "cycle_engines": {
       "direct_comparisons": 0,
-      "endpoints": 19,
-      "files": 18,
-      "gate_points": 19
+      "endpoints": 20,
+      "files": 19,
+      "gate_points": 20
     },
     "gate_internal": {
       "direct_comparisons": 0,
@@ -16158,33 +21325,33 @@
     },
     "report": {
       "direct_comparisons": 1,
-      "endpoints": 180,
-      "files": 40,
-      "gate_points": 183
+      "endpoints": 206,
+      "files": 43,
+      "gate_points": 209
     },
     "system": {
-      "direct_comparisons": 1,
-      "endpoints": 302,
-      "files": 55,
-      "gate_points": 307
+      "direct_comparisons": 0,
+      "endpoints": 409,
+      "files": 78,
+      "gate_points": 415
     },
     "unregistered": {
-      "direct_comparisons": 6,
+      "direct_comparisons": 10,
       "endpoints": 0,
-      "files": 10,
-      "gate_points": 6
+      "files": 29,
+      "gate_points": 35
     },
     "workpaper": {
       "direct_comparisons": 0,
-      "endpoints": 172,
-      "files": 55,
-      "gate_points": 177
+      "endpoints": 225,
+      "files": 71,
+      "gate_points": 230
     }
   },
   "totals": {
-    "direct_comparisons": 8,
-    "endpoints": 724,
-    "files": 198,
-    "gate_points": 754
+    "direct_comparisons": 11,
+    "endpoints": 935,
+    "files": 269,
+    "gate_points": 998
   }
 }

@@ -1,6 +1,6 @@
 {
   "counts": {
-    "C": 27,
+    "C": 37,
     "E": 53,
     "G": 2,
     "I": 1,
@@ -183,11 +183,21 @@
             "name": "get_current_user",
             "params": {},
             "via": "signature"
+          },
+          {
+            "conditional": true,
+            "helper": [
+              "_gate_template_write"
+            ],
+            "level": "edit",
+            "name": "assert_project_permission",
+            "params": {},
+            "via": "body"
           }
         ],
         "global_roles": [],
-        "identity_only": true,
-        "max_level": null,
+        "identity_only": false,
+        "max_level": "edit",
         "operations": [],
         "stub": null
       },
@@ -221,11 +231,21 @@
             "name": "get_current_user",
             "params": {},
             "via": "signature"
+          },
+          {
+            "conditional": true,
+            "helper": [
+              "_gate_template_write"
+            ],
+            "level": "readonly",
+            "name": "assert_project_permission",
+            "params": {},
+            "via": "body"
           }
         ],
         "global_roles": [],
-        "identity_only": true,
-        "max_level": null,
+        "identity_only": false,
+        "max_level": "readonly",
         "operations": [],
         "stub": null
       },
@@ -259,11 +279,21 @@
             "name": "get_current_user",
             "params": {},
             "via": "signature"
+          },
+          {
+            "conditional": true,
+            "helper": [
+              "_gate_template_write"
+            ],
+            "level": "edit",
+            "name": "assert_project_permission",
+            "params": {},
+            "via": "body"
           }
         ],
         "global_roles": [],
-        "identity_only": true,
-        "max_level": null,
+        "identity_only": false,
+        "max_level": "edit",
         "operations": [],
         "stub": null
       },
@@ -297,11 +327,21 @@
             "name": "get_current_user",
             "params": {},
             "via": "signature"
+          },
+          {
+            "conditional": true,
+            "helper": [
+              "_gate_template_write"
+            ],
+            "level": "edit",
+            "name": "assert_project_permission",
+            "params": {},
+            "via": "body"
           }
         ],
         "global_roles": [],
-        "identity_only": true,
-        "max_level": null,
+        "identity_only": false,
+        "max_level": "edit",
         "operations": [],
         "stub": null
       },
@@ -441,12 +481,60 @@
         "identity_only": false,
         "max_level": "edit",
         "operations": [],
-        "stub": null
+        "stub": [
+          "HTTP 410"
+        ]
       },
       "file": "consol_note_detail_templates.py",
       "function": "api_confirm_mapping",
       "method": "POST",
       "path": "/api/projects/{project_id}/consol-note-detail-refresh/confirm-mapping",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
+        "consol_lock": true,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
+            "level": null,
+            "name": "check_consol_lock",
+            "params": {},
+            "via": "signature"
+          },
+          {
+            "conditional": false,
+            "helper": null,
+            "level": "edit",
+            "name": "require_project_access",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": false,
+        "max_level": "edit",
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_note_detail_templates.py",
+      "function": "api_confirm_mappings",
+      "method": "POST",
+      "path": "/api/projects/{project_id}/consol-note-detail-refresh/confirm-mappings",
       "registered": true,
       "registry_group": "system",
       "target_gate": {
@@ -853,6 +941,220 @@
       "category": "C",
       "current_equals_target": true,
       "current_gate": {
+        "consol_lock": true,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
+            "level": null,
+            "name": "check_consol_lock",
+            "params": {},
+            "via": "signature"
+          },
+          {
+            "conditional": false,
+            "helper": null,
+            "level": "edit",
+            "name": "require_project_access",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": false,
+        "max_level": "edit",
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_note_mapping_workbench.py",
+      "function": "api_confirm_workbench",
+      "method": "POST",
+      "path": "/api/projects/{project_id}/consol-note-workbench/confirm",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
+        "consol_lock": true,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
+            "level": null,
+            "name": "check_consol_lock",
+            "params": {},
+            "via": "signature"
+          },
+          {
+            "conditional": false,
+            "helper": null,
+            "level": "edit",
+            "name": "require_project_access",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": false,
+        "max_level": "edit",
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_note_mapping_workbench.py",
+      "function": "api_save_draft",
+      "method": "PUT",
+      "path": "/api/projects/{project_id}/consol-note-workbench/draft",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
+        "consol_lock": true,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
+            "level": null,
+            "name": "check_consol_lock",
+            "params": {},
+            "via": "signature"
+          },
+          {
+            "conditional": false,
+            "helper": null,
+            "level": "edit",
+            "name": "require_project_access",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": false,
+        "max_level": "edit",
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_note_mapping_workbench.py",
+      "function": "api_generate_target",
+      "method": "POST",
+      "path": "/api/projects/{project_id}/consol-note-workbench/generate-target",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
+        "consol_lock": false,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
+            "level": "edit",
+            "name": "require_project_access",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": false,
+        "max_level": "edit",
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_note_mapping_workbench.py",
+      "function": "api_import_workbench",
+      "method": "POST",
+      "path": "/api/projects/{project_id}/consol-note-workbench/import",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
+        "consol_lock": false,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
+            "level": "readonly",
+            "name": "require_project_access",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": false,
+        "max_level": "readonly",
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_note_mapping_workbench.py",
+      "function": "api_row_presets",
+      "method": "POST",
+      "path": "/api/projects/{project_id}/consol-note-workbench/row-presets",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
         "consol_lock": false,
         "eqcr_exclusion": false,
         "forms": [
@@ -1157,6 +1459,120 @@
           {
             "conditional": false,
             "helper": null,
+            "level": null,
+            "name": "get_current_user",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": true,
+        "max_level": null,
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_note_workbench_templates.py",
+      "function": "api_delete_mapping_template",
+      "method": "DELETE",
+      "path": "/api/consol-note-workbench-templates/{template_id}",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
+        "consol_lock": false,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
+            "level": null,
+            "name": "get_current_user",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": true,
+        "max_level": null,
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_note_workbench_templates.py",
+      "function": "api_update_mapping_template",
+      "method": "PATCH",
+      "path": "/api/consol-note-workbench-templates/{template_id}",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
+        "consol_lock": false,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
+            "level": "edit",
+            "name": "require_project_access",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": false,
+        "max_level": "edit",
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_note_workbench_templates.py",
+      "function": "api_save_mapping_template",
+      "method": "POST",
+      "path": "/api/projects/{project_id}/consol-note-workbench-templates",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
+        "consol_lock": false,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
             "level": "edit",
             "name": "require_project_access",
             "params": {},
@@ -1265,6 +1681,52 @@
       "function": "reaggregate_consol_notes",
       "method": "POST",
       "path": "/api/consolidation/notes/{project_id}/{year}/reaggregate",
+      "registered": true,
+      "registry_group": "system",
+      "target_gate": {
+        "declared": false,
+        "eqcr": null,
+        "gate": null,
+        "kind": "keep_current",
+        "params": null,
+        "project_from": null,
+        "reason": null
+      }
+    },
+    {
+      "category": "C",
+      "current_equals_target": true,
+      "current_gate": {
+        "consol_lock": true,
+        "eqcr_exclusion": false,
+        "forms": [
+          {
+            "conditional": false,
+            "helper": null,
+            "level": null,
+            "name": "check_consol_lock",
+            "params": {},
+            "via": "signature"
+          },
+          {
+            "conditional": false,
+            "helper": null,
+            "level": "edit",
+            "name": "require_project_access",
+            "params": {},
+            "via": "signature"
+          }
+        ],
+        "global_roles": [],
+        "identity_only": false,
+        "max_level": "edit",
+        "operations": [],
+        "stub": null
+      },
+      "file": "consol_notes.py",
+      "function": "reaggregate_consol_notes_async",
+      "method": "POST",
+      "path": "/api/consolidation/notes/{project_id}/{year}/reaggregate-async",
       "registered": true,
       "registry_group": "system",
       "target_gate": {
@@ -4467,7 +4929,9 @@
         "operations": [
           "note:edit"
         ],
-        "stub": null
+        "stub": [
+          "HTTP 410"
+        ]
       },
       "editor_call_points": null,
       "file": "note_wp_mapping.py",
@@ -4647,7 +5111,9 @@
       "account_note_mapping.py",
       "consol_note_detail_templates.py",
       "consol_note_formulas.py",
+      "consol_note_mapping_workbench.py",
       "consol_note_sections.py",
+      "consol_note_workbench_templates.py",
       "consol_notes.py",
       "disclosure_notes.py",
       "disclosure_sync_coverage.py",
@@ -4675,7 +5141,7 @@
       "report_row_note_mapping.py"
     ],
     "frontend": "待接入（任务 8.3）",
-    "write_endpoint_total": 102
+    "write_endpoint_total": 112
   },
   "schema": "note_write_inventory/v1"
 }

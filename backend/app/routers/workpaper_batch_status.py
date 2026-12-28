@@ -39,11 +39,6 @@ _TRANSITIONS: dict[str, dict[str, str]] = {
     },
 }
 
-_ACTION_PERMISSIONS: dict[str, str] = {
-    "return_to_draft": "edit",
-    "mark_complete": "edit",
-}
-
 
 class BatchStatusRequest(BaseModel):
     wp_ids: list[UUID]
@@ -79,9 +74,9 @@ async def batch_status_change(
     if not body.wp_ids:
         raise HTTPException(status_code=400, detail="wp_ids 不能为空")
 
-    # 操作级项目权限；路径里有 project_id 不等于已隔离。
-    min_perm = _ACTION_PERMISSIONS[body.action]
-    await assert_project_permission(db, current_user, project_id, min_perm)
+    # 操作级项目权限；路径里有 project_id 不等于已隔离。两个兼容动作都要 edit；
+    # 以后某个动作要不同级别时按分支写字面量，权限清单扫描器才能登记。
+    await assert_project_permission(db, current_user, project_id, "edit")
 
     allowed_transitions = _TRANSITIONS[body.action]
     success_count = 0
