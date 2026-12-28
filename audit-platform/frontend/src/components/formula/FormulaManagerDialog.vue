@@ -674,6 +674,7 @@ import FormulaPushPanel from './FormulaPushPanel.vue'
 import { consolSheetRows } from './formulaConsolSheetPresets'
 import { countFormulaCategories, filterFormulaRows, rowNeedsFormula as _rowNeedsFormula } from './formulaRowFilter'
 import { formulaHealthDesc, formulaHealthPercent, formulaSuggestionsOf, surfacedCoverageSummaryOf } from './formulaRowInsights'
+import { isPresetFormulaSource, isProjectStandard, rowEditScopeOf } from './formulaRowScope'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
@@ -3058,8 +3059,7 @@ function getRowClassName({ row }: { row: any }) {
 }
 
 function isPresetFormula(row: any): boolean {
-  const src = row.formula_source || ''
-  return src.startsWith('check_presets.') || src === '试算表审定数' || src === '报表行次引用'
+  return isPresetFormulaSource(row)
 }
 
 /**
@@ -3134,13 +3134,12 @@ const editPrefill = ref<{ formula: string; category?: string; description?: stri
 watch(showFormulaEdit, (open) => { if (!open) editPrefill.value = null })
 
 function rowEditScope(row: any): string {
-  if (selectedNodeKey.value === 'tb_detail') return '本项目试算表'
-  const target = resolveSaveDispatch(row)
-  if (target === 'wp') return '本底稿单元格'
-  if (target === 'note') return '本项目附注章节'
-  const standard = row.applicable_standard || reportStandardByType.value[activeReportType.value || '']
-  if ((props.projectId && row._slot_key) || isProjectStandard(standard)) return '本项目报表'
-  return '报表模板'
+  return rowEditScopeOf(row, {
+    selectedNodeKey: selectedNodeKey.value,
+    activeReportType: activeReportType.value,
+    projectId: props.projectId,
+    reportStandardByType: reportStandardByType.value,
+  })
 }
 
 function startEdit(row: any) {
@@ -3867,9 +3866,7 @@ const REPORT_TYPE_KEYS = Object.keys(REPORT_TYPE_LABELS)
 const reportStandardByType = ref<Record<string, string>>({})
 
 /** 该口径是否为项目级。 */
-function isProjectStandard(standard?: string): boolean {
-  return !!standard && standard.startsWith('project:')
-}
+// isProjectStandard 从 formulaRowScope 引入，避免与弹窗重复维护
 
 /** 当前报表节点取自项目级还是模板级（主表头展示，让用户知道在改谁）。 */
 const activeReportLevelLabel = computed(() => {
