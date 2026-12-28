@@ -756,6 +756,15 @@ def disclosure_main_rows(entries: Entries, variant: str) -> list[dict[str, Any]]
             ending, opening = eff_ending(row), eff_opening(row)
             ending_resolved = resolve_main_row_amount(row, entries, "ending") is not None
             opening_resolved = row["key"] in opening_map or resolve_main_row_amount(row, entries, "opening") is not None
+        reasons: dict[str, str] = {}
+        if row["key"] in MAIN_ROW_SLOTS:
+            adj = adjudication_row(entries, MAIN_ROW_SLOTS[row["key"]])
+            for period, resolved in (("ending", ending_resolved), ("opening", opening_resolved)):
+                if resolved:
+                    continue
+                trio = (adj[f"{period}_unaudited"], adj[f"{period}_adjustment"], adj[f"{period}_audited"])
+                if all(_finite_or_zero(v) == 0 for v in trio):
+                    reasons[f"{period}_reason"] = "取数为 0，按实际内容出行，不补空行"
         out.append({
             "key": row["key"],
             "label": row["label"],
@@ -766,5 +775,6 @@ def disclosure_main_rows(entries: Entries, variant: str) -> list[dict[str, Any]]
             "opening": opening,
             "ending_resolved": ending_resolved,
             "opening_resolved": opening_resolved,
+            **reasons,
         })
     return out
