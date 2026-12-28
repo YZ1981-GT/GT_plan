@@ -15,7 +15,7 @@ vi.mock('@/services/apiProxy', () => ({
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 // vi.mock 工厂会被提升到文件顶部：桩组件的构造放进 vi.hoisted
-const { passthrough, previewDrawer } = vi.hoisted(() => ({
+const { passthrough, previewDrawer, dropZone, ocrDialog } = vi.hoisted(() => ({
   passthrough: async (name: string) => {
     const vue = await import('vue')
     return {
@@ -44,10 +44,44 @@ const { passthrough, previewDrawer } = vi.hoisted(() => ({
       }),
     }
   },
+  dropZone: async () => {
+    const vue = await import('vue')
+    return {
+      default: vue.defineComponent({
+        name: 'AttachmentDropZoneStub',
+        emits: ['ocr-ready', 'link-created'],
+        setup(_props, { emit, slots }) {
+          return () => vue.h('div', { class: 'AttachmentDropZone-stub' }, [
+            vue.h('button', {
+              type: 'button', 'data-testid': 'emit-ocr-ready',
+              onClick: () => emit('ocr-ready', {
+                attachmentId: 'a9', fileName: '发票.pdf', fileType: 'pdf', ocrText: '识别文本', confidence: 0.9,
+              }),
+            }, 'emit'),
+            slots.default?.(),
+          ])
+        },
+      }),
+    }
+  },
+  ocrDialog: async () => {
+    const vue = await import('vue')
+    return {
+      default: vue.defineComponent({
+        name: 'OcrConfirmDialogStub',
+        props: { modelValue: Boolean, payload: Object },
+        setup(props) {
+          return () => props.modelValue
+            ? vue.h('div', { class: 'OcrConfirmDialog-stub', 'data-file': props.payload?.fileName })
+            : null
+        },
+      }),
+    }
+  },
 }))
-vi.mock('@/components/workpaper/AttachmentDropZone.vue', () => passthrough('AttachmentDropZone'))
+vi.mock('@/components/workpaper/AttachmentDropZone.vue', () => dropZone())
 vi.mock('@/components/common/AttachmentPreviewDrawer.vue', () => previewDrawer())
-vi.mock('@/components/attachment/OcrConfirmDialog.vue', () => passthrough('OcrConfirmDialog'))
+vi.mock('@/components/attachment/OcrConfirmDialog.vue', () => ocrDialog())
 
 import AttachmentTabPanel from '../AttachmentTabPanel.vue'
 
@@ -80,6 +114,18 @@ const VIEW = {
 describe('AttachmentTabPanel', () => {
   beforeEach(() => {
     mockGet.mockReset()
+  })
+
+  it('上传返回 OCR 文本后打开确认弹窗', async () => {
+    mockGet.mockResolvedValueOnce(VIEW)
+    const wrapper = mount(AttachmentTabPanel, { props: { projectId: 'p1', wpId: 'w1' }, global: { stubs } })
+    await flushPromises()
+    expect(wrapper.find('.OcrConfirmDialog-stub').exists()).toBe(false)
+    await wrapper.find('[data-testid="emit-ocr-ready"]').trigger('click')
+    await flushPromises()
+    const dlg = wrapper.find('.OcrConfirmDialog-stub')
+    expect(dlg.exists()).toBe(true)
+    expect(dlg.attributes('data-file')).toBe('发票.pdf')
   })
 
   it('只读一次统一视图，不再逐个附件请求关联底稿', async () => {
