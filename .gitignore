@@ -151,6 +151,8 @@ pytest_junit.xml
 fullrun_result.txt
 smoke-test-*.png
 backend/.coverage
+# 容量测试报告（run_final.py 默认输出，每次压测覆盖生成；脚本入库、产物不入）
+backend/tests/load/final_report.md
 
 # 构建期版本注入产物（CI 写入，不入库）
 backend/app/_build_version.json

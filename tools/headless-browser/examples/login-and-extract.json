@@ -1,0 +1,13 @@
+{
+  "url": "https://example.com/login",
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    { "action": "fill", "selector": "input[name='username']", "value": "demo" },
+    { "action": "fill", "selector": "input[name='password']", "value": "demo-password" },
+    { "action": "click", "selector": "button[type='submit']" },
+    { "action": "waitForSelector", "selector": ".dashboard", "timeoutMs": 15000 },
+    { "action": "eval", "expression": "document.body.innerText.slice(0, 1000)" },
+    { "action": "screenshot", "path": "out/dashboard.png", "fullPage": true }
+  ]
+}

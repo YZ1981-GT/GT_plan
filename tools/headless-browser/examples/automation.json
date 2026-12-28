@@ -1,0 +1,11 @@
+{
+  "url": "https://example.com",
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    { "action": "waitForSelector", "selector": "h1" },
+    { "action": "textContent", "selector": "h1" },
+    { "action": "eval", "expression": "document.title" },
+    { "action": "screenshot", "path": "out/example.png", "fullPage": true }
+  ]
+}
