@@ -393,10 +393,10 @@
     "validate_registry_problems": []
   },
   "artifact_git_status": {
-    "backend/data/workpaper_sync_task71_mutation_capacity_recovery.json": "tracked-clean",
+    "backend/data/workpaper_sync_task71_mutation_capacity_recovery.json": "M",
     "backend/scripts/check/check_task71_mutation_capacity_recovery_gate.py": "tracked-clean",
     "backend/scripts/diagnose/mutate_task71_chaos_guards.py": "tracked-clean",
-    "backend/tests/workpaper_sync_chaos/test_task71_chaos_gate.py": "M"
+    "backend/tests/workpaper_sync_chaos/test_task71_chaos_gate.py": "tracked-clean"
   },
   "artifact_git_status_semantics": {
     "every_product_is_on_disk": true,
@@ -957,8 +957,8 @@
       "disposition": "如实登记，不修",
       "id": "BP-71-5",
       "measured": {
-        "live": "d67c407c1b3a29903a1867322f09ea7633d6946796a7020537de2ee485161cd4",
-        "on_disk": "d67c407c1b3a29903a1867322f09ea7633d6946796a7020537de2ee485161cd4",
+        "live": "a9cbd3bdc687e7f2535abcf09150247b872ebb8eebfa6fe598e09760308cadfe",
+        "on_disk": "a9cbd3bdc687e7f2535abcf09150247b872ebb8eebfa6fe598e09760308cadfe",
         "stale": false
       },
       "measured_how": "`build_inventory()` 现算并与磁盘 `source_digest` 比对",
@@ -1019,7 +1019,7 @@
         ],
         "referencing_count_live": 619,
         "referencing_count_on_disk": 554,
-        "scanned_test_files_live": 4584,
+        "scanned_test_files_live": 4587,
         "scanned_test_files_on_disk": 3915,
         "task70_census_keys": [
           "artifact_git_status",
@@ -1253,7 +1253,7 @@
       "digest": "1d2cb56cf7099e1d0596ff1c213a73760f3be3ab472aa3383ca48285cf7839a5",
       "note": "本节点是**快照**，不参与逐字节比对（见 `census_keys`）。",
       "referencing_test_file_count": 7,
-      "scanned_test_files": 4584
+      "scanned_test_files": 4587
     },
     "semantics": {
       "all_hold": true,
@@ -2426,7 +2426,7 @@
     "71": "evidence 随环境、runner 与 immutable definition bundle 变化失效",
     "72": "量化容量模型可重复"
   },
-  "elapsed_seconds": 52.1,
+  "elapsed_seconds": 52.32,
   "fault_injection": {
     "injection_count": 6,
     "injections": {
@@ -2441,7 +2441,7 @@
           },
           "path_escape": {
             "raised": true,
-            "signature": "ArtifactPathError|artifact_path_rejected|artifact 路径被拒（outside_storage_base）：relative='../../etc/passwd' 解析为 <tmp> <tmp> 内"
+            "signature": "ArtifactPathError|artifact_path_rejected|artifact 路径被拒（outside_storage_base）：relative='../../etc/passwd' 解析为 D:\\etc\\passwd，不在 <tmp> 内"
           },
           "root_removed": true
         }
@@ -2596,7 +2596,7 @@
     "has_positive_case": true,
     "statement": "六条合成算例覆盖四个档位与两条优先级（unresolved / disagreeing 压过真行证据）；至少一条正例（C1）—— 缺正例时「分类器恒返 unverifiable」测不出来。"
   },
-  "generated_at": "2026-12-28T13:38:36+0800",
+  "generated_at": "2026-12-28T19:24:15+0800",
   "generated_by": "backend/scripts/check/check_task71_mutation_capacity_recovery_gate.py",
   "multi_resolver_adjudication": {
     "bulk_adapters_gate_not_attached": true,
@@ -2604,8 +2604,8 @@
     "criterion_passes": false,
     "fields_are_not_merged": true,
     "inventory_on_disk_is_stale": false,
-    "inventory_source_digest_live": "d67c407c1b3a29903a1867322f09ea7633d6946796a7020537de2ee485161cd4",
-    "inventory_source_digest_on_disk": "d67c407c1b3a29903a1867322f09ea7633d6946796a7020537de2ee485161cd4",
+    "inventory_source_digest_live": "a9cbd3bdc687e7f2535abcf09150247b872ebb8eebfa6fe598e09760308cadfe",
+    "inventory_source_digest_on_disk": "a9cbd3bdc687e7f2535abcf09150247b872ebb8eebfa6fe598e09760308cadfe",
     "inventory_stale_note": "磁盘 inventory 的 source digest 与源码现算不符 ⇒ writer 门的默认命令 exit 2。本门**不**重生成它：重生成会改 source commit，让任务 70 的 evidence 全部 stale 并打红上游四把锁。如实转记并把 owner 指向 inventory 的持有方（任务 20 / 74）。",
     "inventory_stale_owner_task": "20",
     "measured_from": "live 重算：`collect_source_facts()` → `build_inventory(overlay)` → `evaluate_gate()`；**不写盘**、不改 inventory",
@@ -2679,17 +2679,17 @@
     "writer_gate_criteria": {
       "after_save_still_increments_revision": 0,
       "artifact_snapshot_writer_not_verifiable": 0,
-      "bypasses_unified_commit": 410,
+      "bypasses_unified_commit": 413,
       "keeps_legacy_write_path_beside_unified_commit": 0,
       "missing_required_domain": 0,
       "multi_resolver": 4,
       "non_canonical_resolver_only": 76,
-      "owns_direct_commit": 163,
+      "owns_direct_commit": 164,
       "representation_upgrade_increments_business_revision": 0,
       "retired_writer_not_verifiable": 0,
       "unadjudicated_resolver": 0,
       "unadjudicated_writer": 0,
-      "writer_without_characterization_test": 291,
+      "writer_without_characterization_test": 294,
       "writes_legacy_version_field": 4
     },
     "writer_gate_criteria_count": 14
@@ -4179,17 +4179,17 @@
             "detail": {
               "after_save_still_increments_revision": 0,
               "artifact_snapshot_writer_not_verifiable": 0,
-              "bypasses_unified_commit": 410,
+              "bypasses_unified_commit": 413,
               "keeps_legacy_write_path_beside_unified_commit": 0,
               "missing_required_domain": 0,
               "multi_resolver": 4,
               "non_canonical_resolver_only": 76,
-              "owns_direct_commit": 163,
+              "owns_direct_commit": 164,
               "representation_upgrade_increments_business_revision": 0,
               "retired_writer_not_verifiable": 0,
               "unadjudicated_resolver": 0,
               "unadjudicated_writer": 0,
-              "writer_without_characterization_test": 291,
+              "writer_without_characterization_test": 294,
               "writes_legacy_version_field": 4
             },
             "kind": "t71_facet",
@@ -4220,17 +4220,17 @@
             "detail": {
               "after_save_still_increments_revision": 0,
               "artifact_snapshot_writer_not_verifiable": 0,
-              "bypasses_unified_commit": 410,
+              "bypasses_unified_commit": 413,
               "keeps_legacy_write_path_beside_unified_commit": 0,
               "missing_required_domain": 0,
               "multi_resolver": 4,
               "non_canonical_resolver_only": 76,
-              "owns_direct_commit": 163,
+              "owns_direct_commit": 164,
               "representation_upgrade_increments_business_revision": 0,
               "retired_writer_not_verifiable": 0,
               "unadjudicated_resolver": 0,
               "unadjudicated_writer": 0,
-              "writer_without_characterization_test": 291,
+              "writer_without_characterization_test": 294,
               "writes_legacy_version_field": 4
             },
             "kind": "t71_facet",
@@ -5712,7 +5712,7 @@
       "retention": "app\\.services\\.workpaper_sync\\.retention"
     },
     "referencing_test_file_count": 7,
-    "scanned_test_files": 4584,
+    "scanned_test_files": 4587,
     "statement": "辐射面 = `backend/tests/**/test_*.py` 中按模块路径引用到本门被验生产单元（capacity_profile / retention / redaction / alerting）或本门自己的门文件名的测试文件全集。不跑无边界全量（仓库根 test 文件逾 1500 个）。",
     "upstream_census_dir": "backend/tests/workpaper_sync",
     "why_own_dir": "BP-69-6：任务 68 的逐字节锁把 `backend/tests/workpaper_sync` 做成目录普查，往里新增任何「不引用被验生产单元」的测试文件都会打红它 1~3 条。BP-70-8：换目录不够 —— 它的辐射面 digest 扫`backend/tests` 全树按模块路径收文件，所以本门守卫连模块路径字面量都不写，生产模块经 `_production()` 取。"
@@ -5818,7 +5818,7 @@
       "long_opaque_blob"
     ]
   },
-  "report_digest": "a2766d00ef50bb9a8eb5878e45faff031ee6e8433b1244ac823d6b1f1521d6db",
+  "report_digest": "a7d45a21e6dd9e0cea693837955447426f18d93c4195929cf570e962f96b6760",
   "retention": {
     "apply_audit_relative_path_present": true,
     "apply_audit_sha256_present": true,
@@ -5843,8 +5843,8 @@
     ]
   },
   "schema_version": "task71-mutation-capacity-recovery-retention:v1",
-  "scratch_schema": "tmp_task71_chaos_1df79cbf93a7",
-  "source_commit": "5519ee6b325a18fd0823b80ad3cd8d5f48db3f8f",
+  "scratch_schema": "tmp_task71_chaos_e361e271a2d7",
+  "source_commit": "0fbc913b30555da549817fbc52f15d2b6e701f41",
   "spec": "workpaper-html-onlyoffice-bidirectional-writeback-closure",
   "sub_bullets": {
     "1": "application/protocol 变异 + sequence 变异 + delivery 变异",
@@ -5959,7 +5959,7 @@
     "sub_bullet_count_match": true,
     "why_normalized": "任务 69 的门未归一化复选框 ⇒ 编排器把 `[-]` 翻成 `[x]` 后它的逐字节锁必红（BP-70-6 实测，本门起手复现）。本门只锁正文内容。"
   },
-  "temp_artifact_root": "tmp_task71_artifact_root_13e66436",
+  "temp_artifact_root": "tmp_task71_artifact_root_134d634e",
   "upstream_inputs": {
     "task67_structural_pre_reconcile": {
       "entry_count": 186,
@@ -6064,7 +6064,7 @@
     "task70_lock_goes_stale_because_of_this_gate": false,
     "task70_referencing_count_live": 619,
     "task70_referencing_count_on_disk": 554,
-    "task70_scanned_test_files_live": 4584,
+    "task70_scanned_test_files_live": 4587,
     "task70_scanned_test_files_on_disk": 3915,
     "task70_subject_coverage": {
       "adapters import registry": true,
@@ -6114,7 +6114,7 @@
     "targets_with_only_unverifiable_evidence": 0,
     "task72_stage_a": "保持红。`multi_resolver` 实测 4 ≠ 0 且四条 resolver 行仍 deferred ⇒ `legacy_delete` gate 不放行；容量真实负载与 evidence 类变异保持 UNVERIFIABLE。"
   },
-  "wallclock_seconds": 9.13,
+  "wallclock_seconds": 8.86,
   "wave": 7,
   "why_this_task_is_acceptance_not_a_checklist": "正文点名的每一条「变异覆盖 …」都必须真造出非法形态并证明系统拒绝它，每条都要有对照组（合法形态被接受）+ 实验组（非法形态被拒，且各臂拒绝理由互不命中）。只声明「已覆盖」不构成任何证据。"
 }

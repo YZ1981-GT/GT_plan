@@ -541,6 +541,7 @@
     ".kiro/specs/_archive/17-2026-10-03-verified-batch/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/g0-4-host-consumes-unified-path/d2-2/network.json": "377c1229255bb933fed334bf3758c81d75d4b34d5caf24c9a78a5d21c45f756c",
     ".kiro/specs/_archive/17-2026-10-03-verified-batch/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/g0-4-host-consumes-unified-path/index.json": "61db3d288a1b69eac3e61d31b6c0432500a75b97143556d9efe6f1d2226a5a7b",
     ".kiro/specs/_archive/180-workpaper-html-onlyoffice-bidirectional-writeback-closure/tasks.md": "a8e6e108ca1d84d11c2fe58fb2330a93b2d5387a2800e4cc0f45dd6be826b90c",
+    "audit-platform/frontend/scripts/discover-workpaper-sync-mounts.mjs": "511567d6aa9877ee3cb79b614124c2b2243fe988579e9ee757d4aea2134a7994",
     "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "87ef2259692821575d5672ab55ab3dc891cd52107101aef9627e41b3a67ccfd2",
     "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "30d734a233969f6f2f85569eee36ded5045a790218b30f88e0889ba0aefeece5",
     "audit-platform/frontend/src/components/workpaper/sync/useD2SyncBridge.ts": "77c1690a4352236b99f668834c047c216c8f3014891d942dc7edbab269f8b727",
@@ -580,8 +581,9 @@
     "backend/data/guidance/contracts/ghandoff/evidence/ghandoff_consumer_evidence.json": "5a8d6b4cfd27cf0235ca408a19fcef1295805386d93bbb45ceaa70f7c2a870d6",
     "backend/data/guidance/contracts/gid/evidence/gid_evidence.json": "58ac9e0923854e1b04d599d12e68008622e89c4402cf237bf7606a91f15c7b85",
     "backend/data/workpaper_sync_entry_manifest.json": "0b5d5da9cfe2a2d20029db28607ad98ef9a8ee4bfe04f30b4f8b0673fcd2559a",
+    "backend/data/workpaper_sync_entry_overlay.json": "892db61842d1d5e3f598c54c8eabbf7a9d1a85c68bc87c2f30ac1a9827bac062",
     "backend/data/workpaper_sync_program_milestone_definitions.json": "21988137c70a59b316902aaa37129c0c6f7644ebe9916f654c7bbaddd3a33e89",
-    "backend/data/workpaper_writer_inventory.json": "9e5066c7b6f088da2a3b4925604bb27b6f2efb8f59d7edaad58ba859568de723",
+    "backend/data/workpaper_writer_inventory.json": "f8667a41b8afdfcdf779d26ebbbd8a156ecc4965cebfbf14a60ad09582401042",
     "backend/scripts/check/check_workpaper_writer_revision_gate.py": "ec06b9a62e75164fd9d17216917ccf2b17eae801501ae4354986e0ac5a83c734",
     "backend/scripts/gen/generate_workpaper_sync_manifest.py": "c2dec7f7a028e7f83c403daa9fd9fd57ca0c4d911f48121d2994136ba765ccd5",
     "docs/operations/workpaper-html-onlyoffice-bidirectional-writeback-master-control.md": "b67ab929ceb16cf315a87a7da39706e21c4c5c71258d84e609e7471170588154"
@@ -647,7 +649,7 @@
     },
     "self_consistent": true,
     "source_current": false,
-    "source_reason": "manifest_source_derivation_failed:ManifestGenerationError"
+    "source_reason": "reviewed_overlay_source_digest_stale"
   },
   "milestones": [
     {
@@ -9169,7 +9171,7 @@
       "blockers": [
         {
           "predicate_id": "published-entry.manifest-integrity",
-          "reason_code": "manifest_source_derivation_failed:ManifestGenerationError",
+          "reason_code": "reviewed_overlay_source_digest_stale",
           "result": "stale"
         },
         {
@@ -9271,10 +9273,10 @@
             },
             "self_consistent": true,
             "source_current": false,
-            "source_reason": "manifest_source_derivation_failed:ManifestGenerationError"
+            "source_reason": "reviewed_overlay_source_digest_stale"
           },
           "id": "published-entry.manifest-integrity",
-          "reason_code": "manifest_source_derivation_failed:ManifestGenerationError",
+          "reason_code": "reviewed_overlay_source_digest_stale",
           "result": "stale",
           "source_refs": [
             {
@@ -9520,7 +9522,7 @@
       "blockers": [
         {
           "predicate_id": "entry-namespace.manifest-integrity",
-          "reason_code": "manifest_source_derivation_failed:ManifestGenerationError",
+          "reason_code": "reviewed_overlay_source_digest_stale",
           "result": "stale"
         },
         {
@@ -9618,10 +9620,10 @@
             },
             "self_consistent": true,
             "source_current": false,
-            "source_reason": "manifest_source_derivation_failed:ManifestGenerationError"
+            "source_reason": "reviewed_overlay_source_digest_stale"
           },
           "id": "entry-namespace.manifest-integrity",
-          "reason_code": "manifest_source_derivation_failed:ManifestGenerationError",
+          "reason_code": "reviewed_overlay_source_digest_stale",
           "result": "stale",
           "source_refs": [
             {
@@ -9716,7 +9718,7 @@
         {
           "details": {
             "count": 4,
-            "inventory_digest": "61d02b8f603c25d28b3821411666ccfd3dc97eb1a46348d6a951c66761c75baf",
+            "inventory_digest": "310a01294dbd2097c1ff7d53960fbe38ad4ddc3672459cc6d3c3612281ceebca",
             "issue": "multi_resolver",
             "sample": [
               "app.routers.wp_onlyoffice_router::get_sheet_onlyoffice_config",
@@ -9731,7 +9733,7 @@
           "source_refs": [
             {
               "path": "backend/data/workpaper_writer_inventory.json",
-              "sha256": "9e5066c7b6f088da2a3b4925604bb27b6f2efb8f59d7edaad58ba859568de723"
+              "sha256": "f8667a41b8afdfcdf779d26ebbbd8a156ecc4965cebfbf14a60ad09582401042"
             }
           ]
         },
@@ -10166,12 +10168,12 @@
       "state": "BLOCKED"
     }
   ],
-  "program_digest": "b86b0c3520d5e1dba2dbecc306a017bed0aa72fc0eb78e81c8587209732b9544",
+  "program_digest": "16e1deaa6ca9aa08f13f8905121c5184828257809d7b9cb6878e20ace36b509c",
   "program_id": "workpaper-html-onlyoffice-bidirectional-writeback",
   "program_state": "STALE",
   "schema_version": "workpaper-sync-program-milestones/v1",
   "source_commit": null,
-  "source_digest": "6db6f10fc5dfa5da11e9426ebf6438d44aac8bdb0d435615d715806bfae3b533",
+  "source_digest": "c8957b675cc935e0b1eefef0420b10b78a10821b22007fc768483af9f345cb30",
   "source_state": "digest_bound_without_common_commit",
   "specs": {
     "custom-workpaper-template-ingestion-and-sync-closure": {
@@ -11095,21 +11097,21 @@
     ]
   },
   "writer_gate_facts": {
-    "inventory_digest": "61d02b8f603c25d28b3821411666ccfd3dc97eb1a46348d6a951c66761c75baf",
+    "inventory_digest": "310a01294dbd2097c1ff7d53960fbe38ad4ddc3672459cc6d3c3612281ceebca",
     "issue_counts": {
       "after_save_still_increments_revision": 0,
       "artifact_snapshot_writer_not_verifiable": 0,
-      "bypasses_unified_commit": 410,
+      "bypasses_unified_commit": 413,
       "keeps_legacy_write_path_beside_unified_commit": 0,
       "missing_required_domain": 0,
       "multi_resolver": 4,
       "non_canonical_resolver_only": 76,
-      "owns_direct_commit": 163,
+      "owns_direct_commit": 164,
       "representation_upgrade_increments_business_revision": 0,
       "retired_writer_not_verifiable": 0,
       "unadjudicated_resolver": 0,
       "unadjudicated_writer": 0,
-      "writer_without_characterization_test": 291,
+      "writer_without_characterization_test": 294,
       "writes_legacy_version_field": 4
     },
     "issue_samples": {
@@ -11155,7 +11157,7 @@
       ]
     },
     "source_current": true,
-    "source_digest": "d67c407c1b3a29903a1867322f09ea7633d6946796a7020537de2ee485161cd4",
+    "source_digest": "a9cbd3bdc687e7f2535abcf09150247b872ebb8eebfa6fe598e09760308cadfe",
     "source_reason": null
   }
 }

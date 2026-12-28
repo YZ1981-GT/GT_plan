@@ -27,7 +27,7 @@
         :loading="chain.executing.value"
         @click="onRefreshAll"
       >
-        一键刷新全部
+        统一刷新
       </el-button>
       <el-dropdown size="small" trigger="click" @command="onExportCommand">
         <el-button size="small">
@@ -77,7 +77,7 @@
  *
  * 6 步进度条：导入账套 → 科目映射 → 试算表 → 报表 → 底稿 → 附注
  * 每步状态图标：未开始/进行中/已完成/需刷新
- * "一键刷新全部"按钮 + "导出"下拉按钮
+ * "统一刷新"按钮 + "导出"下拉按钮
  *
  * Requirements: 7.1-7.8
  */
@@ -148,7 +148,7 @@ async function onRefreshAll() {
   try {
     await ElMessageBox.confirm(
       '将依次执行：\n1. 重算试算表\n2. 生成报表\n3. 底稿表间关联\n4. 公式推送\n5. 附注从底稿刷新\n\n不会重新生成底稿，也不会新建附注章节。合并项目会跳过只适用于单体的步骤，请改用合并模块的全量刷新。',
-      '一键刷新全部',
+      '统一刷新',
       { confirmButtonText: '确认执行', cancelButtonText: '取消', type: 'info' },
     )
   } catch {

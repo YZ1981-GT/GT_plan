@@ -22,6 +22,7 @@ EXPECTED = {
     ("POST", "/api/projects/{project_id}/sampling/ledger/attachments/match"): "edit",
     ("POST", "/api/projects/{project_id}/sampling/ledger/attachments"): "edit",
     ("POST", "/api/projects/{project_id}/sampling/ledger/recognize"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/rows/delete"): "edit",
 }
 
 

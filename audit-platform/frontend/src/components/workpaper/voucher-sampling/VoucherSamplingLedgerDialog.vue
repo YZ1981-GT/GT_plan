@@ -19,6 +19,9 @@
         一键识别填充
       </el-button>
       <el-checkbox v-model="onlyPending" size="small" :disabled="busy">只识别还没识别的</el-checkbox>
+      <el-button size="small" type="danger" plain :disabled="busy || !selectedPlaces.length" data-testid="ledger-delete-selected" @click="deleteSelected">
+        删除所选（{{ selectedPlaces.length }} 笔）
+      </el-button>
       <el-input v-model="keyword" size="small" clearable placeholder="按凭证号、摘要、底稿筛选" class="ledger-search" />
       <input ref="fileInput" type="file" multiple hidden :accept="ACCEPT" data-testid="ledger-file-input" @change="onFiles" />
     </div>
@@ -70,7 +73,11 @@
 
     <el-tabs v-model="tab">
       <el-tab-pane :label="`待调取凭证清单（${filteredVouchers.length}）`" name="vouchers">
-        <el-table v-loading="loading" :data="filteredVouchers" size="small" max-height="420" row-key="group_key" data-testid="ledger-vouchers">
+        <el-table
+          v-loading="loading" :data="filteredVouchers" size="small" max-height="420" row-key="group_key" data-testid="ledger-vouchers"
+          @selection-change="(rows: LedgerVoucher[]) => (selectedVouchers = rows)"
+        >
+          <el-table-column type="selection" width="36" :selectable="(row: LedgerVoucher) => deletable(row.places).length > 0" />
           <el-table-column type="expand">
             <template #default="{ row }">
               <el-table :data="row.places" size="small" class="ledger-places">
@@ -119,10 +126,22 @@
             </template>
           </el-table-column>
           <el-table-column prop="status_label" label="备注" min-width="140" show-overflow-tooltip />
+          <el-table-column label="操作" width="64" fixed="right">
+            <template #default="{ row }">
+              <el-button
+                link type="danger" size="small" :disabled="busy || !deletable(row.places).length" data-testid="ledger-delete-voucher"
+                @click="() => deleteRows(row.places, `凭证 ${row.label}`)"
+              >删除</el-button>
+            </template>
+          </el-table-column>
         </el-table>
       </el-tab-pane>
       <el-tab-pane :label="`抽凭明细（${lines.length}）`" name="lines">
-        <el-table v-loading="loading" :data="lines" size="small" max-height="420" data-testid="ledger-lines">
+        <el-table
+          v-loading="loading" :data="lines" size="small" max-height="420" data-testid="ledger-lines"
+          @selection-change="(rows: LedgerPlace[]) => (selectedLines = rows)"
+        >
+          <el-table-column type="selection" width="36" :selectable="(row: LedgerPlace) => deletable([row]).length > 0" />
           <el-table-column prop="wp_code" label="底稿" width="64" />
           <el-table-column prop="sheet_name" label="抽凭表" min-width="130" />
           <el-table-column prop="voucher_date" label="凭证日期" width="108" class-name="ledger-nowrap" />
@@ -140,6 +159,14 @@
             <template #default="{ row }">{{ row.checked ? '已核对' : '未测' }}</template>
           </el-table-column>
           <el-table-column prop="status_label" label="备注" min-width="110" />
+          <el-table-column label="操作" width="64" fixed="right">
+            <template #default="{ row }">
+              <el-button
+                link type="danger" size="small" :disabled="busy || !deletable([row]).length" data-testid="ledger-delete-line"
+                @click="() => deleteRows([row], `${row.wp_code} ${row.voucher_label}`)"
+              >删除</el-button>
+            </template>
+          </el-table-column>
         </el-table>
       </el-tab-pane>
     </el-tabs>
@@ -148,7 +175,7 @@
       <li v-for="(line, i) in log" :key="i">{{ line }}</li>
     </ul>
     <template #footer>
-      <span class="ledger-note">识别只把电子凭证说明写进抽凭表的支持性文件栏，不勾核对项、不下结论。写入前请先关闭正在编辑的相关底稿。</span>
+      <span class="ledger-note">识别只把电子凭证说明写进抽凭表的支持性文件栏，不勾核对项、不下结论；删除会把行从底稿抽凭表里去掉。写入前请先关闭正在编辑的相关底稿。</span>
       <el-button :disabled="busy" @click="emit('update:modelValue', false)">关闭</el-button>
     </template>
   </el-dialog>
@@ -171,6 +198,13 @@ import {
 } from './voucherLedgerFiles'
 
 interface LedgerPlace {
+  wp_id: string
+  entry_id: string
+  container: string
+  index: number
+  line_fp: string
+  row_id: string
+  status: string
   wp_code: string
   sheet_name: string
   account_code: string
@@ -223,7 +257,7 @@ const VERDICT_TAG: Record<string, 'success' | 'danger' | 'info'> = {
 }
 
 const props = defineProps<{ modelValue: boolean; projectId: string; batchIds?: string[] }>()
-const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void }>()
+const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void; (e: 'changed'): void }>()
 
 const scope = ref<'batches' | 'all'>('all')
 const ledger = ref<Ledger | null>(null)
@@ -238,9 +272,16 @@ const log = ref<string[]>([])
 const fileRows = ref<FileRow[]>([])
 const voucherOptions = ref<VoucherOption[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
+const deleting = ref(false)
+const selectedVouchers = ref<LedgerVoucher[]>([])
+const selectedLines = ref<LedgerPlace[]>([])
 
 const base = computed(() => `/api/projects/${props.projectId}/sampling/ledger`)
-const busy = computed(() => loading.value || uploading.value || recognizing.value || matching.value)
+const busy = computed(() => loading.value || uploading.value || recognizing.value || matching.value || deleting.value)
+/** 当前页签勾选的抽凭表行（凭证清单页勾凭证 = 该凭证的全部行）。 */
+const selectedPlaces = computed(() => deletable(
+  tab.value === 'vouchers' ? selectedVouchers.value.flatMap((v) => v.places) : selectedLines.value,
+))
 const activeBatchIds = computed(() => (scope.value === 'batches' ? props.batchIds ?? [] : []))
 const vouchers = computed(() => ledger.value?.vouchers ?? [])
 const filteredVouchers = computed(() => {
@@ -298,6 +339,52 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+/** 底稿里还在的行才能删（「底稿中已无此行」只是日志记录）。 */
+function deletable(places: LedgerPlace[]): LedgerPlace[] {
+  return places.filter((p) => p.entry_id && p.status !== 'row_missing')
+}
+
+async function deleteSelected() {
+  await deleteRows(selectedPlaces.value, `所选 ${selectedPlaces.value.length} 笔`)
+}
+
+async function deleteRows(places: LedgerPlace[], what: string) {
+  const rows = deletable(places)
+  if (!rows.length) return
+  const checked = rows.filter((p) => p.checked).length
+  const codes = [...new Set(rows.map((p) => p.wp_code))].join('、')
+  const warn = checked ? `其中 ${checked} 笔已经核对过（有勾选、核对栏或结论），删除后这些核对内容一并丢失。` : ''
+  try {
+    await ElMessageBox.confirm(
+      `将从底稿 ${codes} 的抽凭表里删除${what}（共 ${rows.length} 笔），台账同时去掉。${warn}请先关闭正在编辑的相关底稿。`,
+      '删除抽凭凭证',
+      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  deleting.value = true
+  try {
+    const res = await http.post(`${base.value}/rows/delete`, {
+      rows: rows.map((p) => ({
+        wp_id: p.wp_id, entry_id: p.entry_id, container: p.container, index: p.index,
+        line_fp: p.line_fp || '', row_id: p.row_id || '',
+      })),
+      force: checked > 0,
+    }, { timeout: 180000 })
+    const data = res.data || {}
+    const denied = data.denied?.length ? `；无编辑权限：${data.denied.join('、')}` : ''
+    if (data.deleted) ElMessage.success(`${data.message}${denied}`)
+    else ElMessage.warning(`${data.message}${denied}`)
+    emit('changed')
+  } catch (e) {
+    handleApiError(e, '删除抽凭凭证')
+  } finally {
+    deleting.value = false
+  }
+  await load()
 }
 
 async function summarizeAll() {

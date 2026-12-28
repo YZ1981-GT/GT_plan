@@ -5,6 +5,7 @@ GET  /api/projects/{project_id}/sampling/ledger/export           — 同口径 E
 POST /api/projects/{project_id}/sampling/ledger/attachments/match — 按文件名匹配凭证（不上传字节）
 POST /api/projects/{project_id}/sampling/ledger/attachments      — 上传一份电子凭证，挂到抽中它的每张底稿
 POST /api/projects/{project_id}/sampling/ledger/recognize        — 识别一张凭证的电子凭证并填进抽凭表
+POST /api/projects/{project_id}/sampling/ledger/rows/delete      — 从抽凭表删除凭证行（台账随之减少）
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from app.deps import require_project_access
 from app.models.core import User
 from app.services.formula_management.delivery_export import content_disposition_attachment
 from app.services.voucher_sampling_ledger import build_ledger, collect, match_vouchers
+from app.services.voucher_sampling_ledger_delete import DeleteTarget, delete_rows
 from app.services.voucher_sampling_ledger_evidence import attach_file, recognize_voucher
 from app.services.voucher_sampling_ledger_export import build_workbook, export_file_name
 from app.services.voucher_sampling_ledger_match import match_file
@@ -113,6 +115,35 @@ async def upload_attachment(
         db, project_id, current_user, voucher_key=voucher_key,
         file_name=(file.filename or "电子凭证").strip()[:255], content=content,
     )
+
+
+class DeleteRow(BaseModel):
+    wp_id: UUID
+    entry_id: str = Field(..., min_length=1, max_length=64)
+    container: str = Field("", max_length=64)
+    index: int = Field(..., ge=0)
+    line_fp: str = Field("", max_length=600)
+    row_id: str = Field("", max_length=200)
+
+
+class DeleteRequest(BaseModel):
+    rows: list[DeleteRow] = Field(..., min_length=1, max_length=_MAX_FILES)
+    force: bool = False
+
+
+@router.post("/rows/delete")
+async def delete_ledger_rows(
+    project_id: UUID,
+    body: DeleteRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    targets = [
+        DeleteTarget(wp_id=str(r.wp_id), entry_id=r.entry_id, container=r.container, index=r.index,
+                     line_fp=r.line_fp, row_id=r.row_id)
+        for r in body.rows
+    ]
+    return await delete_rows(db, project_id, current_user, targets, force=body.force)
 
 
 class RecognizeRequest(BaseModel):

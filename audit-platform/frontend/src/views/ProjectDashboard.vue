@@ -1,11 +1,40 @@
 <template>
   <div class="gt-proj-dash gt-fade-in">
-    <div class="gt-pd-header">
-      <GtPageHeader title="项目看板" :show-back="false">
-        <template #actions>
-          <el-button size="small" @click="refresh" :loading="loading">刷新</el-button>
-        </template>
-      </GtPageHeader>
+    <!-- 项目信息头：项目名、客户、年度、口径、准则、状态 -->
+    <div class="gt-pd-hero">
+      <div class="gt-pd-hero__main">
+        <el-button text size="small" class="gt-pd-hero__back" @click="backToProjects">← 返回项目列表</el-button>
+        <h2 class="gt-pd-hero__title">{{ project?.name || '项目看板' }}</h2>
+        <div class="gt-pd-hero__meta">
+          <span>客户：{{ project?.client_name || '-' }}</span>
+          <span>审计年度：{{ projectYear ?? '未设置' }}</span>
+          <span>企业代码：{{ project?.company_code || '-' }}</span>
+          <el-tag size="small" effect="plain">{{ project?.report_scope === 'consolidated' ? '合并报表' : '单体报表' }}</el-tag>
+          <el-tag size="small" effect="plain" type="warning">
+            {{ project?.template_type === 'listed' ? '上市版' : project?.template_type === 'soe' ? '国企版' : '准则未设置' }}
+          </el-tag>
+          <GtStatusTag v-if="project?.status" dict-key="project_status" :value="project.status" />
+        </div>
+      </div>
+      <el-button size="small" :loading="loading" @click="refresh">刷新数据</el-button>
+    </div>
+
+    <!-- 关键指标 -->
+    <div class="gt-pd-stats">
+      <div class="gt-pd-stat gt-pd-stat--link" @click="goWorkpapers()">
+        <span class="gt-pd-stat__value">{{ wpProgress?.total ?? '-' }}</span>
+        <span class="gt-pd-stat__label">底稿总数（裁剪后）· 进入底稿 →</span>
+        <span v-if="wpProgress?.trimmed" class="gt-pd-stat__sub">裁剪前 {{ wpProgress.total_before_trim }}，已裁 {{ wpProgress.trimmed }}</span>
+        <span v-if="wpProgress?.trim_unavailable" class="gt-pd-stat__sub gt-pd-stat__sub--warn">裁剪结果读取失败，暂按未裁剪统计</span>
+      </div>
+      <div class="gt-pd-stat"><span class="gt-pd-stat__value">{{ wpProgress ? `${wpProgress.accounts_with_data ?? 0} / ${wpProgress.accounts ?? 0}` : '-' }}</span>
+        <span class="gt-pd-stat__label" title="按科目统计：科目底稿里已有内容（编制保存、导入、公式推送、统一刷新、一键抽凭写入都算）。一个科目的审定表、明细等页签数据都记在科目底稿名下">已有数据的科目</span></div>
+      <div class="gt-pd-stat"><span class="gt-pd-stat__value">{{ wpProgress?.done ?? '-' }}</span><span class="gt-pd-stat__label" title="编制人在底稿上标记「编制完成」才计入；一键刷新只更新数据，不改底稿状态">已标记编制完成</span></div>
+      <div class="gt-pd-stat"><span class="gt-pd-stat__value">{{ wpProgress ? `${wpProgress.rate}%` : '-' }}</span><span class="gt-pd-stat__label">整体完成率</span></div>
+      <div class="gt-pd-stat" :class="{ 'gt-pd-stat--warn': overdue.length }"><span class="gt-pd-stat__value">{{ overdue.length }}</span><span class="gt-pd-stat__label">逾期底稿</span></div>
+      <div class="gt-pd-stat" :class="{ 'gt-pd-stat--warn': failedChecks }">
+        <span class="gt-pd-stat__value">{{ consistency ? failedChecks : '-' }}</span><span class="gt-pd-stat__label">一致性未通过</span>
+      </div>
     </div>
 
     <!-- 工作流进度条 + 一键刷新按钮 -->
@@ -21,8 +50,9 @@
         <template v-if="!projectStore.auditScopeReady">待确认项目口径</template>
         <template v-else-if="projectStore.auditScope === 'consolidated'">前往合并全量刷新</template>
         <template v-else-if="chainExec.executing.value">执行中...</template>
-        <template v-else>一键刷新全部</template>
+        <template v-else>统一刷新</template>
       </el-button>
+      <el-button data-testid="pd-c-class-trim" :disabled="chainExec.executing.value" @click="openCClassTrim">C 类一键裁剪</el-button>
       <el-button :disabled="chainExec.executing.value" @click="showBatchSampling = true">一键抽凭</el-button>
       <el-button data-testid="pd-sampling-ledger" @click="showSamplingLedger = true">抽凭台账</el-button>
     </div>
@@ -94,13 +124,19 @@
       <el-col :span="8">
         <div class="gt-pd-card">
           <h4>底稿完成度</h4>
-          <div v-if="wpProgress">
-            <div v-for="(v, k) in wpProgress.by_cycle" :key="k" style="margin-bottom: 8px">
-              <span style="display: inline-block; width: 30px; font-weight: 600">{{ k }}</span>
-              <el-progress :percentage="v.total ? Math.round((v.prepared + (v.reviewed||0) + (v.archived||0)) / v.total * 100) : 0"
-                :stroke-width="12" style="flex: 1" />
+          <div v-if="cycleRows.length" class="gt-pd-cycles">
+            <div class="gt-pd-cycle gt-pd-cycle--head">
+              <span>循环</span><span>浅色 = 科目已有数据，深色 = 底稿已标记编制完成</span><span>有数科目 · 完成底稿</span>
             </div>
-            <div style="margin-top: 12px; font-size: var(--gt-font-size-sm); color: var(--gt-color-text-secondary)">整体完成率：{{ wpProgress.rate }}%</div>
+            <div v-for="c in cycleRows" :key="c.code" class="gt-pd-cycle gt-pd-cycle--link"
+                 :title="`进入 ${c.label} 底稿`" @click="goWorkpapers(c.code)">
+              <span class="gt-pd-cycle__name">{{ c.label }}</span>
+              <div class="gt-pd-cycle__track">
+                <div class="gt-pd-cycle__data" :style="{ width: `${c.dataRate}%` }" />
+                <div class="gt-pd-cycle__done" :style="{ width: `${c.rate}%` }" />
+              </div>
+              <span class="gt-pd-cycle__count">{{ c.accounts ? `${c.accountsWithData}/${c.accounts}` : '—' }} · {{ c.done }}/{{ c.total }}</span>
+            </div>
           </div>
           <el-empty v-else :image-size="60" description="暂无底稿数据" />
         </div>
@@ -174,8 +210,10 @@
       title="重新分配底稿"
       @confirm="onReassignConfirm"
     />
+    <!-- 首次点开才挂载（弹窗打开即拉裁剪计划）；执行后刷新看板统计 -->
+    <CClassTrimDialog v-if="cClassTrimMounted" v-model="showCClassTrim" :project-id="projectId" @applied="refresh" />
     <BatchVoucherSamplingDialog v-model="showBatchSampling" :project-id="projectId" />
-    <VoucherSamplingLedgerDialog v-model="showSamplingLedger" :project-id="projectId" />
+    <VoucherSamplingLedgerDialog v-model="showSamplingLedger" :project-id="projectId" @changed="refresh" />
   </div>
 </template>
 <script setup lang="ts">
@@ -202,6 +240,10 @@ import VoucherSamplingLedgerDialog from '@/components/workpaper/voucher-sampling
 import { useChainExecution, summarizeRefreshStep, type FormulaReview } from '@/composables/useChainExecution'
 import { useProjectStore } from '@/stores/project'
 import RefreshReceipt from '@/components/common/RefreshReceipt.vue'
+import GtStatusTag from '@/components/common/GtStatusTag.vue'
+import CClassTrimDialog from '@/components/workpaper/trim/CClassTrimDialog.vue'
+import { getProject, type ProjectListItem } from '@/services/auditPlatformApi'
+import { CYCLE_ORDER, cycleLabel } from '@/components/workpaper/generation/generationPlanModel'
 
 use([PieChart, BarChart, TitleComponent, TooltipComponent, GridComponent, CanvasRenderer])
 
@@ -236,10 +278,66 @@ function reviewTarget(item: FormulaReview) {
     return { label: wp ? `核对 ${wp} 底稿` : '核对底稿', to: { name: 'WorkpaperList', params, query: wp ? { ...query, wp_code: wp } : query } }
   }
 }
-const showBatchSampling = ref(false)
-const showSamplingLedger = ref(false)
+// 从项目概览面板带 ?open=sampling / ?open=ledger 进来时直接打开对应弹窗
+const showBatchSampling = ref(route.query.open === 'sampling')
+const showSamplingLedger = ref(route.query.open === 'ledger')
 
-/** 一键刷新全部按钮点击 */
+const showCClassTrim = ref(false)
+const cClassTrimMounted = ref(false)
+function openCClassTrim() {
+  cClassTrimMounted.value = true
+  showCClassTrim.value = true
+}
+
+const project = ref<(ProjectListItem & Record<string, any>) | null>(null)
+
+/** 循环完成度：按循环固定顺序，只列有底稿的循环，带中文名与件数 */
+const cycleRows = computed(() => {
+  const byCycle: Record<string, any> = wpProgress.value?.by_cycle || {}
+  const order = (code: string) => {
+    const i = (CYCLE_ORDER as readonly string[]).indexOf(code)
+    return i < 0 ? CYCLE_ORDER.length : i
+  }
+  return Object.entries(byCycle)
+    .filter(([, v]) => (v?.total || 0) > 0)
+    .map(([code, v]) => {
+      const done = (v.prepared || 0) + (v.reviewed || 0) + (v.archived || 0)
+      const accounts = v.accounts || 0
+      const accountsWithData = v.accounts_with_data || 0
+      return {
+        code, label: code === 'OTHER' ? '其他' : cycleLabel(code), done, total: v.total, accounts, accountsWithData,
+        rate: Math.round(done / v.total * 100),
+        dataRate: accounts ? Math.round(accountsWithData / accounts * 100) : 0,
+      }
+    })
+    .sort((a, b) => order(a.code) - order(b.code))
+})
+
+const failedChecks = computed(() => (consistency.value?.checks || []).filter((c: any) => !c.passed).length)
+
+/** 跳底稿列表；带循环时按循环筛选（与概览面板「底稿」入口同一页面） */
+function goWorkpapers(cycle?: string) {
+  const query: Record<string, string> = { view: 'lifecycle' }
+  if (projectYear.value != null) query.year = String(projectYear.value)
+  if (cycle && cycle !== 'OTHER') query.cycle = cycle
+  router.push({ name: 'WorkpaperList', params: { projectId: projectId.value }, query })
+}
+
+function backToProjects() {
+  // 从项目概览面板进来时返回原位置（列表里仍选中该项目）；直接打开链接时回项目列表
+  if (window.history.state?.back) router.back()
+  else router.push('/projects')
+}
+
+async function loadProject() {
+  try {
+    project.value = await getProject(projectId.value) as any
+  } catch {
+    project.value = null
+  }
+}
+
+/** 统一刷新（与底部「统一刷新」同一条刷新任务、缺省五步） */
 async function onRefreshAll() {
   if (!projectStore.auditScopeReady) return
   const pid = projectId.value
@@ -269,7 +367,7 @@ async function onRefreshAll() {
   try {
     await ElMessageBox.confirm(
       '将依次执行：\n1. 重算试算表\n2. 生成报表\n3. 底稿表间关联\n4. 公式推送\n5. 附注从底稿刷新\n\n不会重新生成底稿，也不会新建附注章节。',
-      '一键刷新全部',
+      '统一刷新',
       {
         confirmButtonText: '确认执行',
         cancelButtonText: '取消',
@@ -443,11 +541,42 @@ async function refresh() {
     }
   } finally { loading.value = false }
 }
-onMounted(refresh)
+onMounted(() => { loadProject(); refresh() })
 </script>
 <style scoped>
 .gt-proj-dash { padding: var(--gt-space-4); }
-.gt-pd-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--gt-space-4); }
+.gt-pd-hero {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  padding: 14px 20px; margin-bottom: 12px; background: white;
+  border-radius: var(--gt-radius-md); box-shadow: var(--gt-shadow-sm);
+  border-left: 4px solid var(--gt-color-primary);
+}
+.gt-pd-hero__back { padding: 0; margin-bottom: 4px; color: var(--gt-color-text-secondary); }
+.gt-pd-hero__title { margin: 0 0 8px; font-size: var(--gt-font-size-lg, 18px); color: var(--gt-color-text-primary); }
+.gt-pd-hero__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: var(--gt-font-size-sm); color: var(--gt-color-text-secondary); }
+.gt-pd-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.gt-pd-stat--link, .gt-pd-cycle--link { cursor: pointer; }
+.gt-pd-stat--link:hover { box-shadow: var(--gt-shadow-md, 0 2px 8px rgba(75, 45, 119, .18)); }
+.gt-pd-cycle--link:hover .gt-pd-cycle__name { color: var(--gt-color-primary); text-decoration: underline; }
+.gt-pd-cycle--head { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary, #999); margin-bottom: 4px; }
+.gt-pd-cycle__track { position: relative; height: 10px; border-radius: 5px; background: var(--el-border-color-lighter, #ebeef5); overflow: hidden; }
+.gt-pd-cycle__data { position: absolute; inset: 0 auto 0 0; background: var(--gt-color-primary-light-7, #d9cdea); }
+.gt-pd-cycle__done { position: absolute; inset: 0 auto 0 0; background: var(--gt-color-primary, #4b2d77); }
+.gt-pd-stat {
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: white;
+  border-radius: var(--gt-radius-md); box-shadow: var(--gt-shadow-sm);
+}
+.gt-pd-stat__value { font-size: 22px; font-weight: 600; color: var(--gt-color-primary); }
+.gt-pd-stat__label { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary); }
+.gt-pd-stat--warn .gt-pd-stat__value { color: var(--gt-color-coral); }
+.gt-pd-stat__sub { font-size: 11px; color: var(--gt-color-text-tertiary, #999); }
+.gt-pd-stat__sub--warn { color: var(--gt-color-coral); }
+.gt-pd-cycles { max-height: 260px; overflow-y: auto; padding-right: 4px; }
+.gt-pd-cycle { display: grid; grid-template-columns: 92px minmax(0, 1fr) 112px; align-items: center; gap: 8px; margin-bottom: 8px; }
+.gt-pd-cycle__name { font-size: var(--gt-font-size-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt-pd-cycle__count { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary); text-align: right; }
+.gt-pd-cycle__bar :deep(.el-progress__text) { min-width: 36px; font-size: var(--gt-font-size-xs) !important; }
+@media (max-width: 1200px) { .gt-pd-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .gt-pd-card { background: white; border-radius: var(--gt-radius-md); padding: 16px; box-shadow: var(--gt-shadow-sm); min-height: 240px; }
 .gt-pd-card h4 { margin: 0 0 12px; font-size: var(--gt-font-size-sm); color: var(--gt-color-text-primary); }
 .gt-pd-remind-tip { margin-top: 8px; }

@@ -2135,7 +2135,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 151,
+      "line": 159,
       "module": "app.routers.formula_push",
       "qualname": "run_push",
       "resolver_identities": [],
@@ -4384,6 +4384,60 @@
       "adjudication": {
         "domain": "checklist_response_store",
         "status": "adjudicated",
+        "version_domain_note": "`delete_ledger_rows` in `backend/app/routers/voucher_sampling_ledger.py` (writer), no other inventory row delegates to it, so it is an entry point of its own. Lane: Its business content lands in `checklist_responses`, the second content authority Requirement 9.11 names: no `working_paper` row is touched, so nothing about this write is visible to any `working_paper` version consumer. Measured: delegates the content write to `app.services.voucher_sampling_ledger_delete::delete_rows`. Shape: its only structural fact is the kind classification itself, so there is nothing here that a version consumer could observe. This is the lane Task 20's evidence flagged as declared-but-empty (97 rows). Migrating it is not an adapter tweak: `ContentMutationService` commits `working_paper` content, so the unified protocol first has to own a `checklist_responses` content scope -- until it does, every one of these rows is a business application with no revision at all. That work is Task 74's second half and is deliberately not done in this pass. No test file resolves a call site to it, so it is also one of the `writer_without_characterization_test` rows."
+      },
+      "canonical_resolver": null,
+      "characterization_tests": [],
+      "content_stores_written": [],
+      "delegates_to_content_writer": [
+        "app.services.voucher_sampling_ledger_delete::delete_rows"
+      ],
+      "facts": {
+        "ad_hoc_paths": [],
+        "after_save_calls": [],
+        "artifact_write_targets": [],
+        "artifact_writes": [],
+        "commit_receivers": [],
+        "content_fields_written": [],
+        "flush_receivers": [],
+        "representation_candidate_calls": [],
+        "resolver_calls": [],
+        "revision_bump_calls": [],
+        "side_effects": [],
+        "sql_update_columns": [],
+        "swallowed_exception_lines": [],
+        "unified_commit_calls": [],
+        "version_fields_read": [],
+        "version_fields_written": []
+      },
+      "is_async": true,
+      "kind": "writer",
+      "line": 135,
+      "module": "app.routers.voucher_sampling_ledger",
+      "qualname": "delete_ledger_rows",
+      "resolver_identities": [],
+      "source_path": "backend/app/routers/voucher_sampling_ledger.py",
+      "verdicts": {
+        "artifact_snapshot_only": false,
+        "bypasses_unified_commit": true,
+        "delegates_content_write": true,
+        "has_characterization_test": false,
+        "keeps_legacy_write_path_beside_unified_commit": false,
+        "multi_resolver": false,
+        "non_canonical_resolver_only": false,
+        "owns_direct_commit": false,
+        "swallows_exceptions": false,
+        "uses_save_orchestrator": false,
+        "writes_business_content": true,
+        "writes_legacy_version_field": false,
+        "writes_unified_content_revision": false
+      },
+      "writer_id": "app.routers.voucher_sampling_ledger::delete_ledger_rows"
+    },
+    {
+      "adjudication": {
+        "domain": "checklist_response_store",
+        "status": "adjudicated",
         "version_domain_note": "`recognize` in `backend/app/routers/voucher_sampling_ledger.py` (writer), no other inventory row delegates to it, so it is an entry point of its own. Lane: Its business content lands in `checklist_responses`, the second content authority Requirement 9.11 names: no `working_paper` row is touched, so nothing about this write is visible to any `working_paper` version consumer. Measured: delegates the content write to `app.services.voucher_sampling_ledger_evidence::recognize_voucher`. Shape: its only structural fact is the kind classification itself, so there is nothing here that a version consumer could observe. This is the lane Task 20's evidence flagged as declared-but-empty (97 rows). Migrating it is not an adapter tweak: `ContentMutationService` commits `working_paper` content, so the unified protocol first has to own a `checklist_responses` content scope -- until it does, every one of these rows is a business application with no revision at all. That work is Task 74's second half and is deliberately not done in this pass. No test file resolves a call site to it, so it is also one of the `writer_without_characterization_test` rows."
       },
       "canonical_resolver": null,
@@ -4412,7 +4466,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 123,
+      "line": 154,
       "module": "app.routers.voucher_sampling_ledger",
       "qualname": "recognize",
       "resolver_identities": [],
@@ -18595,7 +18649,7 @@
       "adjudication": {
         "domain": "checklist_response_store",
         "status": "adjudicated",
-        "version_domain_note": "`ChainOrchestrator._step_push_formulas` in `backend/app/services/chain_orchestrator.py` (writer), entered from `app.services.chain_orchestrator::ChainOrchestrator._execute_step`. Lane: Its business content lands in `checklist_responses`, the second content authority Requirement 9.11 names: no `working_paper` row is touched, so nothing about this write is visible to any `working_paper` version consumer. Measured: delegates the content write to `app.services.workpaper_detail_auto_seed::seed_empty_details`; owns its own transaction boundary (commit on `db`). Shape: the transaction boundary lives here while the write itself is one level down, so the boundary and the application are already split across two functions. This is the lane Task 20's evidence flagged as declared-but-empty (97 rows). Migrating it is not an adapter tweak: `ContentMutationService` commits `working_paper` content, so the unified protocol first has to own a `checklist_responses` content scope -- until it does, every one of these rows is a business application with no revision at all. That work is Task 74's second half and is deliberately not done in this pass. No test file resolves a call site to it, so it is also one of the `writer_without_characterization_test` rows."
+        "version_domain_note": "`ChainOrchestrator._step_push_formulas` in `backend/app/services/chain_orchestrator.py` (writer), entered from `app.services.chain_orchestrator::ChainOrchestrator._execute_step`, `app.services.formula_hub.refresh::_push_step`. Lane: Its business content lands in `checklist_responses`, the second content authority Requirement 9.11 names: no `working_paper` row is touched, so nothing about this write is visible to any `working_paper` version consumer. Measured: delegates the content write to `app.services.workpaper_detail_auto_seed::seed_empty_details`; owns its own transaction boundary (commit on `db`). Shape: the transaction boundary lives here while the write itself is one level down, so the boundary and the application are already split across two functions. This is the lane Task 20's evidence flagged as declared-but-empty (97 rows). Migrating it is not an adapter tweak: `ContentMutationService` commits `working_paper` content, so the unified protocol first has to own a `checklist_responses` content scope -- until it does, every one of these rows is a business application with no revision at all. That work is Task 74's second half and is deliberately not done in this pass. No test file resolves a call site to it, so it is also one of the `writer_without_characterization_test` rows."
       },
       "canonical_resolver": null,
       "characterization_tests": [],
@@ -18832,7 +18886,7 @@
       "adjudication": {
         "domain": "checklist_response_store",
         "status": "adjudicated",
-        "version_domain_note": "`ChecklistResponseWriter.upsert` in `backend/app/services/checklist_response_writer.py` (writer), entered from `app.routers.h5_oil_gas_assets::_save_rows_to_db`, `app.routers.l1_short_term_loans::l1_import_data`, `app.routers.l2_interest_payable::l2_import_data`, `app.routers.l6_special_payables::l6_import_data`, `app.routers.n3_deferred_tax_liabilities::n3_import_data`, `app.routers.n5_income_tax_expense::n5_import_data`, `app.routers.wp_render_strategies._c24_import_export::_c24_import_data_impl`, `app.routers.wp_render_strategies._d1_import_export._d1_cells::upsert_d1_response`, `app.routers.wp_render_strategies._d2_disclosure_import_export::import_disclosure_data`, `app.routers.wp_render_strategies._d2_import_export::_d2_import_data_impl`, `app.routers.wp_render_strategies._d2_import_export::_import_d2_5_data`, `app.routers.wp_render_strategies._d2_import_export::_upsert_d2_adj_cell`, `app.routers.wp_render_strategies._d2_import_export::d2_import_aux_balance`, `app.routers.wp_render_strategies._d3_import_export::_d3_import_data_impl`, `app.routers.wp_render_strategies._d3_import_export::_upsert_response`, `app.routers.wp_render_strategies._d3_import_export::d3_import_aux_balance`, `app.routers.wp_render_strategies._d5_import_export::_d5_import_data_impl`, `app.routers.wp_render_strategies._d5_import_export::_upsert_d5_response`, `app.routers.wp_render_strategies._d5_import_export::d5_import_aux_balance`, `app.routers.wp_render_strategies._d6_import_export::_d6_import_data_impl`, `app.routers.wp_render_strategies._d6_import_export::d6_import_aux_balance`, `app.routers.wp_render_strategies._g6_other_bond_investment_main_service::G6OtherBondInvestmentMainService.save_adjudication`, `app.routers.wp_render_strategies._g7_long_term_equity_main_service::G7LongTermEquityMainService.save_adjudication`, `app.routers.wp_render_strategies._g7_long_term_equity_subsidiary_service::G7SubsidiaryService.save_control_judgment`, `app.routers.wp_render_strategies._g7_long_term_equity_subsidiary_service::G7SubsidiaryService.save_measurement`, `app.routers.wp_render_strategies._j2_import_export::_save_response`, `app.services.h7_biological_assets_service::import_h7_data`, `app.services.l4_bonds_payable_service::import_data._save`, `app.services.l5_long_term_payables_service::import_data`, `app.services.l6_special_payables_service::import_data`, `app.services.l7_other_noncurrent_liabilities_service::import_data`, `app.services.l8_financial_expenses_service::import_data`, `app.services.m10_other_equity_instruments_service::import_data`, `app.services.m1_dividends_payable_service::import_data`, `app.services.m2_paid_in_capital_service::import_data`, `app.services.m3_treasury_stock_service::import_data`, `app.services.m4_capital_reserve_service::import_data`, `app.services.m5_surplus_reserve_service::import_data`, `app.services.m6_retained_earnings_service::import_data`, `app.services.m8_general_risk_reserve_service::import_data`, `app.services.n3_deferred_tax_liabilities_service::import_data`, `app.services.n4_taxes_and_surcharges_service::parse_import_file`, `app.services.voucher_sampling_ledger_evidence::_fill_rows`. Lane: Its business content lands in `checklist_responses`, the second content authority Requirement 9.11 names: no `working_paper` row is touched, so nothing about this write is visible to any `working_paper` version consumer. Measured: raw SQL mutates `checklist_responses.<dynamic>`; flushes without committing (flush on `self._db`). Shape: its only structural fact is the kind classification itself, so there is nothing here that a version consumer could observe. This is the lane Task 20's evidence flagged as declared-but-empty (97 rows). Migrating it is not an adapter tweak: `ContentMutationService` commits `working_paper` content, so the unified protocol first has to own a `checklist_responses` content scope -- until it does, every one of these rows is a business application with no revision at all. That work is Task 74's second half and is deliberately not done in this pass. No test file resolves a call site to it, so it is also one of the `writer_without_characterization_test` rows."
+        "version_domain_note": "`ChecklistResponseWriter.upsert` in `backend/app/services/checklist_response_writer.py` (writer), entered from `app.routers.h5_oil_gas_assets::_save_rows_to_db`, `app.routers.l1_short_term_loans::l1_import_data`, `app.routers.l2_interest_payable::l2_import_data`, `app.routers.l6_special_payables::l6_import_data`, `app.routers.n3_deferred_tax_liabilities::n3_import_data`, `app.routers.n5_income_tax_expense::n5_import_data`, `app.routers.wp_render_strategies._c24_import_export::_c24_import_data_impl`, `app.routers.wp_render_strategies._d1_import_export._d1_cells::upsert_d1_response`, `app.routers.wp_render_strategies._d2_disclosure_import_export::import_disclosure_data`, `app.routers.wp_render_strategies._d2_import_export::_d2_import_data_impl`, `app.routers.wp_render_strategies._d2_import_export::_import_d2_5_data`, `app.routers.wp_render_strategies._d2_import_export::_upsert_d2_adj_cell`, `app.routers.wp_render_strategies._d2_import_export::d2_import_aux_balance`, `app.routers.wp_render_strategies._d3_import_export::_d3_import_data_impl`, `app.routers.wp_render_strategies._d3_import_export::_upsert_response`, `app.routers.wp_render_strategies._d3_import_export::d3_import_aux_balance`, `app.routers.wp_render_strategies._d5_import_export::_d5_import_data_impl`, `app.routers.wp_render_strategies._d5_import_export::_upsert_d5_response`, `app.routers.wp_render_strategies._d5_import_export::d5_import_aux_balance`, `app.routers.wp_render_strategies._d6_import_export::_d6_import_data_impl`, `app.routers.wp_render_strategies._d6_import_export::d6_import_aux_balance`, `app.routers.wp_render_strategies._g6_other_bond_investment_main_service::G6OtherBondInvestmentMainService.save_adjudication`, `app.routers.wp_render_strategies._g7_long_term_equity_main_service::G7LongTermEquityMainService.save_adjudication`, `app.routers.wp_render_strategies._g7_long_term_equity_subsidiary_service::G7SubsidiaryService.save_control_judgment`, `app.routers.wp_render_strategies._g7_long_term_equity_subsidiary_service::G7SubsidiaryService.save_measurement`, `app.routers.wp_render_strategies._j2_import_export::_save_response`, `app.services.h7_biological_assets_service::import_h7_data`, `app.services.l4_bonds_payable_service::import_data._save`, `app.services.l5_long_term_payables_service::import_data`, `app.services.l6_special_payables_service::import_data`, `app.services.l7_other_noncurrent_liabilities_service::import_data`, `app.services.l8_financial_expenses_service::import_data`, `app.services.m10_other_equity_instruments_service::import_data`, `app.services.m1_dividends_payable_service::import_data`, `app.services.m2_paid_in_capital_service::import_data`, `app.services.m3_treasury_stock_service::import_data`, `app.services.m4_capital_reserve_service::import_data`, `app.services.m5_surplus_reserve_service::import_data`, `app.services.m6_retained_earnings_service::import_data`, `app.services.m8_general_risk_reserve_service::import_data`, `app.services.n3_deferred_tax_liabilities_service::import_data`, `app.services.n4_taxes_and_surcharges_service::parse_import_file`, `app.services.voucher_sampling_ledger_delete::delete_rows`, `app.services.voucher_sampling_ledger_evidence::_fill_rows`. Lane: Its business content lands in `checklist_responses`, the second content authority Requirement 9.11 names: no `working_paper` row is touched, so nothing about this write is visible to any `working_paper` version consumer. Measured: raw SQL mutates `checklist_responses.<dynamic>`; flushes without committing (flush on `self._db`). Shape: its only structural fact is the kind classification itself, so there is nothing here that a version consumer could observe. This is the lane Task 20's evidence flagged as declared-but-empty (97 rows). Migrating it is not an adapter tweak: `ContentMutationService` commits `working_paper` content, so the unified protocol first has to own a `checklist_responses` content scope -- until it does, every one of these rows is a business application with no revision at all. That work is Task 74's second half and is deliberately not done in this pass. No test file resolves a call site to it, so it is also one of the `writer_without_characterization_test` rows."
       },
       "canonical_resolver": null,
       "characterization_tests": [],
@@ -20624,6 +20678,60 @@
         "writes_unified_content_revision": false
       },
       "writer_id": "app.services.formula_hub.refresh::_link_step"
+    },
+    {
+      "adjudication": {
+        "domain": "checklist_response_store",
+        "status": "adjudicated",
+        "version_domain_note": "`_push_step` in `backend/app/services/formula_hub/refresh.py` (writer), no other inventory row delegates to it, so it is an entry point of its own. Lane: Its business content lands in `checklist_responses`, the second content authority Requirement 9.11 names: no `working_paper` row is touched, so nothing about this write is visible to any `working_paper` version consumer. Measured: delegates the content write to `app.services.chain_orchestrator::ChainOrchestrator._step_push_formulas`. Shape: its only structural fact is the kind classification itself, so there is nothing here that a version consumer could observe. This is the lane Task 20's evidence flagged as declared-but-empty (97 rows). Migrating it is not an adapter tweak: `ContentMutationService` commits `working_paper` content, so the unified protocol first has to own a `checklist_responses` content scope -- until it does, every one of these rows is a business application with no revision at all. That work is Task 74's second half and is deliberately not done in this pass. No test file resolves a call site to it, so it is also one of the `writer_without_characterization_test` rows."
+      },
+      "canonical_resolver": null,
+      "characterization_tests": [],
+      "content_stores_written": [],
+      "delegates_to_content_writer": [
+        "app.services.chain_orchestrator::ChainOrchestrator._step_push_formulas"
+      ],
+      "facts": {
+        "ad_hoc_paths": [],
+        "after_save_calls": [],
+        "artifact_write_targets": [],
+        "artifact_writes": [],
+        "commit_receivers": [],
+        "content_fields_written": [],
+        "flush_receivers": [],
+        "representation_candidate_calls": [],
+        "resolver_calls": [],
+        "revision_bump_calls": [],
+        "side_effects": [],
+        "sql_update_columns": [],
+        "swallowed_exception_lines": [],
+        "unified_commit_calls": [],
+        "version_fields_read": [],
+        "version_fields_written": []
+      },
+      "is_async": true,
+      "kind": "writer",
+      "line": 343,
+      "module": "app.services.formula_hub.refresh",
+      "qualname": "_push_step",
+      "resolver_identities": [],
+      "source_path": "backend/app/services/formula_hub/refresh.py",
+      "verdicts": {
+        "artifact_snapshot_only": false,
+        "bypasses_unified_commit": true,
+        "delegates_content_write": true,
+        "has_characterization_test": false,
+        "keeps_legacy_write_path_beside_unified_commit": false,
+        "multi_resolver": false,
+        "non_canonical_resolver_only": false,
+        "owns_direct_commit": false,
+        "swallows_exceptions": false,
+        "uses_save_orchestrator": false,
+        "writes_business_content": true,
+        "writes_legacy_version_field": false,
+        "writes_unified_content_revision": false
+      },
+      "writer_id": "app.services.formula_hub.refresh::_push_step"
     },
     {
       "adjudication": {
@@ -24196,6 +24304,62 @@
         "writes_unified_content_revision": false
       },
       "writer_id": "app.services.voucher_sampling_jobs::execute_batch"
+    },
+    {
+      "adjudication": {
+        "domain": "checklist_response_store",
+        "status": "adjudicated",
+        "version_domain_note": "`delete_rows` in `backend/app/services/voucher_sampling_ledger_delete.py` (writer), entered from `app.routers.voucher_sampling_ledger::delete_ledger_rows`. Lane: Its business content lands in `checklist_responses`, the second content authority Requirement 9.11 names: no `working_paper` row is touched, so nothing about this write is visible to any `working_paper` version consumer. Measured: delegates the content write to `app.services.checklist_response_writer::ChecklistResponseWriter.upsert`; owns its own transaction boundary (commit on `db`). Shape: the transaction boundary lives here while the write itself is one level down, so the boundary and the application are already split across two functions. This is the lane Task 20's evidence flagged as declared-but-empty (97 rows). Migrating it is not an adapter tweak: `ContentMutationService` commits `working_paper` content, so the unified protocol first has to own a `checklist_responses` content scope -- until it does, every one of these rows is a business application with no revision at all. That work is Task 74's second half and is deliberately not done in this pass. No test file resolves a call site to it, so it is also one of the `writer_without_characterization_test` rows."
+      },
+      "canonical_resolver": null,
+      "characterization_tests": [],
+      "content_stores_written": [],
+      "delegates_to_content_writer": [
+        "app.services.checklist_response_writer::ChecklistResponseWriter.upsert"
+      ],
+      "facts": {
+        "ad_hoc_paths": [],
+        "after_save_calls": [],
+        "artifact_write_targets": [],
+        "artifact_writes": [],
+        "commit_receivers": [
+          "db"
+        ],
+        "content_fields_written": [],
+        "flush_receivers": [],
+        "representation_candidate_calls": [],
+        "resolver_calls": [],
+        "revision_bump_calls": [],
+        "side_effects": [],
+        "sql_update_columns": [],
+        "swallowed_exception_lines": [],
+        "unified_commit_calls": [],
+        "version_fields_read": [],
+        "version_fields_written": []
+      },
+      "is_async": true,
+      "kind": "writer",
+      "line": 98,
+      "module": "app.services.voucher_sampling_ledger_delete",
+      "qualname": "delete_rows",
+      "resolver_identities": [],
+      "source_path": "backend/app/services/voucher_sampling_ledger_delete.py",
+      "verdicts": {
+        "artifact_snapshot_only": false,
+        "bypasses_unified_commit": true,
+        "delegates_content_write": true,
+        "has_characterization_test": false,
+        "keeps_legacy_write_path_beside_unified_commit": false,
+        "multi_resolver": false,
+        "non_canonical_resolver_only": false,
+        "owns_direct_commit": true,
+        "swallows_exceptions": false,
+        "uses_save_orchestrator": false,
+        "writes_business_content": true,
+        "writes_legacy_version_field": false,
+        "writes_unified_content_revision": false
+      },
+      "writer_id": "app.services.voucher_sampling_ledger_delete::delete_rows"
     },
     {
       "adjudication": {
@@ -28799,8 +28963,8 @@
       "writer_id": "app.services.wp_xlsx_export_service::_sync_export_workpaper_xlsx"
     }
   ],
-  "inventory_digest": "61d02b8f603c25d28b3821411666ccfd3dc97eb1a46348d6a951c66761c75baf",
-  "overlay_digest": "fc7c2ac26b2a0992d952db3c8bde42ad43a280050af3a00f932c622be12dee68",
+  "inventory_digest": "310a01294dbd2097c1ff7d53960fbe38ad4ddc3672459cc6d3c3612281ceebca",
+  "overlay_digest": "2cddfc8bcd8686c7b3621150de9fe3a95d707a6d402b6b5f2d10cde4f43fe2f7",
   "representation_upgrade_lane": [
     {
       "candidate_calls": [
@@ -29118,16 +29282,16 @@
     }
   ],
   "schema_version": 1,
-  "source_digest": "d67c407c1b3a29903a1867322f09ea7633d6946796a7020537de2ee485161cd4",
+  "source_digest": "a9cbd3bdc687e7f2535abcf09150247b872ebb8eebfa6fe598e09760308cadfe",
   "stats": {
     "artifact_snapshot_only_count": 1,
     "by_content_store": {
-      "<artifact_or_delegated_only>": 283,
+      "<artifact_or_delegated_only>": 286,
       "checklist_responses": 56,
       "working_paper": 81
     },
     "by_domain": {
-      "checklist_response_store": 204,
+      "checklist_response_store": 207,
       "custom": 5,
       "dedicated_router": 102,
       "export_storage_resolver": 75,
@@ -29145,11 +29309,11 @@
     },
     "by_kind": {
       "resolver": 66,
-      "writer": 396,
+      "writer": 399,
       "writer_resolver": 23
     },
-    "bypasses_unified_commit_count": 410,
-    "direct_commit_writer_count": 163,
+    "bypasses_unified_commit_count": 413,
+    "direct_commit_writer_count": 164,
     "keeps_legacy_write_path_beside_unified_commit_count": 0,
     "legacy_version_field_writer_count": 4,
     "multi_resolver_count": 4,
@@ -29161,7 +29325,7 @@
       "orchestrator_side_effect": 1
     },
     "retired_writer_count": 7,
-    "row_count": 485,
+    "row_count": 488,
     "save_orchestrator_writer_count": 3,
     "swallowing_writer_count": 154,
     "unadjudicated_count": 0,
@@ -29170,8 +29334,8 @@
       "file_version": 4,
       "parsed_data.schema_version": 1
     },
-    "writer_count": 419,
-    "writer_without_characterization_test_count": 291,
+    "writer_count": 422,
+    "writer_without_characterization_test_count": 294,
     "writes_unified_content_revision_count": 1
   },
   "unified_commit_markers": [

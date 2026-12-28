@@ -12,7 +12,10 @@
                 <el-button size="small" @click="openPlatformGuide" style="background: rgba(255,255,255,.95); color: var(--el-color-primary); border-color: var(--el-color-primary-light-5);">
                   📖 使用手册
                 </el-button>
-                <el-button size="small" type="primary" @click="editProject">
+                <el-button size="small" type="primary" data-testid="dp-open-dashboard" @click="goTo('project-dashboard')">
+                  <el-icon><DataBoard /></el-icon> 进入项目看板
+                </el-button>
+                <el-button size="small" @click="editProject">
                   <el-icon><Edit /></el-icon> 编辑
                 </el-button>
               </div>
@@ -154,6 +157,18 @@
             <div class="gt-quick-group">
               <div class="gt-quick-group__label">辅助工具</div>
               <div class="gt-quick-grid">
+                <el-tooltip content="按底稿配置的科目从序时账批量抽凭并写回各抽凭表" placement="top">
+                  <div class="gt-quick-btn" data-testid="dp-batch-sampling" @click="goTo('project-dashboard', { open: 'sampling' })">
+                    <el-icon :size="20" color="var(--gt-color-teal)"><Tickets /></el-icon>
+                    <span>一键抽凭</span>
+                  </div>
+                </el-tooltip>
+                <el-tooltip content="查看本项目各抽凭表已抽到的凭证" placement="top">
+                  <div class="gt-quick-btn" @click="goTo('project-dashboard', { open: 'ledger' })">
+                    <el-icon :size="20" color="var(--gt-color-primary)"><List /></el-icon>
+                    <span>抽凭台账</span>
+                  </div>
+                </el-tooltip>
                 <el-tooltip content="设置整体重要性水平、实际执行重要性和明显微小错报" placement="top">
                   <div class="gt-quick-btn" @click="goTo('materiality')">
                     <el-icon :size="20" color="var(--gt-color-coral)"><Aim /></el-icon>
@@ -618,6 +633,7 @@ import { eventBus } from '@/utils/eventBus'
 import { useRouter } from 'vue-router'
 import {
   DataLine, Edit, Document, TrendCharts, Notebook, Aim, Search, Grid, Paperclip, CopyDocument, Upload, RefreshRight, User, CircleCheck, Finished, Loading, Guide,
+  DataBoard, Tickets, List,
 } from '@element-plus/icons-vue'
 import { ElMessage, ElNotification } from 'element-plus'
 import { confirmForceReset, confirmDangerous } from '@/utils/confirm'

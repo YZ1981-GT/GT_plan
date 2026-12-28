@@ -54,7 +54,7 @@ describe('项目总览刷新', () => {
     mocks.scope = 'standalone'
     const wrapper = mountDashboard()
     const button = wrapper.get('.gt-pd-refresh-all-btn')
-    expect(button.text()).toBe('一键刷新全部')
+    expect(button.text()).toBe('统一刷新')
     await button.trigger('click')
     await flushPromises()
     expect(mocks.confirm).toHaveBeenCalledOnce()

@@ -8450,6 +8450,27 @@
       "conditional": false,
       "domain": "report",
       "endpoints": [
+        "POST /api/projects/{project_id}/formula-push/orphan-states/purge"
+      ],
+      "file": "app/routers/formula_push.py",
+      "form": "require_project_access",
+      "function": "purge_orphan_states",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "report",
+      "endpoints": [
         "GET /api/projects/{project_id}/formula-push/runs/{run_id}/items"
       ],
       "file": "app/routers/formula_push.py",
@@ -16477,6 +16498,27 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/rows/delete"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "delete_ledger_rows",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
         "GET /api/projects/{project_id}/sampling/ledger/export"
       ],
       "file": "app/routers/voucher_sampling_ledger.py",
@@ -21325,9 +21367,9 @@
     },
     "report": {
       "direct_comparisons": 1,
-      "endpoints": 206,
+      "endpoints": 207,
       "files": 43,
-      "gate_points": 209
+      "gate_points": 210
     },
     "system": {
       "direct_comparisons": 0,
@@ -21343,15 +21385,15 @@
     },
     "workpaper": {
       "direct_comparisons": 0,
-      "endpoints": 225,
+      "endpoints": 226,
       "files": 71,
-      "gate_points": 230
+      "gate_points": 231
     }
   },
   "totals": {
     "direct_comparisons": 11,
-    "endpoints": 935,
+    "endpoints": 937,
     "files": 269,
-    "gate_points": 998
+    "gate_points": 1000
   }
 }

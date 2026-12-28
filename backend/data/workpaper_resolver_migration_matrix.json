@@ -1,8 +1,8 @@
 {
   "generated_from": "backend/data/workpaper_writer_inventory.json",
-  "inventory_digest": "d41118332be5e966333c4ec61b366108e03bf74dbea42620f4a93ae5c5e002e4",
-  "inventory_source_digest": "ff6beab37c9e90a4a36b7aceb8254e5f286e5cda390b7e8f73c7e96a9a718d08",
-  "matrix_digest": "465d6d47cf7febd4c89258c33a93b16c1211efccf9be03f646c66bc1db833764",
+  "inventory_digest": "310a01294dbd2097c1ff7d53960fbe38ad4ddc3672459cc6d3c3612281ceebca",
+  "inventory_source_digest": "a9cbd3bdc687e7f2535abcf09150247b872ebb8eebfa6fe598e09760308cadfe",
+  "matrix_digest": "d7ff7e26c0ebab76530db08d26bbea0356a16ba2d5e4eaae3e882bb049641d19",
   "policy_modules": [
     "app.routers.excel_html",
     "app.routers.wp_onlyoffice_router",

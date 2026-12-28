@@ -6,6 +6,7 @@ Phase 9 Task 9.7: 交叉索引自动建立 + 完成度统计 + 超期预警
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date, timedelta
 from uuid import UUID
 
@@ -15,6 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.workpaper_models import WpCrossRef, WpIndex, WorkingPaper
 
 logger = logging.getLogger(__name__)
+
+#: 检查表存储只用到 wp_id 一列（轻量表引用，免得为统计 import 整个模型）
+#: 科目主底稿编码：D~N 循环字母 + 数字、无后缀（D2、F1；D2-1 / D2A 不是）
+_ACCOUNT_WP = re.compile(r"[D-N]\d+")
+
+_CHECKLIST = sa.table("checklist_responses", sa.column("wp_id"))
 
 
 class WpProgressService:
@@ -30,28 +37,47 @@ class WpProgressService:
         FieldOverrideService 中各 A 类程序表的程序项完成率（procedure-level），
         提供更细粒度的"完成与报告"阶段进度。
         """
-        q = (
-            sa.select(
-                WpIndex.audit_cycle,
-                WpIndex.status,
-                sa.func.count(WpIndex.id).label("cnt"),
-            )
+        # 已有数据：底稿在检查表存储里有内容（编制保存、导入、公式推送 / 一键刷新 / 一键抽凭写入都落这里）。
+        # 与状态口径分开：状态是编制人的审计判断，刷新只填数、不代为标记「编制完成」。
+        has_data = sa.exists().where(
+            _CHECKLIST.c.wp_id == WorkingPaper.id
+        ).where(WorkingPaper.wp_index_id == WpIndex.id, WorkingPaper.is_deleted == False)  # noqa
+        rows = (await self.db.execute(
+            sa.select(WpIndex.wp_code, WpIndex.audit_cycle, WpIndex.status, has_data.label("has_data"))
             .where(WpIndex.project_id == project_id, WpIndex.is_deleted == False)  # noqa
-            .group_by(WpIndex.audit_cycle, WpIndex.status)
-        )
-        rows = (await self.db.execute(q)).all()
+        )).all()
+
+        is_trimmed, trim_unavailable = await self._trimmed_predicate(project_id)
 
         by_cycle: dict[str, dict] = {}
         for r in rows:
             cycle = r.audit_cycle or "OTHER"
-            if cycle not in by_cycle:
-                by_cycle[cycle] = {"total": 0, "not_started": 0, "in_progress": 0, "prepared": 0, "reviewed": 0, "archived": 0}
-            by_cycle[cycle]["total"] += r.cnt
-            status_key = r.status if r.status in by_cycle[cycle] else "not_started"
-            by_cycle[cycle][status_key] = by_cycle[cycle].get(status_key, 0) + r.cnt
+            c = by_cycle.setdefault(cycle, {
+                "total": 0, "not_started": 0, "in_progress": 0, "prepared": 0, "reviewed": 0, "archived": 0,
+                "with_data": 0, "trimmed": 0, "accounts": 0, "accounts_with_data": 0,
+            })
+            # 分母 = 本项目裁剪后仍要做的底稿：粗裁或 C 类一键裁剪裁掉的整张底稿不计入
+            if is_trimmed(r.wp_code):
+                c["trimmed"] += 1
+                continue
+            c["total"] += 1
+            status_key = r.status if r.status in c else "not_started"
+            c[status_key] += 1
+            if r.has_data:
+                c["with_data"] += 1
+            # 科目口径：一个科目的页签（D2-1 / D2-3…）数据都记在科目主底稿（D2）名下，
+            # 按页签行数会严重低估 ⇒ 「已有数据」按科目主底稿算（A/B/C/S 与程序表不是科目，不进此口径）
+            if _ACCOUNT_WP.fullmatch(r.wp_code or ""):
+                c["accounts"] += 1
+                if r.has_data:
+                    c["accounts_with_data"] += 1
 
         total_all = sum(c["total"] for c in by_cycle.values())
         done_all = sum(c.get("prepared", 0) + c.get("reviewed", 0) + c.get("archived", 0) for c in by_cycle.values())
+        data_all = sum(c["with_data"] for c in by_cycle.values())
+        trimmed_all = sum(c["trimmed"] for c in by_cycle.values())
+        accounts_all = sum(c["accounts"] for c in by_cycle.values())
+        accounts_data_all = sum(c["accounts_with_data"] for c in by_cycle.values())
         overall_rate = round(done_all / total_all * 100, 1) if total_all > 0 else 0
 
         # A 循环程序级进度（从 FieldOverrideService 读 procedure_table:A* 的 status 字段）
@@ -61,9 +87,47 @@ class WpProgressService:
             "by_cycle": by_cycle,
             "total": total_all,
             "done": done_all,
+            "with_data": data_all,
+            "trimmed": trimmed_all,
+            "accounts": accounts_all,
+            "accounts_with_data": accounts_data_all,
+            "total_before_trim": total_all + trimmed_all,
+            "trim_unavailable": trim_unavailable,
             "rate": overall_rate,
             "a_procedure_progress": a_procedure_progress,
         }
+
+    async def _trimmed_predicate(self, project_id: UUID):
+        """返回 (底稿编码是否已被整张裁掉, 裁剪结果是否读取失败)。
+
+        粗裁（程序裁剪页）与 C 类一键裁剪（表级记录里编码恰为整张底稿的那些）两路取并集；
+        只裁掉底稿内部分页签的，底稿仍要做，照常计入。读取失败时按未裁剪统计并如实标出。
+        """
+        from app.services.procedure_scope_retention import load_trimmed_scope
+        from app.services.sheet_trim_state import load_active_sheet_trims
+
+        unavailable = False
+        try:
+            async with self.db.begin_nested():
+                scope = await load_trimmed_scope(self.db, project_id)
+        except Exception:  # noqa: BLE001 —— 统计不因裁剪读取失败整体 500
+            logger.warning("load_trimmed_scope failed for %s", project_id, exc_info=True)
+            scope, unavailable = None, True
+        try:
+            async with self.db.begin_nested():
+                sheet_keys = {k.upper() for k in await load_active_sheet_trims(self.db, project_id)}
+        except Exception:  # noqa: BLE001
+            logger.warning("load_active_sheet_trims failed for %s", project_id, exc_info=True)
+            sheet_keys, unavailable = set(), True
+
+        def is_trimmed(code: str | None) -> bool:
+            if not code:
+                return False
+            if code.upper() in sheet_keys:
+                return True
+            return bool(scope is not None and scope.is_trimmed(code))
+
+        return is_trimmed, unavailable
 
     async def _get_a_procedure_progress(self, project_id: UUID) -> dict:
         """从 FieldOverrideService 读取 A 类程序表各项的完成状态，返回汇总进度。
