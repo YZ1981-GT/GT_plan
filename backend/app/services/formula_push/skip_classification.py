@@ -2,7 +2,7 @@
 
 统一刷新摘要里 ``skipped`` 是一坨总数（和平物流实测 97 条），看起来像故障，其实
 多数是「设计性跳过」（国企模板不写上市版披露表、零值不补空行）、少数是「数据缺口」
-（无上年试算表 / 无此科目 / 明细未建立）、「配置缺口」（模板无章节 / 标题不匹配 /
+（无上年试算表 / 明细未建立）、「配置缺口」（模板无章节 / 标题不匹配 /
 表名不匹配），以及并发冲突（``conflict``）与写入归属拒写（``blocked``）。
 
 分类口径只在这里维护：公式推送运行明细（``PushItem.as_dict`` 的 ``category``）、
@@ -45,6 +45,7 @@ _TEMPLATE_NOT_APPLICABLE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"附注模板类型.*没有对应"),
     re.compile(r"分册\s*\S+\s*在本项目不存在"),
     re.compile(r"口径没有.*披露表|没有这张底稿的披露表|不适用于本项目口径|章节不适用于"),
+    re.compile(r"无此科目|没有该科目"),
 )
 
 # ── 真实数据缺口（可补数据 / 补导入 / 补明细）：优先于普通设计性跳过 ──────
@@ -52,7 +53,6 @@ _TEMPLATE_NOT_APPLICABLE_PATTERNS: tuple[re.Pattern[str], ...] = (
 _HARD_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"没有\s*\d{4}\s*年试算表|没有上年项目|上期列是上年年初余额|本年试算表没有"),
     re.compile(r"损益类上期发生额取上年试算表"),
-    re.compile(r"无此科目|没有该科目"),
     re.compile(r"尚未建立|还没有行|明细数据缺失|未取到该行数值|明细中没有该行"),
     re.compile(r"试算表尚未生成"),
     re.compile(r"没有\s*(?!这张底稿的披露表)[^\s，。；]*\s*底稿"),  # 本项目没有 D2 底稿

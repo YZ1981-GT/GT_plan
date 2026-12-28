@@ -29,13 +29,16 @@
 
     <!-- 全链路执行进度面板 -->
     <RefreshReceipt v-if="receipt" :summary="receipt.summary" :details="receipt.details" :warning="receipt.warning">
+      <div v-if="receipt.retryable && chainExec.executionId.value" class="gt-receipt-actions">
+        <el-button size="small" type="primary" :loading="chainExec.executing.value" @click="chainExec.retryFailed()">重试失败步骤</el-button>
+      </div>
       <section v-if="receipt.review" class="gt-formula-review" aria-label="公式待核对">
         <p v-if="!receipt.review.length">本次回执未记录逐项原因，下次刷新后可查看。</p>
         <div v-for="item in receipt.review" :key="item.reason" class="gt-formula-review-row">
           <strong>{{ item.category === 'data' ? '数据缺口' : '配置缺口' }} {{ item.count }} 项</strong>
           <span>{{ item.reason }}<small v-if="item.rules.length">规则：{{ item.rules.join('、') }}</small></span>
-          <router-link v-if="reviewTarget(item.reason)" :to="reviewTarget(item.reason)!.to" target="_blank" rel="noopener">
-            {{ reviewTarget(item.reason)!.label }}
+          <router-link v-if="reviewTarget(item)" :to="reviewTarget(item)!.to" target="_blank" rel="noopener">
+            {{ reviewTarget(item)!.label }}
           </router-link>
         </div>
       </section>
@@ -196,7 +199,7 @@ import { handleApiError } from '@/utils/errorHandler'
 import WorkflowProgress from '@/components/common/WorkflowProgress.vue'
 import BatchVoucherSamplingDialog from '@/components/workpaper/voucher-sampling/BatchVoucherSamplingDialog.vue'
 import VoucherSamplingLedgerDialog from '@/components/workpaper/voucher-sampling/VoucherSamplingLedgerDialog.vue'
-import { useChainExecution, summarizeRefreshStep } from '@/composables/useChainExecution'
+import { useChainExecution, summarizeRefreshStep, type FormulaReview } from '@/composables/useChainExecution'
 import { useProjectStore } from '@/stores/project'
 import RefreshReceipt from '@/components/common/RefreshReceipt.vue'
 
@@ -212,13 +215,23 @@ const projectYear = computed<number | null>(() => projectStore.year ?? null)
 const chainExec = useChainExecution(projectId, { inlineReceipt: true, year: projectYear })
 const receipt = chainExec.receipt
 
-function reviewTarget(reason: string) {
+function reviewTarget(item: FormulaReview) {
   const params = { projectId: projectId.value }
   const query = projectYear.value == null ? {} : { year: String(projectYear.value) }
-  if (/试算表|没有上年项目/.test(reason)) return { label: '核对试算表', to: { name: 'TrialBalance', params, query } }
-  if (/附注|章节/.test(reason)) return { label: '核对附注', to: { name: 'DisclosureNotes', params, query } }
+  const reason = item.reason
+  const wp = item.wp_codes?.[0]
+  const section = item.targets?.flatMap(t => t.sections || [])[0]
+  if (item.missing_year || /试算表|没有上年项目/.test(reason)) {
+    const year = item.missing_year
+    return { label: year ? `核对 ${year} 年试算表` : '核对试算表', to: { name: 'TrialBalance', params, query: year ? { ...query, year: String(year) } : query } }
+  }
+  if (/附注|章节|表中没有/.test(reason)) {
+    return { label: '核对附注', to: { name: 'DisclosureNotes', params, query: section ? { ...query, section } : query } }
+  }
   if (/科目映射/.test(reason)) return { label: '核对科目映射', to: { name: 'AccountMapping', params, query } }
-  if (/底稿|明细/.test(reason)) return { label: '核对底稿', to: { name: 'WorkpaperList', params, query } }
+  if (wp || /底稿|明细/.test(reason)) {
+    return { label: wp ? `核对 ${wp} 底稿` : '核对底稿', to: { name: 'WorkpaperList', params, query: wp ? { ...query, wp_code: wp } : query } }
+  }
 }
 const showBatchSampling = ref(false)
 const showSamplingLedger = ref(false)
@@ -436,6 +449,7 @@ onMounted(refresh)
 .gt-pd-workflow-bar > :first-child {
   flex: 1;
 }
+.gt-receipt-actions { margin-block: 6px; }
 .gt-formula-review { max-height: 28vh; overflow: auto; margin-block: 6px; }
 .gt-formula-review-row {
   display: grid;

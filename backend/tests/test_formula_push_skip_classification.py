@@ -114,11 +114,12 @@ def test_skip_classification_three_buckets() -> None:
     assert classify_skip_reason("本项目附注为国企模板，不写上市版披露表") == "design"
     assert classify_skip_reason("附注模板类型「soe」没有对应的附注章节，未推送附注") == "design"
     assert classify_skip_reason("附注「营业收入、营业成本」表中没有「其他业务」行（取数为 0，按实际内容出行，不补空行）") == "design"
-    # 数据缺口：无上年试算表、无此科目、明细未建立
+    # 企业没有该科目 → 按实际业务跳过，不算数据缺口
+    assert classify_skip_reason("底稿未取到该行数值（本项目无此科目），附注保持原值") == "design"
+    # 数据缺口：无上年试算表、明细未建立
     assert classify_skip_reason(
         "损益类上期发生额取上年试算表：本项目没有 2024 年试算表，没有上年项目"
     ) == "data"
-    assert classify_skip_reason("底稿未取到该行数值（本项目无此科目），附注保持原值") == "data"
     assert classify_skip_reason("D2-2 明细表还没有行") == "data"
     # 配置缺口：章节标题不匹配、表名不匹配、章节未生成
     assert classify_skip_reason("附注 八、23 是「在建工程」章节，不是「工程物资」，未推送") == "config"
@@ -135,7 +136,7 @@ def test_summarize_skip_categories_sorts_and_only_nonzero() -> None:
         "附注 八、23 是「在建工程」章节，不是「工程物资」，未推送",
         "底稿未取到该行数值（本项目无此科目），附注保持原值",
     ]
-    assert summarize_skip_categories(reasons) == {"design": 2, "config": 1, "data": 1}
+    assert summarize_skip_categories(reasons) == {"design": 3, "config": 1}
     assert summarize_skip_categories([]) == {}
 
 

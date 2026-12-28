@@ -54,21 +54,49 @@ async def test_push_step_commits_previous_steps_then_runs_full_push(monkeypatch)
 
     # 先提交前面各步（推送失败回滚不连带丢掉试算表 / 底稿 / 附注），再播种空明细（不开底稿也有明细可推），最后推送
     assert calls == ["commit", "seed", "push"]
-    assert out['review_reasons'] == [
-        {'category': 'config', 'reason': '附注尚未生成「八、9」章节', 'count': 2},
-        {'category': 'data', 'reason': '银行存款明细尚未建立', 'count': 1},
-    ]
     assert out["detail_seed"] == [{"wp_code": "K1", "status": "seeded"}]
     assert out["written"] == 3 and out["unchanged"] == 1 and out["skipped"] == 8 and out["note_sections"] == 1
     assert out["review_reasons"] == [
         {"category": "config", "reason": "附注尚未生成「八、9」章节", "count": 2},
         {"category": "data", "reason": "银行存款明细尚未建立", "count": 1},
     ]
-    assert out["skip_review"] == [
-        {"category": "config", "reason": "附注尚未生成「八、9」章节", "count": 2, "rules": []},
-        {"category": "data", "reason": "银行存款明细尚未建立", "count": 1, "rules": ["D1.cash"]},
+    review = out["skip_review"]
+    assert [(r["category"], r["count"], r["rules"]) for r in review] == [
+        ("config", 2, []), ("data", 1, ["D1.cash"]),
     ]
+    assert review[0]["wp_codes"] == [] and review[0]["missing_year"] is None
+    assert review[1]["wp_codes"] == ["D1"] and review[1]["targets"] == []
     assert out["top_skip_reasons"][0] == {"reason": "附注尚未生成「八、9」章节", "count": 2}
+
+
+@pytest.mark.asyncio
+async def test_push_step_skip_review_has_structured_targets(monkeypatch):
+    """跳过原因带底稿编码、附注章节/表名和缺失年度，供前端精准定位。"""
+    from app.services.formula_push import engine as push_engine
+
+    db = SimpleNamespace(commit=AsyncMock())
+    items = [
+        SimpleNamespace(action="skipped", rule_id="D4.note.main",
+                        reason="附注「营业收入、营业成本」表中没有「其他业务」行（损益类上期发生额取上年试算表：本项目没有 2024 年试算表，没有上年项目）"),
+    ]
+    summary = {"written_count": 0, "unchanged_count": 0, "kept_count": 0, "skipped_count": 1,
+               "note_sections": [], "warnings": []}
+
+    async def fake_run_and_commit(db_, **kwargs):
+        return SimpleNamespace(summary=lambda: summary, items=items)
+
+    async def fake_seed(db_, pid, codes, *, year=None):
+        return []
+
+    monkeypatch.setattr(push_engine, "run_and_commit", fake_run_and_commit)
+    monkeypatch.setattr("app.services.workpaper_detail_auto_seed.seed_empty_details", fake_seed)
+    out = await ChainOrchestrator()._execute_step(db, uuid4(), 2025, ChainStep.PUSH_FORMULAS)
+
+    row = out["skip_review"][0]
+    assert row["wp_codes"] == ["D4"] and row["missing_year"] == 2024
+    assert row["targets"][0]["rule_id"] == "D4.note.main"
+    assert row["targets"][0]["wp_code"] == "D4"
+    assert row["targets"][0]["sections"] and any("营业收入" in t for t in row["targets"][0]["tables"])
 
 
 @pytest.mark.asyncio

@@ -82,6 +82,38 @@ describe('总览常驻回执', () => {
     expect(c.receipt.value?.details.join('')).not.toContain('跳过最多')
   })
 
+  it('保留结构化定位信息（底稿编码、缺失年度、附注章节）', async () => {
+    const c = useChainExecution(ref('p1'), { inlineReceipt: true })
+    const summary = { skipped: 2, skip_categories: { data: 2 }, skip_review: [
+      { category: 'data', reason: '没有 2024 年试算表', count: 2, rules: ['D4.note.main'], wp_codes: ['D4'], missing_year: 2024,
+        targets: [{ rule_id: 'D4.note.main', wp_code: 'D4', sections: ['八、64'], tables: ['营业收入、营业成本'] }] },
+    ] }
+    get.mockResolvedValueOnce(job('succeeded', { ...steps, push_formulas: { ...completed, summary } }))
+    await c.executeFullChain(2025)
+    await vi.waitFor(() => expect(c.executing.value).toBe(false))
+    expect(c.receipt.value?.review?.[0].wp_codes).toEqual(['D4'])
+    expect(c.receipt.value?.review?.[0].missing_year).toBe(2024)
+    expect(c.receipt.value?.review?.[0].targets?.[0].sections).toEqual(['八、64'])
+  })
+
+  it('失败回执可重试失败步骤：调用 retry 接口并继续轮询新任务', async () => {
+    const c = useChainExecution(ref('p1'), { inlineReceipt: true })
+    get.mockResolvedValueOnce(job('failed', {
+      recalc_tb: completed, generate_reports: { status: 'failed', error: '报表被锁定' },
+      link_workpapers: completed, push_formulas: completed, refresh_notes: completed,
+    }))
+    await c.executeFullChain(2025)
+    await vi.waitFor(() => expect(c.executing.value).toBe(false))
+    expect(c.receipt.value?.retryable).toBe(true)
+    post.mockResolvedValueOnce({ execution_id: 'retry-1', job_id: 'retry-1', status: 'queued', steps: {} })
+    get.mockResolvedValueOnce(job('succeeded', steps))
+    await c.retryFailed()
+    await vi.waitFor(() => expect(c.executing.value).toBe(false))
+    expect(post).toHaveBeenLastCalledWith(expect.stringContaining('/workflow/retry/job-1'))
+    expect(c.receipt.value?.retryable).toBe(false)
+    expect(c.receipt.value?.summary).toContain('一键刷新完成 · 5/5 步')
+  })
+
   it('切换项目后迟到的结果不能更新当前回执', async () => {
     const pid = ref('p1')
     const c = useChainExecution(pid, { inlineReceipt: true })

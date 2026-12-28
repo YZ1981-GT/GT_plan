@@ -229,6 +229,9 @@ export interface FormulaReview {
   reason: string
   count: number
   rules: string[]
+  wp_codes?: string[]
+  missing_year?: number | null
+  targets?: { rule_id: string; wp_code: string; sections: string[]; tables: string[] }[]
 }
 
 interface DashboardReceipt {
@@ -236,6 +239,7 @@ interface DashboardReceipt {
   details: string[]
   warning: boolean
   review?: FormulaReview[]
+  retryable?: boolean
 }
 
 function dashboardReceipt(steps: StepState[], status: string, duration: number | null, error?: string): DashboardReceipt {
@@ -271,7 +275,8 @@ function dashboardReceipt(steps: StepState[], status: string, duration: number |
   })
   if (error && !rows.some(s => s.error === error)) details.push(error)
   const review = pending ? (Array.isArray(push?.skip_review) ? push.skip_review : []) : undefined
-  return { summary: parts.join(' · '), details, warning: !success || pending > 0, review }
+  const retryable = failed > 0 || (status === 'failed' && completed.length < rows.length)
+  return { summary: parts.join(' · '), details, warning: !success || pending > 0, review, retryable }
 }
 
 export function useChainExecution(projectId: Ref<string>, options: { inlineReceipt?: boolean; year?: Ref<number | null> } = {}) {
@@ -377,6 +382,27 @@ export function useChainExecution(projectId: Ref<string>, options: { inlineRecei
       } else {
         handleApiError(err, '全链路执行')
       }
+    }
+  }
+
+  /** 重试失败/因依赖跳过的步骤：后端重建统一刷新任务后继续轮询 */
+  async function retryFailed() {
+    if (!projectId.value || !executionId.value || executing.value || disposed) return
+    const token = ++generation
+    executing.value = true
+    receipt.value = null
+    stepStates.value = buildInitialSteps()
+    try {
+      const res: any = await api.post(chainWorkflow.retry(projectId.value, executionId.value))
+      if (token !== generation || disposed) return
+      const jobId = res?.job_id || res?.execution_id
+      executionId.value = jobId
+      executionStatus.value = res?.status || 'queued'
+      void pollHubJob(jobId, token)
+    } catch (err: any) {
+      if (token !== generation || disposed) return
+      executing.value = false
+      handleApiError(err, '重试失败步骤')
     }
   }
 
@@ -555,6 +581,7 @@ export function useChainExecution(projectId: Ref<string>, options: { inlineRecei
     failedCount,
     isAllDone,
     executeFullChain,
+    retryFailed,
     resetSteps,
     cleanup,
   }

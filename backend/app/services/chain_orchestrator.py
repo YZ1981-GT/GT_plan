@@ -772,10 +772,34 @@ class ChainOrchestrator:
             reason = str(getattr(item, "reason", "") or "").strip()
             if action in SKIP_LIKE_ACTIONS and reason and getattr(item, "rule_id", None):
                 rules_by_reason.setdefault(reason, set()).add(str(item.rule_id))
-        skip_review = [
-            {**row, "rules": sorted(rules_by_reason.get(row["reason"], set()))}
-            for row in review_reasons
-        ]
+        import re
+
+        from app.services.formula_push.rules import load_rules
+
+        rules_by_id = {rule.rule_id: rule for rule in load_rules()}
+        skip_review = []
+        for row in review_reasons:
+            rules = sorted(rules_by_reason.get(row["reason"], set()))
+            targets = []
+            for rid in rules:
+                rule = rules_by_id.get(rid)
+                if rule is None:
+                    continue
+                t = rule.target
+                targets.append({
+                    "rule_id": rid,
+                    "wp_code": rid.split(".")[0],
+                    "sections": sorted({v for v in (t.sections or {}).values() if v}),
+                    "tables": sorted({v for v in [t.table, *(t.tables_by_template or {}).values()] if v}),
+                })
+            missing_year = re.search(r"(\d{4})\s*年试算表", row["reason"])
+            skip_review.append({
+                **row,
+                "rules": rules,
+                "wp_codes": sorted({rid.split(".")[0] for rid in rules if rid}),
+                "missing_year": int(missing_year.group(1)) if missing_year else None,
+                "targets": targets,
+            })
         return {
             "written": summary["written_count"],
             "unchanged": summary["unchanged_count"],
