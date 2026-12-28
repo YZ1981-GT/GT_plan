@@ -244,6 +244,7 @@ PRIMARY_ORDER = ["formula", "consol", "acnr", "ai", "voucher", "attachment", "pr
 
 # 逐 spec 覆盖（正则 → 域 key 列表，优先级最高）。用于模式表判不准的少数特例。
 OVERRIDES: list[tuple[str, list[str]]] = [
+    (r"^(\d+-)?dashboard-consistency-gate-source$", ["platform"]),
     (r"^24-consol-note-and-key-isolation", ["consol", "writeback"]),
     (r"^40-consol-note-defect-closure", ["consol", "note"]),
     (r"^41-formula-push-note-skip", ["formula", "note"]),

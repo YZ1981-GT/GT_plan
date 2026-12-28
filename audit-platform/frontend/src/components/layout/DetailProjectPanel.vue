@@ -41,8 +41,11 @@
               <!-- 双向导航 4.1：单体项目所属集团链接 → 跳合并项目 -->
               <el-descriptions-item v-if="project.parent_project_id" label="所属集团">
                 <el-link type="primary" @click="goToParentConsol">
-                  {{ project.parent_project_name || '查看合并项目' }}
+                  {{ project.parent_project_name || project.parent_company_name || '查看合并项目' }}
                 </el-link>
+              </el-descriptions-item>
+              <el-descriptions-item v-if="project.ultimate_company_name" label="最终控制方">
+                {{ project.ultimate_company_name }}
               </el-descriptions-item>
             </el-descriptions>
 

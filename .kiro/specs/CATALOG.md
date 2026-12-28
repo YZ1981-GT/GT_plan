@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **872** = 活跃 **0** + 已归档 **872**；
+> **统计**：全部 spec **873** = 活跃 **1** + 已归档 **872**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -26,7 +26,7 @@
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 31 | `backend/app/services/procedure_trim_engine.py` | — |
-| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 168 | `backend/app/core/startup_registry.py` | — |
+| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 169 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
 | （未归类） | 0 | — | — |
 
@@ -1130,7 +1130,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-platform"></a>
-## 平台基建 / 性能 / 治理 / 发布（168 个）
+## 平台基建 / 性能 / 治理 / 发布（169 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1192,6 +1192,7 @@
 | 📦已归档 | [`d0-onlyoffice-migration`](_archive/04-infra-architecture/d0-onlyoffice-migration/requirements.md) ⧉cycle+platform | 10/10 | 需求：多 sheet 底稿非核心 Sheet 切换到 OnlyOffice 渲染 |
 | 📦已归档 | [`d4-dual-mode-formula-governance`](_archive/14-d4-bidirectional-writeback/d4-dual-mode-formula-governance/requirements.md) ⧉cycle+platform | 16/16 | D4 双模式公式治理与36底稿覆盖总纲 |
 | 📦已归档 | [`d6-contract-assets`](_archive/05-business-features/d6-contract-assets/requirements.md) ⧉platform | 85/85 | Requirements Document: D6 合同资产底稿专属HTML精美组件 |
+| 🟢活跃 | [`dashboard-consistency-gate-source`](dashboard-consistency-gate-source/requirements.md) | 0/7 | 需求：项目看板「数据一致性」改用一致性门禁结果 |
 | 📦已归档 | [`dev-tooling-modernization`](_archive/06-engineering-governance/dev-tooling-modernization/requirements.md) | 20/20 | Requirements: 开发工具链现代化（uv / Docling / gitleaks / SQLFluff / DSPy） |
 | 📦已归档 | [`display-format-single-source`](_archive/05-business-features/display-format-single-source/requirements.md) | 12/13 | 显示格式化单一真源（金额/时间/百分比）— Requirements |
 | 📦已归档 | [`endpoint-fuzz-and-tracing`](_archive/04-infra-architecture/endpoint-fuzz-and-tracing/requirements.md) | 16/17 | Requirements: 端点自动巡检 + 全链路追踪 + 检索降级增强 |
