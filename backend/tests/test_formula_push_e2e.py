@@ -317,7 +317,7 @@ async def test_ledger_import_and_adjustment_approval_flow_through_to_workpaper_a
     [run] = await env.runs()
     items = {i["addr_id"]: i for i in run.detail["items"] if i.get("addr_id")}
     finance = items["note://五、1/货币资金/存放财务公司款项.end"]
-    assert finance["action"] == "skipped" and "本项目无此科目" in finance["reason"], "取不到值 ⇒ 附注保持原值，不写 0"
+    assert finance["action"] == "skipped" and "取数为 0" in finance["reason"], "三值全 0 ⇒ 按实际内容出行，附注保持原值，不写 0"
     assert (run.trigger_source, run.status) == ("TRIAL_BALANCE_UPDATED", "succeeded")
     assert CHART_FALLBACK in run.detail["warnings"]
     bank_skips = [i for i in run.detail["items"] if i["rule_id"] == "E1.bank_rows.four_table"]

@@ -36,16 +36,17 @@ describe('canonicalFormulaCategory 归一规则', () => {
 
 describe('FormulaManagerDialog 分类过滤/计数接线（防回退）', () => {
   const src = readFileSync(resolve(__dirname, '..', 'FormulaManagerDialog.vue'), 'utf-8')
+  const filterSrc = readFileSync(resolve(__dirname, '..', 'formulaRowFilter.ts'), 'utf-8')
 
   it('filteredRows 分类过滤走归一函数（不再直接 === formula_category）', () => {
-    expect(src).toContain("canonicalFormulaCategory(r.formula_category) === activeCategory.value")
-    expect(src).not.toContain("r.formula && r.formula_category === activeCategory.value")
+    expect(src).toContain('filterFormulaRows(currentRows.value')
+    expect(filterSrc).toContain("canonicalFormulaCategory(r.formula_category) === cat")
+    expect(filterSrc).not.toContain('r.formula && r.formula_category === cat')
   })
 
   it('categoryCounts 三项计数走归一函数', () => {
-    expect(src).toContain("canonicalFormulaCategory(r.formula_category) === 'auto_calc'")
-    expect(src).toContain("canonicalFormulaCategory(r.formula_category) === 'logic_check'")
-    expect(src).toContain("canonicalFormulaCategory(r.formula_category) === 'reasonability'")
+    expect(src).toContain('countFormulaCategories(currentRows.value)')
+    expect(filterSrc).toContain("canonicalFormulaCategory(r.formula_category) === c")
   })
 
   it('「应用自动运算」收集行时排除只读投影行（只读行的 formula 是说明文字不是可执行表达式）', () => {
