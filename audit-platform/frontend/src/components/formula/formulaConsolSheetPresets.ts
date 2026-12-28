@@ -137,3 +137,17 @@ export const CONSOL_SHEET_PRESETS: Record<string, { rows: { code: string; name: 
     { code: 'CK-007', name: '合并报表期末金额' }, { code: 'CK-008', name: '差异' },
   ]},
 }
+
+export function consolSheetRows(nodeKey: string): any[] {
+  const sheetMap = CONSOL_SHEET_PRESETS
+  const sheet = sheetMap[nodeKey]
+  if (!sheet) return []
+  return sheet.rows.map((r: any, i: number) => ({
+    id: `${nodeKey}_${i}`,
+    row_code: r.code,
+    row_name: r.name,
+    formula: r.formula || '',
+    formula_category: r.category || '',
+    formula_description: r.desc || '',
+  }))
+}

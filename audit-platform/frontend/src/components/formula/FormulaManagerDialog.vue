@@ -671,7 +671,7 @@ import FormulaEditDialog from './FormulaEditDialog.vue'
 import FormulaHistoryTab from './FormulaHistoryTab.vue'
 import FormulaTimelinePanel from './FormulaTimelinePanel.vue'
 import FormulaPushPanel from './FormulaPushPanel.vue'
-import { CONSOL_SHEET_PRESETS } from './formulaConsolSheetPresets'
+import { consolSheetRows } from './formulaConsolSheetPresets'
 import { countFormulaCategories, filterFormulaRows, rowNeedsFormula as _rowNeedsFormula } from './formulaRowFilter'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
@@ -2979,19 +2979,6 @@ const onRemoveCrossRule = cc.onRemove
 const crossCheckRunning = cc.running
 const onRunCrossCheck = cc.run
 
-function consolSheetRows(nodeKey: string): any[] {
-  const sheetMap = CONSOL_SHEET_PRESETS
-  const sheet = sheetMap[nodeKey]
-  if (!sheet) return []
-  return sheet.rows.map((r: any, i: number) => ({
-    id: `${nodeKey}_${i}`,
-    row_code: r.code,
-    row_name: r.name,
-    formula: r.formula || '',
-    formula_category: r.category || '',
-    formula_description: r.desc || '',
-  }))
-}
 
 // ── 分类筛选 ──
 const activeCategory = ref('all')
