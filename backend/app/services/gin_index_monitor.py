@@ -7,10 +7,8 @@ This module provides:
 1. Startup check: queries pg_stat_progress_create_index to detect if the GIN index
    is still being built (CREATE INDEX CONCURRENTLY in progress)
 2. Global flag INDEX_BUILDING that controls query path degradation
-3. Index size monitoring with 500MB alert threshold
 """
 import logging
-from typing import Optional
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,8 +24,6 @@ When True, queries should degrade to sequential scan and add X-Index-Status=buil
 INDEX_NAME = "idx_wp_parsed_data_gin"
 TABLE_NAME = "working_paper"
 
-# Alert threshold for index size (bytes)
-INDEX_SIZE_ALERT_THRESHOLD_BYTES = 500 * 1024 * 1024  # 500MB
 
 
 async def check_index_building_status(db: AsyncSession) -> bool:
@@ -107,57 +103,6 @@ async def check_index_building_status(db: AsyncSession) -> bool:
         logger.debug("Could not check index building status (likely non-PG): %s", e)
         INDEX_BUILDING = False
         return False
-
-
-async def get_index_size_bytes(db: AsyncSession) -> Optional[int]:
-    """Get the current size of the GIN index in bytes.
-
-    Returns:
-        Size in bytes, or None if index doesn't exist or query fails.
-    """
-    try:
-        result = await db.execute(
-            sa.text("SELECT pg_index_size(:index_name)"),
-            {"index_name": INDEX_NAME},
-        )
-        row = result.fetchone()
-        return row[0] if row else None
-    except Exception as e:
-        logger.debug("Could not get index size: %s", e)
-        return None
-
-
-async def check_index_size_alert(db: AsyncSession) -> Optional[dict]:
-    """Check if the GIN index size exceeds the 500MB alert threshold.
-
-    Returns:
-        Alert dict with size info if threshold exceeded, None otherwise.
-    """
-    size_bytes = await get_index_size_bytes(db)
-    if size_bytes is None:
-        return None
-
-    size_mb = size_bytes / (1024 * 1024)
-
-    if size_bytes > INDEX_SIZE_ALERT_THRESHOLD_BYTES:
-        alert = {
-            "alert": "gin_index_size_exceeded",
-            "index_name": INDEX_NAME,
-            "size_bytes": size_bytes,
-            "size_mb": round(size_mb, 2),
-            "threshold_mb": INDEX_SIZE_ALERT_THRESHOLD_BYTES / (1024 * 1024),
-            "recommendation": "Evaluate jsonb_path_ops partitioning or partial index strategy",
-        }
-        logger.warning(
-            "GIN index %s size %.2f MB exceeds threshold %.0f MB. "
-            "DBA should evaluate jsonb_path_ops alternatives.",
-            INDEX_NAME,
-            size_mb,
-            INDEX_SIZE_ALERT_THRESHOLD_BYTES / (1024 * 1024),
-        )
-        return alert
-
-    return None
 
 
 def is_index_building() -> bool:

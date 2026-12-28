@@ -113,15 +113,28 @@ class TestDdlMatchesMigrations:
         )
         assert section  # 保留分段引用，确保断言基于该表而非全文件
 
-    def test_scope_values_equal_orm_and_v214(self, script):
-        """scope 允许值三处同一份（advanced-query-linkage-closure 任务 25）：脚本、ORM 检查约束、迁移 V214 的约束。"""
+    def test_scope_values_equal_orm_and_migration(self, script):
+        """scope 允许值三处同一份（advanced-query-linkage-closure 任务 25）：脚本、ORM 检查约束、
+        软删迁移的 CHECK 约束。
+
+        🔴 迁移号不是 V214：V214 现在是 UserRole seed（``V214__seed_enum_roles.sql``）。查询模板
+        软删 + scope CHECK 的真源是 ``V259__custom_query_template_soft_delete.sql`` —— 该文件头部
+        注释仍写「-- V214: ...」（历史命名，spec 立项时的号），实际落库号已改为 V259（撞号规则：
+        取号按磁盘最高 + 1）。故按表名 + CHECK 约束名定位文件，不写死迁移号。
+        """
         from app.models.custom_query_models import TEMPLATE_SCOPE_VALUES
 
         assert tuple(script.SCOPE_VALUES) == TEMPLATE_SCOPE_VALUES
-        text = self._migration_text("V214")
+        files = sorted(
+            f for f in MIGRATIONS.glob("V*.sql")
+            if "custom_query_templates" in f.read_text(encoding="utf-8", errors="ignore")
+            and "ck_custom_query_templates_scope" in f.read_text(encoding="utf-8", errors="ignore")
+        )
+        assert files, "未找到承载 ck_custom_query_templates_scope 约束的迁移"
+        text = "\n".join(f.read_text(encoding="utf-8") for f in files)
         for value in TEMPLATE_SCOPE_VALUES:
-            assert f"'{value}'" in text, f"V214 的 scope 约束缺 {value}"
-        assert {"is_deleted", "deleted_at"} <= set(script.ALTER_ADD_COLUMNS), "旧库补列缺 V214 的软删两列"
+            assert f"'{value}'" in text, f"{[f.name for f in files]} 的 scope 约束缺 {value}"
+        assert {"is_deleted", "deleted_at"} <= set(script.ALTER_ADD_COLUMNS), "旧库补列缺软删两列"
 
     def test_v101_shared_column_and_index_covered(self, script):
         """V101 引入的 shared_project_ids 列与 GIN 索引必须被脚本覆盖。"""

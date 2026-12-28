@@ -116,11 +116,9 @@
       "id": "cross-sheet-trace",
       "consumer": "跨 sheet 追溯",
       "files": [
-        "backend/app/services/custom_query/cross_sheet_trace_orchestrator.py",
         "backend/app/services/wp_formula_eval_service.py"
       ],
       "symbols": [
-        {"file": "backend/app/services/custom_query/cross_sheet_trace_orchestrator.py", "name": "CrossSheetTraceOrchestrator"},
         {"file": "backend/app/services/wp_formula_eval_service.py", "name": "evaluate_wp_formula_expression"}
       ],
       "status": "migrated",

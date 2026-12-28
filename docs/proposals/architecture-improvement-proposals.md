@@ -647,7 +647,11 @@ text(f"UPDATE adjustments SET {col_name} = :new_val ...")
 
 **建议**：`extract_cell` 抽为注入的 Protocol，resolver 只做 BFS + 环检测 + 截断，提取由调用方注入，便于 mock 单测引用链算法。
 
-### 5.12 🔴 execute_query 缺项目级授权（已核实 IDOR）
+### 5.12 🔴 execute_query 缺项目级授权（已核实 IDOR）✅ 已修复（advanced-query-hardening-wiring-closure 等）
+> 🔄 2026-12-27 更正：已由后续 spec 修复——execute 经 `OwnershipGuard.assert_target_accessible`
+> 项目可见性校验（软删项目 403，admin/partner 不绕过存活检查）、作用域收窄进 SQL WHERE 与缓存键；
+> `batch-execute` 已删除。原「已核实」描述保留作历史记录，现状以下行更正为准。
+
 
 **已核实完整调用链**（`custom_query.py` L972~L1110）：`execute_query` 仅 `Depends(get_current_user)`，从 L988 起直接用 `body.project_id`（变量 `pid`）分发到 14 个 `_query_*`，全程**无任何 `project_id ∈ 用户可见项目` 校验**。`current_user` 仅用于①缓存 key②审计日志。
 
@@ -655,7 +659,13 @@ text(f"UPDATE adjustments SET {col_name} = :new_val ...")
 
 **建议**（安全铁律，最高优先）：`execute_query` + `batch-execute` 入口加 `pid ∈ get_visible_project_ids(current_user)` 否则 403。
 
-### 5.13 🔴 cell-writeback 越权 + 跨项目写入（已核实，比预估更严重）
+### 5.13 🔴 cell-writeback 越权 + 跨项目写入（已核实，比预估更严重）✅ 已修复（HTTP 面整体退役）
+> 🔄 2026-12-27 更正：修复方式比「补鉴权」更彻底——三个写端点（cell-writeback / writeback-preview /
+> writeback-confirm）按 advanced-query-safety-and-consistency-closure R1 整体退役为 410
+> （`ADVANCED_QUERY_WRITEBACK_RETIRED`），2026-12-27 死代码清退批删除了退役前留体的处理器；
+> 编辑统一走来源业务页面 + 各自保存/发布门（TB 审定数仍只经发布门 `publish_rows`，
+> 调用方棘轮 `test_aql_publish_rows_callers.py` 守护）。
+
 
 **已核实完整调用链**：
 1. 非 workpaper 模块：仅全局角色白名单 `user_role not in (admin/manager/partner/senior/assistant)`（几乎放行所有角色），无项目成员校验。

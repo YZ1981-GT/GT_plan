@@ -2,10 +2,9 @@
 
 跨模块单元格级取数（``ModuleCellResolver`` 与 report / note / adj / tb 四个 ``_query_*_cells``）已按
 advanced-query-linkage-closure ADR-AQL-13 删除（任务 34，AQ-25）：前端没有任何入口发 ``report:类型|区域`` 这类
-源键，业务视图分派现在按未知数据源 400。本模块只留两样仍有调用方的东西：
-
-- ``parse_source_uri`` / ``format_source_uri``：``routers/custom_query.address_resolve`` 解析模板溯源 URI；
-- ``_NOTE_COLUMNS``：附注虚拟 sheet 的列名，``snapshot_writer_modules.write_note_cell`` 惰性导入。
+源键，业务视图分派现在按未知数据源 400。本模块只留仍有调用方的
+``parse_source_uri`` / ``format_source_uri``：``routers/custom_query.address_resolve`` 解析模板溯源 URI。
+（附注虚拟列名 ``_NOTE_COLUMNS`` 随高级查询回写写入方于 2026-12-28 删除。）
 
 Source URI 格式：
   report:{report_type}[|{cell_range}]   — e.g. report:balance_sheet|C5:C10
@@ -84,8 +83,3 @@ def format_source_uri(parsed: dict) -> str:
         return f"{module}:{qualifier}|{cell_range}"
     else:
         return f"{module}:{qualifier}"
-
-
-# ─── 附注虚拟 sheet 列映射（write_note_cell 按此把单元格列号映射到附注行字段） ──────────
-
-_NOTE_COLUMNS = ["code", "name", "year_end", "year_begin", "formula"]

@@ -4970,20 +4970,6 @@
     },
     {
       "kind": "http",
-      "entrypoint": "app.routers.custom_query:cross_sheet_trace",
-      "callable": "cross_sheet_trace",
-      "route": "/api/custom-query/cross-sheet-trace",
-      "method": "GET",
-      "family": "non_wp_bound",
-      "action": "read",
-      "wp_bound": false,
-      "binding": "n/a",
-      "gate": "not_applicable",
-      "matrix": "not_applicable",
-      "test_ids": []
-    },
-    {
-      "kind": "http",
       "entrypoint": "app.routers.custom_query:execute_query",
       "callable": "execute_query",
       "route": "/api/custom-query/execute",
@@ -5008,20 +4994,6 @@
       "matrix": "not_applicable",
       "test_ids": [],
       "wp_bound": false
-    },
-    {
-      "kind": "http",
-      "entrypoint": "app.routers.custom_query:get_index_health",
-      "callable": "get_index_health",
-      "route": "/api/custom-query/index-health",
-      "method": "GET",
-      "family": "non_wp_bound",
-      "action": "read",
-      "wp_bound": false,
-      "binding": "n/a",
-      "gate": "not_applicable",
-      "matrix": "not_applicable",
-      "test_ids": []
     },
     {
       "kind": "http",

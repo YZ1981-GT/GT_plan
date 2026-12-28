@@ -24,18 +24,16 @@ from hypothesis import strategies as st
 
 from app.services.custom_query import audit_helper
 from app.services.custom_query.audit_helper import (
-    ACTION_CROSS_SHEET_TRACE,
+    ACTION_EXPORT,
     ACTION_QUERY_EXECUTE,
-    ACTION_WRITEBACK,
-    record_cross_sheet_trace,
+    record_export,
     record_query_execution,
-    record_writeback,
 )
 
 
-# 操作序列元素：writeback / trace / query（query 全部同一 (user, source, filters) 键）
+# 操作序列元素：export / query（query 全部同一 (user, source, filters) 键）
 _OPS = st.lists(
-    st.sampled_from(["writeback", "trace", "query"]),
+    st.sampled_from(["export", "query"]),
     min_size=1,
     max_size=12,
 )
@@ -50,8 +48,7 @@ async def test_p28_audit_throttle_strategy(ops, monkeypatch):
     Validates: Requirements 14.4
 
     随机操作序列：
-      - 每次 writeback → 恰一条审计（不节流）
-      - 每次 cross_sheet_trace → 恰一条审计（不节流）
+      - 每次 export → 恰一条审计（不节流；回写与跨 sheet 溯源审计已随接口删除）
       - 同一 60s 窗口内的多次 query_execute（同 user/source/filters）→ 恰一条
     """
     # 每次属性迭代独立的捕获与 redis（function_scoped fixture 无法用于 @given，故此处内建）
@@ -69,24 +66,16 @@ async def test_p28_audit_throttle_strategy(ops, monkeypatch):
         source = "workpaper:D2|审定表D2-1"
         filters = {"year": "2025"}
 
-        writeback_count = 0
-        trace_count = 0
+        export_count = 0
         query_count = 0
 
         for op in ops:
-            if op == "writeback":
-                writeback_count += 1
-                await record_writeback(
+            if op == "export":
+                export_count += 1
+                await record_export(
                     user_id="user-1",
-                    addr_ids="D2/审定表D2-1/E10",
-                    old_value=1,
-                    new_value=2,
-                )
-            elif op == "trace":
-                trace_count += 1
-                await record_cross_sheet_trace(
-                    user_id="user-1",
-                    addr_ids=["D2/S/A2", "D3/S/B5"],
+                    project_id=None,
+                    details={"source": source, "row_count": 3},
                 )
             else:  # query
                 query_count += 1
@@ -98,18 +87,16 @@ async def test_p28_audit_throttle_strategy(ops, monkeypatch):
                     details={"row_count": 3},
                 )
 
-        # 期望审计条数：writeback 逐条 + trace 逐条 + query 聚合为 (有则 1 无则 0)
-        expected = writeback_count + trace_count + (1 if query_count > 0 else 0)
+        # 期望审计条数：export 逐条 + query 聚合为 (有则 1 无则 0)
+        expected = export_count + (1 if query_count > 0 else 0)
         assert len(calls) == expected, (
             f"ops={ops} → 期望 {expected} 条审计，实际 {len(calls)}"
         )
 
         # 校验各类型 action 的条数
-        wb = [c for c in calls if c["action"] == ACTION_WRITEBACK]
-        tr = [c for c in calls if c["action"] == ACTION_CROSS_SHEET_TRACE]
+        ex = [c for c in calls if c["action"] == ACTION_EXPORT]
         qe = [c for c in calls if c["action"] == ACTION_QUERY_EXECUTE]
-        assert len(wb) == writeback_count
-        assert len(tr) == trace_count
+        assert len(ex) == export_count
         assert len(qe) == (1 if query_count > 0 else 0)
     finally:
         await redis.aclose()

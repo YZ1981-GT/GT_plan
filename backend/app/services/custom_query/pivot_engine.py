@@ -1,18 +1,11 @@
-"""PivotEngine — 转置/透视引擎（高级查询模块）
+"""PivotEngine — 透视引擎（高级查询模块）
 
-Task 10.1（advanced-query-module）：定义 ``Grid`` / ``Cell`` 数据结构，并实现整表
-行列互换 ``transpose(grid)`` 为**对称纯函数**。
+数据结构（design.md §Components 5 PivotEngine）：``Grid: {row_labels[], col_labels[], cells[[Cell]]}``；
+``Cell: {value, addr_id|None}``。``cells`` 为 ``R × C`` 的二维矩阵，``cells[r][c]`` 对应
+``row_labels[r]`` × ``col_labels[c]`` 的交叉单元格。
 
-设计要点（design.md §Components 5 PivotEngine）：
-
-- 数据结构：``Grid: {row_labels[], col_labels[], cells[[Cell]]}``；
-  ``Cell: {value, addr_id|None}``。``cells`` 为 ``R × C`` 的二维矩阵，
-  ``cells[r][c]`` 对应 ``row_labels[r]`` × ``col_labels[c]`` 的交叉单元格。
-- ``transpose``（R6.2）：整表行列互换——行标签与列标签互换、单元格矩阵转置。
-- **round-trip**（R6.3）：``transpose(transpose(R)) == R``，在**单元格值、行标签、
-  列标签、行列顺序**四个维度上与原结果集完全一致。为此 ``transpose`` 实现为
-  **对称纯函数**：不修改入参、无 IO、无 async，仅依据标签长度确定维度做矩阵转置，
-  从而对退化形态（空数据但有标签、空表）亦保持严格 round-trip。
+原 Task 10.1 的整表转置 ``transpose`` 与 ``Grid.to_dict`` / ``from_dict`` 没有生产调用方，
+已于 2026-12-28 删除。
 
 Task 10.2（advanced-query-module）在此基础上补充 ``pivot()``：
 
@@ -33,7 +26,7 @@ Validates: Requirements 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import HTTPException
@@ -53,8 +46,7 @@ class Cell:
     - ``addr_id``：当且仅当该值由**单一可解析源格**产生时携带其 ACNR ``addr_id``
       以支持下钻（R6.5）；多源聚合或无源 → ``None``（R6.6，不可下钻）。
 
-    ``Cell`` 为值对象：``dataclass`` 默认 ``__eq__`` 按字段逐一比较，使 round-trip
-    等值判定（``transpose(transpose(g)) == g``）与对象身份无关。
+    ``Cell`` 为值对象：``dataclass`` 默认 ``__eq__`` 按字段逐一比较。
     """
 
     value: Any = None
@@ -70,7 +62,7 @@ class Grid:
     - ``cells``：``R × C`` 二维矩阵，``cells[r][c]`` 为第 ``r`` 行第 ``c`` 列的 ``Cell``。
 
     不变式：``len(cells) == len(row_labels)`` 且每行 ``len(cells[r]) == len(col_labels)``。
-    由 ``pivot()`` 与客户端转置构造的 ``Grid`` 均满足该不变式。
+    由 ``pivot()`` 构造的 ``Grid`` 满足该不变式。
     """
 
     row_labels: list[str] = field(default_factory=list)
@@ -85,37 +77,6 @@ class Grid:
     @property
     def n_cols(self) -> int:
         return len(self.col_labels)
-
-    # ── 序列化辅助（供导出/缓存/前端契约复用）──────────────────────────────
-    def to_dict(self) -> dict[str, Any]:
-        """转为纯 ``dict``（``cells`` 内为 ``{value, addr_id}``）。"""
-        return {
-            "row_labels": list(self.row_labels),
-            "col_labels": list(self.col_labels),
-            "cells": [
-                [{"value": c.value, "addr_id": c.addr_id} for c in row]
-                for row in self.cells
-            ],
-        }
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Grid":
-        """从 ``to_dict`` 形态还原 ``Grid``。"""
-        return cls(
-            row_labels=list(data.get("row_labels", []) or []),
-            col_labels=list(data.get("col_labels", []) or []),
-            cells=[
-                [
-                    Cell(
-                        value=(c or {}).get("value"),
-                        addr_id=(c or {}).get("addr_id"),
-                    )
-                    for c in (row or [])
-                ]
-                for row in (data.get("cells", []) or [])
-            ],
-        )
-
 
 @dataclass
 class PivotConfig:
@@ -144,63 +105,10 @@ DEFAULT_ADDR_ID_KEY = "addr_id"
 
 
 class PivotEngine:
-    """转置/透视引擎。
+    """透视引擎。
 
-    - ``transpose``（Task 10.1）：整表行列互换，对称纯函数保证 round-trip。
     - ``pivot``（Task 10.2）：交叉透视 + 列基数上限 + addr_id 单源保留 + 空组合空值。
     """
-
-    def transpose(self, grid: Grid) -> Grid:
-        """整表行列互换（R6.2），对称纯函数保证 round-trip（R6.3）。
-
-        语义
-        ----
-        - 新行标签 = 原列标签；新列标签 = 原行标签。
-        - 新矩阵 ``out[c][r] = grid.cells[r][c]``（矩阵转置）。
-
-        实现为**对称纯函数**：
-        - 维度以标签长度为准（``R = len(row_labels)``、``C = len(col_labels)``），
-          从而对「空数据但有标签」等退化形态亦保持严格 round-trip
-          （``transpose(transpose(g)) == g`` 在值 / 行标签 / 列标签 / 行列顺序上完全一致）。
-        - 不修改入参（``row_labels`` / ``col_labels`` 复制新列表，``Cell`` 以 ``replace``
-          产生浅拷贝），无 IO、无 async。
-        - 对越界/缺失单元格以空 ``Cell`` 兜底，函数为全函数（不抛异常）。
-
-        参数
-        ----
-        grid:
-            满足 ``R × C`` 不变式的结果网格。
-
-        返回
-        ----
-        转置后的新 ``Grid``（``C × R``）。
-        """
-        r_count = len(grid.row_labels)
-        c_count = len(grid.col_labels)
-
-        transposed: list[list[Cell]] = [
-            [self._cell_at(grid.cells, r, c) for r in range(r_count)]
-            for c in range(c_count)
-        ]
-
-        return Grid(
-            row_labels=list(grid.col_labels),
-            col_labels=list(grid.row_labels),
-            cells=transposed,
-        )
-
-    @staticmethod
-    def _cell_at(cells: list[list[Cell]], r: int, c: int) -> Cell:
-        """安全读取 ``cells[r][c]``；越界/缺失 → 空 ``Cell``。
-
-        以 ``replace`` 产生浅拷贝，确保 ``transpose`` 不与入参共享可变 ``Cell`` 引用
-        （纯函数）；``Cell`` 字段为不可变标量，浅拷贝已足够隔离。
-        """
-        if 0 <= r < len(cells):
-            row = cells[r]
-            if 0 <= c < len(row):
-                return replace(row[c])
-        return Cell(value=None, addr_id=None)
 
     # ── 透视（Task 10.2）─────────────────────────────────────────────────
     def pivot(

@@ -45,14 +45,12 @@ _FACADE = _APP / "services" / "workpaper_sync" / "outbox.py"
 _LEGACY_SERVICE = _APP / "services" / "import_event_outbox_service.py"
 
 #: 提交 ``after_save`` 那笔事务、因此必须在自己 commit 之后发布事件的模块。
-#: ``snapshot_writer`` 自身不 commit（见 test_snapshot_writer_does_not_own_a_commit），
-#: 它的两个 router 才是提交方。
+#: 2026-12-27~28 死代码清退：高级查询的 cell-writeback / writeback-preview / writeback-confirm
+#: 三路写入只剩 410 桩，写入方 snapshot_writer 已删，两个 custom_query router 不再登记于此。
 _PUBLISH_SITES = {
     "app/routers/wp_html_save.py",
     "app/routers/wp_editor_router.py",
     "app/routers/wp_onlyoffice_router.py",
-    "app/routers/custom_query.py",
-    "app/routers/custom_query_writeback.py",
 }
 
 #: 允许调用 ``after_save`` 的生产模块。新增第五个调用方必须同时补一处发布接线，
@@ -61,7 +59,6 @@ _AFTER_SAVE_CALLERS = {
     "app/routers/wp_html_save.py",
     "app/routers/wp_editor_router.py",
     "app/routers/wp_onlyoffice_router.py",
-    "app/services/custom_query/snapshot_writer.py",
 }
 
 _VERSION_ATTRS = {"file_version", "content_revision"}
@@ -254,16 +251,6 @@ def test_after_save_callers_are_exactly_the_adjudicated_four() -> None:
         f"意外多出/少掉 after_save 调用方: 多={found - _AFTER_SAVE_CALLERS} "
         f"少={_AFTER_SAVE_CALLERS - found}"
     )
-
-
-def test_snapshot_writer_does_not_own_a_commit() -> None:
-    """**Validates: Requirements 13.1**
-
-    snapshot_writer 自己不提交，所以它的发布接线必须落在两个 router 上。这条断言把
-    "为什么 _PUBLISH_SITES 里是 router 而不是 service"钉住。
-    """
-    tree = _parse(_APP / "services" / "custom_query" / "snapshot_writer.py")
-    assert _call_lines(tree, "commit") == []
 
 
 #: `after_save` 调用允许被 swallowing `try` 包住的**唯一**模块。
@@ -596,13 +583,24 @@ class _ReplayRedis(_FakeRedis):
         return 1
 
 
-def _replay(messages: list[tuple[str, dict[str, Any]]]) -> tuple[dict[str, Any], list[Any], _ReplayRedis]:
+def _replay(
+    messages: list[tuple[str, dict[str, Any]]],
+    *,
+    project_exists: bool = False,
+) -> tuple[dict[str, Any], list[Any], _ReplayRedis]:
     from app.models.audit_platform_schemas import EventType
     from app.services import event_bus as event_bus_module
     import app.core.redis as redis_module
 
     fake = _ReplayRedis(messages)
     bus = event_bus_module.EventBus(debounce_ms=0)
+    if project_exists:
+        # d485d4b0f 起 replay 对「项目已不存在」的条目 ACK+跳过；默认关闭该检查，
+        # 让本文件多数用例（随机 project_id）聚焦「条目可解析」层的断言。
+        async def _always_exists(project_id, report):
+            return True
+
+        bus._replay_project_exists = _always_exists
     seen: list[Any] = []
 
     async def _collector(payload) -> None:
@@ -624,12 +622,18 @@ def test_replay_restores_the_whole_payload_and_counts_dropped_entries() -> None:
     Property 53 的 replay 侧：带 payload 载体的条目原样恢复 ``extra``；无法解析的条目
     仍然 ACK（否则 consumer group 队头永久阻塞）但必须单独计数，否则"事件被丢弃"在日志
     与 /metrics 里都不可见。
+
+    d485d4b0f（12-23 事件补投批）起 replay 对「项目已不存在」的条目 ACK + 跳过
+    （``skipped_missing_project_count``）—— 本测试的条目用的是随机 project_id，库里
+    没有这个项目，属真实生产语义。故这里把 ``_replay_project_exists`` 桩成恒存在，
+    专验「条目可解析」这一层；项目边界的跳过语义由 event_bus 自身守卫覆盖。
     """
     from app.services import event_bus as event_bus_module
 
     fields, payload, module = _persist_once()
     report, seen, fake = _replay(
-        [("1-1", fields), ("1-2", {"event_type": "totally.unknown"})]
+        [("1-1", fields), ("1-2", {"event_type": "totally.unknown"})],
+        project_exists=True,
     )
 
     assert report["read_count"] == 2
@@ -801,10 +805,10 @@ def test_the_version_write_is_confined_to_the_pre_commit_half() -> None:
       ``ContentMutationService``（`wp_html_save` 已迁入，其余三条归 Task 19）；
     * 文件生命周期版本 = ``file_version``，所有者是**真正写文件的那三处**
       （`wp_editor_router` 写完 xlsx、`wp_onlyoffice_router` ``write_bytes`` 之后、
-      `snapshot_writer` 换掉 xlsx 缓存之后）。
+      原第三处 custom_query `snapshot_writer` 已于 2026-12-28 随写入方删除）。
 
     改期望值在这里是合法的，**因为生产所有者同时搬走了**：三处新的
-    ``file_version += 1`` 由 ``test_the_file_lifecycle_version_has_three_named_owners``
+    ``file_version += 1`` 由 ``test_the_file_lifecycle_version_has_two_named_owners``
     逐处断言，Task 3 的 writer gate 红基线
     （``test_after_save_side_effect_handler_still_moves_a_version``）同批翻面。单独改
     这一个数字而不搬生产，会被那两条立刻打红。
@@ -831,7 +835,6 @@ def test_the_version_write_is_confined_to_the_pre_commit_half() -> None:
 _FILE_WRITING_AFTER_SAVE_CALLERS = {
     "app/routers/wp_editor_router.py",
     "app/routers/wp_onlyoffice_router.py",
-    "app/services/custom_query/snapshot_writer.py",
 }
 
 
@@ -839,7 +842,7 @@ def _file_version_writes(path: Path) -> list[str]:
     return [hit for hit in _version_writes(_parse(path)) if "file_version" in hit]
 
 
-def test_the_file_lifecycle_version_has_three_named_owners() -> None:
+def test_the_file_lifecycle_version_has_two_named_owners() -> None:
     """**Validates: Requirements 2.1**
 
     这条是上一条的**配对反证**。"after_save 零 version 写"若只被单向断言，把那一行

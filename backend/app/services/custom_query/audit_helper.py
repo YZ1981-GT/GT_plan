@@ -1,23 +1,15 @@
-"""高级查询审计节流策略 — advanced-query-module Task 15.4。
+"""高级查询审计策略 — advanced-query-module Task 15.4（R14.3 / R14.4）。
 
-design.md §Components 11「WritebackPreview + SnapshotWriter（回写预览与审计）」的
-审计策略单点收敛（R14.3 / R14.4）：
-
-- **回写 (writeback) 与跨 sheet 溯源 (cross_sheet_trace)**：逐次记录（**不节流**），
-  记录 *操作者 / UTC 秒级时间戳 / 操作类型 / 目标 addr_id 集合 / 新旧值 / 结果*。
+- **导出 (export)**：每次记录（不节流）。
 - **查询执行 (query_execution)**：按 **60s 窗口**节流为 1 条
   （复用 ``audit_throttle.should_record``，``window_seconds=60``）。
+- **查询被拒 (rejected)**：按错误码映射动作名逐次记录。
 
-本模块是高级查询审计的**唯一接线入口**：router 层的回写 / 溯源 / 查询执行审计统一
-调用本模块的 ``record_writeback`` / ``record_cross_sheet_trace`` /
-``record_query_execution``，避免节流策略散落在各端点内联实现（此前 60s 窗口未生效，
-两处查询执行审计用的是 ``should_record`` 默认 5s 窗口）。
+回写与跨 sheet 溯源接口已于 2026-12-28 删除，对应的 ``record_writeback`` /
+``record_cross_sheet_trace`` 随之删除。
 
 设计约束：
-- 所有函数**吞异常**（记 ``logger.warning`` 后返回），审计失败不得阻塞主请求
-  （与既有 router 内联审计块 ``try/except`` 语义一致）。「无审计不回写」的事务级
-  强一致由 SnapshotWriter（Task 15.3）在回写事务内保证，本模块只负责**审计记录的
-  节流策略与字段规范**，不承担回写回滚。
+- 所有函数**吞异常**（记 ``logger.warning`` 后返回），审计失败不得阻塞主请求。
 - 消费既有出口：``audit_logger_enhanced.audit_logger.log_action``（异步队列落库 +
   哈希链）与 ``audit_throttle.should_record``（Redis SET NX EX 分布式节流），不重写。
 
@@ -28,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
-from typing import Any, Iterable
+from typing import Any
 from uuid import UUID
 
 from app.services.audit_logger_enhanced import audit_logger
@@ -42,10 +34,6 @@ logger = logging.getLogger("audit_platform.advanced_query.audit")
 QUERY_EXECUTION_THROTTLE_WINDOW_SECONDS = 60
 
 # 操作类型标识
-# 回写 / 溯源用 audit_throttle.SENSITIVE_ACTIONS 中登记的动作名，
-# 语义上「不节流」由本模块直接调 log_action（不经 should_record）保证。
-ACTION_WRITEBACK = "cell_writeback"
-ACTION_CROSS_SHEET_TRACE = "cross_sheet_trace"
 # 查询执行节流键使用的动作名（**非敏感**，故会被 should_record 节流）
 ACTION_QUERY_EXECUTE = "custom_query.execute"
 
@@ -60,27 +48,6 @@ RESULT_FAILED = "failed"
 def _utc_second_timestamp() -> str:
     """UTC 秒级时间戳 ISO 字符串（R14.3「UTC 时间戳，精确到秒」）。"""
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-
-
-def _normalize_addr_ids(addr_ids: Iterable[str | None] | str | None) -> list[str]:
-    """归一目标 addr_id 集合为去重、有序、去空的 list（R14.3「目标 addr_id 集合」）。
-
-    - 接受单个 addr_id 字符串、可迭代集合，或 None。
-    - 过滤 None / 空串；去重（保序）。
-    """
-    if addr_ids is None:
-        return []
-    if isinstance(addr_ids, str):
-        candidates: Iterable[str | None] = [addr_ids]
-    else:
-        candidates = addr_ids
-    seen: set[str] = set()
-    result: list[str] = []
-    for a in candidates:
-        if a and a not in seen:
-            seen.add(a)
-            result.append(a)
-    return result
 
 
 async def _log_unthrottled(
@@ -106,86 +73,6 @@ async def _log_unthrottled(
     except Exception as exc:  # noqa: BLE001 — 审计失败不阻塞主请求
         logger.warning("advanced-query audit log failed (action=%s): %s", action, exc)
         return False
-
-
-# ─── 回写审计（不节流，R14.3 / R14.4）────────────────────────────────────────
-
-
-async def record_writeback(
-    *,
-    user_id: UUID | str,
-    addr_ids: Iterable[str | None] | str | None,
-    old_value: Any = None,
-    new_value: Any = None,
-    result: str = RESULT_SUCCESS,
-    project_id: UUID | str | None = None,
-    object_id: UUID | str | None = None,
-    object_type: str = "working_paper",
-    extra: dict[str, Any] | None = None,
-) -> bool:
-    """逐次记录回写审计（**不节流**，每次必记，R14.4）。
-
-    记录 R14.3 要求的全部字段：操作者（``user_id``）/ UTC 秒级时间戳（``occurred_at``）
-    / 操作类型（``operation``）/ 目标 addr_id 集合（``addr_ids``）/ 新旧值
-    （``old_value`` / ``new_value``）/ 结果（``result``）。
-
-    Returns:
-        审计是否成功入队（失败已吞异常并记 warning）。
-    """
-    details: dict[str, Any] = {
-        "operation": ACTION_WRITEBACK,
-        "occurred_at": _utc_second_timestamp(),
-        "addr_ids": _normalize_addr_ids(addr_ids),
-        "old_value": old_value,
-        "new_value": new_value,
-        "result": result,
-    }
-    if extra:
-        details.update(extra)
-    return await _log_unthrottled(
-        user_id=user_id,
-        action=ACTION_WRITEBACK,
-        object_type=object_type,
-        object_id=object_id,
-        project_id=project_id,
-        details=details,
-    )
-
-
-# ─── 跨 sheet 溯源审计（不节流，R14.3 / R14.4）────────────────────────────────
-
-
-async def record_cross_sheet_trace(
-    *,
-    user_id: UUID | str,
-    addr_ids: Iterable[str | None] | str | None,
-    result: str = RESULT_SUCCESS,
-    project_id: UUID | str | None = None,
-    object_id: UUID | str | None = None,
-    object_type: str = "working_paper",
-    extra: dict[str, Any] | None = None,
-) -> bool:
-    """逐次记录跨 sheet 溯源审计（**不节流**，每次必记，R14.4）。
-
-    记录操作者 / UTC 秒级时间戳 / 操作类型 / 目标 addr_id 集合 / 结果。溯源为只读
-    操作无新旧值，故不含 ``old_value`` / ``new_value``。
-    """
-    details: dict[str, Any] = {
-        "operation": ACTION_CROSS_SHEET_TRACE,
-        "occurred_at": _utc_second_timestamp(),
-        "addr_ids": _normalize_addr_ids(addr_ids),
-        "result": result,
-    }
-    if extra:
-        details.update(extra)
-    return await _log_unthrottled(
-        user_id=user_id,
-        action=ACTION_CROSS_SHEET_TRACE,
-        object_type=object_type,
-        object_id=object_id,
-        project_id=project_id,
-        details=details,
-    )
 
 
 # ─── 导出审计（不节流，advanced-query-linkage-closure R8.4）─────────────────────

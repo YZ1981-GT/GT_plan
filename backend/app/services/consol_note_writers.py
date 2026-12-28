@@ -126,14 +126,6 @@ CONSOL_NOTE_WRITERS: tuple[ConsolNoteWriterSpec, ...] = (
         protection_basis=_AUTOMATIC_CELL_PROTECTION,
         evidence="record.data=data；write_topn 逐格调用 protected_cells，调用方先检查整节锁定",
     ),
-    _w(
-        "consol-note-custom-query-cell-writeback",
-        "app.services.custom_query.snapshot_writer_modules:write_note_cell",
-        "custom-query SnapshotWriter 的附注单格回写（cell-writeback/确认链路）",
-        "manual",
-        permission=("edit",),
-        evidence="原生 UPDATE consol_note_data SET data；回写数值列同时登记 manual_cells",
-    ),
     # 这些 helper 会把空行或已有 data 复制到节点专属行；它们不产生新的金额/文字，
     # 但确实会 db.add(ConsolNoteData)，所以登记为 structural 而不是遗漏。
     _w(
@@ -230,9 +222,6 @@ CONSOL_NOTE_WRITER_EXCLUSIONS: dict[str, str] = {
     "app.services.consol_readiness_service:load_readiness_facts": (
         "就绪检查只读取 is_stale/source_mode 统计，不修改合并附注"
     ),
-    "app.services.custom_query.writeback_preview:WritebackPreviewService._target_in_project": (
-        "回写预览只按记录 ID 查询并校验归属，实际 data 写入由 write_note_cell 登记"
-    ),
     "app.services.consol_note_formula_service:_note_data_record": (
         "公式服务的精确行读取 helper，仅 SELECT，不创建或更新记录"
     ),
@@ -316,9 +305,6 @@ CONSOL_NOTE_WRITER_EXCLUSIONS: dict[str, str] = {
     ),
     "app.services.consol_note_subtree_reaggregate:_Run._snapshot": (
         "只更新公式快照字段 last_formula_value，不修改 consol_note_data.data"
-    ),
-    "app.services.custom_query.snapshot_writer:SnapshotWriter._write_note_cell": (
-        "模块薄委托只转发到 snapshot_writer_modules.write_note_cell，实际 SQL 写入已登记"
     ),
     "app.services.custom_query.version_capture:_table_map": (
         "仅导入模型并返回 SQLAlchemy metadata 表映射，版本捕获准备步骤不写业务数据"

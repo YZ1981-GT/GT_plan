@@ -269,69 +269,11 @@ async def test_cache_hit_returns_cached_data(project_id, source):
 
 
 # ---------------------------------------------------------------------------
-# Property 2d: cell-writeback optimistic lock 409 preserved (3.4)
+# Property 2d（乐观锁 409）已随 2026-12-27 死代码清退删除：被测的 cell_writeback
+# 处理器不复存在，HTTP 写入面只剩 410（运行时守卫
+# tests/advanced_query_linkage/test_aql_writeback_retired_runtime.py）；
+# 写入方 snapshot_writer 已于 2026-12-28 删除。
 # ---------------------------------------------------------------------------
-
-@pytest.mark.asyncio
-@settings(max_examples=5, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
-@given(wp_code=st_wp_code)
-async def test_cell_writeback_optimistic_lock_conflict(wp_code):
-    """Property 2d: Preservation — cell-writeback with stale X-File-Opened-At returns 409.
-
-    When the workpaper's updated_at is newer than the client's opened_at,
-    the endpoint must return 409 conflict response.
-
-    **Validates: Requirements 3.4**
-
-    EXPECTED: This test PASSES on both unfixed and fixed code.
-    """
-    from app.routers.custom_query import cell_writeback
-    from app.services.custom_query.snapshot_writer import WritebackConflict
-
-    user = _make_user(role="admin")
-    project_id = str(uuid.uuid4())
-
-    body = MagicMock()
-    body.wp_code = wp_code
-    body.sheet_name = "审定表"
-    body.cell_ref = "B7"
-    body.new_value = 12345.67
-    body.module = "workpaper"
-    body.project_id = project_id
-
-    response = MagicMock()
-    response.headers = {}
-    request = MagicMock()
-    request.headers = {"X-File-Opened-At": "2024-01-01T00:00:00Z"}
-
-    # db mock: admin visibility check + wp lookup
-    db = AsyncMock()
-    visibility_result = MagicMock()
-    visibility_result.all.return_value = [(uuid.UUID(project_id),)]
-
-    wp_lookup_result = MagicMock()
-    wp_lookup_result.first.return_value = (uuid.uuid4(),)
-
-    db.execute.side_effect = [visibility_result, wp_lookup_result]
-
-    # Mock snapshot_writer to raise WritebackConflict
-    conflict = WritebackConflict(
-        latest_updated_at=datetime(2024, 6, 1, tzinfo=timezone.utc),
-        latest_editor="other_user",
-    )
-
-    with patch("app.services.custom_query.snapshot_writer.snapshot_writer") as mock_sw:
-        mock_sw.write_cell = AsyncMock(side_effect=conflict)
-
-        result = await cell_writeback(
-            body=body, response=response, request=request, db=db, current_user=user
-        )
-
-        # Should return 409 response with conflict info
-        assert hasattr(result, 'status_code') and result.status_code == 409, (
-            f"Optimistic lock conflict should return 409 Response. Got: {result}"
-        )
-
 
 # ---------------------------------------------------------------------------
 # Property 2e: tb / adj / report 写回已删除 → 请求模型 422，写入方不被调用
@@ -348,17 +290,8 @@ async def test_retired_cell_writeback_returns_410_without_calling_writer(module,
     from app.core.database import get_db
     from app.deps import get_current_user
     from app.routers import custom_query
-    from app.services.custom_query.snapshot_writer import SnapshotWriter
     from tests.authz_world import build_app
 
-    calls: list[dict] = []
-
-    async def _spy(self, **kwargs):
-        calls.append(kwargs)
-        return {"success": True, "updated_at": None, "old_value": None}
-
-    # 在类上替换（单例实例上替换，撤销时会把原方法写成实例属性，挡住之后的类级替换）
-    monkeypatch.setattr(SnapshotWriter, "write_cell", _spy)
     api = build_app(custom_query.router)
     user = _make_user(role="admin")
 
@@ -381,49 +314,10 @@ async def test_retired_cell_writeback_returns_410_without_calling_writer(module,
 
     assert response.status_code == 410, response.text
     assert response.json()["detail"]["error_code"] == "ADVANCED_QUERY_WRITEBACK_RETIRED"
-    assert calls == [], f"退役端点不应调用写入方：{calls}"
 
 
 # ---------------------------------------------------------------------------
-# Property 2f: 目标不在请求项目 → 404 WRITEBACK_TARGET_NOT_FOUND（advanced-query-linkage-closure 任务 14，R4.2）
-# 两条来路同一错误码：router 按 (wp_code, 请求项目) 查不到底稿；写入方取行带项目条件查不到（WritebackTargetNotFound）
+# Property 2f（目标不在项目 → 404）已随 2026-12-27 死代码清退删除：被测的
+# cell_writeback 处理器（router 查找分支与 writer 404 映射两路）不复存在；
+# 404 语义若将来写回重新接回 HTTP，须按 test_task16 _PUBLISH_SITES 注释同步登记。
 # ---------------------------------------------------------------------------
-
-def _writeback_body(project_id: str):
-    body = MagicMock()
-    body.wp_code, body.sheet_name, body.cell_ref, body.new_value = "D2", "审定表", "B7", 1
-    body.module, body.project_id = "workpaper", project_id
-    body.note_record_id = body.note_section_id = body.note_year = body.note_node_key = None
-    return body
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("source", ["router_lookup", "writer_lookup"])
-async def test_cell_writeback_target_not_in_project_maps_to_404(source):
-    from fastapi import HTTPException
-
-    from app.routers.custom_query import cell_writeback
-    from app.services.custom_query.snapshot_writer import WritebackTargetNotFound
-
-    project_id = str(uuid.uuid4())
-    request = MagicMock()
-    request.headers = {"X-File-Opened-At": "2024-01-01T00:00:00Z"}
-    visibility = MagicMock()
-    visibility.all.return_value = [(uuid.UUID(project_id),)]
-    lookup = MagicMock()
-    lookup.first.return_value = None if source == "router_lookup" else (uuid.uuid4(),)
-    db = AsyncMock()
-    db.execute.side_effect = [visibility, lookup]
-
-    with patch("app.services.custom_query.snapshot_writer.snapshot_writer") as mock_sw:
-        mock_sw.write_cell = AsyncMock(side_effect=WritebackTargetNotFound("wp"))
-        with pytest.raises(HTTPException) as exc_info:
-            await cell_writeback(body=_writeback_body(project_id), response=MagicMock(headers={}), request=request,
-                                 db=db, current_user=_make_user(role="admin"))
-
-    assert exc_info.value.status_code == 404
-    assert exc_info.value.detail == {"error_code": "WRITEBACK_TARGET_NOT_FOUND", "message": "目标不存在或不属于本项目"}
-    if source == "writer_lookup":
-        db.rollback.assert_awaited()
-    else:
-        mock_sw.write_cell.assert_not_called()

@@ -25,7 +25,6 @@ from pathlib import Path
 import pytest
 
 from app.models.custom_query_models import (
-    AdvancedQueryWriteback,
     CustomQueryTemplate,
 )
 
@@ -192,18 +191,20 @@ class TestOrmDdlConsistency:
         cols = set(CustomQueryTemplate.__table__.columns.keys())
         assert "shared_project_ids" in cols
 
-    def test_writeback_orm_columns_match_v102_ddl(self, v102_sql):
-        """AdvancedQueryWriteback ORM 声明列集合与 V102 DDL 列集合逐列一致（R3.1）。"""
-        orm_cols = set(AdvancedQueryWriteback.__table__.columns.keys())
-        ddl_cols = _parse_create_table_columns(v102_sql, "advanced_query_writeback")
-        assert orm_cols == ddl_cols, (
-            f"ORM 与 DDL 列漂移：ORM 多={orm_cols - ddl_cols}, "
-            f"DDL 多={ddl_cols - orm_cols}"
-        )
 
-    def test_writeback_orm_tablename(self):
-        assert AdvancedQueryWriteback.__tablename__ == "advanced_query_writeback"
+class TestV298DropsWritebackTable:
+    """V298 删除 advanced_query_writeback：ORM 不再声明该表，R298 能按原结构重建。"""
 
-    def test_writeback_orm_has_expected_columns(self):
-        orm_cols = set(AdvancedQueryWriteback.__table__.columns.keys())
-        assert orm_cols == _V102_EXPECTED_COLUMNS
+    def test_orm_no_longer_declares_the_table(self):
+        from app.models.base import Base
+        import app.models.custom_query_models  # noqa: F401  确保模型已注册
+        assert "advanced_query_writeback" not in Base.metadata.tables
+
+    def test_v298_refuses_to_drop_a_non_empty_table(self):
+        sql = (_MIGRATIONS_DIR / "V298__drop_advanced_query_writeback.sql").read_text(encoding="utf-8")
+        assert "to_regclass('public.advanced_query_writeback')" in sql
+        assert "RAISE EXCEPTION" in sql and "DROP TABLE advanced_query_writeback" in sql
+
+    def test_r298_recreates_the_v102_columns(self):
+        sql = (_MIGRATIONS_DIR / "R298__rollback_drop_advanced_query_writeback.sql").read_text(encoding="utf-8")
+        assert _parse_create_table_columns(sql, "advanced_query_writeback") == _V102_EXPECTED_COLUMNS

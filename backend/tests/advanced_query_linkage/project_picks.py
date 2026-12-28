@@ -385,12 +385,6 @@ CAPABILITIES: dict[str, Capability] = {
         ),
         extra_sql=_AUDIT_YEAR_SET,
     ),
-    "consolidated_with_notes": Capability(
-        name="consolidated_with_notes",
-        description="合并口径项目（report_scope='consolidated'）且有合并附注数据",
-        metric_sql="SELECT count(*) FROM consol_note_data c WHERE c.project_id = l.id",
-        extra_sql="l.report_scope = 'consolidated'",
-    ),
 }
 
 #: 进程内缓存：``(数据库 URL, 能力) -> Pick``（见模块说明）

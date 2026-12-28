@@ -12,7 +12,6 @@ backend/tests/test_advanced_query_stream_export.py
 backend/tests/test_advanced_query_template_execution.py
 backend/tests/test_advanced_query_template_service.py
 backend/tests/test_audit_helper_pbt.py
-backend/tests/test_batch_query.py
 backend/tests/test_custom_query_auth_bug_condition.py
 backend/tests/test_custom_query_auth_preservation.py
 backend/tests/test_custom_query_template_scope_hardening.py
@@ -24,7 +23,6 @@ backend/tests/test_grouping_engine_pbt.py
 backend/tests/test_ownership_guard_pbt.py
 backend/tests/test_pivot_engine_pbt.py
 backend/tests/test_pivot_engine_pivot.py
-backend/tests/test_pivot_engine_transpose.py
 backend/tests/test_query_builder_endpoint.py
 backend/tests/test_query_builder_formula_ref_grammar_v1.py
 backend/tests/test_query_builder_joins.py
@@ -32,13 +30,8 @@ backend/tests/test_query_builder_role_gate_pbt.py
 backend/tests/test_query_builder_streaming_export.py
 backend/tests/test_query_cache.py
 backend/tests/test_query_orchestrator.py
-backend/tests/test_snapshot_writer.py
 backend/tests/test_table_whitelist.py
 backend/tests/test_table_whitelist_pbt.py
 backend/tests/test_template_config.py
 backend/tests/test_template_service_pbt.py
 backend/tests/test_wave3_query_contract_pbt.py
-backend/tests/test_workpaper_save_orchestrator_integration.py
-backend/tests/test_writeback_confirmation.py
-backend/tests/test_writeback_pbt.py
-backend/tests/test_writeback_preview.py

@@ -18,6 +18,7 @@ from fastapi import HTTPException
 from app.services.custom_query import table_whitelist as tw
 from app.services.custom_query.table_whitelist import (
     AGGREGATE_WHITELIST,
+    BUILDER_UI_OPERATORS,
     JOIN_WHITELIST,
     OPERATOR_WHITELIST,
     TABLE_WHITELIST,
@@ -38,13 +39,17 @@ def test_definitions_are_single_source():
     from app.routers import query_builder as qb
     from app.services.custom_query import param_sql_builder as psb
 
-    # query_builder 从 table_whitelist 导入同一对象（is 身份相同 → 无副本）
+    # query_builder 从 table_whitelist 导入同一对象（is 身份相同 → 无副本）。
+    # 🔴 不断言 qb.OPERATOR_WHITELIST：路由现只导入界面可编辑集 BUILDER_UI_OPERATORS
+    # （13 项，ADR-AQL-03），全量 OPERATOR_WHITELIST 不再 re-export 到路由命名空间。
     assert qb.TABLE_WHITELIST is TABLE_WHITELIST
     assert qb.JOIN_WHITELIST is JOIN_WHITELIST
-    assert qb.OPERATOR_WHITELIST is OPERATOR_WHITELIST
+    assert qb.BUILDER_UI_OPERATORS is BUILDER_UI_OPERATORS
     assert qb.AGGREGATE_WHITELIST is AGGREGATE_WHITELIST
     # param_sql_builder 操作符白名单也来自单点
     assert psb.OPERATOR_WHITELIST is OPERATOR_WHITELIST
+    # 界面集是白名单的子集，且导入期不变式保证注册齐全
+    assert BUILDER_UI_OPERATORS <= OPERATOR_WHITELIST
 
 
 def test_whitelist_contains_expected_core_tables():

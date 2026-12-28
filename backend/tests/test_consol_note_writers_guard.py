@@ -449,7 +449,9 @@ def _assert_persistence_registry_is_complete(definitions: dict[str, _Definition]
     )
 
     observed_kinds = set().union(*(observed[entry].kinds for entry in observed_persistence))
-    assert {"orm_constructor", "orm_data_assignment", "raw_sql_data"} <= observed_kinds
+    # raw_sql_data 原唯一生产实例是已删除的高级查询 snapshot_writer（2026-12-28）；
+    # 识别能力由 test_shape_scanner_has_positive_probes_for_each_write_family 的合成探针继续证明。
+    assert {"orm_constructor", "orm_data_assignment"} <= observed_kinds
     assert {"stale_assignment", "stale_state_call"} & observed_kinds
 
 

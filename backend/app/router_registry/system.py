@@ -144,7 +144,7 @@ def register_system_routers(app: FastAPI) -> None:
 
     # ═══ §7.1 高级查询：退役写入口的 410 兼容桩 ═══
     # 路由保留只为让旧客户端得到稳定、可诊断的 410；桩无数据库、认证或请求体依赖，
-    # 不会触达 SnapshotWriter、审计或 outbox。实际编辑统一进入来源业务页面。
+    # 不会触达数据库、审计或 outbox（写入方已删除）。实际编辑统一进入来源业务页面。
     from app.routers.custom_query_writeback import router as cqw_router
     app.include_router(cqw_router)
 

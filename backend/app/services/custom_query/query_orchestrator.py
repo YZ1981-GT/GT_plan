@@ -3,15 +3,16 @@
 设计对应 design.md §Components 3「QueryOrchestrator（查询编排）」与 §Architecture
 「分层与统一寻址路径」。
 
-职责：把业务视图查询（``custom_query.py``，cell 级 ACNR 寻址）与白名单构建器
-（``query_builder.py``，表级 DSL）两套入口统一收敛到同一条执行链：
+职责：业务视图查询（``custom_query.py``，cell 级 ACNR 寻址）的执行链：
 
     Ownership_Check → resolve → cache → (sql | cell-fetch) → group → pivot → serialize
 
 关键约束：
-- **两入口统一编排**：``entry="business"`` 走寻址 + cell-fetch；``entry="builder"``
-  走白名单 DSL SQL。二者共享同一 Ownership_Check / cache / group / pivot / serialize
-  管线（R1.6 / R9.5 / R11.1 / R11.2）。
+- **构建器不走本编排器**（2026-12-28 按代码现状更正）：白名单构建器
+  （``query_builder.py`` / ``query_export.py``）自己拼 SQL、自己分页计数，只复用本模块的
+  ``resolve_targets``、``ColumnMeta`` / ``FetchPage`` 等类型；``entry="builder"`` 与
+  ``builder_fetcher`` 是早期设计留下的接口，生产路由不经 ``execute`` 走到它。原文「两入口
+  共享同一 Ownership_Check / cache / group / pivot / serialize 管线」与实现不符。
 - **service 只 flush 不 commit**：编排层不做事务提交，提交由 router / 上层负责
   （平台铁律）。本编排为只读查询链，不写库。
 - **ACNR 引用不重写**：寻址统一经 ``AddressingService``（封装 ``full_resolve``），

@@ -1280,14 +1280,6 @@
       "domain": "read_only_evaluation",
       "version_domain_note": "`SealResult.__init__` in `backend/app/services/custom_query/query_artifacts.py` (writer), no other inventory row delegates to it, so it is an entry point of its own. Lane: A result DTO constructor for custom-query artifact sealing: its `file_path` attribute describes the staged artifact returned to the caller, not a `WorkingPaper` model or a database content store, and the constructor performs no session, SQL, or artifact I/O. Measured: assigns `file_path`. Shape: it repoints `file_path` on its receiver, which changes what a later resolver returns without moving any counter. Nothing to migrate. The discovery predicate matches the generic `file_path` attribute name on an in-memory result object; keep this row in the read-only evaluation lane so the false-positive is explicit rather than silently treated as a persisted workpaper write. No test file resolves a call site to it, so it is also one of the `writer_without_characterization_test` rows."
     },
-    "app.services.custom_query.snapshot_writer::SnapshotWriter._write_workpaper_cell": {
-      "domain": "custom",
-      "version_domain_note": "Custom-query snapshot writeback: updates working_paper.parsed_data and delegates the version bump to the save orchestrator, but performs an artifact replace in the same call, so the file and the DB version advance in separate steps."
-    },
-    "app.services.custom_query.snapshot_writer::SnapshotWriter.write_cell": {
-      "domain": "custom",
-      "version_domain_note": "Public entry one hop above _write_workpaper_cell; the version decision belongs to the callee, not this boundary."
-    },
     "app.services.custom_workpaper_projection::refresh_custom_projection": {
       "domain": "custom",
       "version_domain_note": "Refresh entry point one hop above the projection writer; inherits the same missing version increment."

@@ -371,7 +371,8 @@ async def test_wp_code_resolves_to_prefixes_and_remembers_them() -> None:
     assert ctx.memo["entry_accounts"] == ("1001", "1002", "1012")
 
 
-@pytest.mark.parametrize("wp_code", ["A1", "D5", "ZZ-404"])
+# D5 自 35f0649d1（12-11）起登记了科目 1124（应收款项融资），不再是「无科目」样例；改用控制了解类 B1
+@pytest.mark.parametrize("wp_code", ["A1", "B1", "ZZ-404"])
 async def test_wp_code_without_accounts_is_a_400(wp_code: str) -> None:
     with pytest.raises(HTTPException) as err:
         await _resolve(sr.LEDGER_ENTRIES, "wp_code", wp_code)

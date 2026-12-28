@@ -1,6 +1,7 @@
 """统一底稿保存后处理编排器 —— **零版本写**的可重放副作用 handler
 
-所有 4 条写入路径（wp_html_save / wp_editor_router / onlyoffice_callback / custom_query.snapshot_writer）
+所有 3 条写入路径（wp_html_save / wp_editor_router / onlyoffice_callback；原第 4 条
+custom_query.snapshot_writer 随高级查询回写退役于 2026-12-28 删除）
 在完成数据写入后统一调用 `orchestrator.after_save(...)` 执行后处理：
   1. prefill_stale = True
   2. updated_at = now

@@ -121,6 +121,19 @@
 - **P3 query_builder 导出大结果集分页/流式**：避免一次性 openpyxl 全量构建大 Excel 内存峰值。
 - **保持**：白名单安全模型是标杆，新增表/JOIN 必须走显式登记（已是铁律），不要为"方便"放开。
 
+### 🔄 2026-12-27 复核更正（死代码清退批，现状以本节为准）
+- **HTTP 回写面已整体退役**：`cell-writeback` / `writeback-preview` / `writeback-confirm` 三端点一律 410
+  （`ADVANCED_QUERY_WRITEBACK_RETIRED`），编辑走来源业务页面；本节所述「cell 回写 10 步事务」「xlsx cache 同步」
+  问题随之失去载体。死处理器已于 2026-12-27 清退（`custom_query_writeback.py` 仅存 410 桩；
+  `custom_query.py` 同批删除 `cell_writeback` 处理器），`snapshot_writer` service 族暂留（workpaper-sync 契约）。
+- **§5.12/§5.13（IDOR / 跨项目写）均已修复**：execute 经 `OwnershipGuard`（软删项目 403，admin 不绕过）、
+  作用域收窄进 SQL 与缓存键、`wp-id-by-code` / `wp-sheet-preview` 补了认证与归属校验——见归档 spec
+  `advanced-query-linkage-closure` / `advanced-query-safety-and-consistency-closure`。
+- 行数与规模已过时：`custom_query.py` 现 1736 行，SQL 源 12 个 + 内存源 4 个（`source_registry`），
+  构建器白名单 18 张表；**两套入口的准入已同源**（`builder_access` + `GET /api/query/access`），前端不再写死角色。
+- 本节其余「改进建议」中：查询缓存（R12）与流式导出（R8）已由后续 spec 落地。
+
+
 ---
 
 ## 四、枚举字典（Enum Dictionary）

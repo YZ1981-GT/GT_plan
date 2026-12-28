@@ -46,9 +46,3 @@ def inc_snapshot_missing(wp_code: str) -> None:
     """记录一次 snapshot 缺失事件（触发 LibreOffice 兜底）"""
     SNAPSHOT_MISSING_TOTAL.labels(wp_code=wp_code).inc()
     logger.warning("snapshot_missing: wp_code=%s, 走 LibreOffice 兜底", wp_code)
-
-
-# ─── 孤立 EventBus 已删除 ────────────────────────────────────────────────────
-# snapshot_writer 现使用主 event_bus (app.services.event_bus) 通过 orchestrator 发布事件。
-# 保留此注释便于追溯：原 _EventBus 类和 event_bus 实例在此处，
-# 迁移至 WorkpaperSaveOrchestrator 后不再需要。

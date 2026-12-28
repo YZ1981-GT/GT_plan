@@ -145,8 +145,6 @@ _LEGACY_NOT_REQUIRED: dict[str, str] = {
         "存量回填：首交 2026-08-23（守卫生效后入库但守卫此前从未在 CI 运行）；迁移共享件需逐条等价性验证（Property 26），成本归 mixed lane",
     "backend/scripts/check/mutate_common.py":
         "存量回填：首交 2026-08-23（守卫生效后入库但守卫此前从未在 CI 运行）；迁移共享件需逐条等价性验证（Property 26），成本归 mixed lane",
-    "backend/scripts/check/mutate_cross_sheet_trace_wiring.py":
-        "存量回填：首交 2026-08-23（守卫生效后入库但守卫此前从未在 CI 运行）；迁移共享件需逐条等价性验证（Property 26），成本归 mixed lane",
     "backend/scripts/check/mutate_oo_writeback_parity_guards.py":
         "存量回填：首交 2026-11-16（守卫生效后入库但守卫此前从未在 CI 运行）；迁移共享件需逐条等价性验证（Property 26），成本归 mixed lane",
     "backend/scripts/check/mutate_template_parity_frontend_guards.py":

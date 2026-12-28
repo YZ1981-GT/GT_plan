@@ -74,7 +74,6 @@
     "backend/app/services/issue_ticket_service.py": 571,
     "backend/app/services/qc_annual_report_service.py": 569,
     "backend/app/services/note_trim_service.py": 568,
-    "backend/app/services/custom_query/snapshot_writer.py": 567,
     "backend/app/services/import_template_service.py": 565,
     "backend/app/services/dashboard_aggregator_service.py": 560,
     "backend/app/services/wp_offline_export_service.py": 557,

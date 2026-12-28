@@ -20,15 +20,10 @@ import pytest_asyncio
 
 from app.services.custom_query import audit_helper
 from app.services.custom_query.audit_helper import (
-    ACTION_CROSS_SHEET_TRACE,
     ACTION_QUERY_EXECUTE,
-    ACTION_WRITEBACK,
     QUERY_EXECUTION_THROTTLE_WINDOW_SECONDS,
-    _normalize_addr_ids,
     _utc_second_timestamp,
-    record_cross_sheet_trace,
     record_query_execution,
-    record_writeback,
 )
 
 
@@ -53,7 +48,7 @@ def captured_logs(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Helpers: timestamp + addr_id normalization
+# Helpers: timestamp
 # ---------------------------------------------------------------------------
 
 
@@ -65,108 +60,6 @@ class TestHelpers:
         assert parsed.tzinfo is not None
         # UTC offset zero
         assert parsed.utcoffset() == timezone.utc.utcoffset(None)
-
-    def test_normalize_addr_ids_single_string(self):
-        assert _normalize_addr_ids("D2/明细表D2-1/E10") == ["D2/明细表D2-1/E10"]
-
-    def test_normalize_addr_ids_dedup_and_drop_empty(self):
-        out = _normalize_addr_ids(["a", None, "", "a", "b"])
-        assert out == ["a", "b"]
-
-    def test_normalize_addr_ids_none(self):
-        assert _normalize_addr_ids(None) == []
-
-
-# ---------------------------------------------------------------------------
-# Writeback: unconditional (not throttled) + required fields
-# ---------------------------------------------------------------------------
-
-
-class TestRecordWriteback:
-    @pytest.mark.asyncio
-    async def test_writeback_records_required_fields(self, captured_logs):
-        """R14.3: operator / UTC sec timestamp / op type / addr_id set / old&new / result."""
-        ok = await record_writeback(
-            user_id="user-1",
-            addr_ids="D2/明细表D2-1/E10",
-            old_value=100,
-            new_value=200,
-            result="success",
-            project_id="proj-1",
-            object_id="wp-1",
-            extra={"wp_code": "D2"},
-        )
-        assert ok is True
-        assert len(captured_logs) == 1
-        call = captured_logs[0]
-        assert call["action"] == ACTION_WRITEBACK
-        assert call["user_id"] == "user-1"
-        assert call["project_id"] == "proj-1"
-        d = call["details"]
-        assert d["operation"] == ACTION_WRITEBACK
-        assert d["addr_ids"] == ["D2/明细表D2-1/E10"]
-        assert d["old_value"] == 100
-        assert d["new_value"] == 200
-        assert d["result"] == "success"
-        assert d["wp_code"] == "D2"
-        # UTC second-precision timestamp present
-        assert datetime.fromisoformat(d["occurred_at"]).microsecond == 0
-
-    @pytest.mark.asyncio
-    async def test_writeback_never_throttled(self, captured_logs):
-        """R14.4: every writeback recorded (no throttle, no redis involved)."""
-        for _ in range(5):
-            await record_writeback(
-                user_id="user-1",
-                addr_ids="D2/S/E10",
-                old_value=1,
-                new_value=2,
-            )
-        assert len(captured_logs) == 5
-
-    @pytest.mark.asyncio
-    async def test_writeback_audit_failure_swallowed(self, monkeypatch):
-        """Audit failure must not raise to caller (returns False)."""
-        async def _boom(**kwargs):
-            raise RuntimeError("queue down")
-
-        monkeypatch.setitem(vars(audit_helper.audit_logger), "log_action", _boom)
-        ok = await record_writeback(user_id="u", addr_ids="a", old_value=1, new_value=2)
-        assert ok is False
-
-
-# ---------------------------------------------------------------------------
-# Cross-sheet trace: unconditional (not throttled)
-# ---------------------------------------------------------------------------
-
-
-class TestRecordCrossSheetTrace:
-    @pytest.mark.asyncio
-    async def test_trace_records_addr_id_set(self, captured_logs):
-        ok = await record_cross_sheet_trace(
-            user_id="user-1",
-            addr_ids=["D2/S/A2", "D3/S/B5", None, "D2/S/A2"],
-            result="success",
-            project_id="proj-1",
-            object_id="wp-1",
-            extra={"chain_length": 2},
-        )
-        assert ok is True
-        d = captured_logs[0]["details"]
-        assert captured_logs[0]["action"] == ACTION_CROSS_SHEET_TRACE
-        assert d["operation"] == ACTION_CROSS_SHEET_TRACE
-        # dedup + drop None
-        assert d["addr_ids"] == ["D2/S/A2", "D3/S/B5"]
-        assert d["result"] == "success"
-        assert d["chain_length"] == 2
-        assert "occurred_at" in d
-
-    @pytest.mark.asyncio
-    async def test_trace_never_throttled(self, captured_logs):
-        for _ in range(4):
-            await record_cross_sheet_trace(user_id="u", addr_ids="D2/S/A2")
-        assert len(captured_logs) == 4
-
 
 # ---------------------------------------------------------------------------
 # Query execution: throttled to 1 per 60s window

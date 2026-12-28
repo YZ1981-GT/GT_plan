@@ -69,9 +69,18 @@ def test_limits_at_boundary_accepted():
     QueryDSL.model_validate({**_DSL, "acnr_targets": [" " + "x" * ACNR_TARGET_MAX_CHARS + " "]})
 
 
-def test_nested_models_not_strict():
-    """严格模式只作用于顶层：嵌套的 FilterCond 照旧（多余键忽略），既有前端不受影响。"""
-    got = QueryDSL.model_validate({**_DSL, "filters": [{"field": "year", "op": "eq", "value": 2025, "extra": 1}]})
+def test_nested_models_are_strict():
+    """嵌套的 FilterCond / OrderBy / JoinSpec / AggregateSpec 也是严格模式：多余键即 422 并点名该键。
+
+    advanced-query-safety-and-consistency-closure（spec 144，38d58ff5a）把它们改为继承 StrictRequestModel；
+    此前「严格只作用于顶层、嵌套多余键忽略」的断言已过时。
+    """
+    with pytest.raises(ValidationError) as exc:
+        QueryDSL.model_validate({**_DSL, "filters": [{"field": "year", "op": "eq", "value": 2025, "extra": 1}]})
+    errs = exc.value.errors()
+    assert [e["type"] for e in errs] == ["unknown_field"], errs
+    assert "extra" in errs[0]["msg"]
+    got = QueryDSL.model_validate({**_DSL, "filters": [{"field": "year", "op": "eq", "value": 2025}]})
     assert got.filters[0].field == "year"
 
 

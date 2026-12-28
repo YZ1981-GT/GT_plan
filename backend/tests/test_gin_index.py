@@ -6,8 +6,7 @@ Requirements: Req 5 (parsed_data GIN 索引)
 Tests:
 1. Index building status check correctly sets the global flag
 2. Degradation path: when INDEX_BUILDING=True, queries add X-Index-Status=building header
-3. Index size monitoring threshold logic
-4. EXPLAIN ANALYZE verification (pg_only — requires real PostgreSQL)
+3. EXPLAIN ANALYZE verification (pg_only — requires real PostgreSQL)
 """
 import pytest
 import pytest_asyncio
@@ -16,13 +15,10 @@ from httpx import ASGITransport, AsyncClient
 
 from app.services.gin_index_monitor import (
     check_index_building_status,
-    check_index_size_alert,
-    get_index_size_bytes,
     is_index_building,
     set_index_building,
     INDEX_BUILDING,
     INDEX_NAME,
-    INDEX_SIZE_ALERT_THRESHOLD_BYTES,
 )
 
 
@@ -161,74 +157,7 @@ class TestCheckIndexBuildingStatus:
         assert is_index_building() is False
 
 
-# ─── Unit Tests: Index size monitoring ───────────────────────────────────────
-
-
-class TestIndexSizeMonitoring:
-    """Test the pg_index_size monitoring and alert threshold."""
-
-    @pytest.mark.asyncio
-    async def test_size_below_threshold_no_alert(self):
-        """When index size < 500MB, no alert should be returned."""
-        mock_session = AsyncMock()
-        mock_result = MagicMock()
-        # 100MB
-        mock_result.fetchone.return_value = (100 * 1024 * 1024,)
-        mock_session.execute = AsyncMock(return_value=mock_result)
-
-        alert = await check_index_size_alert(mock_session)
-        assert alert is None
-
-    @pytest.mark.asyncio
-    async def test_size_above_threshold_triggers_alert(self):
-        """When index size > 500MB, alert should be returned."""
-        mock_session = AsyncMock()
-        mock_result = MagicMock()
-        # 600MB
-        mock_result.fetchone.return_value = (600 * 1024 * 1024,)
-        mock_session.execute = AsyncMock(return_value=mock_result)
-
-        alert = await check_index_size_alert(mock_session)
-
-        assert alert is not None
-        assert alert["alert"] == "gin_index_size_exceeded"
-        assert alert["index_name"] == INDEX_NAME
-        assert alert["size_mb"] == 600.0
-        assert alert["threshold_mb"] == 500.0
-
-    @pytest.mark.asyncio
-    async def test_size_exactly_at_threshold_no_alert(self):
-        """When index size == 500MB exactly, no alert (threshold is >)."""
-        mock_session = AsyncMock()
-        mock_result = MagicMock()
-        mock_result.fetchone.return_value = (500 * 1024 * 1024,)
-        mock_session.execute = AsyncMock(return_value=mock_result)
-
-        alert = await check_index_size_alert(mock_session)
-        assert alert is None
-
-    @pytest.mark.asyncio
-    async def test_get_index_size_returns_none_on_error(self):
-        """When query fails, get_index_size_bytes returns None."""
-        mock_session = AsyncMock()
-        mock_session.execute = AsyncMock(side_effect=Exception("connection error"))
-
-        size = await get_index_size_bytes(mock_session)
-        assert size is None
-
-    @pytest.mark.asyncio
-    async def test_get_index_size_returns_bytes(self):
-        """Normal case: returns size in bytes."""
-        mock_session = AsyncMock()
-        mock_result = MagicMock()
-        mock_result.fetchone.return_value = (1234567,)
-        mock_session.execute = AsyncMock(return_value=mock_result)
-
-        size = await get_index_size_bytes(mock_session)
-        assert size == 1234567
-
-
-# ─── Integration Test: Degradation path via HTTP ─────────────────────────────
+# ─── Integration Test: Degradation path via HTTP ───────────────────────────────────────
 
 
 class TestDegradationPath:

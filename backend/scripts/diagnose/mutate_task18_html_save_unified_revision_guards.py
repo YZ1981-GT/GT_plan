@@ -66,7 +66,6 @@ CM = "backend/app/services/workpaper_sync/content_mutation.py"
 REPO_PY = "backend/app/services/workpaper_sync/repository.py"
 UNIVER = "backend/app/routers/wp_editor_router.py"
 OO = "backend/app/routers/wp_onlyoffice_router.py"
-SNAPSHOT = "backend/app/services/custom_query/snapshot_writer.py"
 
 #: 覆盖面分母：Task 18 新建 / 改造的守卫文件。
 GUARD_FILES = {
@@ -172,7 +171,7 @@ MUTATIONS: list[Mutation] = [
         wants=(
             f"{ORCH_UT}.py::TestAfterSaveWritesNoVersionField"
             "::test_after_save_writes_no_version_field",
-            f"{W16}.py::test_the_file_lifecycle_version_has_three_named_owners",
+            f"{W16}.py::test_the_file_lifecycle_version_has_two_named_owners",
         ),
         why="把 Task 18 搬走的那一行注入回共享副作用 handler ⇒ 一个必须可重放的 handler "
             "又成了版本所有者，重放一次就多一个伪版本。「零 version 写」是否定式承诺，"
@@ -251,7 +250,7 @@ MUTATIONS: list[Mutation] = [
         id="M14", side="be", path=UNIVER, kind="replace",
         anchor="    wp.file_version = old_version + 1",
         new="    pass  # mutation: univer save stops advancing the file lifecycle version",
-        want=f"{W16}.py::test_the_file_lifecycle_version_has_three_named_owners",
+        want=f"{W16}.py::test_the_file_lifecycle_version_has_two_named_owners",
         why="删掉 univer 保存路径的文件版本递增 ⇒ 版本快照名、doc_key 与前端 `v{n}` 全部"
             "凝固。这条与 M07 成对：只把 after_save 的期望值改成 0 而不搬生产，本条会 "
             "GREEN（没有东西可删），从而暴露「只改数字」",
@@ -260,18 +259,10 @@ MUTATIONS: list[Mutation] = [
         id="M15", side="be", path=OO, kind="replace",
         anchor="            wp.file_version = (wp.file_version or 0) + 1",
         new="            pass  # mutation: OO callback stops advancing the file version",
-        want=f"{W16}.py::test_the_file_lifecycle_version_has_three_named_owners",
+        want=f"{W16}.py::test_the_file_lifecycle_version_has_two_named_owners",
         why="删掉 OO callback 写盘后的文件版本递增 ⇒ 同 M14。这三条一起把「所有者搬走了」"
             "变成可观测事实，而不是 docstring 里的说法",
     ),
-    Mutation(
-        id="M16", side="be", path=SNAPSHOT, kind="replace",
-        anchor="                wp_obj.file_version = (wp_obj.file_version or 0) + 1",
-        new="                pass  # mutation: custom writeback stops advancing the file version",
-        want=f"{W16}.py::test_the_file_lifecycle_version_has_three_named_owners",
-        why="删掉 custom 回写路径的文件版本递增 ⇒ 同 M14/M15",
-    ),
-
     # ══ 六、CAS 与失败语义（Requirement 13.4 / Property 54）═══════════════
     Mutation(
         id="M17", side="be", path=HTML, kind="replace",

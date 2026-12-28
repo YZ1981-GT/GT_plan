@@ -21,8 +21,8 @@
 全部转正（任务 35）：每格都是直接断言，不再有 ``xfail`` 登记（B1 起以 ``PENDING`` + ``xfail(strict=True)`` 钉住待修格，
 B3 / B6 / B8 / B11 逐格修好后清空；``test_every_cell_is_a_direct_assertion`` 防止再加回标记）。路由对账两个方向：
 custom_query、custom_query_writeback、query_builder 三个 router 的每条路由都要在表里出现，缺一条即红并点名（新增路由在其
-任务里补行）；表里写的路由都要还在它请求的 router 上，只有已删路由（``DELETED_ROUTES``）例外且只出现在第 29 行，
-暂缓删除的 cross-sheet-trace 仍在 router 上（第 29b 行）。
+任务里补行）；表里写的路由都要还在它请求的 router 上，只有已删路由（``DELETED_ROUTES``）例外且各只出现在一行，
+index-health（第 21 行）与 cross-sheet-trace（第 29b 行）已删、期望全 404。
 """
 from __future__ import annotations
 
@@ -87,7 +87,13 @@ async def _identities(world: AuthzWorld, extra: tuple[str, ...]) -> dict[str, Us
     sm = await world.non_member_with_other_project(global_role=UserRole.manager)
     await world.eqcr_assignment("manager", user=sm.user, project=sm.other_project)
     users["SM"] = sm.user
-    users["P"] = await world.user(UserRole.partner)
+    # 合伙人只看自己名下项目（partner_visibility_service，11-06 起）：P 设为 X、Y 的签字合伙人，
+    # 使配方表 P 列的「可见 X / Y」正向覆盖成立（不是靠全局可见）
+    p_user = await world.user(UserRole.partner)
+    world.target.partner_id = p_user.id
+    (await world.other_project()).partner_id = p_user.id
+    await world.db.flush()
+    users["P"] = p_user
     users["AD"] = (await world.admin_non_member()).user
     if "CR" in extra:
         cr = (await world.member("edit", "manager")).user
@@ -459,7 +465,7 @@ ROWS: tuple[Row, ...] = (
         codes(*([_error_code(410, "ADVANCED_QUERY_WRITEBACK_RETIRED")] * 8)),
         (custom_query_writeback.router,)),
     Row("21", "S", (Call("GET", f"{CQ}/index-health", f"{CQ}/index-health"),),
-        codes(401, 200, 200, 200, 200, 200, 200, 200), (custom_query.router,)),
+        codes(404, 404, 404, 404, 404, 404, 404, 404), (custom_query.router,)),
     Row("22", "S", (Call("GET", f"{CQ}/address-resolve", f"{CQ}/address-resolve?uri=workpaper:A1"),),
         codes(401, 200, 200, 200, 200, 200, 200, 200), (custom_query.router,)),
     Row("23", "S", (Call("GET", f"{QB}/access", f"{QB}/access"),),
@@ -497,7 +503,7 @@ ROWS: tuple[Row, ...] = (
         codes(404, 404, 404, 404, 404, 404, 404, 404), (custom_query.router,)),
     Row("29b", "S", (Call("GET", f"{CQ}/cross-sheet-trace",
                           f"{CQ}/cross-sheet-trace?project_id={{X}}&wp_code=D2&sheet_name=审定表&cell_ref=B7"),),
-        codes(401, 403, 404, 404, 404, 403, 404, 404), (custom_query.router,), _WP),
+        codes(404, 404, 404, 404, 404, 404, 404, 404), (custom_query.router,)),
     Row("30", "S", (Call("GET", f"{CQ}/template-presets", f"{CQ}/template-presets"),),
         codes(401, 200, 200, 200, 200, 200, 200, 200), (custom_query.router,)),
     Row("31", "S", (Call(
@@ -527,8 +533,13 @@ ROWS: tuple[Row, ...] = (
         {"NM": _access(True, False, 0, NO_PROJECT_REASON)}, (query_builder.router,), (WpIndex.__table__,)),
 )
 
-#: 已删除的路由只出现在第 29 行（期望全是 404）；暂缓删除的 cross-sheet-trace 仍在 router 上（第 29b 行）。
-DELETED_ROUTES: dict[tuple[str, str], str] = {("POST", f"{CQ}/batch-execute"): "29"}
+#: 已删除的路由（期望全是 404）：batch-execute（第 29 行）；index-health（第 21 行）与 cross-sheet-trace（第 29b 行）
+#: 无前端调用，2026-12-28 删除。
+DELETED_ROUTES: dict[tuple[str, str], str] = {
+    ("POST", f"{CQ}/batch-execute"): "29",
+    ("GET", f"{CQ}/index-health"): "21",
+    ("GET", f"{CQ}/cross-sheet-trace"): "29b",
+}
 
 
 def _cells() -> list[Any]:
@@ -546,7 +557,9 @@ def _cells() -> list[Any]:
 @asynccontextmanager
 async def _world(row: Row, monkeypatch: pytest.MonkeyPatch):
     factory = pg_world if row.base == "P" else sqlite_world
-    async with factory(monkeypatch, extra_tables=row.tables) as world:
+    # 合伙人可见性来源 (d) 总要查 wp_index 与 working_paper，每个世界都建这两张表
+    tables = (*row.tables, WpIndex.__table__, WorkingPaper.__table__)
+    async with factory(monkeypatch, extra_tables=tables) as world:
         yield world
 
 
@@ -595,7 +608,7 @@ def test_every_route_of_the_three_routers_is_in_the_table() -> None:
 
 
 def test_declared_routes_exist_except_the_deleted_ones() -> None:
-    """反向对账：表里写的路由都还在它所请求的 router 上，已删路由只出现在第 29 行（期望 404 的格不能指向随手写错的路径）。"""
+    """反向对账：表里写的路由都还在它所请求的 router 上，已删路由各只出现在登记的那一行（期望 404 的格不能指向随手写错的路径）。"""
     on_routers = _router_routes(tuple({id(r): r for row in ROWS for r in row.routers}.values()))
     gone: dict[tuple[str, str], set[str]] = {}
     for row in ROWS:
@@ -603,7 +616,7 @@ def test_declared_routes_exist_except_the_deleted_ones() -> None:
             if (call.method, call.route) not in on_routers:
                 gone.setdefault((call.method, call.route), set()).add(row.no)
     assert gone == {route: {no} for route, no in DELETED_ROUTES.items()}, (
-        f"不在 router 上的路由应恰为已删的 {sorted(DELETED_ROUTES)}（只在第 29 行），实得 {gone}")
+        f"不在 router 上的路由应恰为已删的 {sorted(DELETED_ROUTES)}（各在登记的行），实得 {gone}")
     deleted_rows = [row for row in ROWS if row.no in set(DELETED_ROUTES.values())]
     assert deleted_rows and all(cell.status == 404 for row in deleted_rows for cell in row.expect.values()), \
         "已删路由的行每一格都应是 404"

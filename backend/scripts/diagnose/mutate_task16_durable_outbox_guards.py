@@ -23,10 +23,8 @@ Properties: P52（outbox 仅 commit 后发布）/ P53（replay 保留完整 payl
   走旧扁平字段、丢弃计数不再自增、丢弃分支不再 ACK
 * `workpaper_save_orchestrator.py` —— 注入事务内 publish（幽灵事件）、注入把副作用
   降级成 warning 的 except
-* `wp_html_save.py` / `wp_editor_router.py` / `custom_query_writeback.py` —— 恢复跨版本
+* `wp_html_save.py` / `wp_editor_router.py` —— 恢复跨版本
   域的 expected_version、删掉发布接线、把发布挪到 commit 之前
-* `custom_query/snapshot_writer.py` —— 让 after_save 调用消失（第 5 个调用方判据）、
-  让耐久失败分支不再 re-raise
 * `wp_onlyoffice_router.py` —— 删掉 callback 的发布接线、把豁免分支的 ERROR 降成
   warning、去掉污染事务的回滚
 
@@ -72,8 +70,6 @@ ORCH = "backend/app/services/workpaper_save_orchestrator.py"
 HTML = "backend/app/routers/wp_html_save.py"
 UNIVER = "backend/app/routers/wp_editor_router.py"
 OO = "backend/app/routers/wp_onlyoffice_router.py"
-CQ_WB = "backend/app/routers/custom_query_writeback.py"
-SNAPSHOT = "backend/app/services/custom_query/snapshot_writer.py"
 
 #: 覆盖面分母：Task 16 新建的两个守卫文件。
 GUARD_FILES = {
@@ -296,11 +292,12 @@ MUTATIONS: list[Mutation] = [
 
     # ══ 六、提交顺序与发布接线 ═══════════════════════════════════════════
     Mutation(
-        id="M20", side="be", path=CQ_WB, kind="insert",
-        anchor='        written.append(result if isinstance(result, dict) else {"result": "ok"})',
-        new="        from app.services.workpaper_sync.outbox import "
+        id="M20", side="be", path=UNIVER, kind="insert",
+        # 原目标 custom_query_writeback 的确认处理器已于 2026-12-28 删除，改在 univer 保存的 commit 之前插入
+        anchor='        _logging.getLogger(__name__).warning("启动后台自动解析任务失败 wp=%s: %s", wp_id, e)',
+        new="    from app.services.workpaper_sync.outbox import "
             "DurableEventOutboxService as _Early\n"
-            "        await _Early.publish_pending(db)",
+            "    await _Early.publish_pending(db)",
         want=f"{W}.py::test_publish_pending_runs_after_the_content_commit",
         why="在 commit **之前**插一次发布 ⇒ 回滚时事件已经出去了。这条检验次序判据是"
             "「行号次序」而不是「文件里出现过 publish_pending」—— 后者挪不挪都绿",
@@ -345,23 +342,6 @@ MUTATIONS: list[Mutation] = [
     ),
 
     # ══ 八、调用方集合与耐久失败的 re-raise ═════════════════════════════
-    Mutation(
-        id="M25", side="be", path=SNAPSHOT, kind="replace",
-        anchor="                await save_orchestrator.after_save(",
-        new="                await _absent_after_save(",
-        want=f"{W}.py::test_after_save_callers_are_exactly_the_adjudicated_four",
-        why="让 custom_query 回写路径不再经统一后处理 ⇒ 该路径的耐久事件整条消失，"
-            "而两个 router 的 publish_pending 变成空转（接线断裂但看起来一切正常）",
-    ),
-    Mutation(
-        id="M26", side="be", path=SNAPSHOT, kind="replace",
-        anchor="            raise",
-        new="            pass",
-        want=f"{W}.py::test_after_save_call_sites_do_not_swallow_the_durability_failure",
-        why="耐久入队失败不再 re-raise ⇒ 回写落库但下游联动永久断开，只在返回体里留"
-            "一条 warning（Requirement 13.4 禁止的 best-effort 形态）",
-    ),
-
     # ══ 九、OO callback 豁免的代价必须被限定 ════════════════════════════
     Mutation(
         id="M27", side="be", path=OO, kind="replace",
@@ -472,7 +452,7 @@ MUTATIONS: list[Mutation] = [
         new="        wp.file_version += 1",
         want=f"{W}.py::test_the_version_write_is_confined_to_the_pre_commit_half",
         wants=(
-            f"{W}.py::test_the_file_lifecycle_version_has_three_named_owners",
+            f"{W}.py::test_the_file_lifecycle_version_has_two_named_owners",
             "test_workpaper_save_orchestrator.py::TestAfterSaveWritesNoVersionField"
             "::test_after_save_writes_no_version_field",
         ),
@@ -512,7 +492,7 @@ MUTATIONS: list[Mutation] = [
         why="把 Requirement 13.4 明令禁止的 best-effort 形态注入回 html_save 调用点。"
             "「该模块没有 swallowing try」是否定式承诺，短路式变异改不动「不存在」，"
             "只能注入反例。这条同时补上原变异集的一处空白：no-swallow 判据的 "
-            "snapshot_writer / OO callback 两个参数化实例有变异（M26/M27/M28），"
+            "OO callback 参数化实例有变异（M27/M28；原 snapshot_writer 实例的 M26 随写入方删除），"
             "wp_html_save 那个实例此前无人 falsify",
     ),
 ]

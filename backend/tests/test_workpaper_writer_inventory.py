@@ -607,7 +607,6 @@ def test_legacy_version_writers_are_the_enumerated_ones(inventory: dict) -> None
         # spec's point of view: their **business** content revision migration is Task 19.
         "app.routers.wp_editor_router::save_univer_data",
         "app.routers.wp_onlyoffice_router::post_sheet_onlyoffice_callback",
-        "app.services.custom_query.snapshot_writer::SnapshotWriter._write_workpaper_cell",
         # `wp_html_save::save_html_data` left this set in Task 18: it writes no file and
         # no longer touches `parsed_data._version`; its business version is
         # `working_paper.content_revision`, advanced by `ContentMutationService`.
