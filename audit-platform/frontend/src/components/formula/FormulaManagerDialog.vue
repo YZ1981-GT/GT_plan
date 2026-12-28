@@ -671,6 +671,7 @@ import FormulaHistoryTab from './FormulaHistoryTab.vue'
 import FormulaTimelinePanel from './FormulaTimelinePanel.vue'
 import FormulaPushPanel from './FormulaPushPanel.vue'
 import { CONSOL_SHEET_PRESETS } from './formulaConsolSheetPresets'
+import { countFormulaCategories, filterFormulaRows, rowNeedsFormula as _rowNeedsFormula } from './formulaRowFilter'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
@@ -2998,25 +2999,6 @@ const categoryFilter = ref<'all' | 'auto_calc' | 'logic_check' | 'reasonability'
 // Sprint 5.10: URI search + health
 const uriSearchQuery = ref('')
 
-/**
- * 判断报表行是否"需要公式"：标题行、「其中」补充披露行、占位行等不需要。
- * 合计行有 is_total_row 标记但可能已配 ROW() 公式，不排除。
- */
-function _rowNeedsFormula(r: any): boolean {
-  const name = (r.row_name || '').trim()
-  // 标题行：以冒号结尾（流动资产：/非流动资产：/流动负债：/二、投资活动产生的现金流量：）
-  if (name.endsWith('：') || name.endsWith(':')) return false
-  // 「其中」补充披露行（其中：应收股利/其中：原材料 等，仅展示无独立取数公式）
-  if (name.startsWith('其中：') || name.startsWith('其中:')) return false
-  // 「#其中」变体（部分模板用 # 标注补充行）
-  if (name.startsWith('#其中') || name.startsWith('＃其中')) return false
-  // △占位行（△买入返售金融资产 等，表示该行次对该企业可能不适用）
-  if (name.startsWith('△') || name.startsWith('-') || name.startsWith('—')) return false
-  // 纯占位/空名
-  if (!name) return false
-  return true
-}
-
 const healthPercent = computed(() => {
   const rows = currentRows.value
   // Task 1.4：只读投影（surfaced/Tier B 溯源）不是可配置公式，从健康度分母剔除，
@@ -3074,36 +3056,13 @@ const hasAjeRjeFormulas = computed(() =>
 const hideReadonlyNotes = ref(true)
 const readonlyNoteCount = computed(() => currentRows.value.filter((r) => formulaParticipationLabel(r) === '只读说明').length)
 
-const filteredRows = computed(() => {
-  let rows = currentRows.value
-
-  // URI search filter
-  if (uriSearchQuery.value.trim()) {
-    const q = uriSearchQuery.value.trim().toLowerCase()
-    rows = rows.filter(r =>
-      (r.row_code || '').toLowerCase().includes(q) ||
-      (r.row_name || '').toLowerCase().includes(q) ||
-      (r.formula || '').toLowerCase().includes(q)
-    )
-  }
-
-  if (activeCategory.value === 'all') {
-    if (hideReadonlyNotes.value) rows = rows.filter((r) => formulaParticipationLabel(r) !== '只读说明')
-    if (categoryFilter.value === 'no_formula') return rows.filter(r => !r.formula && _rowNeedsFormula(r))
-    if (categoryFilter.value !== 'all') {
-      return rows.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === categoryFilter.value)
-    }
-    return rows
-  }
-  if (activeCategory.value === 'no_formula') return rows.filter(r => !r.formula && _rowNeedsFormula(r))
-  return rows.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === activeCategory.value)
-})
-
-const categoryCounts = computed(() => ({
-  auto_calc: currentRows.value.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === 'auto_calc').length,
-  logic_check: currentRows.value.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === 'logic_check').length,
-  reasonability: currentRows.value.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === 'reasonability').length,
+const filteredRows = computed(() => filterFormulaRows(currentRows.value, {
+  search: uriSearchQuery.value,
+  hideReadonly: activeCategory.value === 'all' && hideReadonlyNotes.value,
+  category: activeCategory.value === 'all' ? categoryFilter.value : activeCategory.value,
 }))
+
+const categoryCounts = computed(() => countFormulaCategories(currentRows.value))
 
 const surfacedSourceHealthSummary = computed(() => surfacedSourceHealth(filteredRows.value))
 
