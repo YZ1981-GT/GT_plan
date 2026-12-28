@@ -11,6 +11,8 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from app.services.formula_push.skip_classification import SKIP_LIKE_ACTIONS, classify_push_item
+
 logger = logging.getLogger(__name__)
 
 #: 判定动作之外的两种结果
@@ -61,7 +63,11 @@ class PushItem:
     reason: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {k: _jsonable(v) for k, v in asdict(self).items()}
+        data = {k: _jsonable(v) for k, v in asdict(self).items()}
+        # 逐项分类写进运行明细，同一批次可与回执 skip_categories / review_reasons 逐条核对
+        if self.action in SKIP_LIKE_ACTIONS:
+            data["category"] = classify_push_item(self.action, self.reason)
+        return data
 
 
 @dataclass
