@@ -153,7 +153,6 @@ class TestFormulaCustomFunctions:
         assert "MY_FUNC" in custom_names
 
     @pytest.mark.asyncio
-    @pytest.mark.xfail(reason="FormulaEngine.execute doesn't dispatch custom functions by name - production code limitation")
     async def test_execute_custom_function(self, db_session, seeded_db):
         from app.services.formula_engine import FormulaEngine
         # Insert trial balance data
@@ -171,15 +170,26 @@ class TestFormulaCustomFunctions:
         engine = FormulaEngine()
         engine.register_custom_function(
             name="NET_CHANGE",
-            expression="TB(account_code, '期末余额') - TB(account_code, '年初余额')",
+            expression="TB('1001', '期末余额') - TB('1001', '年初余额')",
             description="净变动额",
         )
+        direct = await engine.execute(db_session, FAKE_PROJECT_ID, 2024, 'TB', {
+            'formula': "TB('1001', '期末余额') - TB('1001', '年初余额')",
+        })
+        assert direct['value'] == 500.0, direct
         result = await engine.execute(
             db_session, FAKE_PROJECT_ID, 2024, "NET_CHANGE",
-            {"account_code": "1001"},
+            {"formula": "NET_CHANGE()"},
         )
         assert result["error"] is None
         assert result["value"] == 500.0  # 1500 - 1000
+        engine.register_custom_function(name='NESTED_NET', expression='NET_CHANGE() + NET_CHANGE()')
+        nested = await engine.execute(db_session, FAKE_PROJECT_ID, 2024, 'custom', {'formula': 'NESTED_NET()'})
+        assert nested['ok'] and nested['value'] == 1000.0
+        engine.register_custom_function(name='NO_ACCOUNT', expression="TB('9999','期末余额')")
+        missing = await engine.execute(db_session, FAKE_PROJECT_ID, 2024, 'custom', {'formula': 'NO_ACCOUNT()'})
+        assert missing['state'] == 'missing' and missing['value'] is None
+        assert '9999' in missing['error']
 
     @pytest.mark.asyncio
     async def test_execute_unknown_custom_function(self, db_session, seeded_db):

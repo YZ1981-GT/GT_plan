@@ -34,6 +34,7 @@ from app.services.tb_balance_rollup import (
     resolved_standard_code,
     signed_balance_expr,
 )
+from app.services.tb_placeholder_rows import drop_unmapped_detail_rows
 
 logger = logging.getLogger(__name__)
 
@@ -218,8 +219,7 @@ class TrialBalanceService:
         tb_result = await self.db.execute(tb_q)
         existing_rows = {r.standard_account_code: r for r in tb_result.scalars().all()}
 
-        # 4. 合并所有需要处理的科目（含已有但不在汇总中的——已清零）
-        all_codes = set(agg_rows.keys()) | set(std_map.keys()) | set(existing_rows.keys())
+        all_codes = set(agg_rows.keys()) | set(existing_rows.keys())
         if account_codes is not None:
             all_codes = all_codes & set(account_codes)
 
@@ -302,6 +302,8 @@ class TrialBalanceService:
                     wp_adjustment=Decimal("0"),
                     audited_amount=closing,
                 ))
+
+        new_rows = drop_unmapped_detail_rows(existing_rows, new_rows, agg_rows.keys())
 
         if new_rows:
             self.db.add_all(new_rows)

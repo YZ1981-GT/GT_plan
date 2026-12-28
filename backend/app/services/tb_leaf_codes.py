@@ -142,6 +142,23 @@ def empty_children_parents(by_code: dict[str, Decimal], pure_leaves: frozenset[s
     return frozenset(out)
 
 
+def unmapped_detail_codes(amounts: dict[str, Decimal], mapped: Iterable[str]) -> frozenset[str]:
+    """没有映射余额、又挂在另一个科目码下面的明细码。
+
+    科目对应之后，报表和底稿只认映射出来的标准科目。标准科目表里的示例明细
+    （``100201`` 人民币存款、``400101`` 直接材料）没有余额却写进试算表，会让上级
+    变成空骨架。``amounts`` 里非 0 表示这行还有数（含调整），不删。
+    """
+    present = set(amounts)
+    mapped_codes = set(mapped)
+    return frozenset(
+        code for code, amount in amounts.items()
+        if code not in mapped_codes and amount == 0 and any(
+            len(parent) < len(code) and code.startswith(parent) for parent in present
+        )
+    )
+
+
 def _empty_children_message(scope: str, code: str, column: str | None, parent: Decimal) -> str:
     col = f"（{column}）" if column else ""
     return (f"{scope}科目 {code}{col}下级科目金额全部为 0，本级金额 {format_amount(parent)}；"
