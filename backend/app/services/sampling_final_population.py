@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.audit_platform_models import TbLedger, WorkpaperExtractionLog
 from app.models.workpaper_models import SampledVoucher
 from app.services.dataset_query import get_active_filter
-from app.services.project_audit_phase import load_project_audit_phase
+from app.services.project_audit_phase import ProjectAuditPhase, load_project_audit_phase
 from app.services.voucher_identity import norm_text
 from app.services.voucher_sampling_exclusion import log_identity
 
@@ -153,11 +153,11 @@ def batch_period_end(criteria: dict, year: int | None) -> date | None:
     return date(int(year), last, calendar.monthrange(int(year), last)[1])
 
 
-def _interim_attach_rows(project_id: UUID, workpaper_id: UUID) -> list[sa.ColumnElement]:
+def _interim_attach_rows(project_id: UUID, workpaper_ids: set[UUID]) -> list[sa.ColumnElement]:
     sv = SampledVoucher.__table__.c
     return [
         sv.project_id == project_id,
-        sv.working_paper_id == workpaper_id,
+        sv.working_paper_id.in_(workpaper_ids),
         sv.batch_id.is_(None),
         sv.phase == "preliminary",
         sv.is_deleted == sa.false(),
@@ -169,12 +169,35 @@ async def load_phase_context(
 ) -> PhaseContext:
     """当前阶段、预审截止日与本底稿的预审工作；上次年审口径取最近一次未撤销的年审批次。"""
     state = await load_project_audit_phase(db, project_id)
+    contexts = await load_phase_contexts(db, project_id=project_id, workpaper_ids={workpaper_id}, state=state, year=year)
+    return contexts[workpaper_id]
+
+
+async def load_phase_contexts(
+    db: AsyncSession, *, project_id: UUID, workpaper_ids: set[UUID], state: ProjectAuditPhase, year: int | None
+) -> dict[UUID, PhaseContext]:
+    if not workpaper_ids:
+        return {}
     log = WorkpaperExtractionLog
-    rows = (await db.execute(
-        sa.select(log.extraction_criteria, log.filled_count)
-        .where(log.workpaper_id == workpaper_id, log.extraction_type == EXTRACTION_TYPE, log.is_undone == sa.false())
+    grouped: dict[UUID, list[tuple[dict, int]]] = {wp: [] for wp in workpaper_ids}
+    rows = await db.execute(
+        sa.select(log.workpaper_id, log.extraction_criteria, log.filled_count)
+        .where(log.project_id == project_id, log.workpaper_id.in_(workpaper_ids),
+               log.extraction_type == EXTRACTION_TYPE, log.is_undone == sa.false())
         .order_by(log.created_at.desc())
-    )).all()
+    )
+    for wp, criteria, filled in rows:
+        grouped[wp].append((criteria, filled))
+    sv = SampledVoucher.__table__.c
+    counts = dict((await db.execute(
+        sa.select(sv.working_paper_id, sa.func.count())
+        .where(*_interim_attach_rows(project_id, workpaper_ids))
+        .group_by(sv.working_paper_id)
+    )).all())
+    return {wp: _phase_context(state, year, entries, counts.get(wp, 0)) for wp, entries in grouped.items()}
+
+
+def _phase_context(state: ProjectAuditPhase, year: int | None, rows: list[tuple[dict, int]], attach_count: int) -> PhaseContext:
     batch_count = sample_count = 0
     fps: set[str] = set()
     period_end: date | None = None
@@ -194,11 +217,7 @@ async def load_phase_context(
         end = batch_period_end(criteria, year)
         if end is not None and (period_end is None or end > period_end):
             period_end = end
-    attach_count = (await db.execute(
-        sa.select(sa.func.count()).select_from(SampledVoucher.__table__)
-        .where(*_interim_attach_rows(project_id, workpaper_id))
-    )).scalar_one()
-    interim = InterimWork(batch_count, sample_count, len(fps), int(attach_count or 0), period_end)
+    interim = InterimWork(batch_count, sample_count, len(fps), attach_count, period_end)
     return PhaseContext(state.phase, state.interim_cutoff_date, state.audit_period_end, interim, last_mode)
 
 
@@ -222,7 +241,7 @@ async def interim_attach_line_ids(
     sv = SampledVoucher.__table__.c
     attaches = (await db.execute(
         sa.select(sv.voucher_date, sv.voucher_type, sv.voucher_no, sv.company_code)
-        .where(*_interim_attach_rows(project_id, workpaper_id))
+        .where(*_interim_attach_rows(project_id, {workpaper_id}))
         .distinct()
     )).all()
     locatable = [r for r in attaches if r.voucher_date is not None and norm_text(r.voucher_no)]

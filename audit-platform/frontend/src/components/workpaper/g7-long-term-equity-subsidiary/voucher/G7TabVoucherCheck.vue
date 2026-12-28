@@ -6,7 +6,7 @@
     <div class="section-head">
       <h3 class="sheet-title">G7-18 凭证检查表</h3>
       <div class="head-actions">
-        <GtVoucherSamplingEngine
+        <GtVoucherSamplingEngine hide-idle-table
           v-if="!isReadonly && wpId && projectId"
           :project-id="projectId"
           :workpaper-id="wpId"

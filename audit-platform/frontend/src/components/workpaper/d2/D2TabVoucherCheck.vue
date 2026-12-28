@@ -69,10 +69,8 @@ const props = defineProps<{
   wpId: string
   projectId: string
   allResponses: Map<string, any>
-  htmlData: any
   isReadonly: boolean
   bsDate: string
-  sheetName: string
   year?: number | null
 }>()
 
@@ -370,7 +368,7 @@ onMounted(() => {
         </div>
         <div class="toolbar-right">
           <!-- 抽凭引擎 -->
-          <GtVoucherSamplingEngine
+          <GtVoucherSamplingEngine hide-idle-table
             v-if="wpId && projectId && !isReadonly"
             :account-code="samplingAccountCode"
             default-method="random"

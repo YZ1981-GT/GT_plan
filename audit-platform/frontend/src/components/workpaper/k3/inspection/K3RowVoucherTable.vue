@@ -15,7 +15,8 @@ const props = defineProps<{
   isRowLocked: (row: K3RowVoucher) => boolean
   rowClassName: (arg: { row: K3RowVoucher }) => string
   projectId: string
-  year: number
+  /** 审计年度；项目没填审计年度为 null（原样透传给 VoucherRowMetaCell） */
+  year: number | null
   /** 现有往来对象行的 id（明细挂的行已删或挂凭导入没对上时标「未对应」） */
   targetIds: string[]
 }>()

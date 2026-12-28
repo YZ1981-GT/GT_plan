@@ -258,6 +258,33 @@ class TestVoucherSamplingFullFlow:
     """
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize('method', ['mus', 'random'])
+    async def test_large_line_extract_uses_selected_ids_only(self, method):
+        app, db = _make_app()
+        db.get_bind = MagicMock()
+        db.get_bind.return_value.dialect.name = 'postgresql'
+        sample = _make_ledger_rows(2)
+        stats = _make_stats(sample)
+        stats.total_count = 10001
+        stats.truncated = True
+        ids = [row['id'] for row in sample]
+        with patch('app.routers.voucher_sampling.LedgerSamplingService') as service, patch(
+            'app.routers.voucher_sampling.collect_exclusions', new=_legacy_exclusions(extracted=[], preliminary=[]),
+        ):
+            service.build_ledger_query = AsyncMock(return_value=MagicMock())
+            service.execute_with_stats = AsyncMock(return_value=([], stats))
+            service.select_line_ids = AsyncMock(return_value=(ids, 42))
+            service.fetch_by_unit_ids = AsyncMock(return_value=sample)
+            async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
+                resp = await client.post(f'/api/projects/{_PROJECT_A_ID}/sampling/voucher-extract',
+                                         json=_make_extract_request(method=method))
+            assert resp.status_code == 200, resp.text
+            assert resp.json()['stats']['population_count'] == 10001
+            assert resp.json()['seed_used'] == 42
+            assert service.fetch_by_unit_ids.await_args.args[-1] == ids
+            service.locate_sampling_units.assert_not_called()
+
+    @pytest.mark.asyncio
     async def test_random_sampling_extract(self):
         """POST /voucher-extract method=random → 返回正确样本量和统计
 

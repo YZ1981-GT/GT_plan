@@ -205,6 +205,88 @@ async def test_same_number_other_vouchers_are_not_excluded(pg):
     assert left == set() and ex.legacy is True  # 旧口径：凭证号整张排除，连带全年同号凭证
 
 
+@pytest.mark.parametrize('method', ['random', 'mus'])
+async def test_compact_line_selection_matches_canonical(pg, method):
+    from decimal import Decimal
+    from app.services.voucher_sampling_algorithms import SamplingParams, execute_sampling
+
+    values = [(None, None), (-5, 1), (0, 0), (3, -900), (0, 7), (0, 0), (4, 5)]
+    query = sa.union_all(*[
+        sa.select(sa.literal(uuid.UUID(int=i)).label('id'), sa.literal('同号').label('voucher_no'),
+                  sa.literal(date(2025, 1, 1)).label('voucher_date'),
+                  sa.literal(debit, sa.Numeric).label('debit_amount'),
+                  sa.literal(credit, sa.Numeric).label('credit_amount'))
+        for i, (debit, credit) in reversed(list(enumerate(values, 1)))
+    ])
+    units = await LedgerSamplingService.locate_sampling_units(pg, query)
+    population = [{'id': u['unit_id'], 'debit_amount': str(u['greatest_amount'])} for u in units]
+    total = sum(u['greatest_amount'] for u in units)
+    for seed in (0, 812, None):
+        for size in (1, 5, 30):
+            params = SamplingParams(sample_size=size, mus_sample_size=size)
+            ids, used = await LedgerSamplingService.select_line_ids(pg, query, method, params, seed, len(units), total)
+            if seed is not None:
+                assert used == seed
+            expected = execute_sampling(method, population, params, used)
+            assert ids == [item['id'] for item in expected.items]
+    with pytest.raises(ValueError, match='总体'):
+        await LedgerSamplingService.select_line_ids(pg, query, method, params, 812, len(units) - 1, total)
+    if method == 'mus':
+        with pytest.raises(ValueError, match='总体'):
+            await LedgerSamplingService.select_line_ids(pg, query, method, params, 812, len(units), total + Decimal('0.01'))
+
+
+@pytest.mark.parametrize('weights,start,expected', [
+    ([0, 0, 0], 0, []),
+    ([0, 5, 0, 5], 0, [1, 2, 4]),
+    ([0, 5, 0, 5], 5, [2, 4]),
+    ([1, 0, 9, 0], 1, [1, 3]),
+])
+async def test_compact_mus_exact_boundary(pg, monkeypatch, weights, start, expected):
+    from decimal import Decimal
+    from app.services.voucher_sampling_algorithms import SamplingParams
+
+    monkeypatch.setattr('random.Random.uniform', lambda self, low, high: float(start))
+    query = sa.union_all(*[
+        sa.select(sa.literal(uuid.UUID(int=i)).label('id'), sa.literal('A').label('voucher_no'),
+                  sa.literal(date(2025, 1, 1)).label('voucher_date'),
+                  sa.literal(weight, sa.Numeric).label('debit_amount'), sa.literal(0, sa.Numeric).label('credit_amount'))
+        for i, weight in enumerate(weights, 1)
+    ])
+    ids, _ = await LedgerSamplingService.select_line_ids(
+        pg, query, 'mus', SamplingParams(mus_sample_size=2), 812, len(weights), Decimal(sum(weights)))
+    assert ids == [str(uuid.UUID(int=i)) for i in expected]
+
+
+async def test_line_frame_breaks_date_and_voucher_ties_before_limit(pg):
+    query = sa.union_all(*[
+        sa.select(sa.literal(uuid.UUID(int=i)).label('id'), sa.literal('同号').label('voucher_no'),
+                  sa.literal(date(2025, 1, 1)).label('voucher_date'), sa.literal(1).label('debit_amount'),
+                  sa.literal(0).label('credit_amount')) for i in (3, 2, 1)
+    ])
+    units = await LedgerSamplingService.locate_sampling_units(pg, query, max_units=2)
+    assert [u['unit_id'] for u in units] == [str(uuid.UUID(int=i)) for i in (1, 2)]
+
+
+async def test_large_sampling_frame_aggregates_once_without_fetching_discarded_rows(pg):
+    from decimal import Decimal
+    from unittest.mock import patch
+
+    query = sa.union_all(*[
+        sa.select(sa.literal(kind, sa.String).label('voucher_type'),
+                  sa.literal(debit, sa.Numeric).label('debit_amount'),
+                  sa.literal(credit, sa.Numeric).label('credit_amount'))
+        for kind, debit, credit in [('FY', Decimal('-21.10'), None), ('FY', 0, 4), (None, 2, -7), ('未分类', None, None)]
+    ])
+    with patch.object(pg, 'execute', wraps=pg.execute) as execute:
+        items, stats = await LedgerSamplingService.execute_with_stats(
+            pg, query, page=1, page_size=3, max_total=3, skip_truncated_rows=True)
+        assert execute.await_count == 1
+    assert items == [] and stats.truncated and stats.total_count == 4
+    assert stats.by_voucher_type == {'FY': 2, '未分类': 2}
+    assert (stats.debit_total, stats.credit_total, stats.amount_total) == (Decimal('-19.10'), -3, Decimal('32.10'))
+
+
 async def test_voucher_context_and_aux_party_on_real_ledger(pg, caplog):
     ds = await _active_ds(pg, SICHUAN)
     rows = await _voucher_rows(pg, ds, date(2025, 1, 20), "FY", "0012")

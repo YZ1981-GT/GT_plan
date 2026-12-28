@@ -149,7 +149,7 @@
     <!-- 抽凭引擎 -->
     <el-collapse v-if="showSampling && props.wpId && props.projectId && !isReadonly" class="sampling-collapse">
       <el-collapse-item :title="`⚡ 自动抽凭（科目 ${samplingAccountCode} 债权投资）`" name="sampling">
-        <GtVoucherSamplingEngine
+        <GtVoucherSamplingEngine hide-idle-table
           :account-code="samplingAccountCode"
           default-method="random"
           :workpaper-id="props.wpId"

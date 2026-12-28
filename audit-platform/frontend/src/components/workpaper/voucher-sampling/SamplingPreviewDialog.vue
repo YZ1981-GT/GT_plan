@@ -126,7 +126,7 @@ function voucherEntrySummary({ columns, data }: { columns: any[]; data: any[] })
 }
 
 // ─── 批量填充：核查结果 & 特定选取原因 ────────────────────────────────────────
-const batchCheckResult = ref('')
+const batchCheckResult = ref<CheckResult>('')
 const batchReasonMode = ref<'preset' | 'custom'>('preset')
 const batchReasonPreset = ref('')
 const batchReasonCustom = ref('')
@@ -652,7 +652,7 @@ function handleConfirm() {
     <div class="dialog-footer">
       <div class="fill-mode-section">
         <span class="fill-mode-label">填充策略：</span>
-        <el-radio-group :model-value="fillMode === 'replace' ? 'replace' : 'append'" :disabled="readonly" @change="handleFillModeChange">
+        <el-radio-group :model-value="fillMode === 'replace' ? 'replace' : 'append'" :disabled="readonly" @change="(v: string | number | boolean | undefined) => handleFillModeChange(v as FillMode)">
           <el-tooltip content="已在底稿里的分录不重复填入，保留原行的核对内容" placement="top">
             <el-radio value="append">追加</el-radio>
           </el-tooltip>

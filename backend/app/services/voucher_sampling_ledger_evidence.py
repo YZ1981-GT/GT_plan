@@ -1,0 +1,317 @@
+"""抽凭台账：电子凭证附件挂到凭证、识别并填进抽凭表（spec voucher-sampling-ledger-evidence R4、R5）。
+
+- 一个文件只存一份附件：第一张可写底稿经 ``create_evidence`` 建附件并挂凭证级链接，其余底稿用
+  ``create_voucher_link`` 引用同一附件（与底稿「引用他稿凭证证据」同一做法）。
+- 识别只补支持性文件说明，不勾核对项、不写结论。识别结果写回附件（已人工确认的识别文字不覆盖）。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+import sqlalchemy as sa
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.services.voucher_identity import VoucherKey, to_decimal
+from app.services.voucher_sampling_ledger import (
+    ROW_MISSING,
+    Collected,
+    Place,
+    collect,
+    voucher_evidence,
+    voucher_ledger_facts,
+)
+from app.services.voucher_sampling_ledger_match import (
+    VERDICT_LABELS,
+    Recognized,
+    compare,
+    describe,
+    from_llm,
+    from_text,
+    verdict,
+)
+from app.services.voucher_sampling_ledger_rows import (
+    FILLED,
+    NO_COLUMN,
+    SAME,
+    evidence_text,
+    fill_evidence,
+    iter_rows,
+    parse_payload,
+    row_facts,
+    same_voucher_row,
+)
+
+logger = logging.getLogger(__name__)
+
+_LLM_TIMEOUT_SECONDS = 90
+_LLM_FIELDS = {
+    "voucherNo": "凭证号（含凭证字时原样写，如 记-0012）",
+    "voucherType": "凭证字，如 记、收、付、转；没有就留空",
+    "voucherDate": "凭证日期 YYYY-MM-DD",
+    "debitTotal": "借方合计（正数，没有留 0）",
+    "creditTotal": "贷方合计（正数，没有留 0）",
+    "summary": "摘要（第一条分录的摘要）",
+}
+_LLM_PROMPT = (
+    "你是注册会计师审计助手。下面是一张记账凭证（或其附件）的识别文字，请提取凭证信息，只返回 JSON：\n"
+    + json.dumps(_LLM_FIELDS, ensure_ascii=False, indent=1)
+    + "\n规则：不要编造文字里没有的内容；取不到的字段留空串或 0。"
+)
+
+
+async def _voucher_places(db: AsyncSession, project_id: UUID, user: Any, voucher_key: str) -> tuple[Collected, str, list[Place]]:
+    from app.services.voucher_evidence import normalize_voucher_key
+
+    key = normalize_voucher_key(voucher_key)
+    if key is None:
+        raise HTTPException(status_code=400, detail="缺少凭证键")
+    c = await collect(db, project_id, user)
+    places = [p for p in c.places if p.key == key]
+    if not places:
+        raise HTTPException(status_code=404, detail="台账里没有这张凭证（或所在底稿你无权查看）")
+    return c, key, places
+
+
+async def _writable(db: AsyncSession, user: Any, wp_ids: list[str]) -> tuple[list[str], list[str]]:
+    from app.deps import authorize_wp_edit
+
+    ok, denied = [], []
+    for wp_id in wp_ids:
+        try:
+            await authorize_wp_edit(db, user, UUID(wp_id))
+            ok.append(wp_id)
+        except HTTPException:
+            denied.append(wp_id)
+    return ok, denied
+
+
+def _codes(places: list[Place], wp_ids: list[str]) -> list[str]:
+    by_id = {p.wp_id: p.wp_code for p in places}
+    return [by_id.get(w, w) for w in wp_ids]
+
+
+async def attach_file(
+    db: AsyncSession, project_id: UUID, user: Any, *, voucher_key: str, file_name: str, content: bytes,
+) -> dict[str, Any]:
+    """把一份电子凭证挂到抽中这张凭证的每张底稿。同一凭证已有同名附件时跳过。"""
+    from app.services.voucher_evidence import VOUCHER_EVIDENCE_TYPE
+    from app.services.workpaper_evidence_intake import EvidencePosition, create_evidence, load_workpaper
+    from app.services.wp_evidence_service import WpEvidenceService
+
+    c, key, places = await _voucher_places(db, project_id, user, voucher_key)
+    existing = (await voucher_evidence(db, project_id, [key], c.visible)).get(key, [])
+    same = next((a for a in existing if a.get("file_name") == file_name), None)
+    if same is not None:
+        return {"status": "skipped", "reason": "这张凭证已有同名附件", "attachment_id": same["id"],
+                "file_name": file_name, "linked": [], "denied": []}
+    wp_ids = list(dict.fromkeys(p.wp_id for p in places))
+    writable, denied = await _writable(db, user, wp_ids)
+    if not writable:
+        raise HTTPException(status_code=403, detail="抽中这张凭证的底稿你都没有编辑权限")
+    wp = await load_workpaper(db, UUID(writable[0]), project_id=project_id)
+    created = await create_evidence(
+        db, wp=wp, file_name=file_name, content=content, evidence_type=VOUCHER_EVIDENCE_TYPE,
+        user=user, position=EvidencePosition(voucher_key=key),
+    )
+    att_id = UUID(created["attachment"]["id"])
+    svc = WpEvidenceService(db)
+    for wp_id in writable[1:]:
+        await svc.create_voucher_link(
+            wp_id=UUID(wp_id), attachment_id=att_id, created_by=user.id, voucher_key=key,
+            evidence_type=VOUCHER_EVIDENCE_TYPE,
+        )
+    await db.commit()
+    return {"status": "uploaded", "attachment_id": str(att_id), "file_name": file_name,
+            "linked": _codes(places, writable), "denied": _codes(places, denied)}
+
+
+async def _attachment_text(db: AsyncSession, attachment_id: UUID) -> tuple[str, str]:
+    """(文字, 失败原因)。附件已有识别文字直接用；否则读原件现提取（与底稿识别端点同一取法）。"""
+    from app.models.attachment_models import Attachment
+    from app.services.attachment_content_extractor import extract
+    from app.services.workpaper_evidence_intake import _local_file
+
+    att = (await db.execute(
+        sa.select(Attachment).where(Attachment.id == attachment_id, Attachment.is_deleted == sa.false())
+    )).scalar_one_or_none()
+    if att is None:
+        return "", "附件已删除"
+    if (att.ocr_text or "").strip():
+        return att.ocr_text, ""
+    path = await _local_file(db, att.id, att.project_id, att.storage_type, att.file_path)
+    if path is not None:
+        result = await extract(path, att.file_name or "")
+    else:
+        from app.workers.attachment_ocr_worker import extract_attachment, fetch_original_bytes
+
+        try:
+            content = await fetch_original_bytes(
+                storage_type=att.storage_type or "", file_path=att.file_path or "",
+                paperless_document_id=getattr(att, "paperless_document_id", None),
+            )
+        except RuntimeError as exc:
+            return "", str(exc)
+        result = await extract_attachment(att.file_name or "", content)
+    return (result.text or ""), ("" if (result.text or "").strip() else (result.error or "没有识别出文字"))
+
+
+async def _recognize_text(text: str) -> Recognized:
+    """先用大模型按凭证字段抽取；不可用或没取到时退回规则解析。"""
+    if not text.strip():
+        return Recognized(method="none")
+    try:
+        from app.services.llm_client import chat_completion
+
+        raw = await asyncio.wait_for(chat_completion(
+            messages=[{"role": "system", "content": _LLM_PROMPT},
+                      {"role": "user", "content": f"识别文字：\n{text[:8000]}"}],
+            temperature=0.1, max_tokens=800,
+        ), timeout=_LLM_TIMEOUT_SECONDS)
+        body = raw if isinstance(raw, str) else str(raw)
+        if "```" in body:
+            body = body.split("```json", 1)[-1] if "```json" in body else body.split("```", 1)[-1]
+            body = body.split("```", 1)[0]
+        parsed = json.loads(body.strip())
+        if isinstance(parsed, dict):
+            rec = from_llm(parsed)
+            if rec.voucher_no or rec.voucher_date or rec.amounts:
+                return rec
+    except Exception as exc:  # noqa: BLE001 — 大模型失败退回规则解析
+        logger.info("抽凭台账识别：大模型抽取失败，改用规则解析 error_type=%s", type(exc).__name__)
+    return from_text(text)
+
+
+async def _fill_rows(
+    db: AsyncSession, project_id: UUID, user: Any, places: list[Place], *, file_name: str, text: str,
+) -> tuple[int, int, int, list[str]]:
+    """把说明写进各抽凭表行。返回 (写了几行, 已写过几行, 没有可写栏的行数, 无编辑权限的底稿编号)。"""
+    from app.services.checklist_response_writer import ChecklistResponseWriter
+    from app.services.voucher_sampling_batch import target_by_item
+
+    live = [p for p in places if p.status != ROW_MISSING and p.entry_id]
+    wp_ids = list(dict.fromkeys(p.wp_id for p in live))
+    writable, denied = await _writable(db, user, wp_ids)
+    filled = unchanged = no_column = 0
+    for wp_id in writable:
+        writer = await ChecklistResponseWriter.for_workpaper(
+            db, UUID(wp_id), expected_project_id=project_id, updated_by=user.id,
+        )
+        by_entry: dict[str, list[Place]] = {}
+        for p in live:
+            if p.wp_id == wp_id:
+                by_entry.setdefault(p.entry_id, []).append(p)
+        for entry_id, group in by_entry.items():
+            target = target_by_item(group[0].item_id)
+            mirror = bool(target and target.mirror_conclusion)
+            stored = (await db.execute(
+                sa.text("SELECT remark, conclusion FROM checklist_responses WHERE wp_id = CAST(:wp AS uuid) AND item_id = :item"),
+                {"wp": wp_id, "item": entry_id},
+            )).first()
+            if stored is None:
+                continue
+            new_text, n_filled, n_same, n_none = fill_payload(
+                stored[1] if mirror and stored[1] else stored[0], group,
+                indexed=bool(target and target.shape == "indexed"), file_name=file_name, text=text,
+            )
+            filled += n_filled
+            unchanged += n_same
+            no_column += n_none
+            if new_text is not None:
+                await writer.upsert(entry_id, remark=new_text)
+                if mirror:
+                    await writer.upsert(entry_id, conclusion=new_text)
+    return filled, unchanged, no_column, _codes(places, denied)
+
+
+def fill_payload(
+    stored: str | None, places: list[Place], *, indexed: bool, file_name: str, text: str,
+) -> tuple[str | None, int, int, int]:
+    """在一份抽凭表内容里给台账行写说明。返回 (新内容或 None=未改, 写了几行, 已写过几行, 没有可写栏的行数)。
+
+    位置上的行与台账里的不是同一笔（读台账后页面删过行、改过行）就不写。
+    """
+    payload = parse_payload(stored)
+    if indexed:
+        rows = [(places[0].entry_id, 0, payload)] if isinstance(payload, dict) else []
+    else:
+        rows = iter_rows(payload)
+    counts = {FILLED: 0, SAME: 0, NO_COLUMN: 0}
+    for place in places:
+        row = next((r for c, i, r in rows if c == place.facts.container and i == place.facts.index), None)
+        if row is None or not same_voucher_row(row_facts(place.facts.container, place.facts.index, row), place.facts):
+            continue
+        counts[fill_evidence(row, file_name, text)] += 1
+    new_text = json.dumps(payload, ensure_ascii=False) if counts[FILLED] else None
+    return new_text, counts[FILLED], counts[SAME], counts[NO_COLUMN]
+
+
+async def recognize_voucher(db: AsyncSession, project_id: UUID, user: Any, *, voucher_key: str) -> dict[str, Any]:
+    """识别这张凭证挂的电子凭证，与账面比对，并把说明写进抽中它的每张抽凭表行。"""
+    from app.services.attachment_ocr_writeback import writeback_ocr_to_linked_attachment
+
+    c, key, places = await _voucher_places(db, project_id, user, voucher_key)
+    attachments = (await voucher_evidence(db, project_id, [key], c.visible)).get(key, [])
+    if not attachments:
+        raise HTTPException(status_code=400, detail="这张凭证还没有挂电子凭证附件")
+    vk = VoucherKey.from_str(key)
+    info = await voucher_ledger_facts(db, project_id, c.year, key)
+    wanted: list[Decimal] = [info.get("debit_total") or Decimal("0"), info.get("credit_total") or Decimal("0")]
+    wanted += [abs(to_decimal(p.facts.amount)) for p in places if p.facts.amount]
+    results = []
+    for att in attachments:
+        text, error = await _attachment_text(db, UUID(att["id"]))
+        rec = await _recognize_text(text)
+        result = compare(rec, vk, wanted)
+        overall = verdict(result)
+        if text.strip():
+            await writeback_ocr_to_linked_attachment(
+                db, attachment_id=UUID(att["id"]), wp_id=UUID(att["wp_ids"][0]), ocr_text=text,
+                extracted_fields=rec.as_fields(), confidence=0.8 if rec.method == "llm" else 0.4,
+            )
+        results.append({"attachment_id": att["id"], "file_name": att["file_name"], "rec": rec,
+                        "compare": result, "verdict": overall, "error": error})
+    rank = {"consistent": 0, "undetermined": 1, "inconsistent": 2}
+    best = min(results, key=lambda r: (bool(r["error"]), rank[r["verdict"]]))
+    shown, against = describe(best["rec"], best["compare"])
+    if best["error"]:
+        shown, against = "", f"无法判定（{best['error']}）"
+    filled, unchanged, no_column, denied = await _fill_rows(
+        db, project_id, user, places, file_name=best["file_name"], text=evidence_text(best["file_name"], shown, against),
+    )
+    await db.commit()
+    return {
+        "voucher_key": key,
+        "verdict": best["verdict"],
+        "label": VERDICT_LABELS[best["verdict"]],
+        "compare": best["compare"],
+        "fields": best["rec"].as_fields(),
+        "file_name": best["file_name"],
+        "filled": filled,
+        "unchanged": unchanged,
+        "no_column": no_column,
+        "denied": denied,
+        "attachments": [
+            {"attachment_id": r["attachment_id"], "file_name": r["file_name"], "verdict": r["verdict"],
+             "label": VERDICT_LABELS[r["verdict"]], "error": r["error"]}
+            for r in results
+        ],
+        "message": _fill_message(filled, unchanged, no_column),
+    }
+
+
+def _fill_message(filled: int, unchanged: int, no_column: int) -> str:
+    parts = []
+    if filled:
+        parts.append(f"写入 {filled} 行")
+    if unchanged:
+        parts.append(f"{unchanged} 行已写过")
+    if no_column:
+        parts.append(f"{no_column} 行所在的表没有说明栏，只挂了附件")
+    return "，".join(parts or ["抽凭表里没有找到这张凭证的行"]) + "；核对项未勾选"

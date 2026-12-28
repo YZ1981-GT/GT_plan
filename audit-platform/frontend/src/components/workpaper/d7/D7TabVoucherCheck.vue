@@ -44,14 +44,14 @@
               <el-dropdown-item @click="periodImport.exportTemplate">导出本期模板</el-dropdown-item>
               <el-dropdown-item @click="periodImport.exportData">导出本期数据</el-dropdown-item>
               <el-dropdown-item>
-                <el-upload :show-file-list="false" accept=".xlsx" :auto-upload="false" :disabled="periodImport.importing" @change="(f: any) => onPeriodImport(f.raw || f)">
+                <el-upload :show-file-list="false" accept=".xlsx" :auto-upload="false" :disabled="periodImport.importing.value" @change="(f: any) => onPeriodImport(f.raw || f)">
                   <span>导入本期数据</span>
                 </el-upload>
               </el-dropdown-item>
               <el-dropdown-item divided @click="postImport.exportTemplate">导出期后模板</el-dropdown-item>
               <el-dropdown-item @click="postImport.exportData">导出期后数据</el-dropdown-item>
               <el-dropdown-item>
-                <el-upload :show-file-list="false" accept=".xlsx" :auto-upload="false" :disabled="postImport.importing" @change="(f: any) => onPostImport(f.raw || f)">
+                <el-upload :show-file-list="false" accept=".xlsx" :auto-upload="false" :disabled="postImport.importing.value" @change="(f: any) => onPostImport(f.raw || f)">
                   <span>导入期后数据</span>
                 </el-upload>
               </el-dropdown-item>

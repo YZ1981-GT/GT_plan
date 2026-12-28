@@ -136,6 +136,12 @@ async def run_once() -> bool:
             elif lost.is_set():
                 await db.rollback()
                 return True
+            elif outcome.error_code:
+                settled = await jobs.finish_failure(
+                    db, claim, error_code=outcome.error_code, error_message=outcome.error_message or outcome.error_code,
+                    retryable=False, result_ref=outcome.result_ref,
+                )
+                terminal_status = "failed"
             else:
                 settled = await jobs.finish_success(
                     db,
@@ -228,7 +234,10 @@ async def run(stop_event: asyncio.Event) -> None:
     from app.services import export_pack_executor  # noqa: F401
     from app.services.consol_note_reaggregate_executor import execute_consol_note_reaggregate  # noqa: F401
     from app.services.formula_push import durable_job_executor as formula_push_durable_job_executor  # noqa: F401
+    from app.services import voucher_sampling_jobs
     from app.services import note_headless_refresh_executor  # noqa: F401
+    if get_executor(voucher_sampling_jobs.OPERATION) is None:
+        raise RuntimeError('抽凭任务执行器未注册')
     from app.services.formula_hub import refresh_executor as formula_hub_refresh_executor  # noqa: F401
 
     # 并发消费（多项目批量刷新不再串行排队）；任一循环异常只影响自己，其余继续

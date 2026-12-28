@@ -98,6 +98,10 @@ async def retry_platform_job(
     old = await _owned_job(db, project_id, user, job_id, for_update=True)
     if old.status not in {"failed", "cancelled"}:
         raise HTTPException(status_code=409, detail="只有失败或已取消的任务可以重试")
+    from app.services import voucher_sampling_jobs as sampling
+
+    if old.operation in sampling.OPERATIONS:
+        return await sampling.enqueue(db, project_id, user, f'retry:{old.id}', old.payload_ref['targets'], previous=old)
     key = f"retry:{old.id}:{jobs.canonical_hash({'operation_id': body.operation_id.strip()})}"
     try:
         new, _created = await jobs.create_or_get_job(

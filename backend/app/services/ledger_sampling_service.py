@@ -17,7 +17,7 @@ import json
 import logging
 from datetime import date
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
@@ -43,6 +43,7 @@ from app.services.voucher_identity import (
     voucher_keys_not_in,
 )
 from app.services.voucher_pairing import LINE_LIMIT, counterpart_label, pair_voucher
+from app.services.voucher_sampling_algorithms import SamplingMethod, SamplingParams, line_selection_points
 
 
 def derive_idempotency_key(
@@ -337,8 +338,11 @@ class LedgerQueryFilters(BaseModel):
     date_end: date
     account_codes: list[str]  # 前缀匹配列表
     amount_threshold: Decimal = Decimal("0")
-    # 金额上限：GREATEST(COALESCE(debit,0), COALESCE(credit,0)) <= amount_max（None=不限）
+    # 金额上限（None=不限）。比较式与 amount_threshold 同一口径，见 amount_basis。
     amount_max: Optional[Decimal] = None
+    # signed：有符号较大者（截止测试默认；与高级查询「大额」预置一致，红字不进大额）。
+    # magnitude：max(|借|, |贷|)（抽凭）。否则负借方 / 负贷方整行被阈值滤成不存在。
+    amount_basis: Literal["signed", "magnitude"] = "signed"
     # 离散会计月份 1-12（空=不按月份过滤）；用于「选 1 月和 12 月」不被扩为 1~12 连续区间
     months: list[int] = Field(default_factory=list)
     direction_filter: str = "all"  # "debit" | "credit" | "all"
@@ -421,6 +425,19 @@ def ledger_line_amount(table: sa.Table) -> ColumnElement:
     )
 
 
+def ledger_line_magnitude(table: sa.Table) -> ColumnElement:
+    """抽凭单行代表金额：借方、贷方各自取绝对值后再取较大者。
+
+    红字与正数同一权重。高级查询的 line_amount 仍用 ``ledger_line_amount``
+    （有符号较大者），不在这里改。
+    """
+    return sa.func.greatest(
+        sa.func.abs(sa.func.coalesce(table.c.debit_amount, 0)),
+        sa.func.abs(sa.func.coalesce(table.c.credit_amount, 0)),
+        type_=table.c.debit_amount.type,
+    )
+
+
 class LedgerSamplingService:
     """通用序时账条件查询服务
 
@@ -475,24 +492,30 @@ class LedgerSamplingService:
             ]
             stmt = stmt.where(sa.or_(*prefix_conditions))
 
-        # 方向过滤
+        # 抽凭用代表金额（含红字）；截止测试保持有符号较大者。
+        amount_expr = (
+            ledger_line_magnitude(TbLedger.__table__)
+            if filters.amount_basis == "magnitude"
+            else ledger_line_amount(TbLedger.__table__)
+        )
+
+        # 方向过滤。magnitude 下「借方栏非零」含红字借方（负借方仍记在借方栏）。
         if filters.direction_filter == "debit":
-            stmt = stmt.where(TbLedger.debit_amount > 0)
+            if filters.amount_basis == "magnitude":
+                stmt = stmt.where(sa.func.abs(sa.func.coalesce(TbLedger.debit_amount, 0)) > 0)
+            else:
+                stmt = stmt.where(TbLedger.debit_amount > 0)
         elif filters.direction_filter == "credit":
-            stmt = stmt.where(TbLedger.credit_amount > 0)
+            if filters.amount_basis == "magnitude":
+                stmt = stmt.where(sa.func.abs(sa.func.coalesce(TbLedger.credit_amount, 0)) > 0)
+            else:
+                stmt = stmt.where(TbLedger.credit_amount > 0)
 
-        # 金额阈值：GREATEST(COALESCE(debit_amount,0), COALESCE(credit_amount,0)) >= threshold
         if filters.amount_threshold > 0:
-            stmt = stmt.where(
-                ledger_line_amount(TbLedger.__table__) >= filters.amount_threshold
-            )
+            stmt = stmt.where(amount_expr >= filters.amount_threshold)
 
-        # 金额上限：GREATEST(COALESCE(debit,0), COALESCE(credit,0)) <= amount_max
-        # 与 amount_threshold 口径一致（不取绝对值），此前前端传了但后端从不消费。
         if filters.amount_max is not None and filters.amount_max > 0:
-            stmt = stmt.where(
-                ledger_line_amount(TbLedger.__table__) <= filters.amount_max
-            )
+            stmt = stmt.where(amount_expr <= filters.amount_max)
 
         # 离散会计月份过滤：EXTRACT(MONTH FROM voucher_date) IN (months)
         # 在 date_start/date_end 范围内进一步按离散月份收窄，避免「1 月+12 月」被误扩为 1~12。
@@ -548,6 +571,7 @@ class LedgerSamplingService:
         page: int,
         page_size: int,
         max_total: int = 500,
+        *, skip_truncated_rows: bool = False,
     ) -> tuple[list[dict], StatsResult]:
         """执行查询并返回分页数据+统计摘要
 
@@ -571,14 +595,13 @@ class LedgerSamplingService:
         subq = query.subquery()
 
         # 1. COUNT(*) 获取总匹配数
-        count_stmt = sa.select(sa.func.count()).select_from(subq)
-        count_result = await db.execute(count_stmt)
-        total_count = count_result.scalar_one()
+        total_count = 0
 
         # 2. 聚合查询：SUM(debit_amount)、SUM(credit_amount)、
         #    SUM(GREATEST(|debit|, |credit|))（全量总体代表金额，同一次往返算出，
         #    供抽凭覆盖率分母/MUS 间隔使用，不受 max_total 截断影响）
         agg_stmt = sa.select(
+            subq.c.voucher_type, sa.func.count(),
             sa.func.coalesce(sa.func.sum(subq.c.debit_amount), 0),
             sa.func.coalesce(sa.func.sum(subq.c.credit_amount), 0),
             sa.func.coalesce(
@@ -591,31 +614,35 @@ class LedgerSamplingService:
                 0,
             ),
         ).select_from(subq)
-        agg_result = await db.execute(agg_stmt)
-        agg_row = agg_result.one()
-        debit_total = Decimal(str(agg_row[0])) if agg_row[0] is not None else Decimal("0")
-        credit_total = Decimal(str(agg_row[1])) if agg_row[1] is not None else Decimal("0")
-        amount_total = Decimal(str(agg_row[2])) if agg_row[2] is not None else Decimal("0")
+        debit_total = credit_total = amount_total = Decimal('0')
 
         # 3. GROUP BY voucher_type 统计各类型笔数
-        type_stmt = sa.select(
-            subq.c.voucher_type,
-            sa.func.count(),
-        ).select_from(subq).group_by(subq.c.voucher_type)
-        type_result = await db.execute(type_stmt)
+        grouped = await db.execute(agg_stmt.group_by(subq.c.voucher_type))
         by_voucher_type: dict[str, int] = {}
-        for row in type_result.all():
-            key = row[0] if row[0] is not None else "未分类"
-            by_voucher_type[key] = row[1]
+        for kind, count, debit, credit, magnitude in grouped:
+            key = kind if kind is not None else '未分类'
+            by_voucher_type[key] = by_voucher_type.get(key, 0) + count
+            total_count += count
+            debit_total += Decimal(str(debit))
+            credit_total += Decimal(str(credit))
+            amount_total += Decimal(str(magnitude))
 
         # 4. 判断是否截断
         truncated = total_count > max_total
+        # 7. 构建 StatsResult
+        stats = StatsResult(
+            total_count=total_count, debit_total=debit_total, credit_total=credit_total,
+            amount_total=amount_total, by_voucher_type=by_voucher_type, truncated=truncated,
+        )
+        if not total_count or (truncated and skip_truncated_rows):
+            return [], stats
 
         # 5. 分页查询获取实际数据行
         # 排序：voucher_date, voucher_no 确保稳定分页
         data_query = query.order_by(
             TbLedger.voucher_date,
             TbLedger.voucher_no,
+            TbLedger.id,
         )
 
         if truncated:
@@ -631,16 +658,6 @@ class LedgerSamplingService:
 
         # 6. ORM 实例 → dict，Decimal 金额序列化为字符串
         items: list[dict] = [_ledger_row_to_item(row) for row in rows]
-
-        # 7. 构建 StatsResult
-        stats = StatsResult(
-            total_count=total_count,
-            debit_total=debit_total,
-            credit_total=credit_total,
-            amount_total=amount_total,
-            by_voucher_type=by_voucher_type,
-            truncated=truncated,
-        )
 
         return items, stats
 
@@ -874,6 +891,40 @@ class LedgerSamplingService:
     # ─── 全量抽样框：两阶段"标识抽样 + 按标识取回"（voucher-sampling-hardening Task 2/3）──
 
     @staticmethod
+    async def select_line_ids(
+        db: AsyncSession, query: Select, method: SamplingMethod, params: SamplingParams,
+        seed: int | None, count: int, amount: Decimal,
+    ) -> tuple[list[str], int]:
+        points, used = line_selection_points(method, params, seed, count, amount)
+        source = query.subquery()
+        order = (source.c.voucher_date, source.c.voucher_no, source.c.id)
+        position = sa.func.row_number().over(order_by=order, rows=(None, 0)).label('pos')
+        columns = [source.c.id, position]
+        if method == 'mus':
+            weight = ledger_line_magnitude(source)
+            cumulative = sa.func.sum(weight).over(order_by=order, rows=(None, 0))
+            columns.extend([weight.label('weight'), cumulative.label('cumulative')])
+        frame = sa.select(*columns).order_by(*order).limit(count + 1).subquery().c
+        if method == 'random':
+            hit = frame.pos.in_(points)
+        else:
+            thresholds = sa.literal(points, type_=sa.ARRAY(sa.Numeric()))
+            hit = (sa.func.width_bucket(frame.cumulative, thresholds)
+                   > sa.func.width_bucket(frame.cumulative - frame.weight, thresholds))
+            if points and points[0] == 0:
+                hit = sa.or_(hit, frame.pos == 1)
+        stmt = sa.select(frame.id, frame.pos, hit.label('hit'))
+        if method == 'mus':
+            stmt = stmt.add_columns(frame.cumulative)
+        rows = (await db.execute(stmt.where(sa.or_(hit, frame.pos >= count)).order_by(frame.pos))).all()
+        if not rows or rows[-1].pos != count or (method == 'mus' and rows[-1].cumulative != amount):
+            raise ValueError('抽样总体已变化，请重新预检')
+        selected = {row.pos: str(row.id) for row in rows if row.hit}
+        if method == 'random':
+            return [selected[pos] for pos in points], used
+        return list(selected.values()), used
+
+    @staticmethod
     async def locate_sampling_units(
         db: AsyncSession,
         query: Select,
@@ -976,7 +1027,7 @@ class LedgerSamplingService:
                 greatest_line.label("greatest_amount"),
             )
             .select_from(subq)
-            .order_by(subq.c.voucher_date, subq.c.voucher_no)
+            .order_by(subq.c.voucher_date, subq.c.voucher_no, subq.c.id)
         )
         if min_greatest is not None:
             stmt = stmt.where(greatest_line >= min_greatest)
@@ -1018,7 +1069,7 @@ class LedgerSamplingService:
             # 分录行：unit_id 是 ledger id（字符串）→ 直接按 id 过滤
             stmt = base.where(
                 sa.cast(TbLedger.id, sa.String).in_([str(u) for u in unit_ids])
-            ).order_by(TbLedger.voucher_date, TbLedger.voucher_no)
+            ).order_by(TbLedger.voucher_date, TbLedger.voucher_no, TbLedger.id)
 
         result = await db.execute(stmt)
         rows = result.scalars().all()

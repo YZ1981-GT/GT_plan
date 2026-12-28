@@ -119,7 +119,7 @@
     <!-- 抽凭引擎 -->
     <el-collapse v-if="wpId && projectId && !isReadonly" class="sampling-collapse">
       <el-collapse-item :title="`⚡ 自动抽凭（科目 ${samplingAccountCode}）— 填入当前区段`" name="sampling">
-        <GtVoucherSamplingEngine
+        <GtVoucherSamplingEngine hide-idle-table
           :account-code="samplingAccountCode"
           default-method="random"
           :workpaper-id="wpId"
@@ -187,7 +187,7 @@
       <!-- 阶段 / 来源 / 配对（共享回填函数写的行元数据） -->
       <el-table-column label="来源" width="150">
         <template #default="{ row }">
-          <VoucherRowMetaCell :row="row" :locked="vc.isVoucherRowLocked(row)" :project-id="projectId" :year="year" />
+          <VoucherRowMetaCell :row="row" :locked="vc.isVoucherRowLocked(row)" :project-id="projectId ?? ''" :year="year" />
         </template>
       </el-table-column>
 

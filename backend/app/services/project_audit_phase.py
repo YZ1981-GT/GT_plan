@@ -37,6 +37,7 @@ class ProjectAuditPhase:
     interim_cutoff_date: date | None
     audit_period_start: date | None
     audit_period_end: date | None
+    audit_year: int | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -61,7 +62,7 @@ async def load_project_audit_phase(db: AsyncSession, project_id: UUID) -> Projec
     if row.audit_year:
         start = start or date(row.audit_year, 1, 1)
         end = end or date(row.audit_year, 12, 31)
-    return ProjectAuditPhase(phase, row.interim_cutoff_date, start, end)
+    return ProjectAuditPhase(phase, row.interim_cutoff_date, start, end, row.audit_year)
 
 
 async def project_phase(db: AsyncSession, project_id: UUID) -> str:

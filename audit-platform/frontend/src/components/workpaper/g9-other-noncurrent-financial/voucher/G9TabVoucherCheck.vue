@@ -378,7 +378,7 @@
         </el-table-column>
         <el-table-column label="来源" width="64" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="row.source === '截止' ? 'warning' : (row.source === '抽凭' ? '' : 'info')">
+            <el-tag size="small" :type="row.source === '截止' ? 'warning' : (row.source === '抽凭' ? 'primary' : 'info')">
               {{ row.source || '手工' }}
             </el-tag>
           </template>

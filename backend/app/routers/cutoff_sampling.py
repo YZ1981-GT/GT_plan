@@ -213,6 +213,12 @@ async def cutoff_fill(
 
     filled_voucher_nos 存入 extraction_criteria 以支持 exclude_extracted 功能
     """
+    result = await stage_cutoff_fill(pid, req, db, current_user)
+    await db.commit()
+    return result
+
+
+async def stage_cutoff_fill(pid: UUID, req: CutoffFillRequest, db: AsyncSession, current_user: User):
     await _authorize_cutoff_wp(db, current_user, pid, req.workpaper_id, edit=True)
     try:
         # ── 版本链：填充前自动快照 ──
@@ -290,7 +296,6 @@ async def cutoff_fill(
                         pid,
                     )
 
-        await db.commit()
         return result
 
     except ValueError as e:

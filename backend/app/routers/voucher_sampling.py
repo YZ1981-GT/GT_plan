@@ -54,6 +54,7 @@ from app.services.sampling_registry_service import (
 from app.services.voucher_identity import VoucherKey, parse_voucher_keys
 from app.services.voucher_sampling_exclusion import collect_exclusions, compare_identity, log_identity
 from app.services.voucher_sampling_algorithms import (
+    MAX_RESULT_ITEMS,
     SamplingMethod,
     SamplingParams,
     StratumConfig,
@@ -249,6 +250,7 @@ async def voucher_extract(
             voucher_type_filter=voucher_type_filter,
             summary_keyword=summary_keyword,
             **exclusions.filter_kwargs(),
+            amount_basis="magnitude",
         )
 
         # 6. 构建查询
@@ -258,7 +260,8 @@ async def voucher_extract(
 
         # 7. 全量统计（不受截断影响）+ 内存样本框（≤ 上限）
         items, stats = await LedgerSamplingService.execute_with_stats(
-            db, query, page=1, page_size=_SAMPLING_FRAME_LIMIT, max_total=_SAMPLING_FRAME_LIMIT
+            db, query, page=1, page_size=_SAMPLING_FRAME_LIMIT, max_total=_SAMPLING_FRAME_LIMIT,
+            skip_truncated_rows=True,
         )
 
         # 6.5 抽样框数据集版本（可复算前提）：记录本次抽样所依据的 active 序时账版本。
@@ -278,7 +281,18 @@ async def voucher_extract(
         #      seed 派生序列对全量单位抽样，阶段 B 按命中单位标识取回完整样本行。
         #      这样超过内存上限的单位不再永不可抽（消除随机/分层/系统/MUS 选择偏差）。
         frame_capped = False
-        if stats.total_count > _SAMPLING_FRAME_LIMIT:
+        line_size = sampling_params.sample_size if req.sampling_method == 'random' else sampling_params.mus_sample_size
+        if (_SAMPLING_FRAME_LIMIT < stats.total_count < _SAMPLING_FRAME_MAX_UNITS
+                and sampling_unit == 'ledger_line' and req.sampling_method in ('random', 'mus')
+                and 0 < (line_size or 0) < MAX_RESULT_ITEMS and db.get_bind().dialect.name == 'postgresql'):
+            selected_unit_ids, seed_used_val = await LedgerSamplingService.select_line_ids(
+                db, query, req.sampling_method, sampling_params, req.random_seed, stats.total_count, stats.amount_total,
+            )
+            sample_items = await LedgerSamplingService.fetch_by_unit_ids(db, query, sampling_unit, selected_unit_ids)
+            if len(sample_items) != len(selected_unit_ids):
+                raise ValueError('抽样总体已变化，请重新预检')
+            result_truncated = False
+        elif stats.total_count > _SAMPLING_FRAME_LIMIT:
             # P2 安全快路径：specific_item（高值全选）确定性、无种子 → DB 侧按阈值预过滤，
             # 避免把低于阈值的行全部物化。等价于 canonical 在合成总体上的 _greatest>=阈值
             # 过滤（合成金额即 DB abs-greatest），仅对 specific_item 生效，不影响随机/MUS/

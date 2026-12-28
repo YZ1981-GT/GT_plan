@@ -143,8 +143,10 @@ async def _settle_exhausted(db: AsyncSession, now: datetime) -> None:
             .where(
                 PlatformJob.status == "running",
                 PlatformJob.lease_expires_at <= now,
-                PlatformJob.attempt_count >= PlatformJob.max_attempts,
+                sa.or_(PlatformJob.attempt_count >= PlatformJob.max_attempts,
+                       PlatformJob.cancel_requested_at.is_not(None)),
             )
+            .with_for_update(skip_locked=True)
             .limit(100)
         )
     ).scalars().all()
@@ -450,6 +452,7 @@ async def finish_failure(
     error_code: str,
     error_message: str,
     retryable: bool,
+    result_ref: dict[str, Any] | None = None,
 ) -> bool:
     now = await _db_now(db)
     terminal = not retryable or claim.attempt >= claim.max_attempts
@@ -462,6 +465,7 @@ async def finish_failure(
         .values(
             status=status,
             next_attempt_at=due,
+            **({"result_ref": result_ref} if result_ref is not None else {}),
             error_code=error_code[:80],
             error_message=error_message[:2000],
             lease_owner=None,

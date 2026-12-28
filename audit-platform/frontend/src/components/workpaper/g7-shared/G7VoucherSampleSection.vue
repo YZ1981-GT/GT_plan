@@ -14,7 +14,7 @@
       <div class="vs-head">
         <span>{{ title }}</span>
         <div class="vs-actions">
-          <GtVoucherSamplingEngine
+          <GtVoucherSamplingEngine hide-idle-table
             v-if="!isReadonly && wpId && projectId"
             :project-id="projectId"
             :workpaper-id="wpId"

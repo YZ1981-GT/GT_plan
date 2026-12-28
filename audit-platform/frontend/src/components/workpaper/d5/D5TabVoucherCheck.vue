@@ -86,7 +86,7 @@
 
     <!-- 勾稽校验提示 -->
     <!-- 抽凭引擎 Dialog -->
-    <GtVoucherSamplingEngine
+    <GtVoucherSamplingEngine hide-idle-table
       v-if="showSamplingDialog"
       :account-code="samplingAccountCode"
       :workpaper-id="props.wpId"

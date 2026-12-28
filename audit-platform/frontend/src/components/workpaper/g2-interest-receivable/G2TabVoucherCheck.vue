@@ -163,7 +163,7 @@
 
     <el-collapse v-if="wpId && projectId && !isReadonly" class="sampling-collapse">
       <el-collapse-item :title="`⚡ 自动抽凭（科目 ${samplingAccountCode}）— 按借贷方向填入借方/贷方区`" name="sampling">
-        <GtVoucherSamplingEngine
+        <GtVoucherSamplingEngine hide-idle-table
           :account-code="samplingAccountCode"
           default-method="random"
           :workpaper-id="wpId"

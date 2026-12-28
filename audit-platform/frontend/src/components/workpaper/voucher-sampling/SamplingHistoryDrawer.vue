@@ -56,7 +56,7 @@ function getMethodLabel(method: SamplingMethod): string {
 
 // ─── 阶段标签类型 ────────────────────────────────────────────────────────────
 
-function getPhaseTagType(phase: Phase): '' | 'success' | 'info' | 'warning' | 'danger' {
+function getPhaseTagType(phase: Phase): 'success' | 'info' {
   return phase === 'preliminary' ? 'info' : 'success'
 }
 

@@ -164,8 +164,9 @@ export interface G12SamplingMethodologyLike {
   samplingInterval?: string | null
   sampleSize?: number
   suggestedSampleSize?: number | null
-  tolerableMisstatement?: number | null
-  expectedMisstatement?: number | null
+  /** 引擎快照里是 Decimal 字符串；写进抽样参数（数字）前由调用方转换 */
+  tolerableMisstatement?: number | string | null
+  expectedMisstatement?: number | string | null
   confidenceLevel?: number | null
   accountCodes?: string[]
   randomSeed?: string | null

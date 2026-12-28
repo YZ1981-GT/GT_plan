@@ -5,7 +5,7 @@
 
 核心规范：
 - 金额使用 Decimal 精度
-- GREATEST = max(COALESCE(debit_amount, 0), COALESCE(credit_amount, 0))
+- 单行代表金额 = max(|借|, |贷|)；红字（负借方 / 负贷方）与正数同一权重
 - 随机种子保证可复现性
 - 结果超 500 条时截断并标记 truncated=True
 """
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Literal
 
 # ─── 类型定义 ──────────────────────────────────────────────────────────────────
@@ -70,13 +70,23 @@ class SamplingResult:
 # ─── 辅助函数 ──────────────────────────────────────────────────────────────────
 
 
+def _line_abs(raw: object) -> Decimal:
+    if raw is None:
+        return Decimal("0")
+    try:
+        return abs(Decimal(str(raw)))
+    except (InvalidOperation, ValueError, TypeError):
+        return Decimal("0")
+
+
 def _greatest(item: dict) -> Decimal:
-    """计算单条凭证的 GREATEST(COALESCE(debit_amount,0), COALESCE(credit_amount,0))"""
-    debit = item.get("debit_amount")
-    credit = item.get("credit_amount")
-    debit_val = Decimal(str(debit)) if debit is not None else Decimal("0")
-    credit_val = Decimal(str(credit)) if credit is not None else Decimal("0")
-    return max(debit_val, credit_val)
+    """单行代表金额 max(|借|, |贷|)。
+
+    有符号 GREATEST 会把只有负借方或负贷方的红字行算成 0：
+    MUS 权重为 0、特定项目选不中、金额覆盖率分母少计。
+    与序时账汇总 amount_total、路由 ``_greatest_amount`` 同口径。
+    """
+    return max(_line_abs(item.get("debit_amount")), _line_abs(item.get("credit_amount")))
 
 
 def _compute_coverage(
@@ -134,7 +144,11 @@ def _sum_credit(items: list[dict]) -> Decimal:
 def _random_sampling(population: list[dict], n: int, rng: random.Random) -> list[dict]:
     """随机抽样：rng.sample(population, min(n, len(population)))"""
     actual_n = min(n, len(population))
-    return rng.sample(population, actual_n)
+    return [population[i] for i in _random_positions(len(population), actual_n, rng)]
+
+
+def _random_positions(count: int, size: int, rng: random.Random) -> list[int]:
+    return rng.sample(range(count), min(size, count))
 
 
 def _stratified_sampling(
@@ -166,7 +180,7 @@ def _stratified_sampling(
 def _specific_item_sampling(
     population: list[dict], threshold: Decimal
 ) -> list[dict]:
-    """特定项目选取：筛选 GREATEST(debit, credit) >= threshold 的全部凭证"""
+    """特定项目选取：筛选 max(|借|, |贷|) >= threshold 的全部凭证"""
     return [item for item in population if _greatest(item) >= threshold]
 
 
@@ -196,6 +210,32 @@ def _systematic_sampling(
     return result
 
 
+def _mus_points(total_amount: Decimal, sample_size: int, rng: random.Random):
+    if sample_size <= 0 or total_amount <= 0:
+        return
+    # 计算间隔
+    interval = total_amount / Decimal(sample_size)
+    if interval <= 0:
+        return
+    # 随机起始点
+    point = Decimal(str(rng.uniform(0, float(interval))))
+    while point <= total_amount:
+        yield point
+        point += interval
+
+
+def line_selection_points(method: SamplingMethod, params: SamplingParams, seed: int | None,
+                          count: int, amount: Decimal) -> tuple[list[int] | list[Decimal], int]:
+    used = seed if seed is not None else random.randint(0, 2**31)
+    rng = random.Random(used)
+    if method == 'random':
+        size = params.sample_size or 30
+        return [i + 1 for i in _random_positions(count, size, rng)], used
+    if method == 'mus':
+        return list(_mus_points(amount, params.mus_sample_size or 10, rng)), used
+    raise ValueError('不支持的分录抽样方法')
+
+
 def _mus_sampling(
     population: list[dict], sample_size: int, rng: random.Random
 ) -> list[dict]:
@@ -215,30 +255,23 @@ def _mus_sampling(
     if total_amount == 0:
         return []
 
-    # 计算间隔
-    interval = total_amount / Decimal(sample_size)
-
-    if interval <= 0:
-        return []
-
-    # 随机起始点
-    random_start = Decimal(str(rng.uniform(0, float(interval))))
+    points = _mus_points(total_amount, sample_size, rng)
 
     # 遍历累积选取
     result: list[dict] = []
     cumulative = Decimal("0")
-    next_threshold = random_start
+    next_threshold = next(points, None)
 
     for item in population:
         amount = abs(_greatest(item))
         cumulative += amount
 
         # 当累积金额跨越一个或多个间隔点时，选中当前凭证
-        if cumulative >= next_threshold:
+        if next_threshold is not None and cumulative >= next_threshold:
             result.append(item)
             # 推进到下一个间隔点（可能跨越多个间隔）
-            while next_threshold <= cumulative:
-                next_threshold += interval
+            while next_threshold is not None and next_threshold <= cumulative:
+                next_threshold = next(points, None)
 
     return result
 

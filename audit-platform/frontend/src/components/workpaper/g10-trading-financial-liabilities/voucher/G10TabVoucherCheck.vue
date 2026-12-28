@@ -6,7 +6,7 @@
     <div class="section-head">
       <h3 class="sheet-title">G10-7 交易性金融负债凭证检查表</h3>
       <div class="head-actions">
-        <GtVoucherSamplingEngine v-if="!isReadonly && wpId && projectId && auditYear != null" :project-id="projectId" :workpaper-id="wpId" :account-code="G10_SAMPLING_ACCOUNT_CODE" :year="auditYear" @filled="onSampleFilled" @undo-request="vc.onUndoRequest" />
+        <GtVoucherSamplingEngine hide-idle-table v-if="!isReadonly && wpId && projectId && auditYear != null" :project-id="projectId" :workpaper-id="wpId" :account-code="G10_SAMPLING_ACCOUNT_CODE" :year="auditYear" @filled="onSampleFilled" @undo-request="vc.onUndoRequest" />
         <G10ImportExportDropdown :wp-id="wpId" sheet="G10-7" @imported="onImported" />
         <el-badge :value="attachedCount" :hidden="attachedCount === 0" type="warning">
           <el-button size="small" :disabled="isReadonly" :loading="importingAttached" title="导入在「账簿查询」右键挂凭到本底稿的序时账凭证" @click="importFromAttached">📎 从序时账挂入导入</el-button>
@@ -318,7 +318,8 @@
           <template #default="{ row }">
             <el-checkbox v-if="!isReadonly" :model-value="checkValue(row, idx)"
               @change="(v: string | number | boolean) => setCheck(row, idx, v === true)" />
-            <span v-else>{{ checkValue(row, idx) ? '✓' : '✗' }}</span>
+            <span v-if="!isReadonly && formatG10Check(row, idx) === '未测'">未测</span>
+            <span v-else-if="isReadonly">{{ formatG10Check(row, idx) }}</span>
           </template>
         </el-table-column>
       </template>
@@ -516,7 +517,14 @@ const virtualColumns = computed<Column<any>[]>(() => [
 ])
 
 function checkValue(row: G10VoucherCheckRow, idx: number): boolean {
-  return row[checkKeys[idx] as keyof G10VoucherCheckRow] as boolean
+  return row[checkKeys[idx] as keyof G10VoucherCheckRow] === true
+}
+
+function formatG10Check(row: G10VoucherCheckRow, idx: number): string {
+  const value = row[checkKeys[idx] as keyof G10VoucherCheckRow]
+  if (value === true) return '✓'
+  if (value === false) return '✗'
+  return '未测'
 }
 
 function setCheck(row: G10VoucherCheckRow, idx: number, v: boolean) {

@@ -173,6 +173,21 @@ function handleExecute() {
   emit('execute')
 }
 
+// ─── 辅助：Decimal 字符串 ↔ el-input-number ─────────────────────────────────
+// 分层边界 / 重要性水平 / 金额范围按 Decimal 字符串存（StratumConfig / SamplingConfig），
+// el-input-number 只收发数字：读时转数字显示，写回转字符串；清空时写 emptyValue
+// （必填的分层边界写 ''，可选字段写 undefined，请求体里照旧走 `?? null`）。
+
+function decimalToNumber(v: string | undefined): number | undefined {
+  if (v == null || v === '') return undefined
+  const n = Number(v)
+  return Number.isFinite(n) ? n : undefined
+}
+
+function numberToDecimal<E extends '' | undefined>(v: number | null | undefined, emptyValue: E): string | E {
+  return v == null ? emptyValue : String(v)
+}
+
 // ─── 辅助：获取字段错误 ──────────────────────────────────────────────────────
 
 function getError(key: string): string | undefined {
@@ -235,19 +250,21 @@ function hasError(key: string): boolean {
           >
             <span class="stratum-label">第{{ idx + 1 }}层</span>
             <el-input-number
-              v-model="stratum.lowerBound"
+              :model-value="decimalToNumber(stratum.lowerBound)"
               :controls="false"
               placeholder="下限金额"
               style="width: 130px"
               :class="{ 'is-error': hasError(`strata_${idx}_bounds`) }"
+              @update:model-value="(v: number | null | undefined) => { stratum.lowerBound = numberToDecimal(v, '') }"
             />
             <span class="stratum-sep">~</span>
             <el-input-number
-              v-model="stratum.upperBound"
+              :model-value="decimalToNumber(stratum.upperBound)"
               :controls="false"
               placeholder="上限金额"
               style="width: 130px"
               :class="{ 'is-error': hasError(`strata_${idx}_bounds`) }"
+              @update:model-value="(v: number | null | undefined) => { stratum.upperBound = numberToDecimal(v, '') }"
             />
             <el-input-number
               v-model="stratum.sampleSize"
@@ -281,11 +298,12 @@ function hasError(key: string): boolean {
         <div v-if="config.samplingMethod === 'specific_item'" class="param-block">
           <el-form-item label="重要性水平金额" :error="getError('materialityThreshold')">
             <el-input-number
-              v-model="config.materialityThreshold"
+              :model-value="decimalToNumber(config.materialityThreshold)"
               :min="0"
               :controls="false"
               placeholder="请输入重要性水平金额"
               style="width: 240px"
+              @update:model-value="(v: number | null | undefined) => { config.materialityThreshold = numberToDecimal(v, undefined) }"
             />
           </el-form-item>
         </div>
@@ -484,17 +502,19 @@ function hasError(key: string): boolean {
               <label class="filter-label">金额范围</label>
               <div class="amount-range">
                 <el-input-number
-                  v-model="config.amountMin"
+                  :model-value="decimalToNumber(config.amountMin)"
                   :controls="false"
                   placeholder="下限"
                   style="width: 140px"
+                  @update:model-value="(v: number | null | undefined) => { config.amountMin = numberToDecimal(v, undefined) }"
                 />
                 <span class="range-sep">~</span>
                 <el-input-number
-                  v-model="config.amountMax"
+                  :model-value="decimalToNumber(config.amountMax)"
                   :controls="false"
                   placeholder="上限"
                   style="width: 140px"
+                  @update:model-value="(v: number | null | undefined) => { config.amountMax = numberToDecimal(v, undefined) }"
                 />
               </div>
             </div>

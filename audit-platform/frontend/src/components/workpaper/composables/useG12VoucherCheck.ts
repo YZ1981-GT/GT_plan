@@ -110,6 +110,8 @@ export function enrichG12VoucherRow(
     id?: string
     summary?: string
     forceAbnormal?: boolean | string
+    /** 旧版落库键（迁移为 check6FVValuation） */
+    check5FVValuation?: unknown
   },
   seq: number,
 ): G12VoucherRow {
@@ -570,10 +572,11 @@ export function useG12VoucherCheck(opts: {
         updateSampling('targetSampleSize', optsFill.methodology.suggestedSampleSize)
       }
       if (optsFill.methodology.tolerableMisstatement != null && !samplingParams.value.tolerableMisstatement) {
-        updateSampling('tolerableMisstatement', optsFill.methodology.tolerableMisstatement)
+        // 引擎快照是 Decimal 字符串，抽样参数存数字（读档时同样 Number()，见 g12VoucherConstants）
+        updateSampling('tolerableMisstatement', Number(optsFill.methodology.tolerableMisstatement))
       }
       if (optsFill.methodology.expectedMisstatement != null && !samplingParams.value.expectedMisstatement) {
-        updateSampling('expectedMisstatement', optsFill.methodology.expectedMisstatement)
+        updateSampling('expectedMisstatement', Number(optsFill.methodology.expectedMisstatement))
       }
       if (optsFill.methodology.confidenceLevel != null) {
         const cl = optsFill.methodology.confidenceLevel

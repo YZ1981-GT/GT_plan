@@ -14,6 +14,8 @@ ProgressReporter = Callable[[int, int | None, str | None, str | None], Awaitable
 class ExecutorOutcome:
     result_ref: dict[str, Any] | None = None
     finalized: bool = False
+    error_code: str | None = None
+    error_message: str | None = None
 
 
 Executor = Callable[[PlatformJobClaim, ProgressReporter], Awaitable[ExecutorOutcome]]

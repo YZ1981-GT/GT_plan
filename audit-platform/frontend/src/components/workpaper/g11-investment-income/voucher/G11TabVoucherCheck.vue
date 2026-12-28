@@ -3,7 +3,7 @@
     <div class="section-head">
       <h3 class="sheet-title">G11-5 投资收益凭证检查表</h3>
       <div class="head-actions">
-        <GtVoucherSamplingEngine v-if="!isReadonly && wpId && projectId && auditYear != null" :project-id="projectId" :workpaper-id="wpId" :account-code="G11_SAMPLING_ACCOUNT_CODE" :year="auditYear" @filled="onSampleFilled" @undo-request="vc.onUndoRequest" />
+        <GtVoucherSamplingEngine hide-idle-table v-if="!isReadonly && wpId && projectId && auditYear != null" :project-id="projectId" :workpaper-id="wpId" :account-code="G11_SAMPLING_ACCOUNT_CODE" :year="auditYear" @filled="onSampleFilled" @undo-request="vc.onUndoRequest" />
         <G11ImportExportDropdown :wp-id="wpId" sheet="G11-5" @imported="onImported" />
         <el-badge :value="attachedCount" :hidden="attachedCount === 0" type="warning">
           <el-button size="small" :disabled="isReadonly" :loading="importingAttached" title="导入在「账簿查询」右键挂凭到本底稿的序时账凭证" @click="importFromAttached">📎 从序时账挂入导入</el-button>

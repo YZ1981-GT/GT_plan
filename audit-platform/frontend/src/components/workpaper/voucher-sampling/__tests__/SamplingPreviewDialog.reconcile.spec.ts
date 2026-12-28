@@ -11,8 +11,12 @@ import { defineComponent, h, ref, computed, nextTick } from 'vue'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 
+import type { ComponentProps } from 'vue-component-type-helpers'
+
 import SamplingPreviewDialog from '../SamplingPreviewDialog.vue'
 import type { SampledVoucher } from '../../composables/useSamplingAlgorithms'
+
+type DialogProps = ComponentProps<typeof SamplingPreviewDialog>
 
 const ISSUE = '未执行总体完整性核对：科目余额表中无所选科目（1122）的行，无法确认样本取自完整总体'
 const PRESETS = ['该科目无独立明细表，已与总账另行核对一致，确认抽样总体完整']
@@ -26,12 +30,13 @@ function voucher(): SampledVoucher {
   return {
     voucherNo: '0892', voucherDate: '2025-01-24', summary: '销售收款', debitAmount: null,
     creditAmount: '22421.50', accountCode: '1122.01', accountName: '应收账款', counterpartAccount: null,
+    counterpartAccountName: null, isMultiAccount: false, voucherEntries: [],
     voucherType: '主账簿', accountingPeriod: 1, checkResult: 'Y', abnormal: false, remark: '',
     selected: true, phase: 'final', editTrail: [],
   }
 }
 
-function baseProps(over: Record<string, unknown> = {}) {
+function baseProps(over: Partial<DialogProps> = {}): DialogProps {
   return {
     visible: true,
     vouchers: [voucher()],
@@ -45,7 +50,7 @@ function baseProps(over: Record<string, unknown> = {}) {
   }
 }
 
-function mountDialog(props: Record<string, unknown>) {
+function mountDialog(props: DialogProps) {
   const w = mount(SamplingPreviewDialog, { props, global: { plugins: [ElementPlus] }, attachTo: document.body })
   LIVE.push(w)
   return w

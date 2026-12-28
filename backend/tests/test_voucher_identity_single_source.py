@@ -36,11 +36,15 @@ MODULES = (
     "services/sampled_voucher_queries.py",
     "services/voucher_sampling_exclusion.py",
     "services/sampling_final_population.py",
+    "services/voucher_sampling_ledger.py",
 )
 
 #: 允许按凭证号比较、又不走 single_voucher_lines 的函数（理由必填）
 NUMBER_FILTER_ALLOWED: dict[tuple[str, str], str] = {
     ("services/drilldown_service.py", "drill_to_ledger"): "下钻明细页的「凭证号」筛选条件：列出分录供人看，不定位一张凭证",
+    ("services/voucher_sampling_ledger.py", "_resolve_manual"): (
+        "抽凭台账认手工行：在同一日期的整把凭证键里比号，命中多张标「需人工确认」，不合并"
+    ),
 }
 
 #: 旧口径（按凭证号整张匹配 / 排除）只用于兼容只有凭证号的旧数据，且调用方须回报 legacy

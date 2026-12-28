@@ -55,12 +55,12 @@ export interface G10VoucherCheckRow {
   creditAmount: number
   attachment: string | null
   supportingDocDesc: string
-  check1OriginalComplete: boolean
-  check2Authorization: boolean
-  check3Accounting: boolean
-  check4InitialCost: boolean
-  check5Interest: boolean
-  check6FairValueCorrect: boolean
+  check1OriginalComplete: boolean | null
+  check2Authorization: boolean | null
+  check3Accounting: boolean | null
+  check4InitialCost: boolean | null
+  check5Interest: boolean | null
+  check6FairValueCorrect: boolean | null
   indexNo: string
   isAbnormal: boolean
   abnormalDesc: string
@@ -84,34 +84,40 @@ export function recalcG10VoucherAbnormal(row: G10VoucherCheckRow): G10VoucherChe
   return { ...row, isAbnormal }
 }
 
-function toBoolCheck(v: unknown): boolean {
-  if (typeof v === 'boolean') return v
-  const s = String(v ?? '').trim()
-  return s === '✓' || s === '是' || s === 'true' || s === '1'
+/** 空 / 未识别 = 未测。不能把缺省当成已通过，否则一键抽凭会代勾。 */
+export function parseG10CheckState(v: unknown): boolean | null {
+  if (v === null || v === undefined || v === '') return null
+  if (v === true || v === 1) return true
+  if (v === false || v === 0) return false
+  const s = String(v).trim()
+  if (s === '✓' || s === '是' || s === 'true' || s === '1') return true
+  if (s === '✗' || s === '否' || s === 'false' || s === '0') return false
+  return null
 }
 
 export function enrichG10VoucherRow(raw: Partial<G10VoucherCheckRow> & { id?: string }, seq: number): G10VoucherCheckRow {
+  const legacyFair = (raw as { check4FairValueCorrect?: unknown }).check4FairValueCorrect
   const base: G10VoucherCheckRow = {
     id: raw.id ?? generateId(),
     seq,
     periodScope: (raw.periodScope as G10VoucherPeriodScope) ?? 'current',
     voucherDate: raw.voucherDate ?? '',
     voucherNo: raw.voucherNo ?? '',
-    businessContent: raw.businessContent ?? (raw as any).summary ?? '',
+    businessContent: raw.businessContent ?? (raw as { summary?: string }).summary ?? '',
     counterAccount: raw.counterAccount ?? '',
     debitAmount: parseNum(raw.debitAmount),
-    creditAmount: parseNum(raw.creditAmount ?? (raw as any).amount),
+    creditAmount: parseNum(raw.creditAmount ?? (raw as { amount?: unknown }).amount),
     attachment: raw.attachment ?? null,
     supportingDocDesc: raw.supportingDocDesc ?? '',
-    check1OriginalComplete: raw.check1OriginalComplete === undefined ? true : toBoolCheck(raw.check1OriginalComplete),
-    check2Authorization: raw.check2Authorization === undefined ? true : toBoolCheck(raw.check2Authorization),
-    check3Accounting: raw.check3Accounting === undefined ? true : toBoolCheck(raw.check3Accounting),
-    check4InitialCost: raw.check4InitialCost === undefined ? true : toBoolCheck(raw.check4InitialCost),
-    check5Interest: raw.check5Interest === undefined ? true : toBoolCheck(raw.check5Interest),
-    check6FairValueCorrect: raw.check6FairValueCorrect === undefined
-      ? toBoolCheck((raw as any).check4FairValueCorrect ?? true)
-      : toBoolCheck(raw.check6FairValueCorrect),
-    indexNo: raw.indexNo ?? (raw as any).indexRef ?? '',
+    check1OriginalComplete: parseG10CheckState(raw.check1OriginalComplete),
+    check2Authorization: parseG10CheckState(raw.check2Authorization),
+    check3Accounting: parseG10CheckState(raw.check3Accounting),
+    check4InitialCost: parseG10CheckState(raw.check4InitialCost),
+    check5Interest: parseG10CheckState(raw.check5Interest),
+    check6FairValueCorrect: parseG10CheckState(
+      raw.check6FairValueCorrect !== undefined ? raw.check6FairValueCorrect : legacyFair,
+    ),
+    indexNo: raw.indexNo ?? (raw as { indexRef?: string }).indexRef ?? '',
     isAbnormal: false,
     abnormalDesc: raw.abnormalDesc ?? '',
     riskLevel: (raw.riskLevel as G10VoucherCheckRow['riskLevel']) ?? '',
@@ -238,7 +244,7 @@ function parseRows(json: string | null | undefined): G10VoucherCheckRow[] {
   try {
     const parsed = JSON.parse(json)
     if (Array.isArray(parsed)) return parsed.map((r, i) => withRowMeta(enrichG10VoucherRow(r, i + 1), r))
-    const rows = Array.isArray(parsed?.rows) ? parsed.rows : []
+    const rows: Array<Partial<G10VoucherCheckRow> & { id?: string }> = Array.isArray(parsed?.rows) ? parsed.rows : []
     return rows.map((r, i) => withRowMeta(enrichG10VoucherRow(r, i + 1), r))
   } catch {
     return []
@@ -395,13 +401,16 @@ export function useG10VoucherCheck(opts: {
     rows.value.filter(isG10QuantitativeVoucherAbnormal).length,
   )
 
+  /** 六项都勾成「通过」才算测过；null 是未测，不能当通过。 */
   function isG10VoucherRowTested(row: G10VoucherCheckRow): boolean {
-    return row.check1OriginalComplete
-      && row.check2Authorization
-      && row.check3Accounting
-      && row.check4InitialCost
-      && row.check5Interest
-      && row.check6FairValueCorrect
+    return [
+      row.check1OriginalComplete,
+      row.check2Authorization,
+      row.check3Accounting,
+      row.check4InitialCost,
+      row.check5Interest,
+      row.check6FairValueCorrect,
+    ].every((value) => value === true)
   }
 
   const untestedCount = computed(() => rows.value.filter((r) => !isG10VoucherRowTested(r)).length)

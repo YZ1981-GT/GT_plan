@@ -39,7 +39,7 @@ import {
 
 // ─── 科目映射码注入（provide/inject，与 D/E 循环同模式）────────────────────────
 // GtF3.vue provide('tbSourceCodes', ...) → 本组件 inject → f3GrossQueryCodes(src) 三层降级
-const tbSourceCodes = inject<Ref<TbSourceCodes | null>>('tbSourceCodes', null)
+const tbSourceCodes = inject<Ref<TbSourceCodes | null> | null>('tbSourceCodes', null)
 
 /** 抽凭 account-code（逗号拼接，引擎侧会 split(',')） */
 const samplingAccountCode = computed(() =>
@@ -294,7 +294,7 @@ function ratioClass(ratio: number): string {
 
     <el-collapse id="f3-7-sampling" class="sampling-engine-collapse">
       <el-collapse-item :title="`自动抽凭（科目 ${samplingAccountCode} 应付票据 · 样本按借贷方向自动分配）`" name="auto-sampling">
-        <GtVoucherSamplingEngine
+        <GtVoucherSamplingEngine hide-idle-table
           :account-code="samplingAccountCode"
           default-method="random"
           :workpaper-id="wpId"

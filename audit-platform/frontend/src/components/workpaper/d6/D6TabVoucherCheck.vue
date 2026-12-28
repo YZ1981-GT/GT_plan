@@ -392,7 +392,7 @@
   </el-card>
 
   <!-- 抽凭引擎 -->
-  <GtVoucherSamplingEngine
+  <GtVoucherSamplingEngine hide-idle-table
     v-if="showSamplingDialog"
     :account-code="samplingAccountCode"
     :workpaper-id="props.wpId"

@@ -103,6 +103,8 @@ interface Props {
    * （归档 / 编辑锁 / 复核身份 / 后台合并），两者取或，见 `isReadonly`（spec voucher-workflow-linkage-lineage-closure R4.1）。
    */
   readonly?: boolean
+  /** 宿主自己有凭证表时，本会话未出样本时不渲染空表，避免盖过一键抽凭写入的行。 */
+  hideIdleTable?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -112,6 +114,7 @@ const props = withDefaults(defineProps<Props>(), {
   configHint: '',
   phase: undefined,
   wpCode: '',
+  hideIdleTable: false,
 })
 
 // ─── Emits ────────────────────────────────────────────────────────────────────
@@ -122,8 +125,9 @@ export interface SamplingFilledMethodology {
   samplingInterval: string | null
   sampleSize: number
   suggestedSampleSize: number | null
-  tolerableMisstatement: number | null
-  expectedMisstatement: number | null
+  /** Decimal 字符串，原样取自 SamplingConfig（与 samplingFillTarget 的快照同构） */
+  tolerableMisstatement: string | null
+  expectedMisstatement: string | null
   confidenceLevel: number | null
   accountCodes: string[]
   randomSeed: string | null
@@ -1064,6 +1068,7 @@ async function handleResample() {
 
     <!-- ═══ 主体表格 ═══ -->
     <el-table
+      v-if="!(hideIdleTable && sampledVouchers.length === 0)"
       :data="sampledVouchers"
       :row-class-name="getRowClassName"
       border
