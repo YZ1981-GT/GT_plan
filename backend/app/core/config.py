@@ -249,6 +249,8 @@ class Settings(BaseSettings):
     # 本机代理 TUN（Clash/mihomo/Mesl 等）把 allowlist 端点解析成 fake-IP 198.18/15 时，
     # 绕过代理 DNS 取真实地址直连（SNI/证书仍按域名）。详见 docs/reference/llm-provider-configuration.md。
     LLM_FAKE_IP_COMPAT: bool = True
+    # fake-IP 兼容改投真实地址时绑定的本机源地址（物理网卡 IPv4）；留空自动挑（与目标同 /16 优先）。
+    LLM_BYPASS_SOURCE_ADDRESS: str = ""
     # 显式钉选：逗号分隔 host=ip（只在 fake-IP/解析失败时使用，仍按 allowlist 策略复核）。
     LLM_ENDPOINT_HOST_OVERRIDES: str = ""
     # 上游 DNS（逗号分隔 IP）；留空则读取本机网卡配置的 DNS。

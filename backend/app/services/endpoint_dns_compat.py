@@ -354,14 +354,96 @@ async def discover_real_address(host: str) -> DiscoveryOutcome:
 # ---------------------------------------------------------------------------
 
 
+_GATEWAY_SOURCES: tuple[float, list[str]] | None = None
+
+
+def _gateway_interface_addresses() -> list[str]:
+    """本机「有真实默认网关」的网卡 IPv4（排除代理 TUN 的 198.18 段），60 秒缓存。
+
+    Windows 读 ``route print -4`` 的 0.0.0.0 行（网关, 接口地址）；其他平台返回空。
+    """
+    global _GATEWAY_SOURCES
+    now = time.monotonic()
+    if _GATEWAY_SOURCES and now - _GATEWAY_SOURCES[0] < 60:
+        return _GATEWAY_SOURCES[1]
+    found: list[str] = []
+    if sys.platform == "win32":
+        import subprocess
+        try:
+            text = subprocess.run(["route", "print", "-4"], capture_output=True, timeout=5,
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.decode("ascii", "replace")
+        except (OSError, subprocess.SubprocessError):
+            text = ""
+        for line in text.splitlines():
+            parts = line.split()
+            if len(parts) >= 4 and parts[0] == "0.0.0.0" and parts[1] == "0.0.0.0":
+                gateway, iface = parts[2], parts[3]
+                try:
+                    if (ipaddress.ip_address(gateway) in FAKE_IP_NETWORK
+                            or ipaddress.ip_address(iface) in FAKE_IP_NETWORK):
+                        continue
+                except ValueError:
+                    continue
+                if iface not in found:
+                    found.append(iface)
+    _GATEWAY_SOURCES = (now, found)
+    return found
+
+
+def physical_source_addresses(target: str) -> list[str]:
+    """为改投的真实地址挑本机物理网卡源地址（按优先级），让连接不进代理 TUN 网卡。
+
+    只改目标 IP 不够：TUN 的 auto-route 接管了默认路由，去 192.168.0.41 的 TCP 仍从虚拟网卡出去，
+    代理直连失败后照样 TLS EOF（2026-12-28 实测；绑定物理网卡 192.168.20.60 后通，Hyper-V 的
+    192.168.80.1 不通）。优先级：``LLM_BYPASS_SOURCE_ADDRESS`` 显式值 → 有真实默认网关的网卡 →
+    与目标同 /16 的其他本机地址。调用方逐个尝试，都不通再按不绑定连接。
+    """
+    explicit = (getattr(settings, "LLM_BYPASS_SOURCE_ADDRESS", "") or "").strip()
+    if explicit:
+        return [explicit]
+    ordered = list(_gateway_interface_addresses())
+    try:
+        dest = ipaddress.ip_address(target)
+        names = socket.gethostbyname_ex(socket.gethostname())[2]
+    except (OSError, ValueError):
+        return ordered
+    if dest.version == 4:
+        dest_net = ipaddress.ip_network(f"{dest}/16", strict=False)
+        for name in names:
+            try:
+                ip = ipaddress.ip_address(name)
+            except ValueError:
+                continue
+            if (ip.version == 4 and ip in dest_net and ip not in FAKE_IP_NETWORK
+                    and not ip.is_loopback and name not in ordered):
+                ordered.append(name)
+    return ordered
+
+
+def physical_source_address(target: str) -> str | None:
+    candidates = physical_source_addresses(target)
+    return candidates[0] if candidates else None
+
+
 class _PinnedNetworkBackend(httpcore.AsyncNetworkBackend):
     def __init__(self, pins: Mapping[str, str]):
         self._pins = {name.lower(): address for name, address in pins.items()}
         self._inner = httpcore.AnyIOBackend()
 
     async def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
+        pinned = self._pins.get(host.lower())
+        target = pinned or host
+        if pinned and local_address is None:
+            # 只有被代理劫持、改投真实地址的连接才绑物理网卡；绑定连不上时退回普通连接
+            for source in physical_source_addresses(pinned):
+                try:
+                    return await self._inner.connect_tcp(
+                        target, port, timeout=timeout, local_address=source, socket_options=socket_options,
+                    )
+                except (httpcore.ConnectError, httpcore.ConnectTimeout, OSError):
+                    continue
         return await self._inner.connect_tcp(
-            self._pins.get(host.lower(), host), port,
+            target, port,
             timeout=timeout, local_address=local_address, socket_options=socket_options,
         )
 
