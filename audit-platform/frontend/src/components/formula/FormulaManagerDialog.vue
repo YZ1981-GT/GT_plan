@@ -117,6 +117,9 @@
                  曾两者都叫「健康度」，用户看到同一项目两个不同百分比无从判断谁对。 -->
             <el-button size="small" data-testid="fm-settings-health" @click="showHealthDashboard = true">公式健康度</el-button>
             <el-button v-if="year" size="small" @click="showCoveragePanel = true">覆盖率</el-button>
+            <details class="gt-fm-more-tools" data-testid="fm-more-tools">
+              <summary>模板与设置</summary>
+              <div class="gt-fm-tool-list">
             <el-button size="small" @click="onOpenGlobalScopeOverview">全局公式</el-button>
             <!-- formula-global-settings-sync：全局设置 / 保存为模板 / 订阅模板（取代旧共享配置「公式审核配置」） -->
             <FormulaSettingsToolbar ref="settingsToolbarRef" :project-id="projectId" :domain="settingsDomain"
@@ -129,6 +132,8 @@
             <el-button size="small" @click="onImportPresetFormulas" :loading="loadingData">导入预设</el-button>
             <el-button size="small" @click="showTemplateCatalog = true">模板目录</el-button>
             <el-button size="small" @click="onExportFormulaTemplate">导出模板</el-button>
+              </div>
+            </details>
             <!-- spec formula-explainability-and-operability-closure R6：写动作在只读态必须禁用。
                  运行时 guardFormulaMutation 仍然保留（纵深防御）；这里解决的是「按钮可点、点了只弹提示」。 -->
             <el-button v-if="isNoteDomainNodeKey(selectedNodeKey)" size="small" type="primary" plain
@@ -158,11 +163,12 @@
         <!-- Sprint 5.10: 健康度卡片 + URI 搜索 -->
         <div v-if="!isConsolFormulaNode" class="gt-fm-health-bar">
           <div class="gt-fm-health-card">
-            <span class="gt-fm-health-label">健康度</span>
-            <span class="gt-fm-health-value" :style="{ color: healthPercent >= 80 ? 'var(--gt-color-success)' : healthPercent >= 50 ? 'var(--gt-color-wheat)' : 'var(--gt-color-danger)' }">
-              {{ healthPercent }}%
-            </span>
-            <span class="gt-fm-health-desc">{{ healthDesc }}（未审数列）</span>
+            <span class="gt-fm-health-label">公式配置率</span>
+            <span v-if="healthPercent === null" class="gt-fm-health-desc">不适用</span>
+            <template v-else>
+              <span class="gt-fm-health-value" :style="{ color: healthPercent >= 80 ? 'var(--gt-color-success)' : healthPercent >= 50 ? 'var(--gt-color-wheat)' : 'var(--gt-color-danger)' }">{{ healthPercent }}%</span>
+              <span class="gt-fm-health-desc">{{ healthDesc }}（未审数列）</span>
+            </template>
           </div>
           <el-input
             v-model="uriSearchQuery"
@@ -199,23 +205,18 @@
 
         <div v-if="!isConsolFormulaNode && activeCategory === 'all'" class="gt-fm-hide-readonly">
           <el-checkbox v-model="hideReadonlyNotes">隐藏只读说明（{{ readonlyNoteCount }}）</el-checkbox>
+          <el-select v-model="categoryFilter" size="small" style="width: 170px; margin-left: 12px;">
+            <el-option label="全部计算类型" value="all" />
+            <el-option :label="`自动运算 (${categoryCounts.auto_calc})`" value="auto_calc" />
+            <el-option :label="`逻辑审核 (${categoryCounts.logic_check})`" value="logic_check" />
+            <el-option :label="`提示合理性 (${categoryCounts.reasonability})`" value="reasonability" />
+            <el-option :label="`未配置 (${missingFormulaCount})`" value="no_formula" />
+          </el-select>
         </div>
 
         <el-tabs v-if="!isConsolFormulaNode" v-model="activeCategory" size="small" style="margin-bottom: 8px;">
           <el-tab-pane name="all">
-            <template #label>全部 ({{ currentRows.length }})</template>
-          </el-tab-pane>
-          <el-tab-pane name="auto_calc">
-            <template #label>自动运算 ({{ categoryCounts.auto_calc }})</template>
-          </el-tab-pane>
-          <el-tab-pane name="logic_check">
-            <template #label>逻辑审核 ({{ categoryCounts.logic_check }})</template>
-          </el-tab-pane>
-          <el-tab-pane name="reasonability">
-            <template #label>提示合理性 ({{ categoryCounts.reasonability }})</template>
-          </el-tab-pane>
-          <el-tab-pane name="no_formula">
-            <template #label>未配置 ({{ missingFormulaCount }})</template>
+            <template #label>规则 ({{ currentRows.length }})</template>
           </el-tab-pane>
           <!-- E1 Sprint 2 Task 2.34: 用户自定义公式 Tab -->
           <el-tab-pane name="user_formulas">
@@ -223,7 +224,8 @@
             <div class="gt-fm-user-formulas">
               <el-alert v-if="userFormulaError" :title="userFormulaError" type="error" :closable="false" show-icon />
               <el-alert type="info" :closable="false" show-icon class="gt-fm-user-alert">
-                <span>这里只列出当前底稿里覆盖了系统预设的单元格。要新增，打开底稿页签，双击可编辑的单元格公式并保存；覆盖后可以在这里恢复预设。只读的取数说明不能在这里改。</span>
+                <span>这里列出本册自定义公式。当前页有版本记录的公式可直接编辑；其他页请先切换到对应页签。取数说明和推送维护的单元格只读。</span>
+                <el-button v-if="props.wpId && settingsDomain === 'wp'" size="small" :disabled="formulaReadOnly" @click="onAddFormulaRow">新增当前页公式</el-button>
               </el-alert>
               <el-empty v-if="!userFormulaError && !userFormulasList.length" description="当前底稿没有覆盖预设的单元格" :image-size="64" />
               <el-table
@@ -242,6 +244,10 @@
                 <el-table-column label="公式" min-width="260">
                   <template #default="{ row }">
                     <code class="gt-fm-mono">{{ row.formula }}</code>
+                    <details v-if="row.original_preset">
+                      <summary>查看原预设</summary>
+                      <code class="gt-fm-mono">{{ row.original_preset }}</code>
+                    </details>
                   </template>
                 </el-table-column>
                 <el-table-column label="类型" width="120">
@@ -251,8 +257,11 @@
                     </el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column label="操作" width="200">
+                <el-table-column label="操作" width="230">
                   <template #default="{ row }">
+                    <el-button size="small" text type="primary" :disabled="formulaReadOnly || !userEditTarget(row)"
+                      :title="userEditTarget(row) ? '编辑当前页公式' : '请切换到对应页签，确认公式可编辑且版本有效'"
+                      @click="editUserFormula(row)">编辑</el-button>
                     <el-button
                       v-if="row.is_preset_override"
                       size="small"
@@ -271,10 +280,10 @@
           <el-tab-pane name="history">
             <template #label>历史</template>
             <FormulaHistoryTab
-              v-if="activeCategory === 'history' && projectId"
+              v-if="visible && activeCategory === 'history' && projectId"
               :project-id="projectId"
               :year="year"
-              :read-only="formulaReadOnly"
+              :read-only="formulaReadOnly || !!formulaSession?.dirty"
               @rollback-applied="onHistoryRollbackApplied"
             />
             <!-- spec: formula-management-deep-optimization · R6 — 公式版本时间轴 -->
@@ -426,7 +435,7 @@
               <span v-else-if="surfacedValueText(row, formulaResults) !== null" class="gt-fm-surfaced-line" data-testid="surfaced-current-value" :title="surfacedValueTitle(row)" :style="{ fontSize: 'var(--gt-font-size-xs)', color: 'var(--gt-color-text-regular)', cursor: surfacedDrillTarget(row) ? 'pointer' : 'help' }" @click.stop="onSurfacedValueClick(row)">{{ surfacedValueText(row, formulaResults) }}</span>
               <el-tag v-else-if="surfacedValueHint(row, formulaResults)?.warn" type="warning" size="small" class="gt-fm-surfaced-line" data-testid="surfaced-value-hint" :title="surfacedValueHint(row, formulaResults)?.title || undefined" style="cursor:help">{{ surfacedValueHint(row, formulaResults)?.text }}</el-tag>
               <span v-else-if="surfacedValueHint(row, formulaResults)" class="gt-fm-surfaced-line" data-testid="surfaced-value-hint" :title="surfacedValueHint(row, formulaResults)?.title || undefined" style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder);cursor:help">{{ surfacedValueHint(row, formulaResults)?.text }}</span>
-              <span v-else style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder)">—</span>
+              <span v-else style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-placeholder)">{{ !row.formula || isReadonlyProjectionRow(row) ? '—' : formulaResults[row.row_code || row.id] ? '无结果' : '未计算' }}</span>
               <div v-if="surfacedCheckBadge(row)" class="gt-fm-surfaced-line" data-testid="surfaced-check-badge">
                 <el-tag :type="surfacedCheckBadge(row)!.type" size="small" :title="surfacedCheckBadge(row)!.detail || undefined">{{ surfacedCheckBadge(row)!.text }}</el-tag>
                 <div v-if="surfacedCheckBadge(row)!.detail" data-testid="surfaced-check-detail" style="font-size: var(--gt-font-size-xs);color: var(--gt-color-text-secondary);white-space:normal">{{ surfacedCheckBadge(row)!.detail }}</div>
@@ -458,8 +467,8 @@
               <span v-if="isReadonlyProjectionRow(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);" :title="surfacedSourceTitle(row) || formulaEditLayerTitle(row)">{{ formulaSourceColumnText(row, surfacedSourceTitle(row) ? surfacedSourceText(row) : null) }}</span>
               <!-- formula-global-settings-sync R1.4：有效定义行标层级（全局 / 本项目 / 模板 / 暂缓采用）与待确认 -->
               <span v-else-if="row._layer_label"><el-tag size="small" effect="plain" :type="layerTagType(row._layer)">{{ row._layer_label }}</el-tag><el-tag v-if="row._pending" size="small" type="danger" effect="plain">待确认</el-tag></span>
-              <span v-else-if="isPresetFormula(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-teal); background: var(--gt-bg-info); padding: 1px 6px; border-radius: 3px;">预设</span>
-              <span v-else-if="row.formula" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary);" :title="formulaEditLayerTitle(row)">{{ formulaParticipationLabel(row) }}</span>
+              <span v-else-if="isPresetFormula(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-teal); background: var(--gt-bg-info); padding: 1px 6px; border-radius: 3px;" :title="row.formula_source">预设</span>
+              <span v-else style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary);" :title="row.formula_source || undefined">{{ row.formula_source || (row.formula ? activeReportLevelLabel || '来源未标注' : '未配置') }}</span>
             </template>
           </el-table-column>
           <el-table-column label="引用方" width="70" align="center">
@@ -477,16 +486,18 @@
               <el-tooltip v-if="isReadonlyProjectionRow(row)" :content="formulaEditLayerTitle(row)" placement="top">
                 <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);">只读</span>
               </el-tooltip>
-              <el-tooltip v-else-if="_isRowOwnedByPush(row)" content="此单元格由系统公式推送维护，不可编辑" placement="top">
-                <el-button size="small" link disabled>编辑</el-button>
-              </el-tooltip>
-              <el-button v-else size="small" link type="primary" :disabled="formulaReadOnly" :title="formulaEditLayerTitle(row)" @click.stop="startEdit(row)">编辑</el-button>
+              <span v-else-if="_isRowOwnedByPush(row)" title="此单元格由系统公式推送维护，不可编辑">系统维护</span>
+              <span v-else-if="formulaReadOnly">当前只读</span>
+              <template v-else>
+                <el-button size="small" link type="primary" :disabled="formulaReadOnly" :title="rowEditScope(row)" @click.stop="startEdit(row)">编辑</el-button>
+                <span class="gt-fm-surfaced-line" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary);">{{ rowEditScope(row) }}</span>
+              </template>
             </template>
           </el-table-column>
         </el-table>
 
         <div v-if="!isConsolFormulaNode" class="gt-fm-footer">
-          <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary);">共 {{ currentRows.length }} 行，{{ configuredFormulaCount }} 个公式{{ computedFormulaCount ? `，${computedFormulaCount} 个已计算` : '' }}</span>
+          <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary);">显示 {{ filteredRows.length }} / 共 {{ currentRows.length }} 行，{{ configuredFormulaCount }} 个公式{{ computedFormulaCount ? `，${computedFormulaCount} 个已计算` : '' }}</span>
         </div>
 
         <FormulaDependencyPanel v-if="!isConsolFormulaNode" ref="depPanelRef" :project-id="props.projectId" />
@@ -572,6 +583,7 @@
       @go-report-presets="onGoToReportPresets"
       @go-note-presets="onGoToNotePresets"
       @open-dashboard="onOpenDashboardFromGlobal"
+      @locate="locateProjectFormula"
       @load-diff="loadMasterDiff"
       @apply-master="onApplyMasterUpdate"
       @suggest-to-master="onSuggestToMaster"
@@ -637,7 +649,7 @@
 
 <script setup lang="ts">
 import { cycleLabel } from '@/components/workpaper/generation/generationPlanModel'
-import { ref, shallowRef, computed, watch, nextTick } from 'vue'
+import { ref, shallowRef, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { handleApiError } from '@/utils/errorHandler'
@@ -658,6 +670,7 @@ import FormulaEditDialog from './FormulaEditDialog.vue'
 import FormulaHistoryTab from './FormulaHistoryTab.vue'
 import FormulaTimelinePanel from './FormulaTimelinePanel.vue'
 import FormulaPushPanel from './FormulaPushPanel.vue'
+import { CONSOL_SHEET_PRESETS } from './formulaConsolSheetPresets'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
@@ -689,7 +702,10 @@ import {
   useFormulaScopeCatalog,
   SCOPE_LABEL_MAP as SCOPE_CATALOG_LABEL_MAP,
   type FormulaScope,
+  type ScopeFormulaRow,
 } from '@/composables/useFormulaScopeCatalog'
+import { resolveShortLink } from '@/views/composables/workpaperShortLink'
+import { eventBus } from '@/utils/eventBus'
 import { noteSectionToNodeKey, buildNoteFormulaRows, buildNoteSectionRows, isNoteDomainNodeKey, mergeNoteUserFormulaRows, type NotePresetNote, type NoteUserFormula } from './noteScopeTargeting'
 // Task 4.1 / ADR-FMC-04：弹窗附注节点改调 list_note_formulas（含用户编辑集 _user_formulas）。
 import { noteFormula as P_nf } from '@/services/apiPaths/formula'
@@ -952,7 +968,7 @@ async function loadScopeFormulas() {
 /** 报表预设可用条数提示（模板级 report_config，供空态按钮显示真实数量）。 */
 const reportPresetHint = computed(() => {
   const n = REPORT_TYPE_KEYS.reduce(
-    (sum, rt) => sum + (((allRowsMap.value[rt] as any[] | undefined) || []).filter((r) => r.formula).length),
+    (count, rt) => count + (((allRowsMap.value[rt] as any[] | undefined) || []).filter((r) => r.formula).length),
     0,
   )
   return n ? `${n} 条` : '模板级'
@@ -2962,143 +2978,7 @@ const crossCheckRunning = cc.running
 const onRunCrossCheck = cc.run
 
 function consolSheetRows(nodeKey: string): any[] {
-  const sheetMap: Record<string, { rows: { code: string; name: string; formula?: string; category?: string; desc?: string }[] }> = {
-    consol_info: { rows: [
-      { code: 'CI-001', name: '子企业名称' }, { code: 'CI-002', name: '企业代码' },
-      { code: 'CI-003', name: '核算科目' }, { code: 'CI-004', name: '核算方式' },
-      { code: 'CI-005', name: '持股比例变动' }, { code: 'CI-006', name: '变动次数' },
-    ]},
-    consol_cost: { rows: [
-      { code: 'CC-001', name: '本期现金红利' },
-      { code: 'CC-010', name: '期初-投资比例' }, { code: 'CC-011', name: '期初-金额' },
-      { code: 'CC-012', name: '期初-减值准备' }, { code: 'CC-013', name: '期初-长投净额' },
-      { code: 'CC-020', name: '增加-金额' }, { code: 'CC-021', name: '增加-减值准备' },
-      { code: 'CC-030', name: '减少-金额' }, { code: 'CC-031', name: '减少-减值准备' },
-      { code: 'CC-040', name: '期末-投资成本' }, { code: 'CC-041', name: '期末-减值准备' },
-      { code: 'CC-042', name: '期末-长投净额' }, { code: 'CC-043', name: '期末-公允价值' },
-      { code: 'CC-099', name: '成本法小计' },
-    ]},
-    consol_equity_inv: { rows: [
-      { code: 'CE-010', name: '期初-投资比例' }, { code: 'CE-011', name: '期初-长投金额' },
-      { code: 'CE-012', name: '期初-减值准备' },
-      { code: 'CE-020', name: '增加-投资成本' }, { code: 'CE-021', name: '增加-损益调整' },
-      { code: 'CE-022', name: '增加-其他综合收益' }, { code: 'CE-023', name: '增加-其他权益变动' },
-      { code: 'CE-024', name: '增加-权益增加小计' },
-      { code: 'CE-030', name: '减少-投资成本' }, { code: 'CE-031', name: '减少-分回利润' },
-      { code: 'CE-040', name: '期末-投资比例' }, { code: 'CE-041', name: '期末-长投金额' },
-      { code: 'CE-042', name: '期末-减值准备' },
-      { code: 'CE-099', name: '小计' },
-    ]},
-    consol_net_asset: { rows: [
-      // ── 第1部分：所有者权益变动 ──
-      { code: 'CN-S1', name: '所有者权益/股东权益', formula: '', category: '', desc: '分节标题' },
-      // 期初
-      { code: 'CN-001', name: '期初合计：', formula: 'SUM(CN-002:CN-010)', category: 'auto_calc', desc: '=下方9项之和' },
-      { code: 'CN-002', name: '实收资本（或股本）', formula: "TB({company_code},'实收资本','期初余额')", category: 'auto_calc', desc: '从子企业试算表提取' },
-      { code: 'CN-003', name: '其他权益工具', formula: "TB({company_code},'其他权益工具','期初余额')", category: 'auto_calc', desc: '从子企业试算表提取' },
-      { code: 'CN-004', name: '资本公积', formula: "TB({company_code},'资本公积','期初余额')", category: 'auto_calc', desc: '从子企业试算表提取' },
-      { code: 'CN-005', name: '减：库存股', formula: "TB({company_code},'库存股','期初余额')", category: 'auto_calc', desc: '从子企业试算表提取' },
-      { code: 'CN-006', name: '其他综合收益', formula: "TB({company_code},'其他综合收益','期初余额')", category: 'auto_calc', desc: '从子企业试算表提取' },
-      { code: 'CN-007', name: '专项储备', formula: "TB({company_code},'专项储备','期初余额')", category: 'auto_calc', desc: '从子企业试算表提取' },
-      { code: 'CN-008', name: '盈余公积', formula: "TB({company_code},'盈余公积','期初余额')", category: 'auto_calc', desc: '从子企业试算表提取' },
-      { code: 'CN-009', name: '△一般风险准备', formula: "TB({company_code},'一般风险准备','期初余额')", category: 'auto_calc', desc: '从子企业试算表提取' },
-      { code: 'CN-010', name: '未分配利润', formula: "TB({company_code},'未分配利润','期初余额')", category: 'auto_calc', desc: '从子企业试算表提取' },
-      // 本期增加
-      { code: 'CN-011', name: '本期增加', formula: 'SUM(CN-012:CN-020)', category: 'auto_calc', desc: '=下方9项之和' },
-      { code: 'CN-012', name: '实收资本（或股本）', formula: '', category: '', desc: '本期增加-实收资本' },
-      { code: 'CN-013', name: '其他权益工具', formula: '', category: '', desc: '本期增加-其他权益工具' },
-      { code: 'CN-014', name: '资本公积', formula: '', category: '', desc: '本期增加-资本公积' },
-      { code: 'CN-015', name: '减：库存股', formula: '', category: '', desc: '' },
-      { code: 'CN-016', name: '其他综合收益', formula: '', category: '', desc: '' },
-      { code: 'CN-017', name: '专项储备', formula: '', category: '', desc: '' },
-      { code: 'CN-018', name: '盈余公积', formula: '', category: '', desc: '' },
-      { code: 'CN-019', name: '△一般风险准备', formula: '', category: '', desc: '' },
-      { code: 'CN-020', name: '未分配利润', formula: '', category: '', desc: '' },
-      // 本期减少
-      { code: 'CN-021', name: '本期减少', formula: 'SUM(CN-022:CN-030)', category: 'auto_calc', desc: '=下方9项之和' },
-      { code: 'CN-022', name: '实收资本（或股本）', formula: '', category: '', desc: '' },
-      { code: 'CN-023', name: '其他权益工具', formula: '', category: '', desc: '' },
-      { code: 'CN-024', name: '资本公积', formula: '', category: '', desc: '' },
-      { code: 'CN-025', name: '减：库存股', formula: '', category: '', desc: '' },
-      { code: 'CN-026', name: '其他综合收益', formula: '', category: '', desc: '' },
-      { code: 'CN-027', name: '专项储备', formula: '', category: '', desc: '' },
-      { code: 'CN-028', name: '盈余公积', formula: '', category: '', desc: '' },
-      { code: 'CN-029', name: '△一般风险准备', formula: '', category: '', desc: '' },
-      { code: 'CN-030', name: '未分配利润', formula: '', category: '', desc: '' },
-      // 期末
-      { code: 'CN-031', name: '期末金额', formula: 'CN-001+CN-011-CN-021', category: 'auto_calc', desc: '=期初+增加-减少' },
-      { code: 'CN-032', name: '实收资本（或股本）', formula: 'CN-002+CN-012-CN-022', category: 'auto_calc', desc: '=期初+增加-减少' },
-      { code: 'CN-033', name: '其他权益工具', formula: 'CN-003+CN-013-CN-023', category: 'auto_calc', desc: '' },
-      { code: 'CN-034', name: '资本公积', formula: 'CN-004+CN-014-CN-024', category: 'auto_calc', desc: '' },
-      { code: 'CN-035', name: '减：库存股', formula: 'CN-005+CN-015-CN-025', category: 'auto_calc', desc: '' },
-      { code: 'CN-036', name: '其他综合收益', formula: 'CN-006+CN-016-CN-026', category: 'auto_calc', desc: '' },
-      { code: 'CN-037', name: '专项储备', formula: 'CN-007+CN-017-CN-027', category: 'auto_calc', desc: '' },
-      { code: 'CN-038', name: '盈余公积', formula: 'CN-008+CN-018-CN-028', category: 'auto_calc', desc: '' },
-      { code: 'CN-039', name: '△一般风险准备', formula: 'CN-009+CN-019-CN-029', category: 'auto_calc', desc: '' },
-      { code: 'CN-040', name: '未分配利润', formula: 'CN-010+CN-020-CN-030', category: 'auto_calc', desc: '' },
-      // ── 第2部分：利润及利润分配 ──
-      { code: 'CN-S2', name: '利润及利润分配表', formula: '', category: '', desc: '分节标题' },
-      { code: 'CN-050', name: '一、期初金额', formula: 'CN-010', category: 'auto_calc', desc: '=期初未分配利润' },
-      { code: 'CN-051', name: '二、本年增减变动金额', formula: 'CN-052+CN-056+CN-060+CN-063+CN-072', category: 'auto_calc', desc: '=综合收益+投入减少+专项储备+利润分配+内部结转' },
-      { code: 'CN-052', name: '（一）综合收益总额', formula: "TB({company_code},'净利润','本期发生额')", category: 'auto_calc', desc: '从子企业试算表提取净利润' },
-      { code: 'CN-053', name: '其中：当期归母净利润', formula: '', category: '', desc: '' },
-      { code: 'CN-056', name: '（二）所有者投入和减少资本', formula: 'SUM(CN-057:CN-059)', category: 'auto_calc', desc: '' },
-      { code: 'CN-057', name: '2-1所有者投入的普通股', formula: '', category: '', desc: '' },
-      { code: 'CN-058', name: '2-3股份支付计入所有者权益的金额', formula: '', category: '', desc: '' },
-      { code: 'CN-059', name: '2-4其他', formula: '', category: '', desc: '' },
-      { code: 'CN-060', name: '（三）专项储备提取和使用', formula: 'CN-061+CN-062', category: 'auto_calc', desc: '' },
-      { code: 'CN-061', name: '3-1提取专项储备', formula: '', category: '', desc: '' },
-      { code: 'CN-062', name: '3-2使用专项储备', formula: '', category: '', desc: '' },
-      { code: 'CN-063', name: '（四）利润分配', formula: 'SUM(CN-064:CN-071)', category: 'auto_calc', desc: '' },
-      { code: 'CN-064', name: '4-1提取盈余公积', formula: 'CN-065+CN-066', category: 'auto_calc', desc: '' },
-      { code: 'CN-065', name: '4-1-1法定公积金', formula: '', category: '', desc: '' },
-      { code: 'CN-066', name: '4-1-2任意公积金', formula: '', category: '', desc: '' },
-      { code: 'CN-067', name: '4-2△提取一般风险准备', formula: '', category: '', desc: '' },
-      { code: 'CN-068', name: '4-3对所有者（或股东）的分配', formula: '', category: '', desc: '' },
-      { code: 'CN-069', name: '4-4其他', formula: '', category: '', desc: '' },
-      { code: 'CN-070', name: '4-1-3#储备基金', formula: '', category: '', desc: '' },
-      { code: 'CN-071', name: '4-1-4#企业发展基金', formula: '', category: '', desc: '' },
-      { code: 'CN-072', name: '（五）所有者权益内部结转', formula: 'SUM(CN-073:CN-078)', category: 'auto_calc', desc: '' },
-      { code: 'CN-073', name: '5-1资本公积转增资本', formula: '', category: '', desc: '' },
-      { code: 'CN-074', name: '5-2盈余公积转增资本', formula: '', category: '', desc: '' },
-      { code: 'CN-075', name: '5-3弥补亏损', formula: '', category: '', desc: '' },
-      { code: 'CN-076', name: '5-5其他综合收益结转留存收益', formula: '', category: '', desc: '' },
-      { code: 'CN-077', name: '5-6其他', formula: '', category: '', desc: '' },
-      { code: 'CN-078', name: '三、本年年末余额', formula: 'CN-050+CN-051', category: 'auto_calc', desc: '=期初+本年增减变动' },
-      // ── 第3部分：资本公积变动 ──
-      { code: 'CN-S3', name: '资本公积变动表', formula: '', category: '', desc: '分节标题' },
-      { code: 'CN-080', name: '期初金额', formula: 'CN-004', category: 'auto_calc', desc: '=期初资本公积' },
-      { code: 'CN-081', name: '本期变动', formula: 'CN-014-CN-024', category: 'auto_calc', desc: '=增加-减少' },
-      { code: 'CN-082', name: '期末金额', formula: 'CN-080+CN-081', category: 'auto_calc', desc: '=期初+变动' },
-      // ── 校验公式 ──
-      { code: 'CN-V01', name: '校验：期末合计=期初+增加-减少', formula: 'CN-031-(CN-001+CN-011-CN-021)', category: 'logic_check', desc: '应为0' },
-      { code: 'CN-V02', name: '校验：期末未分配利润=利润表年末余额', formula: 'CN-040-CN-078', category: 'logic_check', desc: '应为0' },
-      { code: 'CN-V03', name: '校验：资本公积期末=变动表期末', formula: 'CN-034-CN-082', category: 'logic_check', desc: '应为0' },
-    ]},
-    consol_equity_sim: { rows: [
-      { code: 'CS-001', name: '期初长投模拟-损益调整' }, { code: 'CS-002', name: '期初长投模拟-其他权益变动' },
-      { code: 'CS-010', name: '当期模拟-损益调整' }, { code: 'CS-011', name: '当期模拟-投资收益' },
-      { code: 'CS-020', name: '还原分红-投资收益' }, { code: 'CS-021', name: '还原分红-损益调整' },
-      { code: 'CS-030', name: '股比变动影响' },
-      { code: 'CS-040', name: '期末长投-投资成本' }, { code: 'CS-041', name: '期末长投-损益调整' },
-      { code: 'CS-042', name: '期末长投-其他权益变动' }, { code: 'CS-043', name: '期末长投-小计' },
-    ]},
-    consol_elimination: { rows: [
-      { code: 'CX-001', name: '权益抵消-实收资本' }, { code: 'CX-002', name: '权益抵消-资本公积' },
-      { code: 'CX-003', name: '权益抵消-盈余公积' }, { code: 'CX-004', name: '权益抵消-未分配利润' },
-      { code: 'CX-005', name: '权益抵消-商誉' }, { code: 'CX-006', name: '权益抵消-长投' },
-      { code: 'CX-007', name: '权益抵消-少数股东权益' },
-      { code: 'CX-010', name: '损益抵消-年初未分配利润' }, { code: 'CX-011', name: '损益抵消-投资收益' },
-      { code: 'CX-012', name: '损益抵消-少数股权损益' },
-      { code: 'CX-020', name: '抵销后少数股东权益' }, { code: 'CX-021', name: '抵销后少数股东损益' },
-    ]},
-    consol_capital: { rows: [
-      { code: 'CK-001', name: '期初金额' }, { code: 'CK-002', name: '当期变动' },
-      { code: 'CK-003', name: '+权益法模拟' }, { code: 'CK-004', name: '-合并抵消数' },
-      { code: 'CK-005', name: '+自身报表变动' }, { code: 'CK-006', name: '期末金额' },
-      { code: 'CK-007', name: '合并报表期末金额' }, { code: 'CK-008', name: '差异' },
-    ]},
-  }
+  const sheetMap = CONSOL_SHEET_PRESETS
   const sheet = sheetMap[nodeKey]
   if (!sheet) return []
   return sheet.rows.map((r: any, i: number) => ({
@@ -3113,6 +2993,7 @@ function consolSheetRows(nodeKey: string): any[] {
 
 // ── 分类筛选 ──
 const activeCategory = ref('all')
+const categoryFilter = ref<'all' | 'auto_calc' | 'logic_check' | 'reasonability' | 'no_formula'>('all')
 
 // Sprint 5.10: URI search + health
 const uriSearchQuery = ref('')
@@ -3141,7 +3022,7 @@ const healthPercent = computed(() => {
   // Task 1.4：只读投影（surfaced/Tier B 溯源）不是可配置公式，从健康度分母剔除，
   // 否则「说明元数据恒带 formula」会把健康度虚抬成 100%（伪装）。
   const meaningful = rows.filter(r => _rowNeedsFormula(r) && !isReadonlyProjectionRow(r))
-  if (!meaningful.length) return 100
+  if (!meaningful.length) return null
   const withFormula = meaningful.filter(r => r.formula).length
   return Math.round((withFormula / meaningful.length) * 100)
 })
@@ -3208,6 +3089,10 @@ const filteredRows = computed(() => {
 
   if (activeCategory.value === 'all') {
     if (hideReadonlyNotes.value) rows = rows.filter((r) => formulaParticipationLabel(r) !== '只读说明')
+    if (categoryFilter.value === 'no_formula') return rows.filter(r => !r.formula && _rowNeedsFormula(r))
+    if (categoryFilter.value !== 'all') {
+      return rows.filter(r => r.formula && canonicalFormulaCategory(r.formula_category) === categoryFilter.value)
+    }
     return rows
   }
   if (activeCategory.value === 'no_formula') return rows.filter(r => !r.formula && _rowNeedsFormula(r))
@@ -3334,6 +3219,16 @@ const editingRow = ref<any>(null)
 const editPrefill = ref<{ formula: string; category?: string; description?: string } | null>(null)
 watch(showFormulaEdit, (open) => { if (!open) editPrefill.value = null })
 
+function rowEditScope(row: any): string {
+  if (selectedNodeKey.value === 'tb_detail') return '本项目试算表'
+  const target = resolveSaveDispatch(row)
+  if (target === 'wp') return '本底稿单元格'
+  if (target === 'note') return '本项目附注章节'
+  const standard = row.applicable_standard || reportStandardByType.value[activeReportType.value || '']
+  if ((props.projectId && row._slot_key) || isProjectStandard(standard)) return '本项目报表'
+  return '报表模板'
+}
+
 function startEdit(row: any) {
   // Task 1.4 / ADR-FMC-02：只读投影（surfaced/Tier B）不可进入编辑态（纵深防御：
   // 即便模板上有入口被误绑，这里也拦截）。
@@ -3341,6 +3236,7 @@ function startEdit(row: any) {
     ElMessage.info('取数/溯源说明为只读投影，不可编辑')
     return
   }
+  if (formulaReadOnly.value || _isRowOwnedByPush(row)) return
   if (resolveSaveDispatch(row) === 'note') { openNoteFormulaEditor(row); return }
   if (!guardFormulaMutation()) return
   editingRow.value = row
@@ -3398,7 +3294,7 @@ async function onFormulaEditSave(data: { formula: string; category: string; desc
         formula_description: data.description,
       })
       row.row_number = rows.length + 1
-      rows.push(row)
+      if (settingsDomain.value !== 'wp') rows.push(row)
 
       // formula-hub-release-blockers R6.1：底稿域新增公式落库（此前只进列表、刷新即丢）
       if (settingsDomain.value === 'wp') {
@@ -3425,6 +3321,10 @@ async function onFormulaEditSave(data: { formula: string; category: string; desc
           emit('saved')
           await propagateFormulaStale(targetLocation)
           askWpApplyScope(saved)
+          if (props.wpId === targetLocation.wpId) {
+            await loadWpFormulas(props.wpCode || '', selectedWpSheetCode.value || '')
+            if (activeCategory.value === 'user_formulas') void loadUserFormulas(targetLocation.wpId)
+          }
         } catch (e: any) {
           if ((e?.response?.status || e?.status) === 428) {
             ElMessage.warning(`${sheet ? `${sheet}!` : ''}${cellRef[2].toUpperCase()} 已有公式，请在列表里编辑那一行`)
@@ -3519,6 +3419,7 @@ async function onFormulaEditSave(data: { formula: string; category: string; desc
       emit('saved')
       await propagateFormulaStale(targetLocation)
       askWpApplyScope(saved)
+      if (activeCategory.value === 'user_formulas' && props.wpId === targetLocation.wpId) void loadUserFormulas(targetLocation.wpId)
     } catch (e) {
       handleApiError(e, '保存失败')
     }
@@ -3980,6 +3881,51 @@ async function propagateFormulaStale(location?: CanonicalWorkpaperLocation) {
 
 // ── 公式看板 ──
 const showFormulaDashboard = ref(false)
+let locateRevision = 0
+function invalidateLocate() { locateRevision++ }
+onBeforeUnmount(invalidateLocate)
+watch([visible, showFormulaDashboard, showGlobalScopeOverview, () => props.projectId, () => props.year, () => props.wpId, () => props.openRevision], invalidateLocate)
+
+async function locateProjectFormula(row: ScopeFormulaRow) {
+  const revision = ++locateRevision
+  const projectId = props.projectId
+  const wpId = row.wpId?.trim()
+  const sheetName = row.sheetName?.trim()
+  const cellRef = row.targetCell?.trim()
+  if (!projectId || row.scope !== 'workpaper' || !wpId || !sheetName || !cellRef) {
+    ElMessage.warning('缺少项目、底稿、页签或目标单元格，无法定位该公式')
+    return
+  }
+  if (props.formulaSession?.dirty) {
+    ElMessage.warning('请先保存或取消当前公式修改，再定位底稿')
+    return
+  }
+  const route = router.currentRoute.value
+  if (route.name === 'WorkpaperEditor' && route.params.projectId === projectId && route.params.wpId === wpId) {
+    eventBus.emit('workpaper:locate-cell', { wpId, sheetName, cellRef })
+  } else {
+    const result = await resolveShortLink(wpId, { sheet: sheetName, cell: cellRef })
+    if (revision !== locateRevision || props.projectId !== projectId || props.formulaSession?.dirty) return
+    if (!result.ok) {
+      ElMessage.warning(`${result.reason}。${result.hint}`)
+      return
+    }
+    if (result.target.params.projectId !== projectId) {
+      ElMessage.warning('目标底稿不属于当前项目，请刷新公式列表')
+      return
+    }
+    try {
+      const failure = await router.push(result.target)
+      if (failure || revision !== locateRevision) return
+    } catch {
+      ElMessage.warning('打开目标底稿失败，请稍后重试')
+      return
+    }
+  }
+  showFormulaDashboard.value = false
+  showGlobalScopeOverview.value = false
+  visible.value = false
+}
 const dashboardLoading = ref(false)
 /** 看板加载后的覆盖情况（空态要说清「哪一类没取到」，不能只显示 No Data）。 */
 const dashboardCoverage = ref<{ label: string; count: number }[]>([])
@@ -4121,6 +4067,8 @@ function projectScopeBoardRows(): any[] {
     formula_category: r.formulaType || '',
     formula_description: r.issueDescription || r.hintText || r.sourceLabel || '',
     _domain: r.scope,
+    _issue: r.issueDescription?.trim(),
+    _workpaperTarget: r.scope === 'workpaper' ? r : undefined,
     _domainLabel: r.scopeLabel || SCOPE_CATALOG_LABEL_MAP[r.scope] || r.scope,
     _level: LEVEL_PROJECT,
     _report_type_label: '—',
@@ -4180,6 +4128,7 @@ function onDashboardEdit(row: any) {
 
 /** 定位：关闭看板并把左树选到该公式所属节点（各域用自己的编辑链路保存）。 */
 async function onDashboardLocate(row: any) {
+  if (row?._workpaperTarget) return locateProjectFormula(row._workpaperTarget)
   const target = String(row?._locateKey || '')
   if (!target) {
     ElMessage.info('该公式未提供可定位的坐标节点')
@@ -4234,6 +4183,21 @@ interface UserFormulaItem {
   is_preset_override: boolean
   formula_type?: string
   modified_at?: string
+  original_preset?: string
+}
+
+function userEditTarget(item: UserFormulaItem) {
+  if (props.scope !== 'workpaper' || !props.wpId || wpIdForUserFormulas.value !== props.wpId) return
+  const matches = wpFormulaRows.value.filter(row => row.sheet_name && row.target_cell &&
+    `${row.sheet_name}!${row.target_cell}` === item.cell_key && row.definition_version != null &&
+    row.formula === item.formula && resolveSaveDispatch(row) === 'wp' &&
+    !isReadonlyProjectionRow(row) && !_isRowOwnedByPush(row))
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+function editUserFormula(item: UserFormulaItem) {
+  const target = userEditTarget(item)
+  if (target) startEdit(target)
 }
 
 const userFormulasList = ref<UserFormulaItem[]>([])
@@ -4269,9 +4233,10 @@ async function loadUserFormulas(wpId: string) {
         arr.push({
           cell_key: k,
           formula: o?.formula || '',
-          is_preset_override: !!o?.is_preset_override,
+          is_preset_override: !!(o?.is_preset_override || o?.original_preset),
           formula_type: o?.formula_type,
-          modified_at: o?.modified_at,
+          modified_at: o?.modified_at || o?.edited_at,
+          original_preset: o?.original_preset,
         })
       }
     }
@@ -4341,14 +4306,9 @@ watch([activeCategory, visible, () => props.wpId, () => props.projectId, () => p
 
 // ─── P2-3: 公式变更历史回滚回调 ──────────────────────────────────────────────
 
-function onHistoryRollbackApplied(rowCode: string, formula: string) {
+async function onHistoryRollbackApplied(_rowCode: string, _formula: string, domain?: string) {
   // 回滚成功后，更新当前显示的行数据
-  const rows = currentRows.value
-  const target = rows.find((r: any) => r.row_code === rowCode)
-  if (target) {
-    target.formula = formula
-  }
-  emit('saved')
+  await onFormulaSettingsChanged(domain)
 }
 
 // 初始加载当前报表的数据（打开 / 换项目、年度、底稿、页 / 同上下文再开一次都重走 onOpenContextChange）。
@@ -4367,8 +4327,15 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
   height: 100%;
   min-height: 0;
 }
+.gt-fm-more-tools summary { cursor: pointer; font-size: var(--gt-font-size-xs); color: var(--gt-color-primary); padding: 5px 8px; }
+.gt-fm-more-tools[open] { order: 1; flex-basis: 100%; background: var(--gt-color-primary-bg); border-radius: 6px; }
+.gt-fm-tool-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px 8px; }
+.gt-fm-tool-list :deep(.el-button + .el-button) { margin-left: 0; }
 .gt-fm-sidebar {
   width: 220px;
+  resize: horizontal;
+  min-width: 170px;
+  max-width: 40%;
   flex-shrink: 0;
   border: 1px solid var(--gt-color-border-info);
   border-radius: 8px;
