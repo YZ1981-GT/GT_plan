@@ -16,6 +16,7 @@ import {
   filterNotePresetsForSection,
   buildNoteFormulaRows,
   buildNoteSectionRows,
+  buildNoteTreeFromProjectData,
   NOTE_GAP_LAYER_LABEL,
   NOTE_GUIDE_LAYER_LABEL,
   type NotePresetFormula,
@@ -76,7 +77,10 @@ describe('noteSectionToNodeKey', () => {
     // 树构建处必须调用本函数，而不是各自 inline replace（否则定位 key 会漂）
     const inlineKeyRule = /key:\s*`note_\$\{[^}]*replace\(/g
     expect(src.match(inlineKeyRule)).toBeNull()
-    expect((src.match(/key: noteSectionToNodeKey\(sectionId\)/g) || []).length).toBe(2)
+    expect((src.match(/key: noteSectionToNodeKey\(sectionId\)/g) || []).length).toBe(1)
+    const scopeSrc = readFileSync(resolve(__dirname, '../noteScopeTargeting.ts'), 'utf-8')
+    expect(scopeSrc.match(inlineKeyRule)).toBeNull()
+    expect((scopeSrc.match(/key: noteSectionToNodeKey\(sectionId\)/g) || []).length).toBe(1)
   })
 })
 
@@ -265,5 +269,21 @@ describe('调用页传参（缺一即回到默认报表节点 / 错版预设）'
     const tag = dialogTag('ReportView.vue')
     expect(tag).toContain('scope="report"')
     expect(tag).toContain(':template-type="selectedTemplateType"')
+  })
+})
+
+describe('buildNoteTreeFromProjectData', () => {
+  it('按章节号排序、其他归末尾并保留表数/预设计数', () => {
+    const tree = buildNoteTreeFromProjectData([
+      { note_section: '五、1', section_title: '货币资金', tables: [{}, {}], check_presets: { a: 1 } },
+      { note_section: '一、1', section_title: '公司概况' },
+      { note_section: '自定义', section_title: '其他章节' },
+    ])
+    expect(tree.map(t => t.key)).toEqual(['note_chapter_一', 'note_chapter_五', 'note_chapter_other'])
+    const money = tree[1].children[0]
+    expect(money.key).toBe('note_五_1')
+    expect(money._tableCount).toBe(2)
+    expect(money.count).toBe(1)
+    expect(tree[0].children[0].key).toBe('note_一_1')
   })
 })

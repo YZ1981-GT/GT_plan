@@ -266,3 +266,46 @@ export function buildNoteSectionRows(
   }))
   return [...executable, ...guides, ...gaps]
 }
+
+/** 从项目级附注数据构建章节树（动态，项目不同结构不同） */
+export function buildNoteTreeFromProjectData(notes: Array<{ note_section: string; section_title?: string; tables?: any[]; check_presets?: Record<string, any> }>): any[] {
+  const CHAPTER_ORDER = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七']
+  const chapterMap: Record<string, { label: string; children: any[] }> = {}
+
+  for (const n of notes) {
+    const sectionId = n.note_section || ''
+    const title = n.section_title || sectionId
+    // 提取章节编号
+    const chMatch = sectionId.match(/^([一二三四五六七八九十]+(?:[一二三四五六七八九十])?)/)
+    const chapter = chMatch ? chMatch[1] : '其他'
+
+    if (!chapterMap[chapter]) {
+      chapterMap[chapter] = { label: `${chapter}、${title.split('、')[0] || ''}`, children: [] }
+    }
+    chapterMap[chapter].children.push({
+      key: noteSectionToNodeKey(sectionId),
+      label: title.length > 24 ? title.slice(0, 24) + '…' : title,
+      icon: '',
+      _sectionTitle: title,
+      _sectionId: sectionId,
+      _tableCount: n.tables?.length || 0,
+      count: n.check_presets ? Object.keys(n.check_presets).length : 0,
+    })
+  }
+
+  const result: any[] = []
+  for (const ch of CHAPTER_ORDER) {
+    if (chapterMap[ch]) {
+      result.push({
+        key: `note_chapter_${ch}`,
+        label: chapterMap[ch].label,
+        icon: '',
+        children: chapterMap[ch].children,
+      })
+    }
+  }
+  if (chapterMap['其他']?.children.length) {
+    result.push({ key: 'note_chapter_other', label: '其他', icon: '', children: chapterMap['其他'].children })
+  }
+  return result
+}

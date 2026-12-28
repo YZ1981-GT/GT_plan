@@ -676,6 +676,7 @@ import { countFormulaCategories, filterFormulaRows, rowNeedsFormula as _rowNeeds
 import { formulaHealthDesc, formulaHealthPercent, formulaSuggestionsOf, surfacedCoverageSummaryOf } from './formulaRowInsights'
 import { isPresetFormulaSource, isProjectStandard, rowEditScopeOf } from './formulaRowScope'
 import { normalizeWpCode, resolveCurrentWpSheet } from './wpSheetResolve'
+import { STATIC_NOTE_TREE } from './noteStaticTree'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
@@ -711,7 +712,7 @@ import {
 } from '@/composables/useFormulaScopeCatalog'
 import { resolveShortLink } from '@/views/composables/workpaperShortLink'
 import { eventBus } from '@/utils/eventBus'
-import { noteSectionToNodeKey, buildNoteFormulaRows, buildNoteSectionRows, isNoteDomainNodeKey, mergeNoteUserFormulaRows, type NotePresetNote, type NoteUserFormula } from './noteScopeTargeting'
+import { noteSectionToNodeKey, buildNoteFormulaRows, buildNoteSectionRows, buildNoteTreeFromProjectData, isNoteDomainNodeKey, mergeNoteUserFormulaRows, type NotePresetNote, type NoteUserFormula } from './noteScopeTargeting'
 // Task 4.1 / ADR-FMC-04：弹窗附注节点改调 list_note_formulas（含用户编辑集 _user_formulas）。
 import { noteFormula as P_nf } from '@/services/apiPaths/formula'
 import type { CanonicalWorkpaperLocation } from '@/shared/contracts/gc0'
@@ -1407,171 +1408,9 @@ async function fetchNoteTree() {
   } catch { /* ignore, fallback to static tree */ }
 }
 
-/** 从项目级附注数据构建章节树（动态，项目不同结构不同） */
-function buildNoteTreeFromProjectData(notes: Array<{ note_section: string; section_title?: string; tables?: any[]; check_presets?: Record<string, any> }>): any[] {
-  const CHAPTER_ORDER = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七']
-  const chapterMap: Record<string, { label: string; children: any[] }> = {}
-
-  for (const n of notes) {
-    const sectionId = n.note_section || ''
-    const title = n.section_title || sectionId
-    // 提取章节编号
-    const chMatch = sectionId.match(/^([一二三四五六七八九十]+(?:[一二三四五六七八九十])?)/)
-    const chapter = chMatch ? chMatch[1] : '其他'
-
-    if (!chapterMap[chapter]) {
-      chapterMap[chapter] = { label: `${chapter}、${title.split('、')[0] || ''}`, children: [] }
-    }
-    chapterMap[chapter].children.push({
-      key: noteSectionToNodeKey(sectionId),
-      label: title.length > 24 ? title.slice(0, 24) + '…' : title,
-      icon: '',
-      _sectionTitle: title,
-      _sectionId: sectionId,
-      _tableCount: n.tables?.length || 0,
-      count: n.check_presets ? Object.keys(n.check_presets).length : 0,
-    })
-  }
-
-  const result: any[] = []
-  for (const ch of CHAPTER_ORDER) {
-    if (chapterMap[ch]) {
-      result.push({
-        key: `note_chapter_${ch}`,
-        label: chapterMap[ch].label,
-        icon: '',
-        children: chapterMap[ch].children,
-      })
-    }
-  }
-  if (chapterMap['其他']?.children.length) {
-    result.push({ key: 'note_chapter_other', label: '其他', icon: '', children: chapterMap['其他'].children })
-  }
-  return result
-}
 
 // 静态附注树（降级用 / ACNR 尚未覆盖 note 域时显示）
 // 结构与致同 2025 修订版附注模板全章节对齐，key 遵循 ACNR note 索引语法 `note:{section_id}`
-const staticNoteTree = [
-  { key: 'note_chapter_yi', label: '一、公司概况', icon: '', children: [
-    { key: 'note_yi_1', label: '公司注册地/组织形式/总部', icon: '', _sectionTitle: '公司概况' },
-    { key: 'note_yi_2', label: '经营范围/主要业务', icon: '', _sectionTitle: '经营范围' },
-  ]},
-  { key: 'note_chapter_er', label: '二、编制基础', icon: '', children: [
-    { key: 'note_er_1', label: '编制基础说明', icon: '', _sectionTitle: '编制基础' },
-    { key: 'note_er_2', label: '持续经营', icon: '', _sectionTitle: '持续经营' },
-  ]},
-  { key: 'note_chapter_san', label: '三、重要会计政策及估计', icon: '', children: [
-    { key: 'note_san_1', label: '遵循企业准则声明', icon: '', _sectionTitle: '遵循企业准则声明' },
-    { key: 'note_san_2', label: '会计期间', icon: '', _sectionTitle: '会计期间' },
-    { key: 'note_san_3', label: '营业周期', icon: '', _sectionTitle: '营业周期' },
-    { key: 'note_san_4', label: '记账本位币', icon: '', _sectionTitle: '记账本位币' },
-    { key: 'note_san_5', label: '金融工具分类', icon: '', _sectionTitle: '金融工具分类' },
-    { key: 'note_san_6', label: '金融资产减值', icon: '', _sectionTitle: '金融资产减值' },
-    { key: 'note_san_7', label: '存货', icon: '', _sectionTitle: '存货' },
-    { key: 'note_san_8', label: '固定资产', icon: '', _sectionTitle: '固定资产' },
-    { key: 'note_san_9', label: '无形资产', icon: '', _sectionTitle: '无形资产' },
-    { key: 'note_san_10', label: '长期股权投资', icon: '', _sectionTitle: '长期股权投资' },
-    { key: 'note_san_11', label: '投资性房地产', icon: '', _sectionTitle: '投资性房地产' },
-    { key: 'note_san_12', label: '收入确认', icon: '', _sectionTitle: '收入确认' },
-    { key: 'note_san_13', label: '政府补助', icon: '', _sectionTitle: '政府补助' },
-    { key: 'note_san_14', label: '所得税', icon: '', _sectionTitle: '所得税' },
-    { key: 'note_san_15', label: '租赁', icon: '', _sectionTitle: '租赁' },
-    { key: 'note_san_16', label: '重要会计估计和判断', icon: '', _sectionTitle: '重要会计估计和判断' },
-  ]},
-  { key: 'note_chapter_si', label: '四、税项', icon: '', children: [
-    { key: 'note_si_1', label: '主要税种及税率', icon: '', _sectionTitle: '主要税种及税率' },
-    { key: 'note_si_2', label: '税收优惠', icon: '', _sectionTitle: '税收优惠' },
-  ]},
-  { key: 'note_chapter_wu', label: '五、报表科目注释', icon: '', children: [
-    // ── 资产类 ──
-    { key: 'note_wu_cash', label: '货币资金', icon: '', _sectionTitle: '货币资金' },
-    { key: 'note_wu_trading_fa', label: '交易性金融资产', icon: '', _sectionTitle: '交易性金融资产' },
-    { key: 'note_wu_notes_recv', label: '应收票据', icon: '', _sectionTitle: '应收票据' },
-    { key: 'note_wu_ar', label: '应收账款', icon: '', _sectionTitle: '应收账款' },
-    { key: 'note_wu_recv_financing', label: '应收款项融资', icon: '', _sectionTitle: '应收款项融资' },
-    { key: 'note_wu_prepay', label: '预付款项', icon: '', _sectionTitle: '预付款项' },
-    { key: 'note_wu_other_recv', label: '其他应收款', icon: '', _sectionTitle: '其他应收款' },
-    { key: 'note_wu_inventory', label: '存货', icon: '', _sectionTitle: '存货' },
-    { key: 'note_wu_contract_asset', label: '合同资产', icon: '', _sectionTitle: '合同资产' },
-    { key: 'note_wu_noncurrent_1y', label: '一年内到期非流动资产', icon: '', _sectionTitle: '一年内到期非流动资产' },
-    { key: 'note_wu_other_current', label: '其他流动资产', icon: '', _sectionTitle: '其他流动资产' },
-    { key: 'note_wu_lt_recv', label: '长期应收款', icon: '', _sectionTitle: '长期应收款' },
-    { key: 'note_wu_lt_equity', label: '长期股权投资', icon: '', _sectionTitle: '长期股权投资' },
-    { key: 'note_wu_other_equity', label: '其他权益工具投资', icon: '', _sectionTitle: '其他权益工具投资' },
-    { key: 'note_wu_other_noncurrent_fa', label: '其他非流动金融资产', icon: '', _sectionTitle: '其他非流动金融资产' },
-    { key: 'note_wu_invest_property', label: '投资性房地产', icon: '', _sectionTitle: '投资性房地产' },
-    { key: 'note_wu_fixed_asset', label: '固定资产', icon: '', _sectionTitle: '固定资产' },
-    { key: 'note_wu_cip', label: '在建工程', icon: '', _sectionTitle: '在建工程' },
-    { key: 'note_wu_rou', label: '使用权资产', icon: '', _sectionTitle: '使用权资产' },
-    { key: 'note_wu_intangible', label: '无形资产', icon: '', _sectionTitle: '无形资产' },
-    { key: 'note_wu_goodwill', label: '商誉', icon: '', _sectionTitle: '商誉' },
-    { key: 'note_wu_lt_prepaid', label: '长期待摊费用', icon: '', _sectionTitle: '长期待摊费用' },
-    { key: 'note_wu_deferred_tax_asset', label: '递延所得税资产', icon: '', _sectionTitle: '递延所得税资产' },
-    { key: 'note_wu_other_noncurrent', label: '其他非流动资产', icon: '', _sectionTitle: '其他非流动资产' },
-    // ── 负债类 ──
-    { key: 'note_wu_st_borrow', label: '短期借款', icon: '', _sectionTitle: '短期借款' },
-    { key: 'note_wu_trading_fl', label: '交易性金融负债', icon: '', _sectionTitle: '交易性金融负债' },
-    { key: 'note_wu_notes_payable', label: '应付票据', icon: '', _sectionTitle: '应付票据' },
-    { key: 'note_wu_ap', label: '应付账款', icon: '', _sectionTitle: '应付账款' },
-    { key: 'note_wu_advance_recv', label: '预收款项/合同负债', icon: '', _sectionTitle: '合同负债' },
-    { key: 'note_wu_employee_pay', label: '应付职工薪酬', icon: '', _sectionTitle: '应付职工薪酬' },
-    { key: 'note_wu_tax_payable', label: '应交税费', icon: '', _sectionTitle: '应交税费' },
-    { key: 'note_wu_other_payable', label: '其他应付款', icon: '', _sectionTitle: '其他应付款' },
-    { key: 'note_wu_current_1y', label: '一年内到期非流动负债', icon: '', _sectionTitle: '一年内到期非流动负债' },
-    { key: 'note_wu_other_current_liab', label: '其他流动负债', icon: '', _sectionTitle: '其他流动负债' },
-    { key: 'note_wu_lt_borrow', label: '长期借款', icon: '', _sectionTitle: '长期借款' },
-    { key: 'note_wu_bonds_payable', label: '应付债券', icon: '', _sectionTitle: '应付债券' },
-    { key: 'note_wu_lease_liab', label: '租赁负债', icon: '', _sectionTitle: '租赁负债' },
-    { key: 'note_wu_lt_payable', label: '长期应付款', icon: '', _sectionTitle: '长期应付款' },
-    { key: 'note_wu_deferred_tax_liab', label: '递延所得税负债', icon: '', _sectionTitle: '递延所得税负债' },
-    { key: 'note_wu_provision', label: '预计负债', icon: '', _sectionTitle: '预计负债' },
-    { key: 'note_wu_deferred_income', label: '递延收益', icon: '', _sectionTitle: '递延收益' },
-    // ── 权益类 ──
-    { key: 'note_wu_share_capital', label: '股本/实收资本', icon: '', _sectionTitle: '股本' },
-    { key: 'note_wu_capital_reserve', label: '资本公积', icon: '', _sectionTitle: '资本公积' },
-    { key: 'note_wu_other_ci', label: '其他综合收益', icon: '', _sectionTitle: '其他综合收益' },
-    { key: 'note_wu_surplus_reserve', label: '盈余公积', icon: '', _sectionTitle: '盈余公积' },
-    { key: 'note_wu_undist_profit', label: '未分配利润', icon: '', _sectionTitle: '未分配利润' },
-    // ── 损益类 ──
-    { key: 'note_wu_revenue', label: '营业收入/营业成本', icon: '', _sectionTitle: '营业收入' },
-    { key: 'note_wu_tax_surcharge', label: '税金及附加', icon: '', _sectionTitle: '税金及附加' },
-    { key: 'note_wu_selling_exp', label: '销售费用', icon: '', _sectionTitle: '销售费用' },
-    { key: 'note_wu_admin_exp', label: '管理费用', icon: '', _sectionTitle: '管理费用' },
-    { key: 'note_wu_rd_exp', label: '研发费用', icon: '', _sectionTitle: '研发费用' },
-    { key: 'note_wu_finance_exp', label: '财务费用', icon: '', _sectionTitle: '财务费用' },
-    { key: 'note_wu_other_income', label: '其他收益', icon: '', _sectionTitle: '其他收益' },
-    { key: 'note_wu_invest_income', label: '投资收益', icon: '', _sectionTitle: '投资收益' },
-    { key: 'note_wu_credit_loss', label: '信用减值损失', icon: '', _sectionTitle: '信用减值损失' },
-    { key: 'note_wu_asset_loss', label: '资产减值损失', icon: '', _sectionTitle: '资产减值损失' },
-    { key: 'note_wu_asset_disposal', label: '资产处置收益', icon: '', _sectionTitle: '资产处置收益' },
-    { key: 'note_wu_non_op_income', label: '营业外收入', icon: '', _sectionTitle: '营业外收入' },
-    { key: 'note_wu_non_op_exp', label: '营业外支出', icon: '', _sectionTitle: '营业外支出' },
-    { key: 'note_wu_income_tax', label: '所得税费用', icon: '', _sectionTitle: '所得税费用' },
-  ]},
-  { key: 'note_chapter_liu', label: '六、其他重要事项', icon: '', children: [
-    { key: 'note_liu_1', label: '分部报告', icon: '', _sectionTitle: '分部报告' },
-    { key: 'note_liu_2', label: '金融工具风险', icon: '', _sectionTitle: '金融工具风险' },
-    { key: 'note_liu_3', label: '公允价值层次', icon: '', _sectionTitle: '公允价值层次' },
-  ]},
-  { key: 'note_chapter_qi', label: '七、关联方关系及交易', icon: '', children: [
-    { key: 'note_qi_1', label: '关联方清单', icon: '', _sectionTitle: '关联方清单' },
-    { key: 'note_qi_2', label: '关联交易', icon: '', _sectionTitle: '关联交易' },
-    { key: 'note_qi_3', label: '关联方应收应付', icon: '', _sectionTitle: '关联方应收应付' },
-  ]},
-  { key: 'note_chapter_ba', label: '八、或有事项', icon: '', children: [
-    { key: 'note_ba_1', label: '未决诉讼', icon: '', _sectionTitle: '未决诉讼' },
-    { key: 'note_ba_2', label: '担保事项', icon: '', _sectionTitle: '担保事项' },
-  ]},
-  { key: 'note_chapter_jiu', label: '九、承诺事项', icon: '', children: [
-    { key: 'note_jiu_1', label: '资本承诺', icon: '', _sectionTitle: '资本承诺' },
-    { key: 'note_jiu_2', label: '经营租赁承诺', icon: '', _sectionTitle: '经营租赁承诺' },
-  ]},
-  { key: 'note_chapter_shi', label: '十、资产负债表日后事项', icon: '', children: [
-    { key: 'note_shi_1', label: '日后调整事项', icon: '', _sectionTitle: '日后调整事项' },
-    { key: 'note_shi_2', label: '日后非调整事项', icon: '', _sectionTitle: '日后非调整事项' },
-  ]},
-]
 
 // ── ACNR 五域导航树（动态构建，与地址坐标名称库一致） ──
 // 域标签与图标映射（五域 + 合并/表间/质量规则扩展）
@@ -1876,7 +1715,7 @@ const treeData = computed(() => {
   // 3. 附注域（动态加载，降级静态）
   acnrDrivenTree.push({
     key: 'note', label: DOMAIN_TREE_META.note.label, icon: DOMAIN_TREE_META.note.icon,
-    children: noteTreeChildren.value.length ? noteTreeChildren.value : staticNoteTree,
+    children: noteTreeChildren.value.length ? noteTreeChildren.value : STATIC_NOTE_TREE,
   })
 
   // 4. 底稿域（wp）— 从 ACNR catalog 动态构建，按 cycle → parent → sheet 三级
@@ -2858,7 +2697,7 @@ function resolveNoteSectionRef(nodeKey: string): { sectionId: string; sectionTit
       if (child.key === nodeKey) return { sectionId: child._sectionId || '', sectionTitle: child._sectionTitle || child.label }
     }
   }
-  for (const group of staticNoteTree) {
+  for (const group of STATIC_NOTE_TREE) {
     for (const child of (group.children || [])) {
       if (child.key === nodeKey) return { sectionId: '', sectionTitle: (child as any)._sectionTitle || child.label }
     }
