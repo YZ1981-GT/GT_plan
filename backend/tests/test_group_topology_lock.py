@@ -58,7 +58,7 @@ def _call_lines(node: ast.AST, name: str) -> list[int]:
     ("app/services/project_subsidiary_attachment_service.py", "attach_subsidiaries", "apply_group_values"),
     ("app/routers/project_wizard.py", "delete_project", "soft_delete"),
     ("app/routers/project_wizard.py", "batch_delete_projects", "soft_delete"),
-    ("app/routers/project_config.py", "update_project_config", "flush"),
+    ("app/services/project_config_service.py", "update_config", "flush"),
     ("app/services/standard_unification_service.py", "set_standard", "_read_standard"),
 ])
 def test_topology_writers_lock_before_sensitive_work(relative: str, symbol: str, first_sensitive: str):
@@ -78,7 +78,7 @@ def test_project_restore_locks_before_clearing_deleted_flag():
 
 def test_all_group_link_recompute_callers_are_explicitly_reviewed():
     expected = {
-        ("app/routers/project_config.py", "update_project_config"),
+        ("app/services/project_config_service.py", "update_config"),
         ("app/services/project_subsidiary_attachment_service.py", "attach_subsidiaries"),
         ("app/routers/project_wizard.py", "delete_project"),
         ("app/routers/project_wizard.py", "batch_delete_projects"),
@@ -123,7 +123,7 @@ _CALLER_LOCKED_HELPERS = {
     ("app/services/project_wizard_service.py", "_sync_basic_info_to_project"): "_sync_basic_info_to_project",
 }
 _PROJECT_TOPOLOGY_WRITERS = {
-    ("app/routers/project_config.py", "update_project_config"),
+    ("app/services/project_config_service.py", "ProjectConfigService.update_config"),
     ("app/routers/project_wizard.py", "update_parent_code"),
     ("app/services/batch_project_execution.py", "apply_validation_plan"),
     ("app/services/continuous_audit_service.py", "ContinuousAuditService.create_next_year"),
@@ -316,16 +316,26 @@ async def write(db, actor):
 
 
 def test_project_purge_rechecks_deleted_state_under_restore_lock():
+    """三个永久删除入口都先取年度锁并复核仍在回收站，再交统一 purge service（它在行锁下再查一次 is_deleted）。
+
+    2026-12-28：``_cascade_delete_project`` 已由 ``ProjectPurgeService`` 取代；批量入口曾在 3cd7352a6 合并时
+    丢了 ``return await _batch_purge_projects(...)``，项目落到 ``bulk_hard_delete`` 直接按 ORM 删行。
+    """
     source = (ROOT / "app/routers/recycle_bin.py").read_text(encoding="utf-8")
     _hits, calls = _scan_source(source, "app/routers/recycle_bin.py")
     for owner, writer in (
-        ("permanently_delete", "_cascade_delete_project"),
-        ("batch_permanently_delete", "bulk_hard_delete"),
-        ("empty_recycle_bin", "_cascade_delete_project"),
+        ("permanently_delete", "_purge_project_in_current_transaction"),
+        ("batch_permanently_delete", "_batch_purge_projects"),
+        ("empty_recycle_bin", "_batch_purge_projects"),
     ):
         site_calls = calls[("app/routers/recycle_bin.py", owner)]
         locks = [line for name, line in site_calls if name == "_lock_deleted_projects_for_purge"]
         writes = [line for name, line in site_calls if name == writer]
         assert locks and writes and min(locks) < min(writes), owner
-    cascade = source.split("async def _cascade_delete_project(", 1)[1].split("\nasync def ", 1)[0]
-    assert "DELETE FROM projects WHERE id = $1::uuid AND is_deleted = true" in cascade
+    batch = _functions(ROOT / "app/routers/recycle_bin.py")["batch_permanently_delete"]
+    project_branch = next(n for n in ast.walk(batch) if isinstance(n, ast.If) and "'project'" in ast.unparse(n.test))
+    assert any(isinstance(n, ast.Return) and "_batch_purge_projects" in ast.unparse(n) for n in project_branch.body), \
+        "批量永久删项目必须在项目分支内 return 统一 purge 结果，不能落到 bulk_hard_delete"
+    purge = _functions(ROOT / "app/services/project_purge_service.py")
+    assert "project.is_deleted is not True" in ast.unparse(purge["_lock_project"])
+    assert "with_for_update" in ast.unparse(purge["_lock_project"])

@@ -642,7 +642,10 @@ async def batch_permanently_delete(
         result["file_cleanup"] = await _unlink_purged_files(db, file_refs)
         return result
     if item_type == "project":
-        await _lock_deleted_projects_for_purge(db, list(rows))
+        # 必须走统一 purge service（保留期、级联子表、文件清理）；3cd7352a6（2026-11-01）合并时丢了这行 return，
+        # 批量永久删项目一直落到下面的 bulk_hard_delete、按 ORM 直接删 projects 行
+        rows = await _lock_deleted_projects_for_purge(db, list(rows))
+        return await _batch_purge_projects(db, user, list(rows), body.ids)
     if item_type == "adjustment":
         representatives: dict[UUID, Any] = {}
         for row in rows:

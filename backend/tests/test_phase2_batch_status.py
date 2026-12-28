@@ -21,23 +21,19 @@ from app.routers.workpaper_batch_status import (
 class TestTransitionRules:
     """状态转换规则测试"""
 
-    def test_submit_review_from_draft(self):
-        assert _TRANSITIONS["submit_review"]["draft"] == "in_review"
+    # 现行状态机（提交复核已迁到 /working-papers/batch-submit，旧入口对 submit_review 返回 410；
+    # 编制完成状态是 edit_complete，不再有 in_review / completed）
+    def test_submit_review_is_no_longer_a_transition(self):
+        assert "submit_review" not in _TRANSITIONS
 
-    def test_submit_review_from_in_review_not_allowed(self):
-        assert "in_review" not in _TRANSITIONS["submit_review"]
+    def test_return_to_draft_from_edit_complete(self):
+        assert _TRANSITIONS["return_to_draft"] == {"edit_complete": "draft"}
 
-    def test_return_to_draft_from_in_review(self):
-        assert _TRANSITIONS["return_to_draft"]["in_review"] == "draft"
+    def test_mark_complete_from_draft_or_revision_required(self):
+        assert _TRANSITIONS["mark_complete"] == {"draft": "edit_complete", "revision_required": "edit_complete"}
 
-    def test_mark_complete_from_in_review(self):
-        assert _TRANSITIONS["mark_complete"]["in_review"] == "completed"
-
-    def test_mark_complete_from_draft(self):
-        assert _TRANSITIONS["mark_complete"]["draft"] == "completed"
-
-    def test_mark_complete_from_completed_not_allowed(self):
-        assert "completed" not in _TRANSITIONS["mark_complete"]
+    def test_mark_complete_from_edit_complete_not_allowed(self):
+        assert "edit_complete" not in _TRANSITIONS["mark_complete"]
 
 
 class TestBatchStatusRequest:

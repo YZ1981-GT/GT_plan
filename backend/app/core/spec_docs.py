@@ -42,7 +42,7 @@ from typing import Mapping, Sequence
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SPECS_ROOT = _REPO_ROOT / ".kiro" / "specs"
 
-__all__ = ["resolve_spec_dir", "specs_root"]
+__all__ = ["latest_spec_dir", "resolve_spec_dir", "specs_root"]
 
 
 def specs_root(repo_root: Path | None = None) -> Path:
@@ -102,5 +102,31 @@ def resolve_spec_dir(
         for candidate in sorted(archive_root.glob(f"*/{spec_name}")):
             if qualifies(candidate):
                 return candidate
+        # 平铺归档 `_archive/NNN-<spec_name>/`（2026-11 起的归档写法）；排在嵌套写法之后，
+        # 原先能在嵌套归档里找到的调用方结果不变。编号大的（新归档）优先。
+        for candidate in sorted(_flat_archives(root, spec_name), key=_archive_number, reverse=True):
+            if qualifies(candidate):
+                return candidate
 
     return active
+
+
+def _archive_number(path: Path) -> int:
+    return int(path.name.split("-", 1)[0])
+
+
+def _flat_archives(root: Path, spec_name: str) -> list[Path]:
+    return [p for p in (root / "_archive").glob(f"*-{spec_name}") if p.name.split("-", 1)[0].isdigit()]
+
+
+def latest_spec_dir(spec_name: str, *, repo_root: Path | None = None) -> Path:
+    """spec 的「当前」目录：活跃目录存在就用它，否则取编号最大的平铺归档 `_archive/NNN-<spec_name>/`。
+
+    与 :func:`resolve_spec_dir` 不同，这里不回退到嵌套归档（那是更早的冻结快照）。都没有时返回活跃路径。
+    """
+    root = specs_root(repo_root)
+    active = root / spec_name
+    if active.exists():
+        return active
+    flat = _flat_archives(root, spec_name)
+    return max(flat, key=_archive_number) if flat else active

@@ -84,12 +84,21 @@ from typing import Any
 import pytest
 
 _REPO = Path(__file__).resolve().parents[3]
-_SPEC_DIR = (
-    _REPO
-    / ".kiro"
-    / "specs"
-    / "workpaper-html-onlyoffice-bidirectional-writeback-closure"
-)
+def _spec_dir() -> Path:
+    import sys
+    if str(_REPO / "backend") not in sys.path:
+        sys.path.insert(0, str(_REPO / "backend"))
+    from app.core.spec_docs import resolve_spec_dir
+    # 本门读带完整依赖图（含 `gates`）的那份 tasks.md：活跃目录已不存在，2026-11-16 交接归档的
+    # `_archive/180-<spec>/` 是重写后的交接版、没有依赖图，冻结快照在嵌套归档里，按内容挑。
+    return resolve_spec_dir(
+        "workpaper-html-onlyoffice-bidirectional-writeback-closure",
+        require_files=("tasks.md",),
+        require_matches={"tasks.md": (r"^## Task Dependency Graph", r'"gates"\s*:')},
+    )
+
+
+_SPEC_DIR = _spec_dir()
 _TASKS_MD = _SPEC_DIR / "tasks.md"
 _SPEC_EVIDENCE_DIR = _SPEC_DIR / "evidence"
 _DATA_DIR = _REPO / "backend" / "data"

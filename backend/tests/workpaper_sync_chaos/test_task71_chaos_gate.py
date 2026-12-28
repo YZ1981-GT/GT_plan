@@ -52,7 +52,6 @@ GUARD_REL = "backend/tests/workpaper_sync_chaos/test_task71_chaos_gate.py"
 GATE_PATH = REPO / GATE_REL
 REPORT_PATH = REPO / REPORT_REL
 UPSTREAM_GATE = REPO / "backend/scripts/check/check_task68_backend_chain_independent_regression.py"
-TASKS_MD = REPO / ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/tasks.md"
 
 
 def _load_gate() -> Any:
@@ -65,6 +64,10 @@ def _load_gate() -> Any:
     sys.modules["task71_gate"] = module
     spec.loader.exec_module(module)
     return module
+
+
+#: 与门同一份 tasks.md（门经 ``resolve_spec_dir`` 解析：活跃目录或归档）
+TASKS_MD = _load_gate().TASKS_MD
 
 
 @pytest.fixture(scope="module")

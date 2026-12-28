@@ -8,7 +8,15 @@ from pathlib import Path
 from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[3]
-SPEC = ROOT / ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure"
+def _spec_dir() -> Path:
+    import sys
+    if str(ROOT / "backend") not in sys.path:
+        sys.path.insert(0, str(ROOT / "backend"))
+    from app.core.spec_docs import latest_spec_dir  # 2026-11-16 起 spec 平铺归档到 _archive/180-<spec>/
+    return latest_spec_dir("workpaper-html-onlyoffice-bidirectional-writeback-closure")
+
+
+SPEC = _spec_dir()
 GENERATOR = ROOT / "backend/scripts/gen/generate_workpaper_sync_current_state.py"
 OUTPUT = ROOT / "backend/data/workpaper_sync_current_state.json"
 PARADIGM = ROOT / "backend/data/workpaper_sync_migration_paradigm.json"

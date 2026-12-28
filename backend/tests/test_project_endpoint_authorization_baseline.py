@@ -466,7 +466,8 @@ def _scan_identity_only() -> list[tuple[str, str]]:
 #: R4.5 / R9 —— 抽样增强三端点（截止测试 / 账龄分析 / 月度明细）、报告复核溯源两端点（章节溯源 / 发现汇总）、
 #: 底稿序时账分析一端点补项目只读门，降 6；远端头那 2 个新增的仅登录端点不在本 spec 范围，仍计在 148 里。
 #: 2026-11-12 现算 146（本 spec R2.6 向导保存与确认改挂项目级 edit 门，减少 2）。
-_IDENTITY_ONLY_BASELINE = 146
+#: 2026-12-28 现算 145：高级查询死代码清退删除只挂登录校验的 ``GET /api/custom-query/index-health``（v1.0.703）。
+_IDENTITY_ONLY_BASELINE = 145
 
 
 def test_identity_only_endpoints_do_not_grow():

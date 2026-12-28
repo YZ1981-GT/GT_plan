@@ -48,8 +48,6 @@ GUARD_REL = "backend/tests/workpaper_sync_predelete/test_task72_pre_delete_eligi
 
 GATE_PATH = REPO / GATE_REL
 REPORT_PATH = REPO / REPORT_REL
-SPEC_DIR = REPO / ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure"
-TASKS_MD = SPEC_DIR / "tasks.md"
 
 
 def _load_gate() -> Any:
@@ -61,6 +59,11 @@ def _load_gate() -> Any:
     sys.modules["task72_gate"] = module
     spec.loader.exec_module(module)
     return module
+
+
+#: 与门同一份 spec 目录（门经 ``resolve_spec_dir`` 解析：活跃目录或归档）
+SPEC_DIR = _load_gate().SPEC_DIR
+TASKS_MD = SPEC_DIR / "tasks.md"
 
 
 @pytest.fixture(scope="module")

@@ -81,7 +81,15 @@ OWNER_TASK: Final[str] = "72"
 SPEC: Final[str] = "workpaper-html-onlyoffice-bidirectional-writeback-closure"
 SCHEMA_VERSION: Final[str] = "task72-pre-delete-eligibility:v1"
 
-SPEC_DIR: Final[Path] = REPO / ".kiro" / "specs" / SPEC
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _spec_dir import resolve_spec_dir  # noqa: E402  活跃目录或归档（同 task71 门）
+
+SPEC_DIR: Final[Path] = resolve_spec_dir(
+    SPEC,
+    require_files=["tasks.md", "design.md", "requirements.md"],
+    require_matches={"tasks.md": (rf"^\s*-\s\[[ x~\-]\]\s+{TASK_NUMBER}\.",)},
+)
 TASKS_MD: Final[Path] = SPEC_DIR / "tasks.md"
 DESIGN_MD: Final[Path] = SPEC_DIR / "design.md"
 REQUIREMENTS_MD: Final[Path] = SPEC_DIR / "requirements.md"

@@ -61,8 +61,14 @@ _REQUIREMENTS_MD = _FROZEN_SPEC_DIR / "requirements.md"
 _DESIGN_MD = _FROZEN_SPEC_DIR / "design.md"
 
 
-#: active（重写后）的 tasks.md —— 只读当前归属方点名的待清行。
-_ACTIVE_TASKS_MD = _REPO / ".kiro" / "specs" / _SPEC_NAME / "tasks.md"
+#: active（重写后）的 tasks.md —— 只读当前归属方点名的待清行。2026-11-16 起整份 spec 平铺归档到
+#: `_archive/180-<spec>/`，活跃目录不存在时取最新的平铺归档（不是上面那份嵌套的冻结快照）。
+def _active_tasks_md() -> Path:
+    from app.core.spec_docs import latest_spec_dir
+    return latest_spec_dir(_SPEC_NAME) / "tasks.md"
+
+
+_ACTIVE_TASKS_MD = _active_tasks_md()
 
 
 _MILESTONE_DEFINITIONS_PATH = (

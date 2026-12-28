@@ -259,7 +259,6 @@ async def create_project(
     company_code = normalize_uscc_input(data.company_code) or ""
     if not company_code:
         raise HTTPException(status_code=422, detail="企业代码为必填项")
-    data.company_code = company_code
 
     # 3. USCC 格式校验（R2.1：报错带字段名）
     uscc_valid, uscc_error = validate_uscc(company_code)
@@ -275,6 +274,7 @@ async def create_project(
     from app.services.group_topology_lock import lock_topology_years
 
     await lock_topology_years(db, [audit_year])
+    data.company_code = company_code  # 规范值写回放在年度锁之后（拓扑写入面守卫）
     if not uniqueness_checked:
         is_unique, uniqueness_error = await check_uniqueness(
             company_code, audit_year, report_scope, db
