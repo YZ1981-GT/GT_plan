@@ -15,7 +15,7 @@
 
 ### 仍需复核/未彻底关闭的点
 
-- **F01**：新推送 dry-run 已实测 77 设计/17 数据/1 配置；K3「按款项性质列示」配置缺口根因是 `sub_table_data` 缺表，需核对 K3 披露明细并重新同步（属真实同步/配置问题）。
+- **F01**：新推送 dry-run 已实测 77 设计/17 数据/1 配置；K3「按款项性质列示」配置缺口根因是旧同步结果 `sub_table_data` 缺表，已在隔离库事务内验证重新同步后缺口消失（77 设计/17 数据/0 配置），真实项目需重存/重同步 K3 披露。
 - **F03**：“打开底稿”定位到对应底稿与工作表级，尚未把语义条目映射到编辑器精确单元格坐标。
 - **F04/F06/F07**：代码、测试与隔离库验证通过，最终真实浏览器页面走查尚未执行。
 - **S04**：UI 人工确认交互未做浏览器验收；多分录、缺附件、OCR 识别不一致以 19 项测试与隔离库数据核对为主。
@@ -43,7 +43,7 @@
 | D6、G3、M1 共 5 项 | 已归为设计性跳过（国企模板不适用上市版明细；零值不补行）。 |
 | E1「数字货币」2 项 | 隔离库无 1502 数字货币科目，按企业实际应为空/0；旧逻辑误报数据缺口，已在 `498c48170` 修复为设计性跳过。新推送预期 **77 设计 / 17 数据 / 1 配置**，待新任务确认。 |
 | D4 等损益类上期取数、M6 上年年初余额 | 原因指向缺少 2024 年试算表/上年项目，隔离库确无 2024 年项目，属于真实数据缺口，不是代码缺陷。 |
-| K3「按款项性质列示」表 1 项 | 根因已定位：附注八、42 的 `_tables` 含“按款项性质列示”，但底稿同步结果 `sub_table_data` 只有 4 张表（应付利息/应付股利/其他应付款/重要的已逾期未支付利息情况），缺该表；`has_table` 在存在 `sub_table_data` 时只看其键，故按配置缺口跳过。需核对 K3 披露明细并重新同步补齐 `sub_table_data`。 |
+| K3「按款项性质列示」表 1 项 | 根因已定位并验证：附注八、42 的 `_tables` 含“按款项性质列示”，但旧同步结果 `sub_table_data` 只有 4 张表，缺该表；`has_table` 在存在 `sub_table_data` 时只看其键，故按配置缺口跳过。隔离库事务内用现有“按款项性质列示”数据重新同步后，配置缺口消失（**77 设计 / 17 数据 / 0 配置**）；K3 子表规则因表内无“其他应付款”行转为 `fallback_to_total`（设计性，公式推送不新建行）。需在真实项目重存/重同步 K3 披露触发一次同步。 |
 
 ## 二、一键抽凭
 
@@ -73,4 +73,4 @@
 - [公式编辑范围](../tmp_formula_dn_1226/formula_scope_acceptance.json) · [集团无实时推送验收](../tmp_formula_dn_1226/consol_poll_browser.json) · [统一回执](../tmp_formula_dn_1226/unified_receipt_check.json) · [跳过分类与模拟链接](../tmp_formula_dn_1226/skip_review.json)
 - [医疗器械隔离库核对](../tmp_formula_dn_1226/med_check.json) · [四张空抽表诊断](../tmp_formula_dn_1226/empty_tables_check.json) · [D2 根因对比](../tmp_formula_dn_1226/d2_root_compare.json)
 - [S05 抽样人工复算](../tmp_formula_dn_1226/sampling_accuracy_check.json) · [F08 公式绑定审计](../tmp_formula_dn_1226/f08_audit.json) · [L7/M8 元数据](../tmp_formula_dn_1226/f08_l7m8.json)
-- [F01 新推送实测](../tmp_formula_dn_1226/f01_new_push.json) · [K3 表名清单](../tmp_formula_dn_1226/k3_names.txt) · [F04 项目覆盖端到端](../tmp_formula_dn_1226/f04_e2e.json) · [S04 OCR/附件核对](../tmp_formula_dn_1226/s04_check.json) · [S04 OCR 确认保护](../tmp_formula_dn_1226/s04_confirm.json) · [S02 真实副本重抽](../tmp_formula_dn_1226/s02_real_copy.json) · [S03 阶段环境](../tmp_formula_dn_1226/s03_projects.json) · [S03 预审转年审验收](../tmp_formula_dn_1226/s03_real_copy.json)
+- [F01 新推送实测](../tmp_formula_dn_1226/f01_new_push.json) · [K3 表名清单](../tmp_formula_dn_1226/k3_names.txt) · [K3 重同步验证](../tmp_formula_dn_1226/k3_resync_check.json) · [F04 项目覆盖端到端](../tmp_formula_dn_1226/f04_e2e.json) · [S04 OCR/附件核对](../tmp_formula_dn_1226/s04_check.json) · [S04 OCR 确认保护](../tmp_formula_dn_1226/s04_confirm.json) · [S02 真实副本重抽](../tmp_formula_dn_1226/s02_real_copy.json) · [S03 阶段环境](../tmp_formula_dn_1226/s03_projects.json) · [S03 预审转年审验收](../tmp_formula_dn_1226/s03_real_copy.json)
