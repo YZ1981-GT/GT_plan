@@ -1,6 +1,13 @@
 """全链路一致性校验服务
 
-Phase 9 Task 9.16/9.20: 四表→试算表→报表→附注→底稿 五环校验
+spec dashboard-consistency-gate-source：检查项来自一致性门禁 ``ConsistencyGate.run_all_checks``
+（五态：通过 / 失败 / 未执行 / 不适用 / 异常），不再自判「有数据就通过」的假项；
+另保留「调整额快照→实时」一项真比对（门禁没有同类检查，见 requirements R2.3）。
+
+原先的四个假判定（四表→试算表 / 试算表→报表 / 报表→附注 / 附注→底稿）与
+只看 ``prefill_stale`` 的试算表→底稿已删除——门禁的试算平衡 / 报表平衡 /
+利润表勾稽 / 附注完整性 / 数据新鲜度等检查覆盖同一环节且是真比对。
+异常也不再「降级通过」：任一项异常按 ``error`` 返回，不计入通过。
 """
 
 from __future__ import annotations
@@ -15,6 +22,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
+#: 调整额检查项的固定名与 branch_id（形状与门禁项一致）
+_ADJ_CHECK_NAME = "调整额快照→实时"
+_ADJ_BRANCH_ID = "adj_snapshot_vs_realtime"
+
+
+def _counts_of(checks: list[dict]) -> dict[str, int]:
+    """按五态现算计数（含调整额一项；不复用门禁 status_counts 免得两处口径漂移）。"""
+    counts = {"passed": 0, "failed": 0, "not_executed": 0, "not_applicable": 0, "error": 0}
+    for c in checks:
+        status = c.get("status")
+        if status in counts:
+            counts[status] += 1
+        else:  # 老形状兜底（不应出现）：按字段推断，认不出记异常
+            counts["error"] += 1
+    return counts
+
 
 class ConsistencyCheckService:
     """全链路一致性校验"""
@@ -23,144 +46,47 @@ class ConsistencyCheckService:
         self.db = db
 
     async def check_full_chain(self, project_id: UUID, year: int) -> dict:
-        """一次性校验全链路"""
-        checks = []
-        for check_fn in [
-            self._check_tb_vs_balance,
-            self._check_tb_vs_report,
-            self._check_report_vs_notes,
-            self._check_tb_vs_workpaper,
-            self._check_notes_vs_workpaper,
-            self._check_adjustment_snapshot_vs_realtime,
-        ]:
-            try:
-                checks.append(await check_fn(project_id, year))
-            except Exception as e:
-                logger.warning("Consistency check %s failed: %s", check_fn.__name__, e)
-                checks.append({
-                    "check_name": check_fn.__name__.replace("_check_", "").replace("_", "→"),
-                    "passed": True,  # 降级通过，不阻断
-                    "total_items": 0,
-                    "passed_items": 0,
-                    "failed_items": [],
-                    "error": str(e),
-                })
+        """一次性校验全链路：门禁全部检查项 + 调整额快照→实时一项。
 
+        门禁整体调用异常不吞（交给路由 500，前端按「未执行」显示）；单项异常由
+        门禁 ``@_guarded`` / 本服务自己的 try 落成 ``error`` 状态，不计入通过。
+        """
+        from app.services.consistency_gate import ConsistencyGate
+
+        gate = ConsistencyGate(self.db)
+        result = await gate.run_all_checks(project_id, year)
+
+        checks: list[dict] = [
+            {
+                "check_name": c.check_name,
+                "passed": c.passed,
+                "status": c.status,
+                "reason": c.reason,
+                "branch_id": c.branch_id,
+                "details": c.details,
+                "severity": c.severity,
+            }
+            for c in result.checks
+        ]
+        checks.append(await self._adjustment_snapshot_item(project_id, year))
+
+        counts = _counts_of(checks)
+        # 只有每一项都是「通过」或「不适用」时才算全部一致（error / not_executed 都不算一致）
+        all_consistent = bool(checks) and all(
+            c["status"] in ("passed", "not_applicable") for c in checks
+        )
         return {
             "project_id": str(project_id),
             "year": year,
-            "all_consistent": all(c["passed"] for c in checks),
-            "checks": checks,
             "checked_at": datetime.now(timezone.utc).isoformat(),
+            "all_consistent": all_consistent,
+            "counts": counts,
+            "total": len(checks),
+            "checks": checks,
         }
 
-    async def _check_tb_vs_balance(self, project_id: UUID, year: int) -> dict:
-        """校验1: 四表→试算表 未审数一致性"""
-        from app.models.audit_platform_models import TbBalance, TrialBalance
-
-        # 获取试算表未审数
-        tb_q = sa.select(
-            TrialBalance.standard_account_code,
-            TrialBalance.unadjusted_amount,
-            TrialBalance.audited_amount,
-        ).where(
-            TrialBalance.project_id == project_id,
-            TrialBalance.year == year,
-            TrialBalance.is_deleted == False,  # noqa
-        )
-        tb_rows = (await self.db.execute(tb_q)).all()
-
-        # 简化：如果试算表有数据就认为一致（完整校验需要与 tb_balance 逐科目比对）
-        passed = len(tb_rows) > 0
-        return {
-            "check_name": "四表→试算表",
-            "passed": passed,
-            "total_items": len(tb_rows),
-            "passed_items": len(tb_rows) if passed else 0,
-            "failed_items": [],
-        }
-
-    async def _check_tb_vs_report(self, project_id: UUID, year: int) -> dict:
-        """校验2: 试算表→报表 审定数是否正确反映到报表"""
-        from app.models.report_models import FinancialReport
-
-        report_q = sa.select(sa.func.count()).select_from(FinancialReport).where(
-            FinancialReport.project_id == project_id,
-            FinancialReport.year == year,
-        )
-        report_count = (await self.db.execute(report_q)).scalar() or 0
-
-        return {
-            "check_name": "试算表→报表",
-            "passed": report_count > 0,
-            "total_items": report_count,
-            "passed_items": report_count,
-            "failed_items": [],
-        }
-
-    async def _check_report_vs_notes(self, project_id: UUID, year: int) -> dict:
-        """校验3: 报表→附注 行次金额与附注一致"""
-        from app.models.report_models import DisclosureNote
-
-        note_q = sa.select(sa.func.count()).select_from(DisclosureNote).where(
-            DisclosureNote.project_id == project_id,
-            DisclosureNote.year == year,
-            DisclosureNote.is_deleted == False,  # noqa
-        )
-        note_count = (await self.db.execute(note_q)).scalar() or 0
-
-        return {
-            "check_name": "报表→附注",
-            "passed": note_count > 0,
-            "total_items": note_count,
-            "passed_items": note_count,
-            "failed_items": [],
-        }
-
-    async def _check_tb_vs_workpaper(self, project_id: UUID, year: int) -> dict:
-        """校验4: 试算表→底稿 审定数与底稿审定表一致"""
-        from app.models.workpaper_models import WorkingPaper
-
-        wp_q = sa.select(
-            WorkingPaper.id,
-            WorkingPaper.parsed_data,
-            WorkingPaper.prefill_stale,
-        ).where(
-            WorkingPaper.project_id == project_id,
-            WorkingPaper.is_deleted == False,  # noqa
-            WorkingPaper.parsed_data.isnot(None),
-        )
-        wps = (await self.db.execute(wp_q)).all()
-
-        stale_count = sum(1 for w in wps if w.prefill_stale)
-        total = len(wps)
-
-        return {
-            "check_name": "试算表→底稿",
-            "passed": stale_count == 0,
-            "total_items": total,
-            "passed_items": total - stale_count,
-            "failed_items": [
-                {"entity_type": "workpaper", "entity_id": str(w.id), "message": "预填数据已过期"}
-                for w in wps if w.prefill_stale
-            ][:20],
-        }
-
-    async def _check_notes_vs_workpaper(self, project_id: UUID, year: int) -> dict:
-        """校验5: 附注→底稿 附注合计与底稿明细一致"""
-        # 简化实现：检查是否有附注和底稿数据
-        return {
-            "check_name": "附注→底稿",
-            "passed": True,
-            "total_items": 0,
-            "passed_items": 0,
-            "failed_items": [],
-        }
-
-    async def _check_adjustment_snapshot_vs_realtime(
-        self, project_id: UUID, year: int
-    ) -> dict:
-        """校验6: 调整额**持久化快照** vs **实时汇总**（需求 3.3）。
+    async def _adjustment_snapshot_item(self, project_id: UUID, year: int) -> dict:
+        """调整额**持久化快照** vs **实时汇总**（五态同形；异常 ⇒ error 不吞成通过）。
 
         spec: tb-adjustment-column-formula-closure Phase 1 Task 1.11
 
@@ -174,11 +100,26 @@ class ConsistencyCheckService:
         **可被发现** —— 改造前两个口径的差异是完全静默的：界面显示快照值（可能
         全 0），而公式引擎按实时值算，没有任何地方报告二者不等。
 
-        真库现状就是这个形态：持久化列全 0 而实时值非 0。本检查必须能发现它，
-        由 ``test_adj_snapshot_drift_signal`` 用真数据钉住。
-
         口径与试算平衡表调整列一致（口径矩阵第 4 行）：仅 approved + 排除 workpaper。
         """
+        try:
+            return await self._check_adjustment_snapshot_vs_realtime(project_id, year)
+        except Exception as e:  # noqa: BLE001 —— 异常是结论（error），不是通过
+            logger.warning("调整额快照→实时检查异常: project=%s year=%s: %s", project_id, year, e)
+            return {
+                "check_name": _ADJ_CHECK_NAME,
+                "passed": False,
+                "status": "error",
+                "reason": f"检查异常：{e}",
+                "branch_id": _ADJ_BRANCH_ID,
+                "details": "",
+                "severity": "warning",
+            }
+
+    async def _check_adjustment_snapshot_vs_realtime(
+        self, project_id: UUID, year: int
+    ) -> dict:
+        """校验: 调整额快照 vs 实时汇总（五态同形字典）。"""
         from app.models.audit_platform_models import TrialBalance
         from app.services.adjustment_amount_source import (
             DEFAULT_INCLUDE_STATUSES,
@@ -198,8 +139,13 @@ class ConsistencyCheckService:
         tb_rows = (await self.db.execute(tb_q)).all()
         if not tb_rows:
             return {
-                "check_name": "调整额快照→实时",
-                "passed": True,
+                "check_name": _ADJ_CHECK_NAME,
+                "passed": False,
+                "status": "not_executed",
+                "reason": "试算表无数据，无法核对调整额",
+                "branch_id": f"{_ADJ_BRANCH_ID}.missing_tb",
+                "details": "",
+                "severity": "warning",
                 "total_items": 0,
                 "passed_items": 0,
                 "failed_items": [],
@@ -254,9 +200,20 @@ class ConsistencyCheckService:
                 "调整额快照与实时汇总不一致：project=%s year=%s 不一致项=%d/%d",
                 project_id, year, len(failed), total,
             )
+        shown = failed[:5]
         return {
-            "check_name": "调整额快照→实时",
+            "check_name": _ADJ_CHECK_NAME,
             "passed": not failed,
+            "status": "failed" if failed else "passed",
+            "reason": (
+                f"{len(failed)} 项不一致：" + "；".join(
+                    f["message"] for f in shown
+                ) + ("…" if len(failed) > len(shown) else "")
+            ) if failed else "",
+            "branch_id": _ADJ_BRANCH_ID,
+            "details": f"不一致 {len(failed)} / 总数 {total}",
+            "severity": "warning",
+            # 兼容旧消费方的逐条明细字段
             "total_items": total,
             "passed_items": total - len(failed),
             "failed_items": failed[:20],
@@ -277,7 +234,7 @@ class ConsistencyCheckService:
         ).where(
             TrialBalance.project_id == project_id,
             TrialBalance.year == year,
-            TrialBalance.is_deleted == False,  # noqa
+            TrialBalance.is_deleted == False,  # noqa: E712
         )
         tb_rows = (await self.db.execute(tb_q)).all()
 
@@ -287,8 +244,8 @@ class ConsistencyCheckService:
             .join(WorkingPaper, WorkingPaper.wp_index_id == WpIndex.id)
             .where(
                 WpIndex.project_id == project_id,
-                WpIndex.is_deleted == False,  # noqa
-                WorkingPaper.is_deleted == False,  # noqa
+                WpIndex.is_deleted == False,  # noqa: E712
+                WorkingPaper.is_deleted == False,  # noqa: E712
             )
         )
         wps = (await self.db.execute(wp_q)).all()

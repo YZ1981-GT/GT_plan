@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 import sqlalchemy as sa
 
@@ -37,8 +37,14 @@ async def list_wp_index(
     project_id: UUID,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_project_access("readonly")),
+    trim_state: bool = Query(False, description="已整张裁掉的底稿带 trimmed / trim_reason"),
 ):
-    """底稿索引列表（需项目成员权限）"""
+    """底稿索引列表（需项目成员权限）。
+
+    ``trim_state=1``：已整张裁掉的底稿（C 类一键裁剪 / 粗裁）带 ``trimmed: true`` 与
+    ``trim_reason``（spec c-class-one-click-trim，与 render-config ``trim_state=1`` 同名同语义）；
+    不带参数响应不变。
+    """
     # staff_members.user_id 不是唯一键：用相关子查询选取首条未删除人员记录，
     # 避免同一用户存在历史/重复人员档案时把一个 wp_index 展开成多行。
     staff_name = (
@@ -68,7 +74,7 @@ async def list_wp_index(
         .order_by(WpIndex.wp_code)
     )
     rows = result.all()
-    return [
+    items = [
         {
             "id": str(row.WpIndex.id),
             "wp_id": str(row.wp_id) if row.wp_id else None,
@@ -83,6 +89,11 @@ async def list_wp_index(
         }
         for row in rows
     ]
+    if trim_state is True:
+        from app.services.sheet_trim_state import annotate_wp_code_rows
+
+        await annotate_wp_code_rows(db, project_id, items)
+    return items
 
 
 @router.get("/wp-cross-refs")

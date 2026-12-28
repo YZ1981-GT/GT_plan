@@ -192,13 +192,11 @@
       </el-col>
       <el-col :span="12">
         <div class="gt-pd-card">
-          <h4>数据一致性</h4>
-          <div v-if="consistency">
-            <div v-for="c in consistency.checks" :key="c.check_name" style="margin-bottom: 6px">
-              <span>{{ c.passed ? '✅' : '⚠️' }} {{ c.check_name }}</span>
-            </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h4 style="margin:0">数据一致性</h4>
+            <el-button size="small" text type="primary" @click="goConsistencyDashboard">查看全部</el-button>
           </div>
-          <el-empty v-else :image-size="60" description="点击刷新加载" />
+          <ProjectConsistencyCard :consistency="consistency" :project-year="projectYear" :loading="loading" @retry="refresh" />
         </div>
       </el-col>
     </el-row>
@@ -244,6 +242,7 @@ import GtStatusTag from '@/components/common/GtStatusTag.vue'
 import CClassTrimDialog from '@/components/workpaper/trim/CClassTrimDialog.vue'
 import { getProject, type ProjectListItem } from '@/services/auditPlatformApi'
 import { CYCLE_ORDER, cycleLabel } from '@/components/workpaper/generation/generationPlanModel'
+import ProjectConsistencyCard from './composables/ProjectConsistencyCard.vue'
 
 use([PieChart, BarChart, TitleComponent, TooltipComponent, GridComponent, CanvasRenderer])
 
@@ -313,7 +312,15 @@ const cycleRows = computed(() => {
     .sort((a, b) => order(a.code) - order(b.code))
 })
 
-const failedChecks = computed(() => (consistency.value?.checks || []).filter((c: any) => !c.passed).length)
+/** 一致性五态计数（后端 counts；老形状兜底为空对象）——供指标卡计数 */
+const counts = computed<Record<string, number>>(() => consistency.value?.counts ?? {})
+/** 指标卡「一致性未通过」：失败 + 出错（error 不再冒充通过） */
+const failedChecks = computed(() => (counts.value.failed || 0) + (counts.value.error || 0))
+
+/** 「查看全部」→ 全链路一致性校验页 */
+function goConsistencyDashboard() {
+  router.push({ name: 'ConsistencyDashboard', params: { projectId: projectId.value } })
+}
 
 /** 跳底稿列表；带循环时按循环筛选（与概览面板「底稿」入口同一页面） */
 function goWorkpapers(cycle?: string) {

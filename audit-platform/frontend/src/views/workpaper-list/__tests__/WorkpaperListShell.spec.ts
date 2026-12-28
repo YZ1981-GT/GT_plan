@@ -93,7 +93,11 @@ vi.mock('@/services/commonApi', () => ({
 }))
 
 vi.mock('@/services/apiProxy', () => ({
-  api: { post: vi.fn().mockResolvedValue({}), put: vi.fn().mockResolvedValue({}) },
+  api: { get: vi.fn().mockResolvedValue({}), post: vi.fn().mockResolvedValue({}), put: vi.fn().mockResolvedValue({}) },
+}))
+
+vi.mock('@/services/cClassTrimApi', () => ({
+  fetchCClassTrimActive: vi.fn().mockResolvedValue(false),
 }))
 
 vi.mock('@/utils/errorHandler', () => ({

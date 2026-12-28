@@ -16,35 +16,45 @@
 
     <!-- ═══ Tab 1: 一致性校验 ═══ -->
     <template v-if="activeTab === 'consistency'">
-      <!-- 整体状态 -->
+      <!-- 顶部汇总提示（R4.3：全部一致 ⇒ 成功；否则失败/未执行计数） -->
       <el-alert v-if="result && result.all_consistent" type="success" title="全部校验通过" show-icon
         style="margin-bottom: 16px" />
-      <el-alert v-else-if="result && !result.all_consistent" type="warning" show-icon
-        style="margin-bottom: 16px">
+      <el-alert v-else-if="result" type="warning" show-icon style="margin-bottom: 16px">
         <template #title>
-          {{ result.checks.filter((c: any) => !c.passed).length }} 项校验未通过
+          {{ summaryText(result.counts) }}（共 {{ result.total }} 项）
         </template>
       </el-alert>
+      <el-alert v-else type="info" :closable="false" show-icon style="margin-bottom: 16px" title="尚未运行校验，点右上「运行校验」" />
 
-      <!-- 5 个校验卡片 -->
-      <el-row :gutter="16">
-        <el-col :span="8" v-for="check in (result?.checks || [])" :key="check.check_name" style="margin-bottom: 16px">
-          <div class="gt-check-card" :class="{ 'gt-check-pass': check.passed, 'gt-check-fail': !check.passed }">
-            <div class="gt-check-icon">{{ check.passed ? '✅' : '⚠️' }}</div>
-            <div class="gt-check-name">{{ check.check_name }}</div>
-            <div class="gt-check-detail">
-              {{ check.passed ? '全部一致' : `${check.failed_items.length} 项不一致` }}
-            </div>
-            <div class="gt-check-count">{{ check.passed_items }} / {{ check.total_items }}</div>
-            <!-- 不一致明细 -->
-            <div v-if="!check.passed && check.failed_items.length" class="gt-check-failures">
-              <div v-for="(f, i) in check.failed_items.slice(0, 5)" :key="i" class="gt-failure-item">
-                {{ f.message || f.entity_id }}
-              </div>
-            </div>
-          </div>
-        </el-col>
-      </el-row>
+      <!-- 全部项按状态排序的表格（失败 / 异常排最前） -->
+      <el-table :data="sortedChecks" v-loading="loading" stripe size="small" style="width: 100%" empty-text="暂无检查结果">
+        <el-table-column label="状态" width="150">
+          <template #default="{ row }">
+            <el-tag :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="严重程度" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.severity === 'blocking' ? 'danger' : 'info'" size="small" effect="plain">
+              {{ severityLabel(row.severity) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="check_name" label="检查项" min-width="220" />
+        <el-table-column label="原因 / 详情" min-width="360">
+          <template #default="{ row }">
+            <template v-if="statusLabel(row.status) === '通过'">
+              {{ typeof row.details === 'string' && row.details ? row.details : '—' }}
+            </template>
+            <el-popover v-else placement="top-start" :width="480" trigger="hover">
+              <template #reference>
+                <span class="gt-cons-reason">{{ checkReasonOf(row) }}</span>
+              </template>
+              <div style="max-height:320px;overflow:auto;white-space:pre-wrap">{{ checkReasonOf(row) }}</div>
+            </el-popover>
+          </template>
+        </el-table-column>
+      </el-table>
 
       <div v-if="result" class="gt-cons-footer">
         校验时间：{{ result.checked_at }}
@@ -102,6 +112,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { runConsistencyCheck, getConsistencyCheck } from '@/services/commonApi'
 import { api } from '@/services/apiProxy'
 import { useProjectAuditYear } from '@/composables/useProjectAuditYear'
+import {
+  checkReasonOf, severityLabel, statusLabel, statusRank, statusTagType, summaryText,
+} from '@/utils/consistencyStatus'
 
 const route = useRoute()
 const router = useRouter()
@@ -111,6 +124,12 @@ const result = ref<any>(null)
 const activeTab = ref('consistency')
 // 审计年度按项目取（原先不传 ⇒ 服务层缺省 2025）；取不到时执行提示去填，进页只读不发请求
 const { ensureAuditYear, requireAuditYear } = useProjectAuditYear(projectId)
+
+/** 全部检查项按状态排序：失败 → 出错 → 未执行 → 通过 → 不适用（spec dashboard-consistency-gate-source R4.3） */
+const sortedChecks = computed<any[]>(() => {
+  const checks: any[] = result.value?.checks || []
+  return [...checks].sort((a, b) => statusRank(a.status) - statusRank(b.status))
+})
 
 // ── 一致性校验 ──
 async function runCheck() {
@@ -210,19 +229,12 @@ onMounted(async () => {
 <style scoped>
 .gt-consistency { padding: var(--gt-space-4); }
 .gt-cons-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--gt-space-4); }
-.gt-check-card {
-  background: white; border-radius: var(--gt-radius-md); padding: 20px; text-align: center;
-  box-shadow: var(--gt-shadow-sm); border-top: 3px solid var(--gt-color-border-light); min-height: 140px;
-}
-.gt-check-pass { border-top-color: var(--gt-color-success); }
-.gt-check-fail { border-top-color: var(--gt-color-coral); }
-.gt-check-icon { font-size: var(--gt-font-size-3xl); margin-bottom: 8px; }
-.gt-check-name { font-size: var(--gt-font-size-sm); font-weight: 600; color: var(--gt-color-text-primary); margin-bottom: 4px; }
-.gt-check-detail { font-size: var(--gt-font-size-sm); color: var(--gt-color-text-secondary); }
-.gt-check-count { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); margin-top: 4px; }
-.gt-check-failures { margin-top: 8px; text-align: left; }
-.gt-failure-item { font-size: var(--gt-font-size-xs); color: var(--gt-color-coral); padding: 2px 0; }
 .gt-cons-footer { margin-top: 16px; font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); text-align: right; }
+.gt-cons-reason {
+  display: inline-block; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: help;
+}
 
 /* 断裂清单样式 */
 .gt-breakage-summary {

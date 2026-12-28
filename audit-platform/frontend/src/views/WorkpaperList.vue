@@ -179,6 +179,8 @@
           仅看待重算<span v-if="staleCount > 0" class="gt-wp-filter-bar__stale-count">{{ staleCount }}</span>
         </el-checkbox>
       </el-tooltip>
+      <el-switch v-if="trimmedListCount > 0" v-model="showTrimmed" size="small"
+                 :active-text="`显示已裁剪（${trimmedListCount}）`" />
     </div>
 
     <!-- 进度指示器 -->
@@ -288,6 +290,8 @@ import {
 } from '@/composables/useWorkpaperListContext'
 import type { WpIndexItem, WorkpaperDetail } from '@/services/workpaperApi'
 import { listWorkpapers, getWpIndex, startWorkpaperPackExport, getWpMappingByAccount, type WorkpaperPackExportTask } from '@/services/workpaperApi'
+import { fetchCClassTrimActive } from '@/services/cClassTrimApi'
+import { showTrimmedToggle } from '@/composables/trimmedSheets'
 import { listUsers } from '@/services/commonApi'
 import { UNASSIGNED_FILTER, readListEntryQuery } from './workpaper-list/workpaperListEntryQuery'
 import { api } from '@/services/apiProxy'
@@ -424,6 +428,9 @@ const totalProgress = computed<ProgressInfo>(() => {
 /** 待重算底稿数（筛选栏「仅看待重算」角标；与联动状态横条计数同源字段 prefill_stale） */
 const staleCount = computed(() => wpList.value.filter((w) => w.prefill_stale === true).length)
 
+/** 已整张裁掉的底稿数（筛选栏「显示已裁剪」开关角标） */
+const trimmedListCount = computed(() => wpIndex.value.filter((i) => i.trimmed === true).length)
+
 // ─── Tab 可见性（角色控制） ─────────────────────────────────────────────────────
 interface TabDef { value: string; label: string; hidden?: boolean }
 
@@ -538,8 +545,9 @@ async function fetchWpIndex() {
         audit_cycle: filterCycle.value || undefined,
         status: filterStatus.value || undefined,
         assigned_to: filterAssignee.value && filterAssignee.value !== UNASSIGNED_FILTER ? filterAssignee.value : undefined,
+        trim_state: true,
       }),
-      getWpIndex(projectId.value),
+      getWpIndex(projectId.value, { trim_state: true }),
     ])
     wpList.value = wps
     listLoaded.value = true
@@ -568,6 +576,10 @@ async function refreshAfterMutate() {
 }
 
 // ─── provide context ─────────────────────────────────────────────────────────
+// C 类一键裁剪状态：有生效裁剪 ⇒ 请求带 trim_state=1、已裁底稿默认隐藏（与项目看板统计同一口径）
+const cClassTrimActive = ref(false)
+/** 「显示已裁剪」开关：没动过时跟随 cClassTrimActive（有裁剪 ⇒ 默认隐藏），动过以后以用户为准 */
+const showTrimmed = showTrimmedToggle(cClassTrimActive)
 const showTrimmedFilter = computed<'active' | 'all'>(() => 'active')
 const roleViewPreset = computed(() => 'assistant' as const)
 const roleViewWpList = computed(() => wpList.value)
@@ -588,6 +600,8 @@ const ctx: WpListContext = {
   filterAssignee,
   filterStale,
   showTrimmedFilter,
+  /** 「显示已裁剪」开关（可写）：有生效 C 类裁剪时已裁底稿默认隐藏 */
+  showTrimmed,
   selectedWpId,
   locateTarget,
   listLoaded,
@@ -906,6 +920,10 @@ onMounted(async () => {
 
   // 从 URL query 读取视图模式 / 待重算过滤 / 入口参数（规则见 applyRouteQuery）
   applyRouteQuery(route.query)
+  // C 类一键裁剪状态（决定已裁底稿是否默认隐藏；读失败按「没有裁剪」，_silent）
+  try {
+    void fetchCClassTrimActive(projectId.value).then((active) => { cClassTrimActive.value = active })
+  } catch { /* 读不到按「没有裁剪」处理 */ }
   // 刷新页面 / 离开再回来：恢复本人进行中的「仅推送公式」进度（不阻塞列表加载）
   void getActiveFormulaPushJob(projectId.value).then((job) => {
     if (job?.job_id && !formulaPushJobId.value) formulaPushJobId.value = job.job_id

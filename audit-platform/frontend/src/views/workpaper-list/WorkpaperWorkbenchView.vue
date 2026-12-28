@@ -13,6 +13,8 @@
           筛选：{{ workbenchCycleFilter.map(c => cycleNameMap[c] || c).join('、') }}
           <span class="gt-wpb-progress-header__clear" @click="workbenchCycleFilter = []">✕</span>
         </span>
+        <el-switch v-if="trimmedRowCount > 0" v-model="ctx.showTrimmed!.value" size="small" style="margin-left: auto"
+                   :active-text="`显示已裁剪（${trimmedRowCount}）`" />
         <el-button size="small" text @click="workbenchProgressCollapsed = !workbenchProgressCollapsed">
           {{ workbenchProgressCollapsed ? '展开 ▼' : '收起 ▲' }}
         </el-button>
@@ -71,8 +73,9 @@
                 <span class="gt-wpb-cycle-item__toggle" @click.stop="node.children.length ? toggleParentWp(node.row.wp_code) : undefined">
                   {{ node.children.length ? (expandedParentWps[node.row.wp_code] ? '▾' : '▸') : '' }}
                 </span>
-                <span class="gt-wpb-cycle-item__code">{{ node.row.wp_code }}</span>
-                <span class="gt-wpb-cycle-item__name">{{ node.row.wp_name }}</span>
+                <span class="gt-wpb-cycle-item__code" :title="node.row.trim_reason || ''" :style="node.row.trimmed ? 'opacity:.55;text-decoration:line-through' : ''">{{ node.row.wp_code }}</span>
+                <span class="gt-wpb-cycle-item__name" :title="node.row.trim_reason || ''" :style="node.row.trimmed ? 'opacity:.55' : ''">{{ node.row.wp_name }}</span>
+                <el-tag v-if="node.row.trimmed" size="small" type="danger" effect="plain">已裁剪</el-tag>
                 <el-tag v-if="node.children.length" size="small" type="info" effect="plain" class="gt-wpb-cycle-item__child-count">
                   {{ node.children.length }} 子表
                 </el-tag>
@@ -91,8 +94,9 @@
                   @click="onChildRowClick(node.row, child)"
                 >
                   <span class="gt-wpb-cycle-item__toggle"></span>
-                  <span class="gt-wpb-cycle-item__code">{{ child.wp_code }}</span>
-                  <span class="gt-wpb-cycle-item__name">{{ child.wp_name }}</span>
+                  <span class="gt-wpb-cycle-item__code" :title="child.trim_reason || ''" :style="child.trimmed ? 'opacity:.55;text-decoration:line-through' : ''">{{ child.wp_code }}</span>
+                  <span class="gt-wpb-cycle-item__name" :title="child.trim_reason || ''" :style="child.trimmed ? 'opacity:.55' : ''">{{ child.wp_name }}</span>
+                  <el-tag v-if="child.trimmed" size="small" type="danger" effect="plain">已裁剪</el-tag>
                   <el-tag :type="child.status_type" size="small" class="gt-wpb-cycle-item__status">{{ child.status_label }}</el-tag>
                   <span class="gt-wpb-cycle-item__assignee">{{ child.assignee_name || '—' }}</span>
                   <span class="gt-wpb-cycle-item__steps" v-if="child.total_steps">{{ child.completed_steps || 0 }}/{{ child.total_steps }}</span>
@@ -455,6 +459,7 @@ import type { WpIndexItem, WorkpaperDetail } from '@/services/workpaperApi'
 import { downloadWorkpaper } from '@/services/workpaperApi'
 import { indexFirstBy } from '@/utils/indexFirstBy'
 import { buildWorkpaperTree } from './workpaperTree'
+import { filterTrimmed, isTrimmedRow, trimmedCountOf } from './useTrimmedWorkpaperFilter'
 import { useWorkpaperListLocateInView } from './useWorkpaperListLocate'
 import { UNASSIGNED_FILTER } from './workpaperListEntryQuery'
 import GtRowActions from '@/components/common/GtRowActions.vue'
@@ -573,7 +578,8 @@ const STATUS_LABELS: Record<string, { label: string; type: 'info' | 'warning' | 
 const wpIndexById = computed(() => indexFirstBy(ctx.wpIndex.value, (i: WpIndexItem) => i.id))
 
 const filteredWpList = computed<WorkpaperDetail[]>(() => {
-  return ctx.wpList.value.filter((w: WorkpaperDetail) => {
+  const showAll = !ctx.showTrimmed || ctx.showTrimmed.value
+  return filterTrimmed(ctx.wpList.value, showAll).filter((w: WorkpaperDetail) => {
     const idx = wpIndexById.value.get(w.wp_index_id)
     if (ctx.filterCycle.value && !idx?.wp_code?.startsWith(ctx.filterCycle.value)) return false
     if (ctx.filterStatus.value && w.status !== ctx.filterStatus.value) return false
@@ -591,6 +597,8 @@ const filteredWpList = computed<WorkpaperDetail[]>(() => {
 const cycleSummary = computed(() => {
   const groups: Record<string, { total: number; completed: number }> = {}
   for (const w of ctx.wpList.value) {
+    // 顶部循环进度卡与底稿列表同口径：已整张裁掉的底稿不计入（与项目看板统计一致）
+    if (isTrimmedRow(w)) continue
     const idx = wpIndexById.value.get(w.wp_index_id)
     const code = idx?.wp_code || ''
     const cycleKey = code[0] || '?'
@@ -630,10 +638,15 @@ const workbenchTableData = computed(() => {
         total_steps: (w as any).total_steps || 0,
         completed_steps: (w as any).completed_steps || 0,
         prefill_stale: w.prefill_stale === true,
+        trimmed: w.trimmed === true,
+        trim_reason: w.trim_reason || '',
       }
     })
     .sort((a, b) => phaseOrderCompare(a.wp_code, b.wp_code))
 })
+
+/** 已整张裁掉的底稿行数（开关角标；从全量数，被过滤掉的也要数进来。0 时不显示开关） */
+const trimmedRowCount = computed(() => trimmedCountOf(ctx.wpList.value))
 
 // ─── 列表视图：左循环树导航 + 右表格（master-detail） ──────────────────────────
 const listSelectedCycle = ref<string>('') // '' = 全部

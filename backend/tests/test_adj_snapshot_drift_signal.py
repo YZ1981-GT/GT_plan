@@ -206,13 +206,85 @@ async def test_draft_entry_does_not_count_as_drift(db_session):
 
 @pytest.mark.asyncio
 async def test_no_tb_rows_returns_empty_denominator(db_session):
-    """无 trial_balance 数据 ⇒ 空分母、passed=True、不报错。"""
+    """无 trial_balance 数据 ⇒ 未执行（不冒充通过）；分母 0、不报错。"""
     r = await _run_check(db_session)
-    assert r["passed"] is True
+    assert r["passed"] is False
+    assert r["status"] == "not_executed"
     assert r["total_items"] == 0
 
 
+@pytest.mark.asyncio
+async def test_not_applicable_item_still_all_consistent(db_session, monkeypatch):
+    """不适用项不算不一致：全 passed + 一项 not_applicable ⇒ all_consistent=True。
+
+    「只看 passed 计数」的变异（把 all_consistent 改回 all(c.passed)）在本用例打红——
+    not_applicable 项 passed=False，但按 R1.3 它不应挡住「全部一致」。
+    """
+    from app.services import consistency_gate as gate_pkg
+    from app.services.consistency_check_service import ConsistencyCheckService
+
+    async def _stub(self, project_id, year):
+        from app.services.consistency_gate import _not_applicable, _ok
+        checks = [_ok("试算平衡", details="ok", severity="blocking")]
+        checks.append(_not_applicable("调整额快照→备用", branch_id="x.na", reason="不适用", severity="warning"))
+        from app.services.consistency_gate import ConsistencyResult
+        return ConsistencyResult(overall="pass", checks=checks)
+
+    monkeypatch.setattr(gate_pkg.ConsistencyGate, "run_all_checks", _stub)
+
+    async def _adj_ok(self, project_id, year):
+        from app.services.consistency_check_service import _ADJ_CHECK_NAME, _ADJ_BRANCH_ID
+        return {
+            "check_name": _ADJ_CHECK_NAME, "passed": True, "status": "passed",
+            "reason": "", "branch_id": _ADJ_BRANCH_ID, "details": "", "severity": "warning",
+        }
+
+    from app.services import consistency_check_service as svc_mod
+    monkeypatch.setattr(svc_mod.ConsistencyCheckService, "_check_adjustment_snapshot_vs_realtime", _adj_ok)
+
+    full = await ConsistencyCheckService(db_session).check_full_chain(_PID, _YEAR)
+    assert full["counts"]["not_applicable"] >= 1
+    assert full["all_consistent"] is True, (
+        f"not_applicable 被当成不一致：{full['counts']}"
+    )
+
+
 # ─── 接入 check_full_chain ──────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_gate_item_error_counts_as_not_consistent(db_session, monkeypatch):
+    """门禁某项异常 ⇒ 该项 status=error、all_consistent=False（异常不再「降级通过」，R3.1）。"""
+    from app.services.consistency_check_service import ConsistencyCheckService
+    from app.services import consistency_gate as gate_pkg
+
+    async def _boom(self, project_id, year):
+        from app.services.consistency_gate import _error
+        return _error("试算平衡", branch_id="tb_balance.test_boom", reason="检查异常：爆炸", severity="blocking")
+
+    monkeypatch.setattr(gate_pkg.ConsistencyGate, "check_tb_balance", _boom)
+    full = await ConsistencyCheckService(db_session).check_full_chain(_PID, _YEAR)
+    mine = next(c for c in full["checks"] if c["check_name"] == "试算平衡")
+    assert mine["status"] == "error"
+    assert mine["passed"] is False
+    assert full["all_consistent"] is False
+    assert full["counts"]["error"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_adjustment_item_error_shape(db_session, monkeypatch):
+    """调整额检查自身异常 ⇒ error 状态、原因带「检查异常」，不影响其他项。"""
+    from app.services import consistency_check_service as svc_mod
+
+    async def _boom(self, project_id, year):
+        raise RuntimeError("db 炸了")
+
+    monkeypatch.setattr(svc_mod.ConsistencyCheckService, "_check_adjustment_snapshot_vs_realtime", _boom)
+    full = await svc_mod.ConsistencyCheckService(db_session).check_full_chain(_PID, _YEAR)
+    mine = next(c for c in full["checks"] if c["check_name"] == _CHECK_NAME)
+    assert mine["status"] == "error"
+    assert "检查异常" in mine["reason"]
+    assert full["all_consistent"] is False
 
 
 @pytest.mark.asyncio
@@ -228,25 +300,36 @@ async def test_check_is_wired_into_full_chain(db_session):
     full = await ConsistencyCheckService(db_session).check_full_chain(_PID, _YEAR)
 
     names = [c["check_name"] for c in full["checks"]]
-    assert _CHECK_NAME in names, f"第 6 项检查未挂进 check_full_chain：{names}"
+    assert _CHECK_NAME in names, f"调整额检查未挂进 check_full_chain：{names}"
 
     mine = next(c for c in full["checks"] if c["check_name"] == _CHECK_NAME)
     assert mine["passed"] is False, "挂进去了但结果没反映漂移"
+    assert mine["status"] == "failed", f"有漂移应为 failed：{mine}"
     assert full["all_consistent"] is False, (
         "漂移未影响 all_consistent ⇒ 调用方看不到信号"
     )
 
 
 @pytest.mark.asyncio
-async def test_full_chain_still_has_all_six_checks(db_session):
-    """既有 5 项检查不得被挤掉（只增不改）。"""
+async def test_full_chain_uses_gate_plus_adjustment_item(db_session):
+    """检查项来自一致性门禁 + 调整额一项：旧假项名不得再出现（spec dashboard-consistency-gate-source R2.1）。"""
     from app.services.consistency_check_service import ConsistencyCheckService
 
     full = await ConsistencyCheckService(db_session).check_full_chain(_PID, _YEAR)
     names = {c["check_name"] for c in full["checks"]}
-    for expected in ("四表→试算表", "附注→底稿"):
-        assert expected in names, f"既有检查项 {expected} 丢失：{names}"
-    assert len(full["checks"]) == 6, f"检查项数应为 6，实得 {len(full['checks'])}"
+    for legacy in ("四表→试算表", "试算表→报表", "报表→附注", "试算表→底稿", "附注→底稿"):
+        assert legacy not in names, f"旧假检查项 {legacy} 仍在：{sorted(names)}"
+    assert _CHECK_NAME in names, f"调整额检查丢失：{sorted(names)}"
+    # 门禁真项至少要有：试算平衡 / 报表平衡 / 利润表勾稽 / 附注完整性 / 数据新鲜度
+    for gate_item in ("试算平衡", "报表平衡", "利润表勾稽", "附注完整性", "数据新鲜度"):
+        assert gate_item in names, f"门禁检查项 {gate_item} 缺失：{sorted(names)}"
+    # 每项都带五态 status；无试算表时调整额一项是未执行而不是通过
+    assert all("status" in c for c in full["checks"])
+    mine = next(c for c in full["checks"] if c["check_name"] == _CHECK_NAME)
+    assert mine["status"] == "not_executed"
+    assert full["all_consistent"] is False, "存在未执行项时 all_consistent 必须为 False"
+    assert full["counts"]["not_executed"] >= 1
+    assert full["total"] == len(full["checks"])
 
 
 @pytest.mark.asyncio

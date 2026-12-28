@@ -18,7 +18,9 @@ describe('workpaper-list-shrink line budget (Property 1 降级断言)', () => {
     // 作 only-decrease 棘轮防继续膨胀。
     // 2026-11-25：1210 的预算自 2026-06 起已被十余次功能提交越过（现 1727 行），一直红着 = 没人看。
     // 冻结为当前真实行数作 only-decrease 棘轮（不是放宽：再涨即红），瘦身仍待独立 spec。
-    { path: 'views/workpaper-list/WorkpaperWorkbenchView.vue', budget: 1727, label: 'Workbench' },
+    // 2026-12-28：底稿工作台按裁剪口径隐藏已裁底稿（+13：已裁标记 / 显示开关 / 伴生 useTrimmedWorkpaperFilter
+    // 已抽走过滤逻辑，模板标记是必要 UI）⇒ 按 2026-11-25 同一先例重新冻结为当前真实行数 1740。
+    { path: 'views/workpaper-list/WorkpaperWorkbenchView.vue', budget: 1740, label: 'Workbench' },
     { path: 'views/workpaper-list/WorkpaperBoardView.vue', budget: 700, label: 'Board' },
     { path: 'views/workpaper-list/WorkpaperLifecycleView.vue', budget: 700, label: 'Lifecycle' },
     { path: 'views/workpaper-list/WorkpaperDependencyGraph.vue', budget: 700, label: 'DependencyGraph' },

@@ -8,7 +8,7 @@
  * @see .kiro/specs/workpaper-list-shrink/design.md §3.1
  * Requirements: 3.1, 3.2, 3.3, 3.4
  */
-import { ref, computed, type InjectionKey, type Ref, type ComputedRef } from 'vue'
+import { ref, computed, type InjectionKey, type Ref, type ComputedRef, type WritableComputedRef } from 'vue'
 import type { WpIndexItem, WorkpaperDetail } from '@/services/workpaperApi'
 import type { ViewPresetId } from '@/composables/viewPresetConfig'
 
@@ -67,6 +67,8 @@ export interface WpListContextData {
   filterStale: Ref<boolean>
   /** 'active' = 仅活跃 / 'all' = 含已裁剪 */
   showTrimmedFilter: ComputedRef<'active' | 'all'>
+  /** 「显示已裁剪」开关（可写）：有生效 C 类一键裁剪时已整张裁掉的底稿默认隐藏，动过开关后以用户为准 */
+  showTrimmed?: WritableComputedRef<boolean>
 
   // ── 选中 ──
   selectedWpId: Ref<string>
@@ -152,6 +154,10 @@ export function createMockContext(overrides: Partial<WpListContext> = {}): WpLis
     filterAssignee: ref(''),
     filterStale: ref(false),
     showTrimmedFilter: computed<'active' | 'all'>(() => 'active'),
+    showTrimmed: computed({
+      get: () => true,
+      set: () => {},
+    }),
     selectedWpId: ref(''),
     totalProgress: computed<ProgressInfo>(() => ({ total: 0, completed: 0, percent: 0 })),
     roleViewPreset: computed<RolePreset>(() => 'assistant'),

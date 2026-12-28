@@ -1192,7 +1192,7 @@
 | 📦已归档 | [`d0-onlyoffice-migration`](_archive/04-infra-architecture/d0-onlyoffice-migration/requirements.md) ⧉cycle+platform | 10/10 | 需求：多 sheet 底稿非核心 Sheet 切换到 OnlyOffice 渲染 |
 | 📦已归档 | [`d4-dual-mode-formula-governance`](_archive/14-d4-bidirectional-writeback/d4-dual-mode-formula-governance/requirements.md) ⧉cycle+platform | 16/16 | D4 双模式公式治理与36底稿覆盖总纲 |
 | 📦已归档 | [`d6-contract-assets`](_archive/05-business-features/d6-contract-assets/requirements.md) ⧉platform | 85/85 | Requirements Document: D6 合同资产底稿专属HTML精美组件 |
-| 🟢活跃 | [`dashboard-consistency-gate-source`](dashboard-consistency-gate-source/requirements.md) | 0/7 | 需求：项目看板「数据一致性」改用一致性门禁结果 |
+| 🟢活跃 | [`dashboard-consistency-gate-source`](dashboard-consistency-gate-source/requirements.md) | 7/7 | 需求：项目看板「数据一致性」改用一致性门禁结果 |
 | 📦已归档 | [`dev-tooling-modernization`](_archive/06-engineering-governance/dev-tooling-modernization/requirements.md) | 20/20 | Requirements: 开发工具链现代化（uv / Docling / gitleaks / SQLFluff / DSPy） |
 | 📦已归档 | [`display-format-single-source`](_archive/05-business-features/display-format-single-source/requirements.md) | 12/13 | 显示格式化单一真源（金额/时间/百分比）— Requirements |
 | 📦已归档 | [`endpoint-fuzz-and-tracing`](_archive/04-infra-architecture/endpoint-fuzz-and-tracing/requirements.md) | 16/17 | Requirements: 端点自动巡检 + 全链路追踪 + 检索降级增强 |

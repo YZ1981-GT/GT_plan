@@ -58,6 +58,9 @@ export interface WpIndexItem {
   assigned_to_name?: string | null
   assigned_to_username?: string | null
   reviewer: string | null
+  /** 只在请求带 trim_state=1 时返回：整张底稿已被裁掉（C 类一键裁剪或粗裁） */
+  trimmed?: boolean
+  trim_reason?: string | null
 }
 
 export interface WorkpaperDetail {
@@ -78,6 +81,9 @@ export interface WorkpaperDetail {
   wp_name?: string
   audit_cycle?: string
   qc_passed?: boolean | null
+  /** 只在请求带 trim_state=1 时返回：整张底稿已被裁掉（C 类一键裁剪或粗裁） */
+  trimmed?: boolean
+  trim_reason?: string | null
   /**
    * 预填数据是否过期（上游试算表/账套变更后待重算）。
    * 后端 `working_paper_service.list_workpapers` / 可见性分页 envelope 均返回该字段，
@@ -354,7 +360,10 @@ export async function listMyLeadWorkpapers(
 }
 
 /** 全部可见底稿的过滤参数（与分页端点同口径，不含分页 / 排序）。 */
-export type WpAllFilters = Pick<WpListParams, 'audit_cycle' | 'index_status' | 'file_status' | 'assigned_to'>
+export type WpAllFilters = Pick<WpListParams, 'audit_cycle' | 'index_status' | 'file_status' | 'assigned_to'> & {
+  /** 已整张裁掉的底稿带 trimmed / trim_reason（C 类一键裁剪或粗裁；不带默认不返回该字段） */
+  trim_state?: boolean
+}
 
 const listAllInflight = new Map<string, Promise<any[]>>()
 
@@ -367,8 +376,10 @@ const listAllInflight = new Map<string, Promise<any[]>>()
  * 每个调用方拿到各自的数组与浅拷贝项，互不串改。
  */
 export async function listWorkpapersAll(projectId: string, filters: WpAllFilters = {}): Promise<any[]> {
+  const { trim_state, ...rest } = filters
   const params = Object.fromEntries(
-    Object.entries(filters).filter(([, v]) => v != null && v !== '').sort(([a], [b]) => a.localeCompare(b)),
+    Object.entries({ ...rest, ...(trim_state ? { trim_state: '1' } : {}) })
+      .filter(([, v]) => v != null && v !== '').sort(([a], [b]) => a.localeCompare(b)),
   ) as Record<string, string>
   const key = `${projectId}?${new URLSearchParams(params).toString()}`
   let pending = listAllInflight.get(key)
@@ -387,13 +398,14 @@ export async function listWorkpapersAll(projectId: string, filters: WpAllFilters
  */
 export async function listWorkpapers(
   projectId: string,
-  opts?: { audit_cycle?: string; status?: string; assigned_to?: string }
+  opts?: { audit_cycle?: string; status?: string; assigned_to?: string; trim_state?: boolean }
 ): Promise<WorkpaperDetail[]> {
   // legacy `status` 查询参数映射到 index_status（Req 12.6：legacy source → target）。
   const items = await listWorkpapersAll(projectId, {
     audit_cycle: opts?.audit_cycle,
     assigned_to: opts?.assigned_to,
     index_status: opts?.status,
+    trim_state: opts?.trim_state,
   })
   // legacy 消费者（Shell/试算表）期望「已生成的真实底稿」。全量清单含 nullable wp
   // （wp_generated=false，底稿尚未生成的可见 wp_index 行）——这些没有具体 WorkingPaper，
@@ -548,8 +560,10 @@ export async function parseWorkpaper(projectId: string, wpId: string, dryRun: bo
   return data
 }
 
-export async function getWpIndex(projectId: string): Promise<WpIndexItem[]> {
-  const { data } = await http.get(P_wp.wpIndex(projectId))
+export async function getWpIndex(projectId: string, opts?: { trim_state?: boolean }): Promise<WpIndexItem[]> {
+  const { data } = await http.get(P_wp.wpIndex(projectId), {
+    params: opts?.trim_state ? { trim_state: 1 } : undefined,
+  })
   return data
 }
 

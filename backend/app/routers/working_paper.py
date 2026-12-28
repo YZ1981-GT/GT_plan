@@ -154,6 +154,7 @@ async def list_all_workpapers(
     index_status: str | None = Query(None, description="索引层状态过滤（WpIndex.status）"),
     file_status: str | None = Query(None, description="文件/编制层状态过滤（WorkingPaper.status）"),
     assigned_to: UUID | None = None,
+    trim_state: bool = Query(False, description="已整张裁掉的底稿带 trimmed / trim_reason"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_project_access("readonly")),
 ):
@@ -161,6 +162,7 @@ async def list_all_workpapers(
 
     给需要整份清单的页面一次取完（原先按 100 条一页串行拉）；排序固定 wp_code 升序 + wp_index_id。
     路径用连字符而非 ``/working-papers/all``，避开 ``/working-papers/{wp_id}``。spec platform-perf-hotspots R5
+    ``trim_state=1``：已整张裁掉的底稿带 ``trimmed`` / ``trim_reason``（与 wp-index 同语义）。
     """
     from app.services.wp_visibility import (
         VisibilityRoleClassifier,
@@ -169,7 +171,7 @@ async def list_all_workpapers(
     )
 
     context = await VisibilityRoleClassifier(db).classify(current_user, project_id)
-    return await WorkpaperListQueryService(db).list_all_workpapers(
+    result = await WorkpaperListQueryService(db).list_all_workpapers(
         context,
         filters=WorkpaperListFilters(
             audit_cycle=audit_cycle,
@@ -178,6 +180,11 @@ async def list_all_workpapers(
             assigned_to=assigned_to,
         ),
     )
+    if trim_state is True and result.get("items"):
+        from app.services.sheet_trim_state import annotate_wp_code_rows
+
+        await annotate_wp_code_rows(db, project_id, result["items"])
+    return result
 
 
 @router.get("/my-lead-workpapers")

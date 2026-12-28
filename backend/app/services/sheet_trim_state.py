@@ -182,3 +182,37 @@ def project_program_trims(state: SheetTrimState, programs: list[dict], table_cod
                 row["trim_reason"] = derived
                 changed = True
     return changed
+
+
+# ---------------------------------------------------------------------------
+# 底稿工作台列表用：按 wp_code 给行打已裁标记（看板 _trimmed_predicate 同一口径的行级版）
+# ---------------------------------------------------------------------------
+
+async def annotate_wp_code_rows(db: AsyncSession, project_id, rows: list[dict],
+                                code_field: str = "wp_code") -> int:
+    """原地给 ``rows`` 里每个 dict 加 ``trimmed`` / ``trim_reason``（整张底稿编码已被裁掉的）。
+
+    判定与看板统计（``wp_progress_service._trimmed_predicate``）同一来源：表级裁剪记录
+    （``workpaper_sheet_trims``，键即整张底稿编码）∪ 粗裁（``TrimmedScope``）。读取失败
+    返回 False 不打标（fail-open，列表不因统计增强整体 500）。返回打标行数。
+    """
+    try:
+        state = await try_load_sheet_trim_state(db, project_id)
+    except Exception:  # noqa: BLE001 — 统计增强不拖垮列表
+        return 0
+    if state is None:
+        return 0
+    marked = 0
+    for row in rows:
+        code = str(row.get(code_field) or "").strip().upper()
+        if not code:
+            continue
+        reason = state.reason(code) or (
+            state.reason(sheet_trim_key(code)) if not is_sheet_code(code) else None)
+        if reason:
+            row["trimmed"] = True
+            row["trim_reason"] = reason
+            marked += 1
+        else:
+            row["trimmed"] = False
+    return marked

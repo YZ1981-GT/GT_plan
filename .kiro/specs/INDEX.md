@@ -550,7 +550,7 @@
 
 | spec | 进度 | 一句话 |
 |------|------|--------|
-| [`dashboard-consistency-gate-source`](dashboard-consistency-gate-source/tasks.md) | 📝 0/7（2026-12-28 新建，待实施） | **项目看板「数据一致性」改用一致性门禁结果**：旧接口 6 项只有调整额一项真比数（其余有数据就通过 / 写死通过 / 出错也算通过），改为返回门禁五态结果 + 调整额一项、出错显示未执行、端点补 readonly 鉴权 |
+| [`dashboard-consistency-gate-source`](dashboard-consistency-gate-source/tasks.md) | ✅ 7/7（2026-12-28 实施，待推送归档） | **项目看板「数据一致性」改用一致性门禁结果**：旧接口 6 项只有调整额一项真比数（其余有数据就通过 / 写死通过 / 出错也算通过），改为返回门禁五态结果 + 调整额一项、出错显示未执行、端点补 readonly 鉴权 |
 ### 一.1 已完成 / 已归档的历史行（append-only，不回填改写）
 
 | spec | 状态 | 一句话 |
