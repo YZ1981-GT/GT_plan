@@ -33,8 +33,13 @@
          这类格既不再被推送维护，又挡着附注预设公式（按「推送拥有格」跳过）⇒ 数停在当年推的那个值。推送不自动清。 -->
     <el-alert v-if="orphanStates > 0" type="warning" :closable="false" show-icon class="gt-fp-block"
       data-testid="fp-orphan-states"
-      :title="`有 ${orphanStates} 个附注单元格的推送规则已不存在`"
-      description="这些格既不再被推送维护，也挡着附注预设公式重算。清理（会改数据）：python backend/scripts/fix/purge_orphan_push_states.py --apply --confirm" />
+      :title="`有 ${orphanStates} 个附注单元格的推送规则已不存在`">
+      <span>这些格既不再被推送维护，也挡着附注预设公式重算。清理会删除这些推送状态并按现行公式重算受影响章节，不直接清空格子里的金额。</span>
+      <div v-if="canEdit" style="margin-top: 6px;">
+        <el-button size="small" type="warning" plain :loading="purging"
+          data-testid="fp-purge-orphans" @click="purgeOrphans">清理这些单元格</el-button>
+      </div>
+    </el-alert>
 
     <!-- 最近一次推送 -->
     <div class="gt-fp-block">
@@ -264,6 +269,7 @@ const states = ref<PushStateView[]>([])
 const latest = ref<any>(null)
 /** 规则已不存在的附注推送状态行条数（R10：只提示，清理走修复脚本） */
 const orphanStates = ref(0)
+const purging = ref(false)
 const dryRun = ref<any>(null)
 const warnings = ref<string[]>([])
 const loading = ref(false)
@@ -315,6 +321,30 @@ async function loadAll(): Promise<void> {
     error.value = detailOf(e)
   } finally {
     loading.value = false
+  }
+}
+
+async function purgeOrphans(): Promise<void> {
+  if (!props.projectId || !props.year || !props.canEdit) return
+  try {
+    await ElMessageBox.confirm(
+      `将删除 ${orphanStates.value} 条规则已不存在的推送状态，并按现行附注公式重算受影响章节。是否继续？`,
+      '清理失效推送状态',
+      { type: 'warning', confirmButtonText: '确认清理', cancelButtonText: '取消' },
+    )
+  } catch { return }
+  purging.value = true
+  try {
+    const res: any = await api.post(formulaPush.purgeOrphanStates(props.projectId), {
+      year: props.year, confirm: true, recalc: true,
+    })
+    const failed = Array.isArray(res?.failed_sections) ? res.failed_sections : []
+    ElMessage.success(`已清理 ${res?.deleted ?? 0} 条，重算 ${res?.recalculated ?? 0} 格${failed.length ? `；${failed.length} 章重算失败` : ''}`)
+    await loadAll()
+  } catch (e) {
+    ElMessage.error(detailOf(e))
+  } finally {
+    purging.value = false
   }
 }
 

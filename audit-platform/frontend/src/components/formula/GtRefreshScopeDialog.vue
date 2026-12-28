@@ -4,16 +4,15 @@
     v-if="canRefreshProject"
     class="gt-rsd-entry"
     type="primary"
-    :icon="Refresh"
     data-testid="global-refresh-entry"
     @click="openDialog"
   >
-    全局一键刷新
+    统一刷新
   </el-button>
 
   <el-dialog
     v-model="visible"
-    title="全局一键刷新 · 数据链路"
+    title="统一刷新 · 数据链路"
     width="980px"
     top="6vh"
     append-to-body
@@ -44,7 +43,6 @@
  */
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Refresh } from '@element-plus/icons-vue'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import { useRoleContextStore } from '@/stores/roleContext'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'

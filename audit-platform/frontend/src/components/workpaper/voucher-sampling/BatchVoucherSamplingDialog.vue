@@ -3,6 +3,7 @@
     :model-value="modelValue"
     title="一键抽凭"
     width="760px"
+    class="batch-sampling-dialog"
     :close-on-click-modal="!running"
     :close-on-press-escape="!running"
     :show-close="!running"
@@ -27,6 +28,15 @@
       </el-radio-group>
     </div>
     <div v-if="targets.length" class="batch-note" data-testid="batch-target-summary">{{ summaryText }}</div>
+    <div v-if="targets.length" class="batch-bar batch-filter-bar">
+      <el-checkbox v-model="onlyReady" size="small" :disabled="running" data-testid="batch-only-ready">
+        只看可抽取（{{ readyCount }}）
+      </el-checkbox>
+      <el-button size="small" :disabled="running || !readyCount" data-testid="batch-select-all-ready" @click="selectAllReady">
+        全选可抽取（{{ readyCount }}）
+      </el-button>
+      <span v-if="selected.length" class="batch-selected-count">已选 {{ selected.length }} 张</span>
+    </div>
     <div v-if="population.required" class="batch-mode" data-testid="batch-population-mode">
       <p>
         {{ population.workpaper_count }} 张底稿已有预审抽凭。年审请选择抽样范围，避免再覆盖预审期间。
@@ -46,14 +56,16 @@
     <el-table
       ref="tableRef"
       v-loading="loading"
-      :data="targets"
+      :data="filteredTargets"
       row-key="item_id"
       size="small"
       max-height="360"
+      class="batch-target-table"
+      :header-cell-style="{ whiteSpace: 'nowrap', background: 'var(--gt-bg-info)', fontSize: 'var(--gt-font-size-xs)' }"
       @selection-change="onSelect"
     >
-      <el-table-column type="selection" width="42" :selectable="canSelect" />
-      <el-table-column prop="wp_code" label="底稿" width="72" />
+      <el-table-column type="selection" width="42" :selectable="canSelect" :reserve-selection="true" />
+      <el-table-column prop="wp_code" label="底稿" width="84" />
       <el-table-column prop="sheet_name" label="抽凭表" min-width="120" />
       <el-table-column label="科目" min-width="180">
         <template #default="{ row }">
@@ -77,6 +89,13 @@
       </el-table-column>
     </el-table>
     <div v-if="!loading && targets.length === 0" class="batch-empty">这个项目还没有可一键抽凭的底稿。</div>
+    <div v-else-if="!loading && targets.length > 0 && readyCount === 0" class="batch-empty" data-testid="batch-no-ready">
+      当前没有可预检的抽凭表，请先按上方提示处理未就绪原因（如导入明细账、补科目映射）。
+    </div>
+    <div v-else-if="!loading && onlyReady && filteredTargets.length === 0" class="batch-empty">没有可抽取的抽凭表。</div>
+    <p v-if="canConfirm && previewFromLatest" class="batch-note batch-preview-time" data-testid="batch-preview-latest">
+      这是上次预检结果<template v-if="previewAt">（{{ previewAtText }}）</template>；如抽样设置已变化，请重新预检。
+    </p>
     <p v-if="receipt" class="batch-note" role="status">{{ receipt }}</p>
     <el-progress v-if="active && job" :percentage="Math.floor(100 * job.progress_current / Math.max(1, job.progress_total))" />
     <ul v-if="progress.length" class="batch-log">
@@ -100,7 +119,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { cancelPlatformJob, isPlatformJobFailed, isPlatformJobTerminal, retryPlatformJob, subscribePlatformJob,
   type PlatformJobSnapshot, type PlatformJobSubscription } from '@/services/platformJobs'
@@ -161,6 +180,18 @@ let generation = 0
 const note = ref('写入凭证检查表，核对项保持未测，不自动下审计结论。')
 const targets = ref<Target[]>([])
 const selected = ref<Target[]>([])
+const tableRef = ref<any>(null)
+const onlyReady = ref(false)
+const previewAt = ref('')
+const previewFromLatest = ref(false)
+const readyCount = computed(() => targets.value.filter(t => t.ready).length)
+const filteredTargets = computed(() => onlyReady.value ? targets.value.filter(t => t.ready) : targets.value)
+const previewAtText = computed(() => {
+  const raw = previewAt.value
+  if (!raw) return ''
+  const d = new Date(raw)
+  return Number.isNaN(d.getTime()) ? raw : d.toLocaleString('zh-CN', { hour12: false })
+})
 const method = ref<'random' | 'mus'>('random')
 const sampleSize = ref(5)
 const writeMode = ref<'append' | 'replace'>('append')
@@ -214,6 +245,26 @@ function emptyReasonSummary(rows: SampleResult[]): string {
   return parts.length ? `（空抽原因：${parts.join('、')}）` : ''
 }
 
+async function selectAllReady() {
+  await nextTick()
+  for (const row of filteredTargets.value.filter(t => t.ready)) tableRef.value?.toggleRowSelection(row, true)
+}
+
+function invalidatePreview() {
+  if (job.value?.operation !== 'voucher_sampling_preview' || active.value) return
+  subscription?.close()
+  subscription = undefined
+  job.value = null
+  progress.value = []
+  previewAt.value = ''
+  previewFromLatest.value = false
+  receipt.value = '抽凭设置已变更，请重新预检'
+}
+
+watch([method, sampleSize, writeMode, populationMode], () => {
+  if (props.modelValue) invalidatePreview()
+})
+
 function detach() {
   generation++
   subscription?.close()
@@ -222,6 +273,8 @@ function detach() {
   busy.value = false
   loading.value = false
   ledgerOpen.value = false
+  previewAt.value = ''
+  previewFromLatest.value = false
 }
 onBeforeUnmount(detach)
 watch(() => [props.modelValue, props.projectId], () => {
@@ -275,7 +328,9 @@ function display(snapshot: PlatformJobSnapshot, notify: boolean) {
   const status = snapshot.status === 'cancelled' ? '已取消' : isPlatformJobFailed(snapshot.status) ? '任务失败' : '已完成'
   receipt.value = `${status}：抽中 ${ok.length - empty}/${sheetCount} 张抽凭表，${sum('sample_count')} 条分录；新增 ${sum('added')}、保留 ${sum('kept')}、替换 ${sum('replaced')}；空抽 ${empty} 张${emptyReasons}、失败 ${failed} 张、未执行 ${sheetCount - rows.length} 张。核对项未测。${snapshot.error_message || ''}`
   if (preview) {
-    receipt.value = `${previewAction.value}预检${status}：${ok.length}/${sheetCount} 张表，预计新增 ${sum('added')} 条、保留 ${sum('kept')} 条、替换 ${sum('replaced')} 条，空抽 ${empty} 张${emptyReasons}、失败 ${failed} 张，未写入。${snapshot.error_message || ''}`
+    if (snapshot.finished_at || snapshot.started_at) previewAt.value = snapshot.finished_at || snapshot.started_at || ''
+    const atPrefix = previewFromLatest.value && previewAtText.value ? `上次预检（${previewAtText.value}）：` : ''
+    receipt.value = `${atPrefix}${previewAction.value}预检${status}：${ok.length}/${sheetCount} 张表，预计新增 ${sum('added')} 条、保留 ${sum('kept')} 条、替换 ${sum('replaced')} 条，空抽 ${empty} 张${emptyReasons}、失败 ${failed} 张，未写入。${snapshot.error_message || ''}`
   }
   if (!notify) return
   if (snapshot.status !== 'succeeded' || failed || empty || rows.length !== sheetCount) ElMessage.warning(receipt.value)
@@ -329,10 +384,13 @@ async function load() {
   ledgerOpen.value = false
   progress.value = []
   selected.value = []
+  previewAt.value = ''
+  previewFromLatest.value = false
   try {
     const res = await http.get(`/api/projects/${props.projectId}/sampling/batch-targets`)
     if (token !== generation) return
     const data = res.data || {}
+    previewFromLatest.value = data.latest_job?.operation === 'voucher_sampling_preview'
     if (data.latest_job) track(data.latest_job, false)
     targets.value = data.targets || []
     population.value = data.population_mode || {
@@ -415,7 +473,7 @@ async function run() {
     const { data } = await http.post(`/api/projects/${projectId}/sampling/batch-jobs`, {
       operation_id: newUuid(), preview: true, targets: batch,
     })
-    if (token === generation) track(data)
+    if (token === generation) { previewFromLatest.value = false; track(data) }
   } catch (e) {
     if (token !== generation) return
     handleApiError(e, '提交后台抽凭任务，请核对最新任务状态')
@@ -451,6 +509,11 @@ async function run() {
   font-size: 13px;
   color: var(--gt-color-text-tertiary, #909399);
 }
+.batch-filter-bar { gap: 12px; }
+.batch-selected-count { font-size: 12px; color: var(--gt-color-text-tertiary, #909399); }
+.batch-preview-time { color: var(--gt-color-warning-dark-2, #b88230); }
+.batch-target-table :deep(th .cell) { white-space: nowrap; }
+:global(.batch-sampling-dialog) { max-width: 96vw; }
 .batch-tag {
   display: inline-block;
   margin-right: 6px;

@@ -8,11 +8,9 @@ import { assertFunctionCategorySplit } from '@/shell/formula/userFormulaV2'
 import { wpUserFormula } from '@/services/apiPaths/formula'
 
 describe('Task 8: user formula v2 FE contract', () => {
-  it('registers v2 paths distinct from legacy dict API', () => {
+  it('retired v2 path is no longer exported; legacy dict API remains', () => {
     expect(wpUserFormula.list('w1')).toBe('/api/workpapers/w1/user-formulas')
-    expect(wpUserFormula.v2.list('w1')).toBe('/api/workpapers/w1/user-formulas/v2')
-    expect(wpUserFormula.v2.batchMutate('w1')).toContain('v2:batchMutate')
-    expect(wpUserFormula.v2.history('w1', 'f1')).toContain('/v2/f1/history')
+    expect('v2' in wpUserFormula).toBe(false)
   })
 
   it('rejects collapsed formulaFunction/ruleCategory and legacy formula_type', () => {

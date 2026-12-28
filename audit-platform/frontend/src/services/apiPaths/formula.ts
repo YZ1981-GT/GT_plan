@@ -56,13 +56,6 @@ export const wpUserFormula = {
     `/api/workpapers/${wpId}/user-formulas/${encodedCellKey}`,
   /** POST `/api/workpapers/{wp_id}/validate-formula` — 语法校验 + 预览 */
   validate: (wpId: string) => `/api/workpapers/${wpId}/validate-formula`,
-  /** formula-toolbar Task 8 — v2 contract (new capability path; legacy dict stays migration-only) */
-  v2: {
-    list: (wpId: string) => `/api/workpapers/${wpId}/user-formulas/v2`,
-    batchMutate: (wpId: string) => `/api/workpapers/${wpId}/user-formulas/v2:batchMutate`,
-    history: (wpId: string, formulaId: string) =>
-      `/api/workpapers/${wpId}/user-formulas/v2/${formulaId}/history`,
-  },
 } as const
 
 // ─── 项目级公式（勾稽 / 自动生成） ────────────────────────────────────────────
@@ -204,6 +197,8 @@ export const formulaPush = {
   adopt: (projectId: string) => `${pushBase(projectId)}/states/adopt`,
   /** POST `{year, addr_ids, locked}` — 锁定 / 解锁 */
   lock: (projectId: string) => `${pushBase(projectId)}/states/lock`,
+  /** POST `{year, confirm, recalc}` — 清理规则已不存在的附注推送状态（confirm=false 仅预览） */
+  purgeOrphanStates: (projectId: string) => `${pushBase(projectId)}/orphan-states/purge`,
   /** GET `?year=&limit=&offset=` — 运行历史列表 */
   runs: (projectId: string) => `${pushBase(projectId)}/runs`,
   /** GET `/runs/{runId}/items?outcome=` — 按 run_id 查看逐项明细 */

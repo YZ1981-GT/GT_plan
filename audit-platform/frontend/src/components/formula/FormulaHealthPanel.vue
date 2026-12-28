@@ -11,6 +11,9 @@
 <template>
   <div v-loading="loading" class="gt-fh-panel">
     <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon />
+    <div class="gt-fh-scope-note" data-testid="fh-scope-note">
+      六维度综合口径（推送覆盖率 / 推送成功率 / 报表公式配置率 / 冲突待确认 / 表间审核通过率 / 报表过期率）；报表公式覆盖率见工具栏「公式健康度」。
+    </div>
 
     <!-- 健康度总分（六维度综合，非报表覆盖率） -->
     <div class="gt-fh-score">
@@ -221,4 +224,5 @@ function pctColor(pct: number) {
 .gt-fh-card-desc { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); margin-top: 2px; }
 .gt-fh-drill { margin-top: 8px; }
 .gt-fh-drill-title { font-size: var(--gt-font-size-sm); font-weight: 600; margin-bottom: 8px; }
+.gt-fh-scope-note { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); margin-bottom: 8px; line-height: 1.6; }
 </style>

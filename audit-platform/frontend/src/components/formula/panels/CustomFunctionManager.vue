@@ -19,6 +19,9 @@
       <el-button v-else size="small" disabled title="仅管理员可注册自定义函数">新建函数</el-button>
     </div>
 
+    <el-alert v-if="!loading && !functions.length" type="info" :closable="false" show-icon class="gt-cfm-empty"
+      title="暂无自定义函数"
+      description="示例：NET_CHANGE = TB('1001','期末余额') - TB('1001','年初余额')。管理员可新建并注册；其他成员可在公式里直接调用已注册函数。" />
     <el-table v-if="visible" :data="functions" size="small" style="width: 100%;"
       :empty-text="loading ? '加载中…' : '暂无自定义函数'">
       <el-table-column prop="name" label="函数名" width="160">
@@ -61,6 +64,10 @@
         </el-form-item>
         <el-form-item label="说明">
           <el-input v-model="form.description" placeholder="可选，简述用途" />
+        </el-form-item>
+        <el-form-item>
+          <el-button size="small" link type="primary" data-testid="cfm-fill-example" @click="fillExample">填入示例</el-button>
+          <span class="gt-cfm-hint">示例：NET_CHANGE = TB('1001','期末余额') - TB('1001','年初余额')</span>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -114,6 +121,15 @@ function openCreate() {
   createVisible.value = true
 }
 
+function fillExample() {
+  form.value = {
+    name: 'NET_CHANGE',
+    expression: "TB('1001','期末余额') - TB('1001','年初余额')",
+    description: '某科目期末余额与年初余额的变动额',
+    param_names: [],
+  }
+}
+
 async function submit() {
   if (!form.value.name.trim()) { ElMessage.warning('请填写函数名'); return }
   if (!form.value.expression.trim()) { ElMessage.warning('请填写表达式'); return }
@@ -164,4 +180,5 @@ watch(() => props.visible, (v) => { if (v) load() }, { immediate: true })
 .gt-cfm-name { color: var(--gt-color-primary); font-family: Consolas, monospace; }
 .gt-cfm-expr { font-family: Consolas, monospace; font-size: 11px; }
 .gt-cfm-hint { font-size: 11px; color: var(--gt-color-text-tertiary); margin-top: 2px; }
+.gt-cfm-empty { margin-bottom: 8px; }
 </style>

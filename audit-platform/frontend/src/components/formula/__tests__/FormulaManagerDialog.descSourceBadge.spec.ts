@@ -151,6 +151,19 @@ describe('只读投影行：说明列 / 来源列 / 判定型徽标', () => {
     getNoteTree.mockReset(); getNoteTree.mockResolvedValue([])
   })
 
+  it('只读投影不显示虚假的百分百配置率', async () => {
+    const w = await mountWith([pledgeRatio])
+    expect(w.get('.gt-fm-health-card').text()).toContain('报表公式覆盖率')
+    expect(w.get('.gt-fm-health-card').text()).toContain('不适用')
+    expect(w.get('.gt-fm-health-card').text()).not.toContain('0/0')
+    expect(w.text()).toContain('显示 1 / 共 1 行')
+    const tools = w.get('[data-testid="fm-more-tools"]')
+    expect(tools.attributes('open')).toBeUndefined()
+    expect(tools.text()).toContain('模板与设置')
+    expect(tools.find('.gt-fm-apply-btn').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('说明列去掉结尾的「（computePledgeRatio）」，悬浮写「实现：computePledgeRatio」', async () => {
     const w = await mountWith([pledgeRatio])
     const span = cellOf(w, '说明', 'D1-12').find('span')
@@ -171,6 +184,18 @@ describe('只读投影行：说明列 / 来源列 / 判定型徽标', () => {
     w.unmount()
   })
 
+  it('公式行明确展示编辑范围，未执行时不把空值显示成零', async () => {
+    const w = await mountWith([{
+      id: 'report-rule', row_code: 'BS-003', row_name: '应收款', formula: 'TB(1122)', formula_category: 'auto_calc',
+    }, pledgeRatio])
+    expect(cellOf(w, '操作', 'BS-003').text()).toContain('报表模板')
+    expect(cellOf(w, '计算值', 'BS-003').text()).toContain('未计算')
+    expect(cellOf(w, '操作', 'D1-12').text()).toContain('只读')
+    await w.setProps({ readOnly: true })
+    expect(cellOf(w, '操作', 'BS-003').text()).toContain('当前只读')
+    w.unmount()
+  })
+
   it('判定型勾稽（ok=false、diff=null）徽标显示「不一致」', async () => {
     const w = await mountWith([judgeCheck])
     const badge = cellOf(w, '计算值', 'D1-13').find('[data-testid="surfaced-check-badge"]')
@@ -179,6 +204,14 @@ describe('只读投影行：说明列 / 来源列 / 判定型徽标', () => {
     expect(tag.text()).toBe('不一致')
     expect(tag.attributes('data-type')).toBe('danger')
     expect(badge.text()).not.toContain('差异')
+    w.unmount()
+  })
+
+  it('本页全是只读投影时给出提示并禁用保存/应用', async () => {
+    const w = await mountWith([pledgeRatio])
+    expect(w.find('[data-testid="fm-no-editable-hint"]').exists()).toBe(true)
+    expect(w.get('[data-testid="fm-save-all"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-testid="fm-apply-auto"]').attributes('disabled')).toBeDefined()
     w.unmount()
   })
 })

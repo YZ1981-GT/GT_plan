@@ -209,6 +209,13 @@ describe('公式管理弹窗接线（源码级）', () => {
     // 未接入底稿的说明
     expect(src).toContain('本底稿尚未接入自动推送')
   })
+
+  it('孤儿推送状态清理不向用户暴露运维脚本命令，改走页面确认按钮', () => {
+    const panelSrc = readFileSync(resolve(__dirname, '../FormulaPushPanel.vue'), 'utf-8')
+    expect(panelSrc).not.toContain('python backend/scripts/fix/purge_orphan_push_states.py')
+    expect(panelSrc).toContain('fp-purge-orphans')
+    expect(panelSrc).toContain('purgeOrphanStates')
+  })
 })
 
 

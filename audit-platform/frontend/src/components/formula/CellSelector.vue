@@ -110,7 +110,7 @@
             v-model="wpSelectedSheetAddrId"
             filterable
             clearable
-            placeholder="从 ACNR 选择底稿 Sheet"
+            placeholder="从地址库选择底稿工作表"
             size="small"
             style="width: 300px"
             :loading="wpSheetsLoading"

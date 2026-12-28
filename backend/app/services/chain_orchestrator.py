@@ -744,7 +744,8 @@ class ChainOrchestrator:
         count = len(notes) if isinstance(notes, list) else 0
         return {"template_type": template_type, "generated": count}
 
-    async def _step_push_formulas(self, db: AsyncSession, project_id: UUID, year: int) -> dict:
+    async def _step_push_formulas(self, db: AsyncSession, project_id: UUID, year: int,
+                                  suppress_note_overwrite_warning: bool = False) -> dict:
         """全量公式推送（与底稿管理「刷新全部公式」同一引擎）：试算表 → 底稿审定表 / 明细表 → 附注。
 
         放在生成附注之后，附注章节已存在才推得进去。推送自带提交（含提交后对写入章节跑一次附注公式），
@@ -761,6 +762,7 @@ class ChainOrchestrator:
         detail_seed = await seed_empty_details(db, project_id, set(supported_wp_codes()), year=year)
         result = await push_engine.run_and_commit(
             db, project_id=project_id, year=year, trigger=push_engine.MANUAL,
+            suppress_note_overwrite_warning=suppress_note_overwrite_warning,
         )
         summary = result.summary()
         # 跳过原因按类别 / 次数归并（skipped + conflict + blocked，合计 == skipped_count），

@@ -19,6 +19,12 @@ const contentLoaders = read('components/consolidation/composables/useConsolConte
 // ─── 一键刷新上下文冻结与校验 ──────────────────────────────────────────────
 
 describe('一键刷新上下文冻结与校验（需求 6.1 / 设计 §六）', () => {
+  it('项目看板带 autoRefresh=1 进入时自动触发一次刷新并清掉参数', () => {
+    expect(index).toContain("route.query.autoRefresh === '1'")
+    expect(index).toContain('void onRefreshAll()')
+    expect(index).toContain('void router.replace({ path: route.path, query: rest })')
+  })
+
   it('onRefreshAll 在 POST 前调用 captureRefreshContext', () => {
     const fn = index.slice(index.indexOf('async function onRefreshAll()'), index.indexOf('async function onRefreshAll()') + 2000)
     const capturePos = fn.indexOf('captureRefreshContext()')

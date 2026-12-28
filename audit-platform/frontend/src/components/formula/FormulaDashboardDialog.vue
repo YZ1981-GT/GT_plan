@@ -47,6 +47,7 @@
         <el-option v-for="c in categoryOptions" :key="c.value" :label="c.label" :value="c.value" />
       </el-select>
       <el-select v-model="filterCategorized" size="small" style="width: 140px;" clearable placeholder="分类健康度">
+        <el-option label="有问题说明" value="issue" />
         <el-option :label="`已分类（${categorizedCount.yes}）`" value="yes" />
         <el-option :label="`未分类（${categorizedCount.no}）`" value="no" />
       </el-select>
@@ -234,7 +235,8 @@ const filteredRows = computed(() => {
   if (filterCategory.value) rows = rows.filter(r => canonicalFormulaCategory(r.formula_category) === filterCategory.value)
   if (filterDomain.value) rows = rows.filter(r => r._domain === filterDomain.value)
   if (filterLevel.value) rows = rows.filter(r => r._level === filterLevel.value)
-  if (filterCategorized.value === 'yes') rows = rows.filter(r => !!r.formula_category)
+  if (filterCategorized.value === 'issue') rows = rows.filter(r => !!r._issue)
+  else if (filterCategorized.value === 'yes') rows = rows.filter(r => !!r.formula_category)
   else if (filterCategorized.value === 'no') rows = rows.filter(r => !r.formula_category)
   const kw = search.value.toLowerCase()
   if (kw) {
@@ -256,7 +258,11 @@ const groupedData = computed(() => {
   const sourceLabels: Record<string, string> = { tb: '试算表', note: '附注', wp: '底稿', row: '报表行次', other: '其他' }
   for (const r of rows) {
     let gKey = ''; let gLabel = ''
-    if (groupBy.value === 'domain') { gKey = r._domain || 'unknown'; gLabel = `${r._domainLabel || gKey}（${r._level || ''}）` }
+    if (groupBy.value === 'domain') {
+      const level = r._level || ''
+      gKey = `${r._domain || 'unknown'}:${level}`
+      gLabel = `${r._domainLabel || r._domain || 'unknown'}${level ? `（${level}）` : ''}`
+    }
     else if (groupBy.value === 'level') { gKey = r._level || 'unknown'; gLabel = r._level || gKey }
     else if (groupBy.value === 'report_type') { gKey = r._report_type || 'unknown'; gLabel = r._report_type_label || gKey }
     else if (groupBy.value === 'category') { gKey = canonicalFormulaCategory(r.formula_category) || 'none'; gLabel = props.categoryLabel(r.formula_category) }

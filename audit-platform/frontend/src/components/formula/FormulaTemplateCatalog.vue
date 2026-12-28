@@ -57,7 +57,7 @@
     <div v-loading="loading" class="gt-tc-list">
       <div v-if="!loading && !templates.length" class="gt-tc-empty">
         <p>暂无可用的公式模板</p>
-        <p style="font-size: 12px; color: var(--gt-color-text-placeholder);">管理员可在公式管理中心创建并分享模板</p>
+        <p style="font-size: 12px; color: var(--gt-color-text-placeholder);">可先直接使用报表 / 附注预设；管理员可在公式管理中心创建并分享模板</p>
       </div>
       <div v-for="tpl in templates" :key="tpl.id" class="gt-tc-card">
         <div class="gt-tc-card-header">

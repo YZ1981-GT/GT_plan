@@ -24,6 +24,7 @@ import { dirname, resolve } from 'node:path'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const DIALOG = resolve(here, '../FormulaManagerDialog.vue')
+const USER_TAB = resolve(here, '../FormulaUserFormulasTab.vue')
 const LAYOUT = resolve(here, '../../../layouts/ThreeColumnLayout.vue')
 
 /** 系统角色枚举（后端 `app/models/base.py::UserRole`，2026-12-01 现读） */
@@ -82,8 +83,17 @@ describe('R6 公式写动作在只读态禁用', () => {
         }
       }
     }
-    // 至少要真的检查到按钮（改造时实测 8 个）
-    expect(checked.length, '一个写动作按钮都没扫到 ⇒ 扫描口径失效').toBeGreaterThanOrEqual(8)
+    // 用户自定义页签已拆成独立组件：恢复预设 / 删除两个写按钮改扫子组件模板
+    const userTab = readFileSync(USER_TAB, 'utf-8')
+    const userButtons = Array.from(userTab.matchAll(/<el-button\b[^>]*?>/g)).map((m) => m[0])
+    const userChecked = userButtons.filter((t) => t.includes("@click=\"$emit('restore-preset'") || t.includes("@click=\"$emit('delete'"))
+    for (const tag of userChecked) {
+      if (!/:disabled="[^"]*readOnly/.test(tag)) {
+        violations.push(`FormulaUserFormulasTab: ${tag.replace(/\s+/g, ' ').slice(0, 160)}`)
+      }
+    }
+    // 至少要真的检查到按钮（改造时实测 8 个；含子组件 2 个）
+    expect(checked.length + userChecked.length, '一个写动作按钮都没扫到 ⇒ 扫描口径失效').toBeGreaterThanOrEqual(8)
     expect(violations, `以下写动作按钮在只读态仍可点：\n${violations.join('\n')}`).toEqual([])
   })
 

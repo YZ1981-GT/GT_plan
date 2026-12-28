@@ -225,6 +225,9 @@ function reviewTarget(item: FormulaReview) {
     const year = item.missing_year
     return { label: year ? `核对 ${year} 年试算表` : '核对试算表', to: { name: 'TrialBalance', params, query: year ? { ...query, year: String(year) } : query } }
   }
+  if (item.category === 'config' && /K3|披露明细|子表未同步/.test(reason)) {
+    return { label: '去 K3 披露页重同步', to: { name: 'DisclosureNotes', params, query: section ? { ...query, section } : query } }
+  }
   if (/附注|章节|表中没有/.test(reason)) {
     return { label: '核对附注', to: { name: 'DisclosureNotes', params, query: section ? { ...query, section } : query } }
   }
@@ -242,10 +245,20 @@ async function onRefreshAll() {
   const pid = projectId.value
   const year = projectYear.value
   if (projectStore.auditScope === 'consolidated') {
+    try {
+      await ElMessageBox.confirm(
+        '合并项目的试算表、报表和附注由合并模块维护。将前往合并工作台并开始全量刷新（通常需要数分钟，可在后台执行）。',
+        '合并全量刷新',
+        { confirmButtonText: '前往并开始刷新', cancelButtonText: '取消', type: 'info' },
+      )
+    } catch {
+      return
+    }
+    if (pid !== projectId.value || year !== projectYear.value || !projectStore.auditScopeReady || projectStore.auditScope !== 'consolidated') return
     await router.push({
       name: 'Consolidation',
-      params: { projectId: projectId.value },
-      query: year == null ? {} : { year: String(year) },
+      params: { projectId: pid },
+      query: { ...(year == null ? {} : { year: String(year) }), autoRefresh: '1' },
     })
     return
   }

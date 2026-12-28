@@ -13,11 +13,11 @@
     class="gt-fm-global-scope"
   >
     <div style="margin-bottom: 8px; font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary);">
-      本页统计的是<strong>项目级公式</strong>（存储于 wp_formula，按底稿编码派生 7 类作用域），共 {{ totalCount }} 条。各作用域公式集互不串扰。
+      本页统计的是<strong>项目级公式</strong>（保存在本项目下，按底稿编码归入 7 类作用域），共 {{ totalCount }} 条。各作用域公式集互不串扰。
     </div>
     <el-alert type="info" :closable="false" show-icon
       title="报表 / 附注预设是模板级，不计入本页统计"
-      description="报表预设存于 report_config（按适用准则共用，报表引擎直接消费），附注校验预设存于附注预设集；两者不会被复制进项目。要查看或修改它们，用下面的按钮跳到对应节点，或打开「公式看板」按域总览。"
+      description="报表预设按适用准则共用，由报表引擎直接取数；附注校验预设保存在附注预设集中。两者不会被复制进项目。要查看或修改它们，用下面的按钮跳到对应节点，或打开「公式看板」按域总览。"
       style="margin-bottom: 10px;" />
     <div style="margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
       <el-button size="small" plain @click="$emit('go-report-presets')">查看报表预设（模板级）</el-button>
@@ -100,6 +100,7 @@
         </div>
         <el-table v-else :data="group.rows" size="small" border style="width: 100%;"
           :header-cell-style="{ background: '#edf3f9', fontSize: '11px', whiteSpace: 'nowrap' }">
+          <el-table-column v-if="group.scope === 'workpaper'" prop="sheetName" label="底稿页签" min-width="120" show-overflow-tooltip />
           <el-table-column label="目标单元" prop="targetCell" min-width="150" show-overflow-tooltip>
             <template #default="{ row }"><span class="gt-fm-mono">{{ row.targetCell }}</span></template>
           </el-table-column>
@@ -115,6 +116,10 @@
             <template #default="{ row }">
               <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary);">{{ row.sourceLabel || '—' }}</span>
             </template>
+          </el-table-column>
+          <el-table-column prop="issueDescription" label="问题说明" min-width="140" show-overflow-tooltip />
+          <el-table-column v-if="group.scope === 'workpaper'" label="操作" fixed="right" width="92">
+            <template #default="{ row }"><el-button link type="primary" @click="$emit('locate', row)">定位底稿</el-button></template>
           </el-table-column>
           <el-table-column label="最近计算" width="160" align="center">
             <template #default="{ row }">
@@ -155,6 +160,7 @@ defineEmits<{
   'go-report-presets': []
   'go-note-presets': []
   'open-dashboard': []
+  locate: [row: import('@/composables/useFormulaScopeCatalog').ScopeFormulaRow]
   'load-diff': []
   'apply-master': []
   'suggest-to-master': [row: any]

@@ -140,8 +140,8 @@
               data-testid="fm-note-edit" :disabled="formulaReadOnly || !noteEditTarget"
               :title="noteEditTarget ? '' : '请先在左侧选择具体的附注章节'" @click="openNoteFormulaEditor()">编辑本章节公式</el-button>
             <el-button size="small" :disabled="formulaReadOnly" @click="onAddFormulaRow">+ 新增公式</el-button>
-            <el-button size="small" :disabled="formulaReadOnly" @click="onSaveAllFormulas" :loading="applying">保存</el-button>
-            <el-button size="small" type="primary" class="gt-fm-apply-btn" :disabled="formulaReadOnly" @click="onApplyFormulas" :loading="applying">应用自动运算</el-button>
+            <el-button size="small" :disabled="formulaReadOnly || !hasEditableRows" data-testid="fm-save-all" @click="onSaveAllFormulas" :loading="applying">保存</el-button>
+            <el-button size="small" type="primary" class="gt-fm-apply-btn" :disabled="formulaReadOnly || !hasEditableRows" data-testid="fm-apply-auto" @click="onApplyFormulas" :loading="applying">应用自动运算</el-button>
             <el-button v-if="lastExecutionDiffs.length" size="small" @click="showExecutionDiffs = true">上次对比({{ lastExecutionDiffs.length }})</el-button>
             <span v-if="formulaReadOnly" class="gt-fm-readonly-hint" data-testid="fm-readonly-hint">
               当前账号只有公式查看权限，不能修改或执行公式
@@ -163,8 +163,8 @@
         <!-- Sprint 5.10: 健康度卡片 + URI 搜索 -->
         <div v-if="!isConsolFormulaNode" class="gt-fm-health-bar">
           <div class="gt-fm-health-card">
-            <span class="gt-fm-health-label">公式配置率</span>
-            <span v-if="healthPercent === null" class="gt-fm-health-desc">不适用</span>
+            <span class="gt-fm-health-label" title="报表公式覆盖率：标题行/叶子取数行不计入分母">报表公式覆盖率</span>
+            <span v-if="healthPercent === null" class="gt-fm-health-desc">不适用（当前节点不是报表）</span>
             <template v-else>
               <span class="gt-fm-health-value" :style="{ color: healthPercent >= 80 ? 'var(--gt-color-success)' : healthPercent >= 50 ? 'var(--gt-color-wheat)' : 'var(--gt-color-danger)' }">{{ healthPercent }}%</span>
               <span class="gt-fm-health-desc">{{ healthDesc }}（未审数列）</span>
@@ -205,12 +205,21 @@
 
         <div v-if="!isConsolFormulaNode && activeCategory === 'all'" class="gt-fm-hide-readonly">
           <el-checkbox v-model="hideReadonlyNotes">隐藏只读说明（{{ readonlyNoteCount }}）</el-checkbox>
+          <el-checkbox v-model="onlyEditableRows" style="margin-left: 12px;" data-testid="fm-only-editable">仅看可编辑</el-checkbox>
+          <el-checkbox v-model="pendingOnly" style="margin-left: 12px;" data-testid="fm-only-issue">仅看待确认/校验未通过</el-checkbox>
           <el-select v-model="categoryFilter" size="small" style="width: 170px; margin-left: 12px;">
             <el-option label="全部计算类型" value="all" />
             <el-option :label="`自动运算 (${categoryCounts.auto_calc})`" value="auto_calc" />
             <el-option :label="`逻辑审核 (${categoryCounts.logic_check})`" value="logic_check" />
             <el-option :label="`提示合理性 (${categoryCounts.reasonability})`" value="reasonability" />
             <el-option :label="`未配置 (${missingFormulaCount})`" value="no_formula" />
+          </el-select>
+          <el-select v-model="sourceFilter" size="small" style="width: 150px; margin-left: 8px;" data-testid="fm-source-filter">
+            <el-option label="全部值来源" value="all" />
+            <el-option label="可编辑行" value="editable" />
+            <el-option label="后端有值" value="后端有值" />
+            <el-option label="页面计算" value="页面计算" />
+            <el-option label="只读说明" value="只读说明" />
           </el-select>
         </div>
 
@@ -221,60 +230,17 @@
           <!-- E1 Sprint 2 Task 2.34: 用户自定义公式 Tab -->
           <el-tab-pane name="user_formulas">
             <template #label>用户自定义 ({{ userFormulasList.length }})</template>
-            <div class="gt-fm-user-formulas">
-              <el-alert v-if="userFormulaError" :title="userFormulaError" type="error" :closable="false" show-icon />
-              <el-alert type="info" :closable="false" show-icon class="gt-fm-user-alert">
-                <span>这里列出本册自定义公式。当前页有版本记录的公式可直接编辑；其他页请先切换到对应页签。取数说明和推送维护的单元格只读。</span>
-                <el-button v-if="props.wpId && settingsDomain === 'wp'" size="small" :disabled="formulaReadOnly" @click="onAddFormulaRow">新增当前页公式</el-button>
-              </el-alert>
-              <el-empty v-if="!userFormulaError && !userFormulasList.length" description="当前底稿没有覆盖预设的单元格" :image-size="64" />
-              <el-table
-                v-if="userFormulasList.length"
-                :data="userFormulasList"
-                size="small"
-                border
-                max-height="calc(100vh - 360px)"
-                :row-class-name="userFormulaRowClass"
-              >
-                <el-table-column label="单元格" prop="cell_key" width="180">
-                  <template #default="{ row }">
-                    <span class="gt-fm-mono">{{ row.cell_key }}</span>
-                  </template>
-                </el-table-column>
-                <el-table-column label="公式" min-width="260">
-                  <template #default="{ row }">
-                    <code class="gt-fm-mono">{{ row.formula }}</code>
-                    <details v-if="row.original_preset">
-                      <summary>查看原预设</summary>
-                      <code class="gt-fm-mono">{{ row.original_preset }}</code>
-                    </details>
-                  </template>
-                </el-table-column>
-                <el-table-column label="类型" width="120">
-                  <template #default="{ row }">
-                    <el-tag :type="row.is_preset_override ? 'warning' : 'success'" size="small">
-                      {{ row.is_preset_override ? '已修改预设' : '用户新增' }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" width="230">
-                  <template #default="{ row }">
-                    <el-button size="small" text type="primary" :disabled="formulaReadOnly || !userEditTarget(row)"
-                      :title="userEditTarget(row) ? '编辑当前页公式' : '请切换到对应页签，确认公式可编辑且版本有效'"
-                      @click="editUserFormula(row)">编辑</el-button>
-                    <el-button
-                      v-if="row.is_preset_override"
-                      size="small"
-                      type="warning"
-                      text
-                      :disabled="formulaReadOnly"
-                      @click="onRestorePresetFormula(row)"
-                    >恢复预设</el-button>
-                    <el-button size="small" type="danger" text :disabled="formulaReadOnly" @click="onDeleteUserFormula(row)">删除</el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
-            </div>
+            <FormulaUserFormulasTab
+              :items="userFormulasList"
+              :error="userFormulaError"
+              :read-only="formulaReadOnly"
+              :can-add="!!(props.wpId && settingsDomain === 'wp')"
+              :can-edit-row="canEditUserFormula"
+              @add="onAddFormulaRow"
+              @edit="editUserFormula"
+              @restore-preset="onRestorePresetFormula"
+              @delete="onDeleteUserFormula"
+            />
           </el-tab-pane>
           <!-- P2-3: 公式变更历史 Tab -->
           <el-tab-pane name="history">
@@ -362,6 +328,10 @@
         <el-alert v-if="selectedNodeKey === 'tb_detail' && tbDetailNotWired" :title="tbDetailNotWired" type="warning"
           :closable="false" show-icon data-testid="fm-tb-detail-not-wired" />
         <el-alert v-if="wpSheetLocateMiss" :title="wpSheetLocateMiss" type="warning" :closable="false" show-icon />
+        <el-alert v-if="!isConsolFormulaNode && !isCrossCheckMode && !formulaReadOnly && currentRows.length > 0 && !hasEditableRows"
+          type="info" :closable="false" show-icon data-testid="fm-no-editable-hint"
+          title="本页没有可直接编辑的公式"
+          description="当前列表都是只读取数说明或系统推送维护的单元格。如需覆盖预设，请在底稿单元格直接编辑，或使用上方“+ 新增公式”。" />
         <el-table v-if="!isConsolFormulaNode && !isCrossCheckMode && !['user_formulas', 'history', 'formula_push', 'data_chain'].includes(activeCategory)" v-loading="wpFormulaLoading" ref="formulaTableRef" class="gt-fm-main-table" :data="filteredRows" size="small" border max-height="calc(100vh - 300px)" style="width: 100%"
           :header-cell-style="{ background: 'var(--gt-bg-info)', fontSize: 'var(--gt-font-size-xs)', whiteSpace: 'nowrap' }"
           :row-class-name="getRowClassName"
@@ -369,12 +339,12 @@
           @row-click="onRowClick"
           highlight-current-row>
           <el-table-column type="selection" width="40" />
-          <el-table-column prop="row_code" label="行次" width="90">
+          <el-table-column prop="row_code" label="行次" width="80">
             <template #default="{ row }">
               <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); white-space: nowrap;">{{ row.row_code }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="row_name" label="项目" min-width="210" show-overflow-tooltip>
+          <el-table-column prop="row_name" label="项目" min-width="168" show-overflow-tooltip>
             <template #default="{ row }">
               <span :class="{ 'gt-fm-row-indent': surfacedIndent(row) }">{{ row.row_name }}</span>
               <div v-if="surfacedDegradedTag(row)" class="gt-fm-surfaced-line"><el-tag type="info" size="small" data-testid="surfaced-degraded-tag">{{ surfacedDegradedTag(row) }}</el-tag></div>
@@ -404,19 +374,19 @@
               <span v-else style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);">未配置（走默认推导）</span>
             </template>
           </el-table-column>
-          <el-table-column label="分类" width="110" align="center">
+          <el-table-column label="分类" width="90" align="center">
             <template #default="{ row }">
               <el-tag :type="(categoryTagType(row.formula_category)) || undefined" size="small">
                 {{ categoryLabel(row.formula_category) }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="说明" min-width="140" show-overflow-tooltip>
+          <el-table-column label="说明" min-width="108" show-overflow-tooltip>
             <template #default="{ row }">
               <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary)" :title="surfacedDescriptionTitle(row)">{{ surfacedDescriptionText(row) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="计算值" width="120" align="right">
+          <el-table-column label="计算值" width="104" align="right">
             <template #default="{ row }">
               <el-tooltip v-if="formulaResults[row.row_code || row.id]?.trace?.length || formulaFailureReason(formulaResults[row.row_code || row.id])" placement="left" :show-after="300">
                 <template #content>
@@ -461,7 +431,7 @@
               </el-tooltip>
             </template>
           </el-table-column>
-          <el-table-column label="来源" width="108" align="center">
+          <el-table-column label="来源" width="88" align="center">
             <template #default="{ row }">
               <!-- Task 1.4：只读投影不得包装成「自定义」正式公式；标「只读」去伪装。 -->
               <span v-if="isReadonlyProjectionRow(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);" :title="surfacedSourceTitle(row) || formulaEditLayerTitle(row)">{{ formulaSourceColumnText(row, surfacedSourceTitle(row) ? surfacedSourceText(row) : null) }}</span>
@@ -471,14 +441,14 @@
               <span v-else style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary);" :title="row.formula_source || undefined">{{ row.formula_source || (row.formula ? activeReportLevelLabel || '来源未标注' : '未配置') }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="引用方" width="70" align="center">
+          <el-table-column label="引用方" width="60" align="center">
             <template #default="{ row }">
               <el-badge v-if="row._ref_count > 0" :value="row._ref_count" :max="99" type="info"
                 style="cursor: pointer;" @click="depPanelRef?.load(`report:${activeReportType}:${row.row_code || row.id}`)" title="点击查看依赖关系" />
               <span v-else style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);">0</span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="120" align="center">
+          <el-table-column label="操作" width="104" align="center" fixed="right">
             <template #default="{ row }">
               <el-button v-if="canRestoreRow(row)" size="small" link :disabled="formulaReadOnly" @click.stop="onRestoreGlobal(row)">恢复全局</el-button>
               <!-- Task 1.4 / ADR-FMC-02：surfaced/extraction 只读投影 —— 不渲染「编辑」按钮，
@@ -668,6 +638,7 @@ import { fmtAmount } from '@/utils/formatters'
 import { isOwnedKey } from '@/generated/formulaPushOwnedKeys'
 import FormulaEditDialog from './FormulaEditDialog.vue'
 import FormulaHistoryTab from './FormulaHistoryTab.vue'
+import FormulaUserFormulasTab from './FormulaUserFormulasTab.vue'
 import FormulaTimelinePanel from './FormulaTimelinePanel.vue'
 import FormulaPushPanel from './FormulaPushPanel.vue'
 import { consolSheetRows } from './formulaConsolSheetPresets'
@@ -2067,6 +2038,19 @@ async function prefetchWpFormulas(sheetName: string): Promise<any | null> {
   }
 }
 
+/** wp_formula 接口条目 → 公式中心行（loadWpFormulas 与用户自定义自动定位共用）。 */
+function wpFormulaItemToRow(it: any): any {
+  return {
+    id: it.id, row_code: it.target_cell || it.sheet_name || '', row_name: it.sheet_name || '',
+    formula: it.formula || it.expression || '',
+    ...mapWpItemToRowFields(it),
+    formula_source: '底稿公式(wp_formula)',
+    sheet_name: it.sheet_name || '', target_cell: it.target_cell || '',
+    stable_sheet_key: it.stable_sheet_key || null,
+    definition_version: it.definition_version ?? null,
+  }
+}
+
 async function loadWpFormulas(wpCode: string, sheetCode: string, preloaded?: any) {
   const request = ++wpRequest
   const session = dialogSession
@@ -2100,21 +2084,11 @@ async function loadWpFormulas(wpCode: string, sheetCode: string, preloaded?: any
         // 本页视图下排除（fail-closed，不退回 includes）。
         if (!matchRowToSelectedSheet(it, sheetCode)) continue
       }
-      rows.push({
-        id: it.id, row_code: it.target_cell || it.sheet_name || '', row_name: it.sheet_name || '',
-        formula: it.formula || it.expression || '',
-        // Task 1.5 / ADR-FMC-02 改动点③（§1 #2b）：wp_formula item 的契约字段是
-        // `category`/`description`（后端 _formula_to_dict 实测），旧代码误读
-        // `it.formula_category`/`it.formula_description`（恒 undefined → 落兜底，分类/说明错位）。
-        // 经 mapWpItemToRowFields 从契约字段正确映射进内部行键。
-        ...mapWpItemToRowFields(it),
-        formula_source: '底稿公式(wp_formula)',
-        // Task 1.4：保留回源字段，供保存链按 kind 分派到 wpFormula.upsert 组装请求体
-        // （PUT /api/workpapers/{wp_id}/formulas 需 sheet_name/target_cell/expression）。
-        sheet_name: it.sheet_name || '', target_cell: it.target_cell || '',
-        stable_sheet_key: it.stable_sheet_key || null,
-        definition_version: it.definition_version ?? null,
-      })
+      // Task 1.5 / ADR-FMC-02 改动点③（§1 #2b）：wp_formula item 的契约字段是
+      // `category`/`description`（后端 _formula_to_dict 实测），旧代码误读
+      // `it.formula_category`/`it.formula_description`（恒 undefined → 落兜底，分类/说明错位）。
+      // 经 mapWpItemToRowFields 从契约字段正确映射进内部行键；回源字段供 wpFormula.upsert 使用。
+      rows.push(wpFormulaItemToRow(it))
     }
     // surfaced 按选中 sheet 过滤：条目带 sheet_codes（归属 sheet 列表）时，仅在选中该 sheet
     // 时显示；无 sheet_codes（工作簿级）恒显示；未选具体 sheet（父节点）显示全部。
@@ -2677,6 +2651,8 @@ const missingFormulaCount = computed<number>(() => currentRows.value.filter(
 const configuredFormulaCount = computed<number>(() => currentRows.value.filter(
   (row: { formula?: string | null }) => row.formula,
 ).length)
+/** 当前节点是否存在可进入编辑/保存链路的行；只读投影与推送维护行不算。 */
+const hasEditableRows = computed<boolean>(() => currentRows.value.some(isRowEditable))
 const computedFormulaCount = computed<number>(() => Object.values(formulaResults.value).filter(
   (result: FormulaExecutionResult) => result.value != null,
 ).length)
@@ -2730,13 +2706,29 @@ const hasAjeRjeFormulas = computed(() =>
 )
 
 const hideReadonlyNotes = ref(true)
+const onlyEditableRows = ref(false)
+const pendingOnly = ref(false)
+const sourceFilter = ref<'all' | 'editable' | '后端有值' | '页面计算' | '只读说明'>('all')
 const readonlyNoteCount = computed(() => currentRows.value.filter((r) => formulaParticipationLabel(r) === '只读说明').length)
 
-const filteredRows = computed(() => filterFormulaRows(currentRows.value, {
-  search: uriSearchQuery.value,
-  hideReadonly: activeCategory.value === 'all' && hideReadonlyNotes.value,
-  category: activeCategory.value === 'all' ? categoryFilter.value : activeCategory.value,
-}))
+const filteredRows = computed(() => {
+  const base = filterFormulaRows(currentRows.value, {
+    search: uriSearchQuery.value,
+    // 明确要看「只读说明」时不隐藏，避免筛选互相抵消
+    hideReadonly: activeCategory.value === 'all' && hideReadonlyNotes.value && sourceFilter.value !== '只读说明',
+    category: activeCategory.value === 'all' ? categoryFilter.value : activeCategory.value,
+  })
+  let rows = base
+  if (onlyEditableRows.value || sourceFilter.value === 'editable') rows = rows.filter(isRowEditable)
+  if (sourceFilter.value === '后端有值' || sourceFilter.value === '页面计算' || sourceFilter.value === '只读说明') {
+    rows = rows.filter(r => formulaParticipationLabel(r) === sourceFilter.value)
+  }
+  if (pendingOnly.value) {
+    rows = rows.filter(r => r._pending || crossCheckByRow.value[r.row_code]?.has_failure
+      || !!formulaFailureReason(formulaResults.value[r.row_code || r.id]))
+  }
+  return rows
+})
 
 const categoryCounts = computed(() => countFormulaCategories(currentRows.value))
 
@@ -2788,6 +2780,12 @@ function _isRowOwnedByPush(row: any): boolean {
   const itemId = row.row_code || row.cell_key || ''
   if (!itemId) return false
   return isOwnedKey(wpCode, itemId)
+}
+
+/** 该行是否能进入编辑/保存链路（只读投影与系统推送维护行不可编辑）。 */
+function isRowEditable(row: any): boolean {
+  if (formulaReadOnly.value || isReadonlyProjectionRow(row) || _isRowOwnedByPush(row)) return false
+  return resolveSaveDispatch(row) !== 'reject'
 }
 
 function onBatchApplyCategory(cat: string) {
@@ -3647,16 +3645,19 @@ function reportBoardRows(): any[] {
   const out: any[] = []
   for (const rt of REPORT_TYPE_KEYS) {
     const rows = (allRowsMap.value[rt] as any[] | undefined) || []
+    const standardProject = isProjectStandard(reportStandardByType.value[rt])
     for (const r of rows) {
       if (!r.formula) continue
+      // 有效定义逐行带 _layer（global/project/pinned）；没有时按读取口径兜底
+      const level = r._layer
+        ? (r._layer === 'project' || r._layer === 'pinned' ? LEVEL_PROJECT : LEVEL_TEMPLATE)
+        : (standardProject ? LEVEL_PROJECT : LEVEL_TEMPLATE)
       out.push({
         ...r,
         _domain: 'report',
         _domainLabel: '报表',
-        // 层级取实际读取口径：已落入项目的报表行是「项目级」，未落入才是「模板预设」
-        _level: isProjectStandard(reportStandardByType.value[rt])
-          ? LEVEL_PROJECT
-          : LEVEL_TEMPLATE,
+        // 层级取行实际层级：全局/模板预设 vs 本项目覆盖
+        _level: level,
         _report_type: rt,
         _report_type_label: REPORT_TYPE_LABELS[rt] || rt,
         _source_type: '报表预设',
@@ -3821,19 +3822,45 @@ function userEditTarget(item: UserFormulaItem) {
   return matches.length === 1 ? matches[0] : undefined
 }
 
-function editUserFormula(item: UserFormulaItem) {
-  const target = userEditTarget(item)
-  if (target) startEdit(target)
+function canEditUserFormula(item: UserFormulaItem): boolean {
+  if (formulaReadOnly.value) return false
+  if (userEditTarget(item)) return true
+  // 其他页签的用户公式：只要还在本底稿范围内，就允许点编辑并自动读取对应页签公式
+  return props.scope === 'workpaper' && !!props.wpId && String(item.cell_key || '').includes('!')
+}
+
+async function findUserFormulaEditTarget(item: UserFormulaItem): Promise<any | undefined> {
+  const current = userEditTarget(item)
+  if (current) return current
+  if (props.scope !== 'workpaper' || !props.wpId || !props.projectId) return
+  const cellKey = String(item.cell_key || '')
+  const sep = cellKey.lastIndexOf('!')
+  const sheet = sep > 0 ? cellKey.slice(0, sep) : ''
+  const cell = sep > 0 ? cellKey.slice(sep + 1) : ''
+  if (!sheet || !cell) return
+  try {
+    const data: any = await api.get(wpFormula.list(props.wpId), { params: { sheet_name: sheet } })
+    const items = Array.isArray(data?.items) ? data.items : []
+    const found = items.find((it: any) => it.sheet_name === sheet && it.target_cell === cell
+      && (it.formula || it.expression) === item.formula)
+    if (!found) return
+    const row = wpFormulaItemToRow(found)
+    return resolveSaveDispatch(row) === 'wp' && !isReadonlyProjectionRow(row) && !_isRowOwnedByPush(row) ? row : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function editUserFormula(item: UserFormulaItem) {
+  const target = await findUserFormulaEditTarget(item)
+  if (target) { startEdit(target); return }
+  ElMessage.info('这条自定义公式当前不可编辑（可能为只读投影或缺少版本记录），请确认对应页签')
 }
 
 const userFormulasList = ref<UserFormulaItem[]>([])
 const wpIdForUserFormulas = ref<string>('')
 const userFormulaError = ref('')
 let userRequest = 0
-
-function userFormulaRowClass(_ctx: { row: UserFormulaItem; rowIndex: number }) {
-  return _ctx.row.is_preset_override ? 'gt-fm-user-override' : 'gt-fm-user-new'
-}
 
 async function loadUserFormulas(wpId: string) {
   const request = ++userRequest
@@ -4287,24 +4314,6 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 <style scoped>
 .gt-fm-hide-readonly {
   margin-bottom: 4px;
-}
-/* E1 Sprint 2 Task 2.34: 用户自定义公式 Tab 样式 */
-.gt-fm-user-formulas {
-  padding: 8px;
-}
-.gt-fm-user-alert {
-  margin-bottom: 8px;
-}
-.gt-fm-mono {
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-size: 12px;
-  color: var(--gt-color-text-regular);
-}
-:deep(.el-table__row.gt-fm-user-override) {
-  background: rgba(230, 244, 234, 0.5) !important;  /* 绿色 */
-}
-:deep(.el-table__row.gt-fm-user-new) {
-  background: rgba(232, 244, 253, 0.5) !important;  /* 蓝色 */
 }
 .gt-fm-coverage-bar {
   display: flex;

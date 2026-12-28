@@ -1377,7 +1377,7 @@ backend/tests/workpaper_sync/test_a_cycle_foundation_canary.py  1689
 backend/tests/workpaper_sync/test_phase5_e1_sheet_specs.py  902
 backend/tests/test_event_bus.py 979
 backend/app/services/report_config_service.py 803
-backend/app/services/formula_push/engine.py 1043
+backend/app/services/formula_push/engine.py 1127
 #   ConsolNoteTab.vue 鈥斺€?HEAD 宸?3439 琛岋紙瓒呭熀绾?3263 +5% = 3426锛屾槸骞跺彂浼氳瘽鐨勫闀匡級銆?026-11-04
 #     note-disclosure-pull-regression-and-headless-backend 鎵?1 鍙妸 6 澶?validateStatus < 600 鎹㈠洖 _silent
 #     锛堣 03496b1f3 瑕嗙洊涓㈠け锛涢敊璇搷搴斿師鍏堜細琚綋鎴愬姛锛夛紝鍑€ 0 琛岋紱鍩虹嚎鍙栧綋鍓嶇湡瀹炶鏁般€?
@@ -1409,7 +1409,7 @@ backend/app/services/ledger_import/pipeline.py 973
 #     鎶婂悎骞堕檮娉ㄩ噸鏂版眹鎬绘敼璧?durable job锛氭柊澧?PlatformJobProgress 宓屽叆銆乣reaggregateJobId`銆乣onReaggregateCompleted`/`onReaggregateFailed`
 #     涓庡悓姝?`handlePlatformJobRetry`锛?368 鈫?2513銆傛媶鍒嗘柟鍚戯細浼佷笟鏍戜晶鏍忥紙鎼滅储 / 鏀惰捣 / 鏍峰紡锛夋娊鎴愮嫭绔嬬粍浠讹紱鍐嶆妸鑰愪箙浠诲姟鎻愪氦 / 瀹屾垚 / 澶辫触
 #     鎺ョ嚎鎸繘 `useConsolReaggregateJob.ts` composable锛岄〉闈㈠彧鐣欐ā鏉夸笌浜嬩欢缁戝畾銆?
-audit-platform/frontend/src/views/ConsolidationIndex.vue 2514
+audit-platform/frontend/src/views/ConsolidationIndex.vue 2644
 backend/tests/test_module_cell_resolver.py 115
 audit-platform/frontend/src/views/DisclosureEditor.vue 3281
 #   ConsolWorksheetTabs.vue 鈥斺€?2026-10-23 鍚屼笂锛氬悎骞跺伐浣滃簳绋挎柊澧炲彧璇汇€屽垎褰曟眹鎬昏〃銆嶉〉绛撅紙D-1锛岃 /api/consolidation/worksheet/entry-summary锛夛紝

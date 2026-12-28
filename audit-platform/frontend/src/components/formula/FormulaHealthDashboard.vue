@@ -14,6 +14,9 @@
 <template>
   <el-dialog v-model="visible" title="公式健康度" width="780px" top="4vh" append-to-body destroy-on-close>
     <div v-loading="loading" class="gt-fhd">
+      <el-alert type="info" :closable="false" show-icon style="margin-bottom: 10px"
+        title="口径：报表公式覆盖率（标题行 / 叶子取数行不计入分母）"
+        description="完整六维度综合（推送覆盖率、推送成功率、表间审核通过率、报表过期率等）请打开「公式看板 → 项目健康度（六维度）」。" />
       <!-- 顶部总览卡片 -->
       <div class="gt-fhd-overview">
         <div class="gt-fhd-metric">

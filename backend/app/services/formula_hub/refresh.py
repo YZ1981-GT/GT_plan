@@ -225,6 +225,50 @@ async def _runtime_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str
                                      "draft_marked_count", "failed_count", "warnings") if k in data}
 
 
+def _note_skip_category(status: str, message: str) -> str | None:
+    """附注离屏结果归到和公式推送同一套跳过分层（口径只在 skip_classification 维护）。"""
+    if status == "synced":
+        return None
+    if status == "failed":
+        return "other"
+    from app.services.formula_push.skip_classification import classify_skip_reason
+
+    return classify_skip_reason(message)
+
+
+def _note_refresh_summary(result: dict[str, Any]) -> dict[str, Any]:
+    """离屏刷新回执只留计数，不把逐章节 outcomes 塞进任务结果。"""
+    outcomes = result.get("outcomes") or []
+    seen: set[str] = set()
+    synced: set[str] = set()
+    cats: dict[str, int] = {}
+    for item in outcomes:
+        if not isinstance(item, dict):
+            continue
+        section = str(item.get("section") or "")
+        if section:
+            seen.add(section)
+        status = str(item.get("status") or "")
+        if status == "synced" and section:
+            synced.add(section)
+            continue
+        key = _note_skip_category(status, str(item.get("message") or ""))
+        if key:
+            cats[key] = cats.get(key, 0) + 1
+    pending = result.get("pending") or []
+    if pending:
+        cats["config"] = cats.get("config", 0) + len(pending)
+    summary: dict[str, Any] = {
+        "elapsed_ms": result.get("elapsed_ms"),
+        "provider_count": len(outcomes),
+        "pending_count": len(pending),
+        "section_count": len(seen),
+        "synced_sections": len(synced),
+        "skip_categories": {k: v for k, v in cats.items() if v},
+    }
+    return summary
+
+
 async def _notes_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, Any]) -> dict[str, Any]:
     from app.core.config import settings
     from app.services.note_headless_refresh_service import (
@@ -248,8 +292,7 @@ async def _notes_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, 
             await asyncio.sleep(2)
     if not result.get("ok"):
         raise RefreshRequestError(result.get("error") or "附注离屏刷新未全部成功")
-    summary = {"elapsed_ms": result.get("elapsed_ms"), "provider_count": len(result.get("outcomes") or []),
-               "pending_count": len(result.get("pending") or [])}
+    summary = _note_refresh_summary(result)
     if result.get("rebuilt") or result.get("rebuild_reused"):  # 产物过期时自动重建过（spec real-project-eval R5）
         summary.update({k: result[k] for k in ("rebuilt", "rebuild_ms", "rebuild_reused") if k in result})
         summary["notices"] = ["离屏执行器构建产物已过期，本次已自动重建"
@@ -297,6 +340,17 @@ async def _pl_carryforward_notice(
     return out
 
 
+async def _push_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, Any]) -> dict[str, Any]:
+    from app.services.chain_orchestrator import ChainOrchestrator
+
+    # 链路后面会跑 refresh_notes：推送先覆盖再被底稿同步，抑制“推送覆盖底稿数据”的重复告警；
+    # 单独只跑推送（没选 refresh_notes）时仍保留告警。
+    return await ChainOrchestrator()._step_push_formulas(
+        db, project_id, year,
+        suppress_note_overwrite_warning="refresh_notes" in set(ctx.get("steps") or ()),
+    )
+
+
 def _step_fns() -> dict[str, StepFn]:
     def chain(name: str) -> StepFn:
         async def run(db, pid, year, ctx):
@@ -309,7 +363,7 @@ def _step_fns() -> dict[str, StepFn]:
         "generate_reports": chain("generate_reports"),
         "generate_notes": chain("generate_notes"),
         "link_workpapers": _link_step,
-        "push_formulas": chain("push_formulas"),
+        "push_formulas": _push_step,
         "apply_runtime": _runtime_step,
         "refresh_notes": _notes_step,
     }
@@ -359,7 +413,7 @@ async def run_refresh(
     ordered = resolve_steps(steps)
     consolidated = is_consolidated_scope(report_scope)
     ctx = {"actor_id": actor_id, "runtime_scopes": list(runtime_scopes), "confirm_overwrite": confirm_overwrite,
-           "idempotency_key": idempotency_key}
+           "idempotency_key": idempotency_key, "steps": list(ordered)}
     results: dict[str, dict[str, Any]] = {s: {"status": "pending", "label": STEP_LABELS[s]} for s in ordered}
     failed: set[str] = set()
     started = time.monotonic()

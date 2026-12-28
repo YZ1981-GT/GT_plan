@@ -227,6 +227,7 @@ WRITE_CALLS = [
     ("post", "/run", {"year": YEAR}),
     ("post", "/states/adopt", {"year": YEAR, "addr_ids": [CASH_OPENING]}),
     ("post", "/states/lock", {"year": YEAR, "addr_ids": [CASH_OPENING], "locked": True}),
+    ("post", "/orphan-states/purge", {"year": YEAR, "confirm": False}),
 ]
 READ_CALLS = [
     ("get", "/bindings", None),
@@ -290,7 +291,7 @@ def test_every_route_declares_project_access_dependency():
         routes[fn.name] = levels[0]
         assert levels[0] == ("edit" if verbs[0] == "post" else "readonly"), (fn.name, levels)
     assert set(routes) == {"list_bindings", "list_rules", "run_push", "latest", "states", "adopt", "lock", "list_runs", "run_items",
-                           "active_push_job"}
+                           "active_push_job", "purge_orphan_states"}
     # 豁免的全局端点只有静态覆盖率：路径无项目、只要求登录、不取数据库（覆盖率来自注册表与编码表文件）
     assert set(global_routes) == {"push_coverage"}
     for fn in global_routes.values():

@@ -34,15 +34,18 @@ function mountDashboard() {
 }
 
 describe('项目总览刷新', () => {
-  it('集团入口只导航到合并模块，不启动单体刷新', async () => {
+  it('集团入口确认后带 autoRefresh 导航到合并模块，不启动单体刷新', async () => {
     mocks.scope = 'consolidated'
+    mocks.confirm.mockResolvedValue('confirm')
     const wrapper = mountDashboard()
     const button = wrapper.get('.gt-pd-refresh-all-btn')
     expect(button.text()).toBe('前往合并全量刷新')
     await button.trigger('click')
     await flushPromises()
-    expect(mocks.push).toHaveBeenCalledWith({ name: 'Consolidation', params: { projectId: 'p1' }, query: { year: '2025' } })
-    expect(mocks.confirm).not.toHaveBeenCalled()
+    expect(mocks.confirm).toHaveBeenCalledOnce()
+    expect(mocks.push).toHaveBeenCalledWith({
+      name: 'Consolidation', params: { projectId: 'p1' }, query: { year: '2025', autoRefresh: '1' },
+    })
     expect(mocks.execute).not.toHaveBeenCalled()
     wrapper.unmount()
   })

@@ -81,7 +81,7 @@
             </el-tooltip>
           </template>
           <template #right-extra>
-            <el-button size="small" type="primary" :loading="refreshAllLoading" @click="onRefreshAll">🔄 更新合并结果</el-button>
+            <el-button size="small" type="primary" :loading="refreshAllLoading" title="全量刷新通常需要数分钟，提交后可在后台执行，完成后显示回执" @click="onRefreshAll">更新合并结果</el-button>
             <span v-if="refreshState.note === 'failed' || refreshState.note === 'skipped'" class="gt-consol-refresh-note-status" data-testid="consol-note-refresh-status">
               附注{{ refreshState.note === 'failed' ? '刷新失败' : '已跳过' }}：{{ refreshState.noteReason }}
             </span>
@@ -1057,7 +1057,7 @@ async function onRefreshAll() {
       ElMessage.error('一键刷新返回数据异常，请重试')
       return
     }
-    ElMessage.success(res.status === 'running' ? '正在更新合并结果…' : '已提交合并全量刷新任务')
+    ElMessage.success(res.status === 'running' ? '正在更新合并结果（通常需要数分钟，完成后显示回执）…' : '已提交合并全量刷新任务（通常需要数分钟，可在后台执行）')
     refreshTracking.start(jobId, context, res.status)
     trackingStarted = true
   } catch (e) {
@@ -2315,6 +2315,12 @@ onMounted(async () => {
   loadActiveTabContent()
   bindConsolPushEvents()
   await loadConsolPushStatus()
+  // 项目看板「合并全量刷新」带 autoRefresh=1 进入：自动提交一次全量刷新，并清掉参数避免刷新页面重复触发
+  if (route.query.autoRefresh === '1') {
+    const { autoRefresh: _drop, ...rest } = route.query
+    void router.replace({ path: route.path, query: rest })
+    void onRefreshAll()
+  }
   // P3 防误用标记：获取模块开发状态
   try {
     const status = await api.get(`/api/consolidation/${projectId.value}/module-status`)

@@ -190,3 +190,23 @@ it('预检空抽按原因分类汇总，全部空抽时禁止确认写入', asyn
   expect(post).not.toHaveBeenCalled()
   w.unmount()
 })
+
+it('只看可抽取筛选、可抽取计数与预检设置变更失效', async () => {
+  const { w, state } = await openDialog()
+  get.mockResolvedValueOnce({ data: { targets: [
+    { wp_code: 'D2', item_id: 'a', ready: true },
+    { wp_code: 'D4', item_id: 'b', ready: false },
+  ] } })
+  await state.load()
+  expect(state.readyCount).toBe(1)
+  state.onlyReady = true
+  await w.vm.$nextTick()
+  expect(state.filteredTargets.map((t: any) => t.item_id)).toEqual(['a'])
+  state.track(preview, false)
+  expect(state.canConfirm).toBe(true)
+  state.method = 'mus'
+  await w.vm.$nextTick()
+  expect(state.job).toBeNull()
+  expect(state.receipt).toContain('重新预检')
+  w.unmount()
+})

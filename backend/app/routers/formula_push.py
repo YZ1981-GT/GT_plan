@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID, uuid4
 
+import sqlalchemy as sa
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,6 +52,12 @@ class AdoptBody(BaseModel):
 
 class LockBody(AdoptBody):
     locked: bool
+
+
+class PurgeOrphanBody(BaseModel):
+    year: int = Field(..., ge=2000, le=2100)
+    confirm: bool = False
+    recalc: bool = True
 
 
 def _rule_view(rule) -> dict[str, Any]:
@@ -281,6 +289,62 @@ async def lock(
 
 
 # ── 运行历史与逐项明细（按 run 批次筛选 skip/failed）──────────────
+
+
+@router.post("/orphan-states/purge")
+async def purge_orphan_states(
+    project_id: UUID,
+    body: PurgeOrphanBody,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """清理规则已不存在的附注推送状态行（原先只能跑运维脚本）。
+
+    confirm=false 只预览；confirm=true 删除状态行，并按 recalc 重跑受影响章节的附注公式。
+    只清理本项目本年度，不会动其他项目；每章重算失败不影响其他章节。
+    """
+    from app.services.formula_push.orphan_states import list_orphans
+    from app.services.note_formula_generator import execute_note_formulas
+
+    orphans = await list_orphans(db, project_id=project_id, year=body.year)
+    sections = sorted({o.note_section for o in orphans if o.note_section})
+    preview = {
+        "count": len(orphans),
+        "sections": sections,
+        "items": [o.to_dict() for o in orphans[:200]],
+    }
+    if not body.confirm:
+        return {"deleted": 0, "recalculated": 0, "preview": preview, "dry_run": True}
+    if not orphans:
+        return {"deleted": 0, "recalculated": 0, "preview": preview, "dry_run": False}
+
+    deleted = 0
+    for orphan in orphans:
+        deleted += (await db.execute(
+            sa.text("DELETE FROM formula_push_state WHERE project_id = CAST(:pid AS uuid) "
+                    "AND year = :yr AND addr_id = :addr"),
+            {"pid": orphan.project_id, "yr": orphan.year, "addr": orphan.addr_id},
+        )).rowcount or 0
+    await db.commit()
+
+    updated = 0
+    failed_sections: list[str] = []
+    if body.recalc:
+        for section in sections:
+            try:
+                result = await execute_note_formulas(db, project_id, body.year, section)
+                await db.commit()
+                updated += int((result or {}).get("updated") or 0)
+            except Exception:  # noqa: BLE001 —— 单章失败不拖垮其余章节
+                await db.rollback()
+                failed_sections.append(section)
+    return {
+        "deleted": deleted,
+        "recalculated": updated,
+        "failed_sections": failed_sections,
+        "preview": preview,
+        "dry_run": False,
+    }
 
 
 @router.get("/runs")

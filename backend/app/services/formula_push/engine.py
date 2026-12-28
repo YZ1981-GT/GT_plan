@@ -40,7 +40,7 @@ from app.models.formula_push_models import FormulaPushRun, FormulaPushState
 from app.services.formula_warnings import collect as collect_formula_warnings, messages as formula_warning_messages
 from app.services.formula_push import note_locks, note_row_insert, note_total_push, note_writer
 from app.services.formula_push.js_compat import read_number
-from app.services.formula_push.bindings import get_binding, supported_wp_codes
+from app.services.formula_push.bindings import get_binding, registry_token, supported_wp_codes
 from app.services.formula_push.persistence import (
     execute_and_commit as _execute_and_commit,
     load_states as _load_states,
@@ -124,8 +124,19 @@ ADVISORY_LOCK_TIMEOUT_MS = int(os.getenv("GT_FORMULA_PUSH_LOCK_TIMEOUT_MS", "120
 
 # ── 规则 / 并发 / 年度 ────────────────────────────────────────────────────────
 
+_SPECS_CACHE: list[Any] = []  # [registry_token(), specs]
+
+
 def _binding_specs() -> dict[str, BindingSpec]:
-    """构建规则校验所需的注册 binding 元信息快照。"""
+    """构建规则校验所需的注册 binding 元信息快照（按注册表内容缓存，注册 / 撤销 binding 后重建）。
+
+    三项元信息都是 binding 的常量。不缓存时每读一次规则清单都要把约 80 个 binding 各实例化、
+    逐个方法校验签名一遍，而推送和每一节底稿披露同步都要读规则清单（2026-12-26 py-spy：
+    离屏附注刷新 4 家并行时占后端 CPU 约 8%）。
+    """
+    token = registry_token()
+    if _SPECS_CACHE and _SPECS_CACHE[0] == token:
+        return dict(_SPECS_CACHE[1])
     specs: dict[str, BindingSpec] = {}
     for code in supported_wp_codes():
         binding = get_binding(code)
@@ -134,7 +145,8 @@ def _binding_specs() -> dict[str, BindingSpec]:
             derivations=frozenset(binding.derivations),
             tb_columns=frozenset(binding.tb_columns),
         )
-    return specs
+    _SPECS_CACHE[:] = [token, specs]
+    return dict(specs)
 
 
 def known_derivations() -> frozenset[str]:
@@ -318,6 +330,7 @@ class _Ctx:
     result: RunResult
     ruleset_hash: str | None = None
     state_writes: list[_StateWrite] = field(default_factory=list)
+    suppress_note_overwrite_warning: bool = False
 
     def skip(self, rule_id: str, stage: str, domain: str, addr_id: str | None, reason: str) -> None:
         self.result.items.append(PushItem(rule_id, stage, domain, addr_id, SKIPPED, reason=reason))
@@ -355,6 +368,7 @@ async def run(
     dry_run: bool = False,
     force_addr_ids: Iterable[str] = (),
     note_stage: bool = True,
+    suppress_note_overwrite_warning: bool = False,
 ) -> RunResult:
     """执行一次推送（调用方事务内，只 flush 不 commit）。``note_stage=False`` 只推底稿规则、不推附注（附注刷新的准备阶段）。"""
     if trigger not in RUN_TRIGGERS:
@@ -367,12 +381,14 @@ async def run(
             return await _execute(
                 db, project_id=project_id, year=year, trigger=trigger,
                 triggered_by=triggered_by, wp_id=wp_id, codes=selected_codes, force=force, note_stage=note_stage,
+                suppress_note_overwrite_warning=suppress_note_overwrite_warning,
             )
         savepoint = await db.begin_nested()
         try:
             result = await _execute(
                 db, project_id=project_id, year=year, trigger=trigger,
                 triggered_by=triggered_by, wp_id=wp_id, codes=selected_codes, force=force, note_stage=note_stage,
+                suppress_note_overwrite_warning=suppress_note_overwrite_warning,
             )
         finally:
             await savepoint.rollback()
@@ -384,6 +400,7 @@ async def run(
 async def _execute(
     db, *, project_id: UUID, year: int, trigger: str, triggered_by: UUID | None,
     wp_id: UUID | None, codes: frozenset[str] | None, force: frozenset[str], note_stage: bool = True,
+    suppress_note_overwrite_warning: bool = False,
 ) -> RunResult:
     result = RunResult(project_id=project_id, year=year, trigger=trigger, forced=sorted(force))
     exists, audit_year = await _project_audit_year(db, project_id)
@@ -452,7 +469,7 @@ async def _execute(
     ctx = _Ctx(
         db=db, project_id=project_id, year=year, triggered_by=triggered_by, force=force,
         now=now, states=await _load_states(db, project_id, year), result=result,
-        ruleset_hash=ruleset_hash,
+        ruleset_hash=ruleset_hash, suppress_note_overwrite_warning=suppress_note_overwrite_warning,
     )
     if not plan:
         result.add_warning("本项目没有已接入公式推送的底稿（当前接入：" + "、".join(supported_wp_codes()) + "）")
@@ -743,7 +760,13 @@ async def _push_note(
         reason = f"附注尚未生成「{section} {table_name}」章节（在附注模块生成后下次推送纳入）"
     elif is_subtable:
         if not note_writer.has_table(note.table_data, table_name):
-            reason = f"附注 {section}「{note.section_title or ''}」里没有「{table_name}」表（子表规则只按表名精确定位），未推送"
+            data = note.table_data
+            if (isinstance(data, dict) and data.get('sub_table_data')
+                    and note_writer.has_table({'_tables': data.get('_tables')}, table_name)):
+                reason = (f"附注 {section}「{note.section_title or ''}」的底稿同步结果里没有「{table_name}」表，"
+                          f"仅旧模板中存在，请核对 {rule.rule_id.split('.')[0]} 披露明细并重新同步，未推送")
+            else:
+                reason = f"附注 {section}「{note.section_title or ''}」里没有「{table_name}」表（子表规则只按表名精确定位），未推送"
     elif not is_subtable and (note.section_title or "").strip() != _title_check_name:
         # ── 章节号不匹配：主表规则按章节标题反查（spec: formula-push-note-skip-reduction · 需求 3.1） ──
         _section_prefix = section.split("、")[0] + "、" if "、" in section else section[:1]
@@ -777,8 +800,13 @@ async def _push_note(
         reason = "附注章节已确认，公式推送不改写"
     table_data = copy.deepcopy(note.table_data) if note is not None else None
     table = None
+    require_named_table = rule.rule_id in {'H2.note.main', 'H4.note.main', 'I6.note.main', 'K6.note.main'}
+    if reason is None and require_named_table and table_data and not note_writer.has_table(table_data, table_name):
+        ctx.skip(rule.rule_id, 'note', 'note', section_addr,
+                 f'附注 {section}「{note.section_title}」里没有「{table_name}」表，不改写其他表')
+        return None
     if reason is None:
-        table, reason = note_writer.locate_table(table_data, table_name, exact=is_subtable)
+        table, reason = note_writer.locate_table(table_data, table_name, exact=is_subtable or require_named_table)
 
     # ── 缺表时尝试建骨架（需求 5.1；子表规则宁缺勿造，不建） ──────────────────
     skeleton_built = False
@@ -860,7 +888,10 @@ async def _push_note(
                 # spec: formula-push-note-row-matching · 需求 1.2
                 # 延迟记录：合计行兜底成功后将重分类为 fallback_to_total
                 _val = read_number(row.get(value_key)) if row.get(f"{value_key}_resolved") else None
-                _why = "取数为 0，按实际内容出行，不补空行" if _val in (None, 0) else "公式推送不新建行"
+                if _val is None:
+                    _why = row.get(f"{value_key}_reason") or "底稿未取到该行数值"
+                else:
+                    _why = "取数为 0，按实际内容出行，不补空行" if _val == 0 else "公式推送不新建行"
                 pending_row_skips.append((addr, f"附注「{table_name}」表中没有「{row['note_label']}」行（{_why}）",
                                           field_name))
             elif collided:
@@ -934,7 +965,9 @@ async def _push_note(
         _unresolved = unresolved_fields.get(_pfield)
         if _unresolved:
             _paction = SKIPPED
-            _preason = f"{_preason}；{_unresolved}，附注保持原值"
+            if _unresolved not in _preason:
+                _preason += f"；{_unresolved}"
+            _preason += "，附注保持原值"
         if fallback_ambiguity:
             _preason = f"{_preason}；{fallback_ambiguity}，附注保持原值"
         ctx.result.items.append(PushItem(
@@ -965,7 +998,7 @@ async def _push_note(
     # 判据：覆写前 last_sync_source=='workpaper' 且本次确实写入了值（wrote）——避免纯 unchanged 噪音。
     _prior_source = note.last_sync_source
     _prior_sync_at = note.last_sync_at
-    if wrote and _prior_source in ("workpaper", "workpaper_html"):
+    if wrote and _prior_source in ("workpaper", "workpaper_html") and not ctx.suppress_note_overwrite_warning:
         _prior_ts = _prior_sync_at.strftime("%Y-%m-%d %H:%M") if _prior_sync_at else "未知时间"
         ctx.result.add_warning(
             f"附注 {section}「{note.section_title or ''}」最近由底稿同步于 {_prior_ts}，"
@@ -1059,6 +1092,7 @@ async def run_and_commit(
     dry_run: bool = False,
     force_addr_ids: Iterable[str] = (),
     skip_note_followup: bool = False, note_stage: bool = True,
+    suppress_note_overwrite_warning: bool = False,
 ) -> RunResult:
     """执行并提交；dry_run 只回滚不提交。
 
@@ -1087,6 +1121,7 @@ async def run_and_commit(
         run, PushActionError, db, project_id=project_id, year=year, trigger=trigger,
         triggered_by=triggered_by, wp_id=wp_id, codes=codes,
         dry_run=dry_run, force_addr_ids=force_addr_ids, note_stage=note_stage,
+        suppress_note_overwrite_warning=suppress_note_overwrite_warning,
         _skip_note_followup=skip_note_followup, _after_commit=rebuild_e1_after_commit,
     )
 

@@ -19,7 +19,7 @@
 
     <!-- 二、统一刷新 -->
     <div class="gt-fhub-section">
-      <div class="gt-fhub-title"><span>统一刷新（唯一刷新入口，后台执行，可离开页面）</span></div>
+      <div class="gt-fhub-title"><span>统一刷新（后台执行，可离开页面；快速刷新可跳过附注）</span></div>
       <el-checkbox-group v-model="pickedSteps" :disabled="!canEdit || hub.running.value" class="gt-fhub-steps">
         <el-checkbox v-for="s in hub.steps.value" :key="s.key" :value="s.key" :label="s.key" :data-testid="`hub-step-${s.key}`">
           {{ s.label }}<span v-if="s.depends_on.length" class="gt-fhub-dep">（依赖 {{ s.depends_on.map(stepLabel).join('、') }}）</span>
@@ -35,12 +35,23 @@
       <div class="gt-fhub-actions">
         <el-button type="primary" size="small" :disabled="!canEdit || !pickedSteps.length || hub.running.value"
           :loading="hub.submitting.value" data-testid="hub-refresh-submit" @click="onSubmit">开始刷新</el-button>
+        <el-button size="small" :disabled="!canEdit || hub.running.value" data-testid="hub-refresh-fast"
+          title="跳过附注刷新，通常几秒完成；适合只更新试算表 / 报表 / 底稿 / 公式推送" @click="onQuickRefresh">快速刷新（跳过附注）</el-button>
         <span v-if="!canEdit" class="gt-fhub-dep">需要本项目编辑权限</span>
         <span v-if="hub.error.value" class="gt-fhub-err">{{ hub.error.value }}</span>
       </div>
       <div v-if="hub.job.value" class="gt-fhub-job" data-testid="hub-job">
         <el-progress :percentage="percent" :status="jobProgressStatus" :stroke-width="10" />
-        <div class="gt-fhub-dep">{{ jobText }}</div>
+        <div class="gt-fhub-dep" role="status">{{ jobText }}</div>
+        <details v-if="reviewReasons.length" class="gt-fhub-review" data-testid="hub-review">
+          <summary>公式推送待检查清单（{{ reviewReasons.length }} 类原因）</summary>
+          <ul>
+            <li v-for="item in reviewReasons" :key="item.reason">
+              <strong>{{ summarizeSkipCategories({ skip_categories: { [item.category]: item.count } }) }}</strong>
+              {{ item.reason }}
+            </li>
+          </ul>
+        </details>
         <el-table v-if="stepRows.length" :data="stepRows" size="small" border class="gt-fhub-step-table">
           <el-table-column prop="label" label="步骤" min-width="220" />
           <el-table-column label="结果" width="90" align="center">
@@ -114,6 +125,7 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/services/apiProxy'
+import { refreshReviewText, summarizeSkipCategories } from '@/composables/useChainExecution'
 import { draftRefresh, formulaHub } from '@/services/apiPaths/formula'
 import { fetchTrialBalanceRows } from '@/services/trialBalanceRows'
 import FormulaValueSourcePanel from './FormulaValueSourcePanel.vue'
@@ -195,10 +207,15 @@ const percent = computed(() => {
   if (!j || !j.progress_total) return j && ['succeeded', 'failed'].includes(j.status) ? 100 : 0
   return Math.min(100, Math.round((j.progress_current / j.progress_total) * 100))
 })
+const reviewText = computed(() => refreshReviewText(Object.values(hub.stepResults.value)))
+const reviewReasons = computed(() => {
+  const rows = hub.stepResults.value.push_formulas?.summary?.review_reasons
+  return Array.isArray(rows) ? rows.filter(item => item?.reason && item.count > 0) : []
+})
 const jobProgressStatus = computed(() => {
   const s = hub.job.value?.result_ref?.status || hub.job.value?.status
   if (s === 'failed') return 'exception'
-  if (s === 'partially_failed') return 'warning'
+  if (s === 'partially_failed' || (s === 'completed' && reviewText.value)) return 'warning'
   if (s === 'completed' || s === 'succeeded') return 'success'
   return undefined
 })
@@ -208,6 +225,7 @@ const jobText = computed(() => {
   if (j.status === 'failed') return `刷新失败：${j.error_message || '未知原因'}`
   if (j.status === 'succeeded') {
     const r = j.result_ref?.status
+    if (r === 'completed' && reviewText.value) return `刷新完成，待检查：${reviewText.value}`
     return r === 'completed' ? '刷新完成' : r === 'partially_failed' ? '刷新完成，部分步骤失败（见下表）' : '刷新结束，所有步骤都未成功'
   }
   return j.progress_message || '排队中…'
@@ -234,7 +252,9 @@ function summaryText(summary: Record<string, unknown> | undefined): string {
     parts.push(`${k}: ${v}`)
     if (parts.length >= 4) break
   }
-  const notices = [stepNoticeText(summary), linkageNoticeText(summary)].filter(Boolean).join('；')
+  const reasons = Array.isArray(summary.top_skip_reasons) ? summary.top_skip_reasons.map(item => `${item.reason}（${item.count} 项）`).join('；') : ''
+  const warnings = Array.isArray(summary.warnings) ? summary.warnings.join('；') : ''
+  const notices = [summarizeSkipCategories(summary), reasons, warnings, stepNoticeText(summary), linkageNoticeText(summary)].filter(Boolean).join('；')
   // 提示本身常以句号结尾（后端文案是完整句子），再拼一个句号会变成「……。。」（2026-12-22 浏览器实测）
   return notices ? [notices.replace(/[。；]$/, ''), parts.join('，')].filter(Boolean).join('。') : parts.join('，')
 }
@@ -289,8 +309,22 @@ async function loadRuntimeScopes(): Promise<void> {
   }
 }
 
+watch([pickedSteps, pickedScopes, () => props.projectId, () => props.year, () => props.wpId], () => {
+  confirmOverwrite.value = false
+}, { deep: true })
+
 async function onSubmit(): Promise<void> {
-  const job = await hub.submit({ steps: pickedSteps.value, runtimeScopes: pickedScopes.value, confirmOverwrite: confirmOverwrite.value })
+  const applyRuntime = pickedSteps.value.includes('apply_runtime')
+  const overwrite = applyRuntime && confirmOverwrite.value
+  confirmOverwrite.value = false
+  const job = await hub.submit({ steps: pickedSteps.value, runtimeScopes: applyRuntime ? pickedScopes.value : [], confirmOverwrite: overwrite })
+  if (job) void loadStatus()
+}
+
+async function onQuickRefresh(): Promise<void> {
+  const keys = hub.steps.value.filter((s) => s.default && s.key !== 'refresh_notes').map((s) => s.key)
+  if (!keys.length) return
+  const job = await hub.submit({ steps: keys, runtimeScopes: [], confirmOverwrite: false })
   if (job) void loadStatus()
 }
 
@@ -384,6 +418,10 @@ onMounted(async () => {
 .gt-fhub-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 .gt-fhub-hint { font-size: var(--gt-font-size-xs); color: var(--gt-color-text-tertiary); }
 .gt-fhub-job { margin-top: 8px; }
+.gt-fhub-review { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--el-color-warning-light-5); border-radius: 4px; }
+.gt-fhub-review summary { cursor: pointer; font-weight: 600; }
+.gt-fhub-review ul { max-height: 220px; overflow: auto; padding-left: 18px; line-height: 1.7; }
+.gt-fhub-review strong { margin-right: 8px; }
 .gt-fhub-step-table { margin-top: 6px; }
 /* 表格单元格按内容换行，行高随内容自动撑开（长报错 / 长口径不再被截成一行省略号） */
 .gt-fhub-step-table :deep(.cell) { white-space: normal; word-break: break-all; line-height: 1.5; }

@@ -23,6 +23,7 @@
                     {{ s.name }}
                   </el-dropdown-item>
                   <el-dropdown-item v-if="!snippetLibrary.snippets.value.length" disabled>暂无片段</el-dropdown-item>
+                  <el-dropdown-item command="examples">载入常用示例</el-dropdown-item>
                   <el-dropdown-item divided command="save">保存当前表达式为片段</el-dropdown-item>
                   <el-dropdown-item command="clear" :disabled="!snippetLibrary.snippets.value.length">清空</el-dropdown-item>
                 </el-dropdown-menu>
@@ -513,6 +514,20 @@ async function onSnippetCommand(command: any) {
       const ok = await snippetLibrary.save(name, expr)
       if (ok) ElMessage.success(`片段「${name}」已保存`)
     } catch { /* 取消 */ }
+    return
+  }
+  if (command === 'examples') {
+    const examples = [
+      { name: '期末-年初变动', expression: "TB('1001','期末余额') - TB('1001','年初余额')" },
+      { name: '两个科目合计', expression: "TB('1001','期末余额') + TB('1002','期末余额')" },
+      { name: '资产总计勾稽', expression: "ROW('BS-053') = ROW('BS-129')" },
+    ]
+    let added = 0
+    for (const ex of examples) {
+      if (snippetLibrary.snippets.value.some((s: any) => s.name === ex.name)) continue
+      if (await snippetLibrary.save(ex.name, ex.expression)) added++
+    }
+    ElMessage.success(added ? `已载入 ${added} 个示例片段` : '示例片段已存在')
     return
   }
   if (command === 'clear') {
