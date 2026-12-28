@@ -563,6 +563,7 @@
       :wp-code="props.wpCode"
       :scope="settingsDomain"
       :cross-check-by-row="crossCheckByRow"
+      :impact-addr="editingImpactAddr"
       @dirty-change="onFormulaDraftDirtyChange"
       @save="onFormulaEditSave"
     />
@@ -3174,6 +3175,11 @@ const editDescription = ref('')
 // 公式编辑弹窗
 const showFormulaEdit = ref(false)
 const editingRow = ref<any>(null)
+const editingImpactAddr = computed(() => {
+  const row = editingRow.value
+  if (!row || settingsDomain.value !== 'report' || !row.row_code) return ''
+  return `report:${activeReportType.value}:${row.row_code}`
+})
 /** 「建议公式」预填（只在打开弹窗那一次用，弹窗关闭即清空） */
 const editPrefill = ref<{ formula: string; category?: string; description?: string } | null>(null)
 watch(showFormulaEdit, (open) => { if (!open) editPrefill.value = null })

@@ -112,7 +112,10 @@
 
     <!-- spec: formula-ux-improvement-batch R1 — 调试面板常驻，公式变化防抖自动试算 -->
     <div style="padding: 0 16px 8px;">
-      <FormulaDebugPanel :formula="currentEditFormula" :project-id="resolveProjectId()" :year="resolveYear()" :scope="props.scope || 'report'" :auto-run="true" />
+      <FormulaDebugPanel :original-formula="formulas.length === 1 && !props.row?.formula?.includes('\n') ? props.row?.formula : undefined" :formula="currentEditFormula" :project-id="resolveProjectId()" :year="resolveYear()" :scope="props.scope || 'report'" :auto-run="true" />
+    </div>
+    <div v-if="props.impactAddr && impactText" style="padding: 0 16px 8px;">
+      <el-alert type="info" :closable="false" show-icon data-testid="formula-impact-preview" :title="impactText" />
     </div>
 
     <!-- P0-2：关联的表间审核规则（拆分为独立组件，避免主弹窗膨胀） -->
@@ -305,6 +308,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import { api } from '@/services/apiProxy'
+import { formatImpactPreview } from './formulaImpact'
 import { fetchTrialBalanceRows } from '@/services/trialBalanceRows'
 import * as P from '@/services/apiPaths'
 import type { WpFormulaContext } from '@/components/workpaper/GtCustomWpEditor.vue'
@@ -350,6 +354,8 @@ const props = defineProps<{
   scope?: string
   /** P0-2：按行次聚合的校验结果（来自 FormulaManagerDialog 传入） */
   crossCheckByRow?: Record<string, { rules: any[]; has_failure: boolean }>
+  /** 保存前影响范围查询地址（如 report:balance_sheet:BS-003） */
+  impactAddr?: string
 }>()
 // ACNR 前端 SDK（acnr-consumer-wiring Req 14.3/14.5, task 18.3）。
 // D9（需求 11.1）：按当前项目订阅 SSE 失效（props 优先、其次路由项目）。放 defineProps 之后——
@@ -368,6 +374,21 @@ const visible = computed({
 })
 
 const formulas = ref<FormulaItem[]>([])
+const impactText = ref('')
+
+async function loadImpact() {
+  impactText.value = ''
+  if (!props.modelValue || !props.impactAddr || !props.projectId) return
+  try {
+    const data: any = await api.get(P.formulaPanels.dependencies(props.projectId), {
+      params: { addr_id: props.impactAddr }, _silent: true,
+    } as any)
+    impactText.value = formatImpactPreview(data)
+  } catch {
+    impactText.value = '影响范围：依赖查询失败，请人工核对'
+  }
+}
+watch([() => props.modelValue, () => props.impactAddr], () => { void loadImpact() })
 
 /** 增强输入器候选：当前报表行次和底稿编码均从本次弹窗上下文派生。 */
 const formulaInputReportRows = computed(() => {
@@ -408,6 +429,7 @@ function formulaDraftFingerprint(items: FormulaItem[]): string {
 
 watch(visible, (v) => {
   if (v && props.row) {
+    activeFormulaIdx.value = 0
     // 加载 ACNR 数据源一览（项目级动态）
     loadAcnrSources()
     if (props.row.formula) {
