@@ -675,6 +675,7 @@ import { consolSheetRows } from './formulaConsolSheetPresets'
 import { countFormulaCategories, filterFormulaRows, rowNeedsFormula as _rowNeedsFormula } from './formulaRowFilter'
 import { formulaHealthDesc, formulaHealthPercent, formulaSuggestionsOf, surfacedCoverageSummaryOf } from './formulaRowInsights'
 import { isPresetFormulaSource, isProjectStandard, rowEditScopeOf } from './formulaRowScope'
+import { normalizeWpCode, resolveCurrentWpSheet } from './wpSheetResolve'
 import FormulaHubPanel from './panels/FormulaHubPanel.vue'
 import FormulaDiffSelfcheckPanel from './panels/FormulaDiffSelfcheckPanel.vue'
 import type { ValueSourceTarget } from './composables/useFormulaHubRefresh'
@@ -2197,9 +2198,6 @@ const pushNotNeededReason = computed(() => {
 
 const selectedWpSheetCode = ref('')
 
-function normalizeWpCode(value: string): string {
-  return (value || '').trim().toLowerCase().replace(/—/g, '-').replace(/_/g, '-')
-}
 
 function normalizeWpSheetCode(sheetName: string, _wpCode: string): string {
   return normalizeWpCode(sheetName)
@@ -2229,49 +2227,7 @@ const hostSheetCodeSet = computed<Set<string>>(
   () => new Set((props.hostSheetCodes || []).map((c) => normalizeWpCode(c)).filter(Boolean)),
 )
 
-/** 该 ACNR 条目的 sheet 名/别名/编码是否指向 `sheetName` 这一页。 */
-function matchesSheetIdentity(s: AcnrSheetEntry, sheetName: string): boolean {
-  const canonical = normalizeWpCode(s.sheet_code || '')
-  const names = [s.sheet_name, ...(s.sheet_name_aliases || [])].filter(Boolean).map(String)
-  const normalizedName = normalizeWpCode(sheetName)
-  return names.includes(sheetName)
-    || (!!canonical && normalizedName === canonical)
-    || (!!canonical && normalizedName.endsWith(canonical))
-}
 
-/**
- * 把调用页的 sheet 名解析成 ACNR 目录条目。
- *
- * 两轮匹配：
- *  1. 宿主自有页 —— ACNR 的 `parent_wp_code` 与宿主 wp_code 同源（原有口径，优先）。
- *  2. 跨循环共享页 —— 不限 parent，但要求该页在宿主 render-config 的 sheet 集里。
- *     🔴 第 2 轮是 D0-2 缺陷的修复点：`核实被函证单位信息D0-2` 的 ACNR 父是 D0、
- *     宿主是 D2，第 1 轮必然落空；此前落空后会退回 D2 父节点并被当成命中，
- *     导致左树停在 D2、右侧列出全册（含 D2-1）公式。
- * 两轮都要求唯一命中，避免同名页误定位。
- */
-function resolveCurrentWpSheet(sheets: AcnrSheetEntry[], wpCode: string, sheetName: string) {
-  const name = (sheetName || '').trim()
-  if (!name) return null
-  const requested = normalizeWpCode(wpCode)
-  const wpSheets = sheets.filter((s) => s.domain === 'wp')
-
-  const owned = wpSheets.filter((s) => {
-    const parent = normalizeWpCode(s.parent_wp_code || '')
-    if (!(parent === requested || requested.startsWith(`${parent}-`))) return false
-    return matchesSheetIdentity(s, name)
-  })
-  if (owned.length === 1) return owned[0]
-
-  // 第 2 轮：宿主册内的共享页（归属真源 = render-config 的 sheet 集）
-  if (!hostSheetCodeSet.value.size) return null
-  const shared = wpSheets.filter((s) => {
-    const canonical = normalizeWpCode(s.sheet_code || '')
-    if (!canonical || !hostSheetCodeSet.value.has(canonical)) return false
-    return matchesSheetIdentity(s, name)
-  })
-  return shared.length === 1 ? shared[0] : null
-}
 
 /**
  * 在树中定位「底稿域 > 指定 wp_code > 指定 sheet」的节点。
@@ -2284,7 +2240,7 @@ function resolveCurrentWpSheet(sheets: AcnrSheetEntry[], wpCode: string, sheetNa
  * 同时兼容循环层缺失（域根直接挂底稿）的退化结构。
  */
 function resolveWpSheetNode(wpCode: string, sheetName: string): any | null {
-  const resolvedSheet = sheetName ? resolveCurrentWpSheet(acnrSheets.value, wpCode, sheetName) : null
+  const resolvedSheet = sheetName ? resolveCurrentWpSheet(acnrSheets.value, wpCode, sheetName, hostSheetCodeSet.value) : null
   const wantSheet = resolvedSheet ? normalizeWpCode(resolvedSheet.sheet_code) : ''
   // 共享页的树节点挂在它的原生工作簿下（D0-2 在 D0 名下），按真实归属找，
   // 否则只在宿主(D2)子树里找必然落空。
