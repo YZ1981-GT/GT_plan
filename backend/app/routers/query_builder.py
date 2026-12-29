@@ -488,7 +488,8 @@ async def execute_query(
                 user_id=current_user.id,
                 entry="builder",
                 origin="direct",
-                project_id=None,
+                # 只查了一个项目时记下它，查询历史按项目筛选才能看到构建器的记录；跨项目查询仍为空
+                project_id=_single_project(scope),
                 year=getattr(body, "year", None),
                 source_key=str(getattr(body, "table", "") or ""),
                 definition=normalize_definition(body, entry="builder"),
@@ -511,6 +512,14 @@ async def execute_query(
         body, user=current_user, scope=scope, total=int(total), cache_hit=False, db=db
     )
     return final
+
+
+def _single_project(scope: BuilderScope) -> uuid.UUID | None:
+    """运行记录的项目：显式指定的项目，或作用域里唯一的项目；跨项目 / 不限项目为 None。"""
+    if scope.requested_project_id is not None:
+        return scope.requested_project_id
+    ids = scope.project_ids
+    return next(iter(ids)) if ids is not None and len(ids) == 1 else None
 
 
 _EXPORT_FETCH_SIZE = 2000  # 每批从 DB 拉取的行数（服务端游标），避免全量加载

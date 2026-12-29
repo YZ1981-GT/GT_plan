@@ -42,6 +42,9 @@ from app.services.custom_query.strict_model import AcnrTargetList, StrictRequest
 from app.services.custom_query.table_whitelist import (
     AGGREGATE_WHITELIST,
     JOIN_WHITELIST,
+    MAX_AGGREGATES as _WL_MAX_AGGREGATES,
+    MAX_GROUP_DIMS as _WL_MAX_GROUP_DIMS,
+    MAX_JOINS_PER_QUERY as _WL_MAX_JOINS,
     ONE_TO_MANY_WARNING,
     TABLE_WHITELIST,
     enforce_complexity_budget,
@@ -60,9 +63,10 @@ logger = logging.getLogger(__name__)
 MAX_FIELDS = 60
 MAX_FILTERS = 20
 MAX_ORDER_BY = 5
-MAX_JOINS = 3
-MAX_AGGREGATES = 10
-MAX_GROUP_BY = 5
+# JOIN / 分组 / 聚合上限的唯一来源是 table_whitelist（复杂度预算与 DSL 校验同一组数）
+MAX_JOINS = _WL_MAX_JOINS
+MAX_AGGREGATES = _WL_MAX_AGGREGATES
+MAX_GROUP_BY = _WL_MAX_GROUP_DIMS
 MAX_OFFSET = 100_000
 
 

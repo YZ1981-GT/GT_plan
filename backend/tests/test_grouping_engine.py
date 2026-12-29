@@ -18,10 +18,12 @@ import pytest
 from fastapi import HTTPException
 
 from app.services.custom_query.grouping_engine import (
+    MAX_GROUP_DIMS,
     Agg,
     GroupingEngine,
     GroupResult,
 )
+from app.services.custom_query.table_whitelist import MAX_GROUP_DIMS as WHITELIST_MAX_GROUP_DIMS
 
 
 @pytest.fixture()
@@ -132,7 +134,7 @@ def test_alias_override(engine: GroupingEngine) -> None:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# R5.1 / R5.5：维度无效 / 超 10 → INVALID_GROUP_DIM
+# R5.1 / R5.5：维度无效 / 超上限 → INVALID_GROUP_DIM
 # ─────────────────────────────────────────────────────────────────────────────
 def test_invalid_dim_rejected(engine: GroupingEngine) -> None:
     rows = [{"a": 1}]
@@ -143,23 +145,28 @@ def test_invalid_dim_rejected(engine: GroupingEngine) -> None:
     assert "nope" in ei.value.detail["invalid"]
 
 
+def test_group_dim_limit_is_the_whitelist_budget() -> None:
+    """业务视图分组与构建器复杂度预算同一个上限（原先 10 vs 5 两处口径）。"""
+    assert MAX_GROUP_DIMS == WHITELIST_MAX_GROUP_DIMS
+
+
 def test_too_many_dims_rejected(engine: GroupingEngine) -> None:
-    cols = [f"d{i}" for i in range(11)]
+    cols = [f"d{i}" for i in range(MAX_GROUP_DIMS + 1)]
     rows = [{c: i for i, c in enumerate(cols)}]
     with pytest.raises(HTTPException) as ei:
         engine.group(rows, dims=cols, aggs=[])
     assert ei.value.status_code == 400
     assert ei.value.detail["error_code"] == "INVALID_GROUP_DIM"
-    assert ei.value.detail["count"] == 11
-    assert ei.value.detail["max_dims"] == 10
+    assert ei.value.detail["count"] == MAX_GROUP_DIMS + 1
+    assert ei.value.detail["max_dims"] == MAX_GROUP_DIMS
 
 
-def test_exactly_ten_dims_allowed(engine: GroupingEngine) -> None:
-    cols = [f"d{i}" for i in range(10)]
+def test_exactly_max_dims_allowed(engine: GroupingEngine) -> None:
+    cols = [f"d{i}" for i in range(MAX_GROUP_DIMS)]
     rows = [{c: 1 for c in cols}]
     res = engine.group(rows, dims=cols, aggs=[])
     assert res.grouped is True
-    assert len(res.dims) == 10
+    assert len(res.dims) == MAX_GROUP_DIMS
 
 
 def test_valid_dims_allows_empty_result_set(engine: GroupingEngine) -> None:

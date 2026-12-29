@@ -13,7 +13,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import FileResponse
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
@@ -88,21 +88,29 @@ async def list_runs(
          LIMIT :lim
     """), params)).fetchall()
 
-    result = []
-    for r in rows:
-        obj = dict(zip(
+    result = [
+        dict(zip(
             ["id", "entry", "origin", "project_id", "year", "source_key",
              "definition_hash", "definition_version", "labels", "scope",
              "version_vector", "vector_hash", "vector_weak",
              "captured_at", "execution_count", "last_executed_at", "last_total"],
             r,
         ))
-        # 证据数
-        cnt = (await db.execute(text(
-            "SELECT count(*) FROM query_artifacts WHERE user_id=:u AND definition_hash=:d"
-        ), {"u": str(current_user.id), "d": obj["definition_hash"]})).scalar_one()
-        obj["artifact_count"] = cnt
-        result.append(obj)
+        for r in rows
+    ]
+    # 证据数：一次按定义分组计数（原先每行各查一次）
+    hashes = sorted({obj["definition_hash"] for obj in result if obj["definition_hash"]})
+    counts: dict[str, int] = {}
+    if hashes:
+        counts = {h: int(n) for h, n in (await db.execute(
+            text(
+                "SELECT definition_hash, count(*) FROM query_artifacts "
+                "WHERE user_id = :u AND definition_hash IN :hashes GROUP BY definition_hash"
+            ).bindparams(bindparam("hashes", expanding=True)),
+            {"u": str(current_user.id), "hashes": hashes},
+        )).all()}
+    for obj in result:
+        obj["artifact_count"] = counts.get(obj["definition_hash"], 0)
     return {"runs": result}
 
 

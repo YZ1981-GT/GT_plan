@@ -20,7 +20,7 @@ from fastapi import HTTPException
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from app.services.custom_query.grouping_engine import GroupingEngine, _sort_key
+from app.services.custom_query.grouping_engine import MAX_GROUP_DIMS, GroupingEngine, _sort_key
 from app.services.custom_query.pivot_engine import PivotConfig, PivotEngine
 
 # 维度值池：混合类型 + None，用于覆盖异构维度值的稳定升序
@@ -31,12 +31,12 @@ _NUM_VALUE = st.one_of(st.none(), st.integers(min_value=-50, max_value=50))
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Feature: advanced-query-module, Property 6: 分组正确性与升序排序
-#   For any 结果行集与 1–10 个分组维度，分组结果的行数等于维度值唯一组合的数量，
+#   For any 结果行集与 1–MAX_GROUP_DIMS 个分组维度，分组结果的行数等于维度值唯一组合的数量，
 #   且结果行按分组维度组合升序排列。
 # ─────────────────────────────────────────────────────────────────────────────
 @st.composite
 def _rows_and_dims(draw):
-    n_dims = draw(st.integers(min_value=1, max_value=10))
+    n_dims = draw(st.integers(min_value=1, max_value=MAX_GROUP_DIMS))
     dim_names = [f"d{i}" for i in range(n_dims)]
     n_rows = draw(st.integers(min_value=0, max_value=20))
     rows = []
@@ -193,8 +193,8 @@ def _invalid_dim_case(draw):
         prefix = draw(st.lists(st.sampled_from(valid_cols), max_size=2, unique=True))
         dims = prefix + invalid_names
         return rows, valid_cols, dims, mode, invalid_names
-    # over_limit：> 10 个维度
-    n = draw(st.integers(min_value=11, max_value=15))
+    # over_limit：超过上限的维度数
+    n = draw(st.integers(min_value=MAX_GROUP_DIMS + 1, max_value=MAX_GROUP_DIMS + 5))
     dims = [f"d{i}" for i in range(n)]
     return rows, valid_cols, dims, mode, dims
 
@@ -221,7 +221,7 @@ def test_property_8_group_dim_validation(case) -> None:
     assert detail["error_code"] == "INVALID_GROUP_DIM"
     if mode == "over_limit":
         assert detail["count"] == len(dims)
-        assert detail["max_dims"] == 10
+        assert detail["max_dims"] == MAX_GROUP_DIMS
     else:
         for name in named:
             assert name in detail["invalid"]

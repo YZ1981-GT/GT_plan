@@ -32,13 +32,13 @@ from typing import Any, Iterable
 from fastapi import HTTPException
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 常量：维度上限 + 聚合白名单（与 query_builder.AGGREGATE_WHITELIST 对齐）
+# 常量：维度上限 + 聚合白名单 —— 唯一来源 table_whitelist，构建器与业务视图同一组数
+# （原先这里写死 10、构建器是 5，同一个「分组维度上限」两处口径不一）
 # ─────────────────────────────────────────────────────────────────────────────
-#: 分组维度数量上限（R5.1 / R5.5）
-MAX_GROUP_DIMS: int = 10
-
-#: 聚合函数白名单（R5.4）——与 query_builder.AGGREGATE_WHITELIST 保持一致
-AGGREGATE_WHITELIST: set[str] = {"count", "sum", "avg", "min", "max"}
+from app.services.custom_query.table_whitelist import (  # noqa: E402
+    AGGREGATE_WHITELIST,
+    MAX_GROUP_DIMS,
+)
 
 #: 需要数值列的聚合函数（``count`` 适用任意类型，故不在此集合中）（R5.6）
 NUMERIC_AGG_FUNCS: set[str] = {"sum", "avg", "min", "max"}

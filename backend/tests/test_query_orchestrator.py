@@ -19,6 +19,7 @@ Validates: Requirements 5.7
 from __future__ import annotations
 
 import pytest
+from fastapi import HTTPException
 
 from app.services.acnr.resolver import ResolveResult
 from app.services.custom_query.addressing_service import ResolvedTarget
@@ -181,35 +182,28 @@ async def test_business_entry_chain_order_and_detail(_stub_value_reader) -> None
 
 
 @pytest.mark.asyncio
-async def test_builder_entry_skips_cell_resolve() -> None:
-    """builder 入口：Ownership_Check → fetch，不走 cell 寻址（resolve 不调用）。"""
-    events: list[str] = []
-    guard = StubGuard(events)
-    addressing = StubAddressing(events)
-    cache = PassthroughCache()
-    rows = [{"n": 1}]
-    columns = [ColumnMeta(key="n", title="N", dtype="number")]
+async def test_builder_entry_rejected_before_any_read() -> None:
+    """编排器只服务业务视图：``entry="builder"`` 400 INVALID_ENTRY，归属校验、寻址、取数都不触达。
 
+    构建器自己拼 SQL（``query_builder.py``），早期预留的 builder 分支 2026-12-29 删除。
+    """
+    events: list[str] = []
+    addressing = StubAddressing(events)
     orch = QueryOrchestrator(
         addressing=addressing,
-        guard=guard,
-        cache=cache,
-        builder_fetcher=_make_fetcher(events, "builder", rows, columns),
+        guard=StubGuard(events),
+        cache=PassthroughCache(),
+        business_fetcher=_make_fetcher(events, "business", [], []),
     )
 
     req = QueryRequest(entry="builder", project_id="p-1", dsl={"table": "trial_balance"})
-    result = await orch.execute(req, user=_User(), db=None)
+    with pytest.raises(HTTPException) as ei:
+        await orch.execute(req, user=_User(), db=None)
 
-    # 构建器入口不调用 AddressingService.resolve_many
-    assert events == ["ownership_check", "fetch_builder"]
+    assert ei.value.status_code == 400
+    assert ei.value.detail["error_code"] == "INVALID_ENTRY"
+    assert events == []
     assert addressing.called_with == []
-    assert result.rows == rows
-    assert result.total == 1
-    assert result.cache_hit is False
-
-    # 无源列不可下钻（R4.5）
-    assert result.columns[0].addr_id is None
-    assert result.columns[0].drillable is False
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -260,7 +254,7 @@ async def test_cache_hit_returns_cached_without_compute(_stub_value_reader) -> N
 
 @pytest.mark.asyncio
 async def test_unwired_fetcher_emits_warning() -> None:
-    """未注入 fetcher：warnings 标注集成钩子未接线，结果为空但链不崩。"""
+    """未注入 fetcher：warnings 标注取数器未接线，结果为空但链不崩。"""
     events: list[str] = []
     guard = StubGuard(events)
     addressing = StubAddressing(events)
@@ -275,7 +269,7 @@ async def test_unwired_fetcher_emits_warning() -> None:
     assert result.total == 0
     assert result.cache_hit is False
     assert len(result.warnings) == 1
-    assert "row_fetcher 未接线" in result.warnings[0]
+    assert "取数器未接线" in result.warnings[0]
 
 
 # ─────────────────────────────────────────────────────────────────────────────

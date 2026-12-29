@@ -34,7 +34,6 @@ from app.services.custom_query.addressing_service import ResolvedTarget
 from app.services.custom_query.ownership_guard import OwnershipGuard, ownership_guard
 from app.services.custom_query.query_orchestrator import (
     ENTRY_BUSINESS,
-    ENTRY_BUILDER,
     QueryOrchestrator,
     QueryRequest,
 )
@@ -252,14 +251,13 @@ class _RecordingCache:
 @pytest.mark.asyncio
 @settings(max_examples=5)
 @given(
-    entry=st.sampled_from([ENTRY_BUSINESS, ENTRY_BUILDER]),
     deny=st.booleans(),
     n_targets=st.integers(min_value=0, max_value=3),
 )
-async def test_p16_ownership_check_single_point_no_bypass(entry, deny, n_targets):
+async def test_p16_ownership_check_single_point_no_bypass(deny, n_targets):
     """Feature: advanced-query-module, Property 16: 归属校验单点强制
 
-    统一编排两入口（业务视图注册/覆盖 + 白名单构建器）在执行链中：
+    业务视图编排链（构建器不走编排器）中：
       - Ownership_Check 未通过（403）时，resolve / cache / fetch 数据层一概不触达
         （无绕过路径，R9.5）。
       - Ownership_Check 通过时，其调用严格先于任何 resolve / cache / fetch。
@@ -277,15 +275,10 @@ async def test_p16_ownership_check_single_point_no_bypass(entry, deny, n_targets
         guard=_RecordingGuard(events, deny),
         cache=_RecordingCache(events),
         business_fetcher=fetcher,
-        builder_fetcher=fetcher,
     )
 
-    targets = (
-        [f"D2/D2-2/A{i}" for i in range(n_targets)]
-        if entry == ENTRY_BUSINESS
-        else []
-    )
-    req = QueryRequest(entry=entry, project_id=str(uuid4()), year=2025, targets=targets)
+    targets = [f"D2/D2-2/A{i}" for i in range(n_targets)]
+    req = QueryRequest(entry=ENTRY_BUSINESS, project_id=str(uuid4()), year=2025, targets=targets)
     user = MagicMock()
     user.id = "u1"
     user.role = SimpleNamespace(value="admin")  # 缓存身份走确定性不限循环快路，不让裸 AsyncMock 冒充权限查询

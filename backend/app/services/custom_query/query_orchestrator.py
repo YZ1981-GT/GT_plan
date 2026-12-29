@@ -8,25 +8,17 @@
     Ownership_Check → resolve → cache → (sql | cell-fetch) → group → pivot → serialize
 
 关键约束：
-- **构建器不走本编排器**（2026-12-28 按代码现状更正）：白名单构建器
-  （``query_builder.py`` / ``query_export.py``）自己拼 SQL、自己分页计数，只复用本模块的
-  ``resolve_targets``、``ColumnMeta`` / ``FetchPage`` 等类型；``entry="builder"`` 与
-  ``builder_fetcher`` 是早期设计留下的接口，生产路由不经 ``execute`` 走到它。原文「两入口
-  共享同一 Ownership_Check / cache / group / pivot / serialize 管线」与实现不符。
+- **只服务业务视图**：白名单构建器（``query_builder.py`` / ``query_export.py``）自己拼 SQL、
+  自己分页计数，只复用本模块的 ``resolve_targets``、``ColumnMeta`` / ``FetchPage`` 等类型。
+  早期为构建器预留的 ``entry="builder"`` 与 ``builder_fetcher`` 从无生产调用方，2026-12-29 删除；
+  ``entry`` 现在只接受 ``"business"``，其余值 400 ``INVALID_ENTRY``。
 - **service 只 flush 不 commit**：编排层不做事务提交，提交由 router / 上层负责
   （平台铁律）。本编排为只读查询链，不写库。
 - **ACNR 引用不重写**：寻址统一经 ``AddressingService``（封装 ``full_resolve``），
   不自建命名/坐标表。
-
-并行依赖（clearly-marked integration hooks）：
-- ``GroupingEngine``（task 9.1，``grouping_engine.py``）与 ``PivotEngine``（task 10.x，
-  ``pivot_engine.py``）正在并行开发。本编排以**防御式惰性导入**引用其计划模块路径：
-  存在则接线调用，缺失则跳过该步并在 ``warnings`` 中标注为待接线的集成钩子，
-  不使编排链崩溃。
-- 实际取数步（sql | cell-fetch）依赖 ParamSQLBuilder（6.x）与业务 cell-fetch，
-  经可注入的 ``row_fetcher`` 接线；未注入时返回空结果并在 ``warnings`` 标注钩子。
-
-ColumnMeta 的 addr_id 挂载细节属 task 8.2；本任务定义**最小 ColumnMeta** 供 8.2 扩展。
+- 取数经注入的 ``business_fetcher``（router 接 ``business_fetchers.business_fetcher``）；未注入时返回空结果
+  并写 warning（只在单元测试里出现）。分组 / 透视在函数内导入 ``grouping_engine`` / ``pivot_engine``，
+  导入或执行失败都报错，不退化成原始明细。
 
 _Requirements: 1.6, 9.5, 11.1, 11.2_
 """
@@ -70,8 +62,7 @@ logger = logging.getLogger(__name__)
 
 # ─── 入口类型 ────────────────────────────────────────────────────────────────
 ENTRY_BUSINESS = "business"  # 业务视图查询（所有角色，cell 级 ACNR 寻址）
-ENTRY_BUILDER = "builder"    # 白名单 DSL 构建器（admin/manager，表级 SQL）
-_VALID_ENTRIES = (ENTRY_BUSINESS, ENTRY_BUILDER)
+_VALID_ENTRIES = (ENTRY_BUSINESS,)
 
 # 分页默认
 DEFAULT_PAGE = 1
@@ -149,7 +140,7 @@ def build_column_meta(
 ) -> ColumnMeta:
     """由列的**源 addr_id 集合**构造 :class:`ColumnMeta`，自动裁定单源挂载。
 
-    供取数层（业务 cell-fetch / ParamSQLBuilder 集成钩子）构造结果列时直接调用：
+    供取数层构造结果列时直接调用：
     传入该列所有值对应的源 addr_id（单源 → 挂载并可下钻；多源/无源 → 普通文本列）。
     ``drillable`` 由 ``ColumnMeta.__post_init__`` 依 ``addr_id`` 派生，无需显式传入。
 
@@ -207,11 +198,11 @@ class PivotConfig:
 class QueryRequest:
     """统一查询请求（design §Components 3）。
 
-    - ``entry``：``"business"`` | ``"builder"``。
+    - ``entry``：只接受 ``"business"``（构建器不走本编排器）。
     - ``targets``：业务视图寻址目标（addr_id / uri / report:/note:/tb: 语法糖）。
-    - ``dsl``：白名单构建器 DSL（表 / JOIN / 条件 / 聚合）。
-    - ``group_by`` / ``aggs``：多维度分组（task 9.1）。
-    - ``pivot``：透视配置（task 10.x）。
+    - ``dsl``：旧模板配置里可能带的构建器 DSL，只进缓存身份，不参与取数。
+    - ``group_by`` / ``aggs``：多维度分组。
+    - ``pivot``：透视配置。
     - ``project_id`` / ``page`` / ``page_size``。
     """
 
@@ -363,7 +354,7 @@ RowFetcher = Callable[
 
 
 class QueryOrchestrator:
-    """两入口统一查询编排器。
+    """业务视图查询编排器。
 
     执行链：Ownership_Check → resolve → cache → (sql | cell-fetch) → group →
     pivot → serialize。编排层只读、只 flush 不 commit（无写库）。
@@ -376,15 +367,12 @@ class QueryOrchestrator:
         guard: OwnershipGuard | None = None,
         cache: QueryCache | None = None,
         business_fetcher: RowFetcher | None = None,
-        builder_fetcher: RowFetcher | None = None,
     ) -> None:
         self._addressing = addressing or addressing_service
         self._guard = guard or ownership_guard
         self._cache = cache or query_cache
-        # 取数集成钩子（sql | cell-fetch）——由 router/上层接线（ParamSQLBuilder 6.x /
-        # 业务 cell-fetch）；未注入时返回空结果并在 warnings 标注。
+        # 取数由 router 接线（business_fetchers.business_fetcher）；未注入时返回空结果并写 warning
         self._business_fetcher = business_fetcher
-        self._builder_fetcher = builder_fetcher
 
     # ── 主入口 ───────────────────────────────────────────────────────────
     async def execute(
@@ -402,9 +390,9 @@ class QueryOrchestrator:
               任一不接受 → 422 ACNR_TARGETS_REJECTED / 503 RESOLVE_UNAVAILABLE，全有或全无、不部分执行；
               单元格取值在 step3 缓存读取之后现读（不进缓存）；
         step3 cache：以查询定义 + project_id + scope_sig 为键短 TTL 缓存；
-        step4 (sql | cell-fetch)：按 entry 分派取数（集成钩子）；
-        step5 group：多维度分组（GroupingEngine，惰性接线）；
-        step6 pivot：转置/透视（PivotEngine，惰性接线）；
+        step4 (sql | cell-fetch)：业务视图取数；
+        step5 group：多维度分组（GroupingEngine）；
+        step6 pivot：透视（PivotEngine）；
         step7 serialize：组装 QueryResult。
         """
         if req.entry not in _VALID_ENTRIES:
@@ -513,7 +501,7 @@ class QueryOrchestrator:
         warnings: list[str] = []
         meta: dict = {}
 
-        # step4: (sql | cell-fetch) — 按 entry 分派取数（集成钩子）
+        # step4: (sql | cell-fetch) — 业务视图取数
         fetched = await self._fetch_rows(req, resolved, db, warnings)
         if isinstance(fetched, FetchPage):
             warnings.extend(fetched.warnings)
@@ -538,13 +526,13 @@ class QueryOrchestrator:
         if rows and any("project_id" in r for r in rows):
             rows = await self._guard.filter_accessible_rows(rows, user=user, db=db)
 
-        # step5: group（GroupingEngine，惰性接线 task 9.1）
+        # step5: group（GroupingEngine）
         collapsed = False
         if req.group_by:
             rows, columns = self._apply_grouping(req, rows, columns, warnings)
             collapsed = True  # 分组聚合 → 值列由多源格产生（多源，不可下钻）
 
-        # step6: pivot（PivotEngine，惰性接线 task 10.x）
+        # step6: pivot（PivotEngine）
         if req.pivot is not None:
             rows, columns = self._apply_pivot(req, rows, columns, warnings)
             collapsed = True  # 透视交叉列由列维度聚合产生（多源，不可下钻）
@@ -607,24 +595,10 @@ class QueryOrchestrator:
         db: AsyncSession,
         warnings: list[str],
     ) -> "tuple[list[dict], list[ColumnMeta]] | FetchPage":
-        """按 entry 分派取数。
-
-        - ``business`` → cell-fetch（业务 cell 级取数集成钩子）。
-        - ``builder`` → 白名单 DSL SQL（ParamSQLBuilder 集成钩子）。
-
-        取数实现经可注入的 fetcher 接线（保持编排层解耦、可独立测试）；未注入时
-        返回空结果并在 warnings 标注为待接线的集成钩子（不使链崩溃）。
-        """
-        fetcher = (
-            self._business_fetcher
-            if req.entry == ENTRY_BUSINESS
-            else self._builder_fetcher
-        )
+        """业务视图取数（注入的 ``business_fetcher``）；未注入时返回空结果并写 warning。"""
+        fetcher = self._business_fetcher
         if fetcher is None:
-            warnings.append(
-                f"row_fetcher 未接线（entry={req.entry}）：取数为集成钩子，"
-                "待 ParamSQLBuilder(6.x)/业务 cell-fetch 接线"
-            )
+            warnings.append("取数器未接线：返回空结果")
             return [], []
         return await fetcher(req, resolved, db)
 
@@ -635,7 +609,7 @@ class QueryOrchestrator:
         columns: list[ColumnMeta],
         warnings: list[str],
     ) -> tuple[list[dict], list[ColumnMeta]]:
-        """惰性接线 GroupingEngine（task 9.1）。缺失则跳过并标注 warning。"""
+        """多维度分组（GroupingEngine）；导入或执行失败都报错，不退化成原始明细。"""
         try:
             from app.services.custom_query.grouping_engine import (  # type: ignore
                 GroupingEngine,
@@ -651,7 +625,7 @@ class QueryOrchestrator:
                 list(req.group_by),
                 [asdict(a) for a in req.aggs],
             )
-            # GroupResult 契约由 task 9.1 落地；防御式提取 rows/columns
+            # GroupResult 带 rows / columns
             new_rows = getattr(group_result, "rows", rows)
             new_cols = getattr(group_result, "columns", None)
             if new_cols is None:
@@ -670,7 +644,7 @@ class QueryOrchestrator:
         columns: list[ColumnMeta],
         warnings: list[str],
     ) -> tuple[list[dict], list[ColumnMeta]]:
-        """惰性接线 PivotEngine（task 10.x）。缺失则跳过并标注 warning。"""
+        """透视（PivotEngine）；导入或执行失败都报错，不退化成原始明细。"""
         try:
             from app.services.custom_query.pivot_engine import (  # type: ignore
                 PivotEngine,

@@ -1,56 +1,33 @@
-"""ExportService — 高级查询结果导出（advanced-query-module Task 13.1）。
+"""ExportService — 高级查询结果导出（advanced-query-module Task 13.x）。
 
 设计对应 design.md §Components 6「ExportService（导出 + 流式，R7/R8）」。
 
-本文件实现 **非流式** ``export_xlsx``（小结果集物化导出，task 13.1）、xlsx 容量守卫
-（``EXPORT_CAPACITY``）与 **RFC 5987 文件名编码** ``build_content_disposition``
-（task 13.2，中文文件名铁律），以及 **流式导出** ``stream_xlsx``（task 13.3）。
+本文件实现 **流式导出** ``stream_xlsx``（业务视图与构建器的「导出全部」唯一出口，流程在 ``query_export``）、
+xlsx 容量守卫（``EXPORT_CAPACITY``）、行数硬上限预检 ``resolve_export_mode`` 与 **RFC 5987 文件名编码**
+``build_content_disposition``（中文文件名铁律）。
 
-流式导出（task 13.3，R8）要点：
+- 原有的非流式 ``export_xlsx``（小结果集物化）从无生产调用方，2026-12-29 删除；分组 / 透视结果的「导出全部」
+  返回 400 ``EXPORT_GROUPING_UNSUPPORTED``，前端用「导出当前页」。
+- **硬上限**：结果集行数 > ``EXPORT_ROW_HARD_LIMIT``（默认 1,000,000，且不超过 xlsx 单表 1,048,576 行上限）→
+  不启动导出，抛 ``EXPORT_ROW_HARD_LIMIT``（R8.4）。
+- **中途错误**：生成器在写盘完成、首个字节 yield 之前完成全部行迭代与容量守卫；任一步失败即 ``raise``（此时尚未
+  yield 任何字节，不产生可被误认为完整的部分文件），由 router 层置 ``X-Export-Incomplete: 1`` 头（R7.7/R8.6）。
+- 可带「查询说明」sheet（``info_rows``）；数据、表头与查询说明里以 ``= + - @`` 开头的文本按文本写入
+  （``_text_safe_cell``，防公式注入）。
+- openpyxl ``write_only``：``ws.append`` 增量写盘，本实现再以 ≤ ``memory_row_cap`` 的缓冲批量 append；``wb.save``
+  落临时文件后按字节块读出，不把整个 xlsx 载入内存。
+- 列标题 / 列顺序 / 单元格显示值与界面一致（R7.2）；可下钻列追加 ``{addr_id}｜{semantic_label}`` 来源列（R7.4）；
+  0 行 → 仅标题行 + 空提示行（R7.5）；列数（含来源列）> 16,384 或行数 > 1,048,576 → ``EXPORT_CAPACITY``（R7.6）。
 
-- **仅平铺明细可流式**：``stream_xlsx`` 只服务「明细 / 未透视」的平铺结果集——行数
-  > 流式触发阈值（默认 5000，可配）→ ``StreamingResponse`` 生成器分块（默认 1000
-  行/块）返回；单次驻留内存的行数限制在配置上限内（默认 1000 行，R8.1/R8.2/R8.3）。
-- **分组/透视为物化导出**：分组/透视结果已在内存成型（受 ``PivotEngine`` 512 列 /
-  行上限约束），走非流式 ``export_xlsx``，不流式（design §Components 6）。
-- **自动择路**：``resolve_export_mode`` 按结果形态择路——透视/分组或小平铺集 →
-  物化 ``export_xlsx``；大平铺集 → ``stream_xlsx``（R8.1）。
-- **硬上限**：结果集行数 > ``EXPORT_ROW_HARD_LIMIT``（默认 1,000,000，且不超过 xlsx
-  单表 1,048,576 行上限）→ 不启动导出，抛 ``EXPORT_ROW_HARD_LIMIT``（R8.4）。
-- **中途错误**：流式生成器在物化写盘完成、首个字节 yield 之前完成全部行迭代与容量
-  守卫；任一步失败即 ``raise`` 中断（此时尚未 yield 任何字节，不产生可被误认为
-  完整的部分文件），由 router 层置 ``X-Export-Incomplete: 1`` 头（R7.7/R8.6）。
-
-advanced-query-linkage-closure（R8，ADR-AQL-14）起业务视图与构建器的「导出全部」都经 ``stream_xlsx``（流程在
-``query_export``）：可带「查询说明」sheet（``info_rows``）；数据、表头与查询说明里以 ``= + - @`` 开头的文本按文本写入
-（``_text_safe_cell``，防公式注入）。
-
-openpyxl ``write_only`` 模式的取舍：``ws.append`` 会将行增量写入磁盘临时文件（lxml
-``xmlfile`` 流式），不在内存驻留全部行；本实现进一步以 ≤ ``memory_row_cap`` 的缓冲
-批量 append，显式约束单次行驻留。最终 ``wb.save`` 落临时文件后，按字节块流式读出
-（不将整个 xlsx 载入内存），保证大结果集导出的内存平稳（6000 并发目标）。
-
-复用 ``query_builder.export_excel`` 既有 ``Workbook(write_only=True)`` +
-``WriteOnlyCell`` + 分批 append 模式，避免 openpyxl 全量内存峰值：
-
-- 保留列标题文本 / 列顺序 / 分组透视后的行列结构 / 单元格显示值，与界面一致（R7.2）。
-- 追加数据来源标识列：对每个携带 addr_id 的可下钻列，导出一列
-  ``{addr_id}｜{semantic_label}`` 供离线追溯（R7.4）。
-- 0 行 → 仅标题行 + 空提示行（R7.5）。
-- 结果集行数 > 1,048,576 或（含来源列的）总列数 > 16,384 → ``EXPORT_CAPACITY``
-  (HTTP 400)，中止导出、不返回文件（R7.6）。
-
-``_excel_cell_value`` 与 ``query_builder._excel_cell_value`` 同源（镜像，避免
-service → router 反向依赖）：UUID / Decimal / tz-aware datetime / 枚举需转换，
+``_excel_cell_value`` 与 ``builder_dsl._excel_cell_value`` 同源：UUID / Decimal / tz-aware datetime / 枚举需转换，
 openpyxl 不接受 timezone-aware datetime。
 
-_Requirements: 7.1, 7.2, 7.4, 7.5, 7.6_
+_Requirements: 7.1, 7.2, 7.4, 7.5, 7.6, 8.1~8.6_
 """
 
 from __future__ import annotations
 
 import asyncio
-import io
 import logging
 import os
 import re
@@ -66,16 +43,13 @@ from uuid import UUID, uuid4
 from fastapi import HTTPException
 
 if TYPE_CHECKING:  # 避免运行时循环导入；仅类型标注需要
-    from app.services.custom_query.query_orchestrator import ColumnMeta, QueryResult
+    from app.services.custom_query.query_orchestrator import ColumnMeta
 
 logger = logging.getLogger(__name__)
 
 # ─── Excel 原生上限（R7.6）──────────────────────────────────────────────────
 XLSX_MAX_ROWS = 1_048_576
 XLSX_MAX_COLS = 16_384
-
-# 每批写入行数（复用 query_builder 分批 append 模式，避免峰值）
-_EXPORT_APPEND_BATCH = 2000
 
 # ─── 流式导出参数（R8）──────────────────────────────────────────────────────
 # 流式触发阈值：平铺明细结果行数 > 此值 → 走 stream_xlsx（R8.1，默认 5000，可配）
@@ -185,8 +159,6 @@ def _row_export_values(
 ) -> list[Any]:
     """按列顺序取一行的显示值 + 追加数据来源标识值（R7.2/R7.4）；文本经 :func:`_text_safe_cell`（R8.5）。
 
-    与非流式 ``export_xlsx`` 数据行构造同源，保证流式与非流式对同一结果集的行内容
-    完全一致（R8.5 model-based）。
     """
     values = [_text_safe_cell(ws, _excel_cell_value(row.get(c.key))) for c in columns]
     values += [_text_safe_cell(ws, _source_identity_value(c)) for c in source_cols]
@@ -201,50 +173,10 @@ def _append_info_sheet(wb: Any, info_rows: list[tuple[str, Any]]) -> None:
 
 
 class ExportService:
-    """高级查询结果导出器（非流式 export_xlsx，task 13.1）。
+    """高级查询结果导出器（流式 ``stream_xlsx`` + 行数预检 + 文件名编码）。
 
-    仅负责把已在内存成型的 ``QueryResult``（含分组/透视后形态）物化为 ``.xlsx``
-    字节流；不做寻址/权限/取数（那些在上游编排链完成）。
+    不做寻址 / 权限 / 取数（那些在上游编排链与 ``query_export`` 完成）。
     """
-
-    async def export_xlsx(self, result: "QueryResult") -> bytes:
-        """将查询结果导出为 ``.xlsx`` 字节流（非流式，小结果集物化）。
-
-        步骤：
-        1. 容量守卫（R7.6）：结果集行数 > 1,048,576 或总列数（含来源列）> 16,384
-           → ``EXPORT_CAPACITY`` (HTTP 400)，不返回文件。
-        2. 表头（R7.2）：按 ``result.columns`` 顺序写标题 + 追加数据来源标识列（R7.4）。
-        3. 数据行（R7.2）：按列顺序写显示值 + 追加来源标识值。
-        4. 0 行（R7.5）：仅标题行 + 空提示行。
-
-        返回 ``.xlsx`` 文件的原始字节（``bytes``）。
-        """
-        columns = list(result.columns)
-
-        # 可下钻列 → 追加数据来源标识列（R7.4）
-        source_cols = [c for c in columns if getattr(c, "addr_id", None)]
-        total_cols = len(columns) + len(source_cols)
-
-        # ── step1: 容量守卫（R7.6）——在物化大列表之前先行拦截 ──────────
-        row_count = len(result.rows)
-        if row_count > XLSX_MAX_ROWS or total_cols > XLSX_MAX_COLS:
-            raise HTTPException(
-                status_code=400,
-                detail={
-                    "error_code": "EXPORT_CAPACITY",
-                    "message": (
-                        "结果集超出 Excel 原生上限（"
-                        f"{XLSX_MAX_ROWS:,} 行 / {XLSX_MAX_COLS:,} 列），"
-                        "已中止导出，请缩小查询范围"
-                    ),
-                    "actual_rows": row_count,
-                    "actual_cols": total_cols,
-                    "max_rows": XLSX_MAX_ROWS,
-                    "max_cols": XLSX_MAX_COLS,
-                },
-            )
-
-        return self._build_workbook_bytes(columns, source_cols, list(result.rows))
 
     # ── RFC 5987 文件名编码（R7.3）────────────────────────────────────────
     def build_content_disposition(self, display_name: str) -> str:
@@ -282,11 +214,8 @@ class ExportService:
         - **硬上限先行**（R8.4）：``row_count > row_hard_limit``（默认 1,000,000）→
           抛 ``EXPORT_ROW_HARD_LIMIT``、不启动导出。router 在创建 StreamingResponse
           **之前**调用本方法完成预检（避免流已开始才发现超限）。
-        - **透视/分组 = 物化**（design §Components 6）：``materialized=True`` 的结果已
-          在内存成型（受 PivotEngine 512 列 / 行上限约束），一律走非流式
-          ``export_xlsx``，不流式。
-        - **平铺明细**：``row_count > stream_threshold``（默认 5000）→ ``stream``；
-          否则小结果集仍走物化 ``export_xlsx``。
+        - 物化导出已删除（2026-12-29），生产只用本方法做行数硬上限预检（``query_export._check_row_limit``），
+          返回值不再决定走哪条导出路径；``materialized`` / ``stream_threshold`` 的择路分支保留给既有调用约定。
 
         返回 :data:`EXPORT_MODE_MATERIALIZED` 或 :data:`EXPORT_MODE_STREAM`。
         """
@@ -326,8 +255,7 @@ class ExportService:
 
         ``result_iter`` 为**平铺明细**行的可迭代对象（同步或异步均可），每项为一行
         ``dict``（键为 ``ColumnMeta.key``），或一批行的 ``list[dict]``；由
-        :meth:`_aiter_rows` 归一为逐行异步流。**不接受**分组/透视结果（那些走物化
-        ``export_xlsx``，见 :meth:`resolve_export_mode`）。
+        :meth:`_aiter_rows` 归一为逐行异步流。**不接受**分组/透视结果（「导出全部」对它们返回 400）。
 
         ``info_rows``：给出时在数据 sheet 之后追加「查询说明」sheet（项目、年度、数据源、条件、行数、导出时间、导出人，
         advanced-query-linkage-closure R8.1）；可为接收**实际写入行数**的函数，说明里的行数就与文件里的数据行一致；
@@ -347,8 +275,7 @@ class ExportService:
         发生，直接 ``raise`` 中断——此时未产出任何字节，客户端不会得到可被误认为完整
         的文件；router 层据此置 ``X-Export-Incomplete: 1``。
 
-        **一致性**（R8.5）：数据行经 :func:`_row_export_values` 构造，与非流式
-        ``export_xlsx`` 同源，保证流式与物化对同一结果集的行内容逐行一致。
+        **一致性**（R8.5）：数据行经 :func:`_row_export_values` 构造，与界面显示值同口径。
         """
         wb, row_count = await self._build_workbook(
             result_iter, columns,
@@ -423,44 +350,6 @@ class ExportService:
         cells = [_header_cell(c.title) for c in columns]
         cells += [_header_cell(f"{c.title}·来源(addr_id)") for c in source_cols]
         return cells
-
-    def _build_workbook_bytes(
-        self,
-        columns: list["ColumnMeta"],
-        source_cols: list["ColumnMeta"],
-        rows: list[dict],
-    ) -> bytes:
-        """复用 ``Workbook(write_only=True)`` + ``WriteOnlyCell`` 逐批 append。"""
-        from openpyxl import Workbook
-
-        wb = Workbook(write_only=True)
-        ws = wb.create_sheet(title=DATA_SHEET_TITLE[:31])
-
-        # ── step2: 表头（write_only 模式通过 WriteOnlyCell 设置样式）──
-        ws.append(self._header_cells(ws, columns, source_cols))
-
-        # ── step4: 0 行 → 仅标题行 + 空提示行（R7.5）──
-        if not rows:
-            notice_row: list[Any] = [_EMPTY_NOTICE]
-            # 其余单元格留空，保持与标题行同宽不是必须（openpyxl 允许不等长）
-            ws.append(notice_row)
-            return self._save_bytes(wb)
-
-        # ── step3: 数据行（保留列顺序与显示值，R7.2）──
-        n = len(rows)
-        for start in range(0, n, _EXPORT_APPEND_BATCH):
-            batch = rows[start : start + _EXPORT_APPEND_BATCH]
-            for row in batch:
-                ws.append(_row_export_values(row, columns, source_cols, ws=ws))
-
-        return self._save_bytes(wb)
-
-    @staticmethod
-    def _save_bytes(wb: Any) -> bytes:
-        output = io.BytesIO()
-        wb.save(output)
-        output.seek(0)
-        return output.getvalue()
 
     @staticmethod
     def _safe_close_workbook(wb: Any) -> None:

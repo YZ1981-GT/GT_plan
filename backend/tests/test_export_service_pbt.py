@@ -8,10 +8,11 @@
 - **Property 13**：RFC 5987 文件名编码（Validates: Requirements 7.3）。
   含中文/非 ASCII 显示名，断言 ``Content-Disposition`` 含 ``filename*=UTF-8''`` 且经
   ``urllib.parse.unquote`` 可解码还原为原始显示名。
-- **Property 14**：流式与非流式导出一致（Validates: Requirements 8.5，model-based）。
-  随机结果集，断言 ``stream_xlsx`` 流式导出的行内容序列与 ``export_xlsx`` 非流式一致。
+- **Property 14**：分批写入不改变内容（Validates: Requirements 8.5）。
+  随机结果集，``stream_xlsx`` 每批 1 行与默认批大小写出的行内容逐行一致。
+  （原先对拍非流式 ``export_xlsx``；该函数无生产调用方，2026-12-29 删除。）
 
-``export_xlsx`` / ``stream_xlsx`` 为 async，属性体内用 ``asyncio.run`` 驱动。
+``stream_xlsx`` 为 async 生成器，属性体内用 ``asyncio.run`` 驱动。
 
 注：按平台测试提速铁律，每条属性显式使用 ``@settings(max_examples=5)``（优先于 conftest
 的 fast profile），保持属性测试稳定且快速。
@@ -97,6 +98,11 @@ def _read_grid(data: bytes, width: int) -> list[tuple]:
     return _pad_grid(grid, width)
 
 
+async def _collect(result: QueryResult, **kwargs) -> bytes:
+    chunks = [c async for c in export_service.stream_xlsx(list(result.rows), list(result.columns), **kwargs)]
+    return b"".join(chunks)
+
+
 def _grid_width(result: QueryResult) -> int:
     columns = list(result.columns)
     return len(columns) + len([c for c in columns if c.addr_id])
@@ -136,7 +142,7 @@ def test_property_12_export_roundtrip_structure_and_values(result: QueryResult) 
     Feature: advanced-query-module, Property 12: 导出结构与显示值 round-trip
     Validates: Requirements 7.2
     """
-    data = asyncio.run(export_service.export_xlsx(result))
+    data = asyncio.run(_collect(result))
     read_back = _read_grid(data, _grid_width(result))
     expected = _expected_grid(result)
     assert read_back == expected
@@ -171,27 +177,17 @@ def test_property_13_rfc5987_filename_encoding(display_name: str) -> None:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Feature: advanced-query-module, Property 14: 流式与非流式导出一致
+# Feature: advanced-query-module, Property 14: 分批写入不改变内容
 # ─────────────────────────────────────────────────────────────────────────────
 @given(result=_result_grid())
 @settings(max_examples=5)
-def test_property_14_stream_matches_materialized(result: QueryResult) -> None:
-    """流式导出行内容序列与非流式导出一致（model-based）。
+def test_property_14_batching_does_not_change_content(result: QueryResult) -> None:
+    """每批 1 行与默认批大小写出的行内容逐行一致，且都等于模型网格。
 
-    Feature: advanced-query-module, Property 14: 流式与非流式导出一致
+    Feature: advanced-query-module, Property 14: 分批写入不改变内容
     Validates: Requirements 8.5
     """
-
-    async def _collect_stream() -> bytes:
-        chunks: list[bytes] = []
-        async for chunk in export_service.stream_xlsx(
-            list(result.rows), list(result.columns)
-        ):
-            chunks.append(chunk)
-        return b"".join(chunks)
-
-    materialized = asyncio.run(export_service.export_xlsx(result))
-    streamed = asyncio.run(_collect_stream())
-
     width = _grid_width(result)
-    assert _read_grid(streamed, width) == _read_grid(materialized, width)
+    one_by_one = _read_grid(asyncio.run(_collect(result, memory_row_cap=1)), width)
+    default = _read_grid(asyncio.run(_collect(result)), width)
+    assert one_by_one == default == _expected_grid(result)

@@ -6,7 +6,7 @@ Covers R8.1/8.2/8.3/8.4/8.6 + R7.6/7.7 for the streaming path:
 - Hard row limit (EXPORT_ROW_HARD_LIMIT) — pre-flight and defensive mid-iteration.
 - Streaming produces a valid .xlsx with header + source-identity columns.
 - Streaming accepts async cursor batches and sync iterables; rows flatten correctly.
-- Stream row content matches non-streaming export_xlsx (R8.5 consistency).
+- Async-cursor source and list source write identical row content (R8.5 consistency).
 - Column capacity guard (EXPORT_CAPACITY) before first byte.
 - Mid-stream error raises before any byte is yielded (R7.7/R8.6) — no partial file.
 """
@@ -134,22 +134,21 @@ def test_stream_accepts_async_cursor_batches():
     assert grid[30][0] == "行29"
 
 
-def test_stream_matches_materialized_row_content():
-    """R8.5: 流式与非流式对同一结果集行内容逐行一致。"""
+def test_stream_async_source_matches_list_source():
+    """R8.5: 异步游标（每批 5 行）与一次给全列表写出的行内容逐行一致。"""
     svc = ExportService()
     cols = _cols(with_addr=True)
     rows = _rows(40)
 
-    materialized = _grid(
-        asyncio.run(svc.export_xlsx(QueryResult(columns=cols, rows=rows, total=40)))
-    )
+    from_list = _grid(_collect(svc.stream_xlsx(list(rows), cols)))
 
     async def gen():
         for r in rows:
             yield r
 
     streamed = _grid(_collect(svc.stream_xlsx(gen(), cols, memory_row_cap=5)))
-    assert materialized == streamed
+    assert from_list == streamed
+    assert len(streamed) == 41
 
 
 def test_stream_empty_result_header_plus_notice():

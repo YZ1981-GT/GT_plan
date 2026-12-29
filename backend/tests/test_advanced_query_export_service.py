@@ -1,4 +1,6 @@
-"""Unit tests for ExportService.export_xlsx (advanced-query-module Task 13.1).
+"""Unit tests for ExportService 导出内容（advanced-query-module Task 13.1）。
+
+非流式 ``export_xlsx`` 已于 2026-12-29 删除（无生产调用方），这些用例改走唯一出口 ``stream_xlsx``。
 
 Covers R7.1/7.2/7.4/7.5/7.6:
 - Header titles/order preserved + data-source identity columns for drillable cols.
@@ -18,9 +20,9 @@ import openpyxl
 import pytest
 from fastapi import HTTPException
 
+from app.services.custom_query import export_service as export_module
 from app.services.custom_query.export_service import (
     XLSX_MAX_COLS,
-    XLSX_MAX_ROWS,
     ExportService,
     _EMPTY_NOTICE,
 )
@@ -35,8 +37,11 @@ def _load(data: bytes):
     return grid
 
 
-def _run(coro):
-    return asyncio.run(coro)
+def _export(svc: ExportService, result: QueryResult) -> bytes:
+    async def collect() -> bytes:
+        return b"".join([chunk async for chunk in svc.stream_xlsx(list(result.rows), list(result.columns))])
+
+    return asyncio.run(collect())
 
 
 def test_header_order_and_display_values_preserved():
@@ -52,7 +57,7 @@ def test_header_order_and_display_values_preserved():
         ],
         total=2,
     )
-    grid = _load(_run(svc.export_xlsx(result)))
+    grid = _load(_export(svc, result))
     # header row preserves titles + order
     assert grid[0] == ["科目", "金额"]
     assert grid[1] == ["库存现金", 100.5]
@@ -73,7 +78,7 @@ def test_drillable_column_emits_source_identity_column():
         rows=[{"v": 999}],
         total=1,
     )
-    grid = _load(_run(svc.export_xlsx(result)))
+    grid = _load(_export(svc, result))
     # main column + source identity column
     assert grid[0] == ["期末余额", "期末余额·来源(addr_id)"]
     assert grid[1][0] == 999
@@ -87,7 +92,7 @@ def test_non_drillable_column_no_source_column():
         rows=[{"v": "x"}],
         total=1,
     )
-    grid = _load(_run(svc.export_xlsx(result)))
+    grid = _load(_export(svc, result))
     assert grid[0] == ["备注"]  # no trailing source column
 
 
@@ -98,7 +103,7 @@ def test_zero_rows_header_only_plus_empty_notice():
         rows=[],
         total=0,
     )
-    grid = _load(_run(svc.export_xlsx(result)))
+    grid = _load(_export(svc, result))
     assert grid[0] == ["A", "B"]
     assert grid[1][0] == _EMPTY_NOTICE
 
@@ -114,28 +119,19 @@ def test_tz_aware_datetime_and_uuid_coerced():
         rows=[{"d": dt, "u": uid}],
         total=1,
     )
-    grid = _load(_run(svc.export_xlsx(result)))
+    grid = _load(_export(svc, result))
     assert grid[1][0] == datetime(2026, 1, 2, 3, 4, 5)  # tzinfo stripped
     assert grid[1][1] == str(uid)
 
 
-def test_row_capacity_exceeded_raises_export_capacity():
+def test_row_capacity_exceeded_raises_export_capacity(monkeypatch):
+    """行数超过 Excel 上限 → EXPORT_CAPACITY（把上限调小到 2 行，不真造百万行）。"""
     svc = ExportService()
-
-    class _BigRows:
-        """Fake rows container reporting > XLSX_MAX_ROWS length without allocating."""
-
-        def __len__(self):
-            return XLSX_MAX_ROWS + 1
-
-        def __iter__(self):
-            return iter(())
-
-    result = QueryResult(columns=[ColumnMeta(key="a", title="A")])
-    result.rows = _BigRows()  # type: ignore[assignment]
+    monkeypatch.setattr(export_module, "XLSX_MAX_ROWS", 2)
+    result = QueryResult(columns=[ColumnMeta(key="a", title="A")], rows=[{"a": i} for i in range(3)], total=3)
 
     with pytest.raises(HTTPException) as exc:
-        _run(svc.export_xlsx(result))
+        _export(svc, result)
     assert exc.value.status_code == 400
     assert exc.value.detail["error_code"] == "EXPORT_CAPACITY"
 
@@ -145,7 +141,7 @@ def test_col_capacity_exceeded_raises_export_capacity():
     cols = [ColumnMeta(key=f"c{i}", title=f"C{i}") for i in range(XLSX_MAX_COLS + 1)]
     result = QueryResult(columns=cols, rows=[], total=0)
     with pytest.raises(HTTPException) as exc:
-        _run(svc.export_xlsx(result))
+        _export(svc, result)
     assert exc.value.status_code == 400
     assert exc.value.detail["error_code"] == "EXPORT_CAPACITY"
     assert exc.value.detail["actual_cols"] == XLSX_MAX_COLS + 1
