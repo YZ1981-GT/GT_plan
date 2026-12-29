@@ -10,7 +10,7 @@ import GtCutoffAutoSampling from '../cutoff/GtCutoffAutoSampling.vue'
 
 import { dispatchGCycleCutoffFilled } from '../composables/gCycleCutoffFill'
 
-import type { ExtractedVoucher, FillMode } from '../composables/useCutoffAutoSampling'
+import type { CutoffConfig, ExtractedVoucher, FillMode } from '../composables/useCutoffAutoSampling'
 
 
 
@@ -26,11 +26,15 @@ const props = withDefaults(defineProps<{
 
   isReadonly?: boolean
 
-  year?: number
+  year?: number | null
 
   /** 截止样本回填目标说明 */
 
   fillTargetHint?: string
+
+  /** 已保存的面板参数 */
+
+  persistedConfig?: Partial<CutoffConfig> | null
 
 }>(), {
 
@@ -44,6 +48,8 @@ const emit = defineEmits<{
 
   filled: [payload: { samples: ExtractedVoucher[]; fillMode: FillMode }]
 
+  'config-change': [config: CutoffConfig]
+
 }>()
 
 
@@ -52,19 +58,11 @@ const auditYear = computed<number | null>(() => props.year ?? null)
 
 
 
-const defaultFillHint: Record<'g8' | 'g9' | 'g11' | 'g12' | 'g13' | 'g14', string> = {
-
-  g8: '样本将回填至 G8-3 调整分录与 G8-6 凭证检查表',
-
-  g9: '样本将回填至 G9-3 调整分录与 G9-6 凭证检查表',
+const defaultFillHint: Partial<Record<'g8' | 'g9' | 'g11' | 'g12' | 'g13' | 'g14', string>> = {
 
   g11: '样本将回填至 G11-5 投资收益凭证检查表',
 
   g12: '样本将回填至 G12-6 凭证检查表',
-
-  g13: '样本将回填至 G13-3 调整分录汇总',
-
-  g14: '样本将回填至 G14-3 调整分录汇总',
 
 }
 
@@ -112,7 +110,13 @@ function onFilled(payload: { samples: ExtractedVoucher[]; fillMode: FillMode }) 
 
           :year="auditYear"
 
-          :default-conditions="{ daysBefore: 5, daysAfter: 10 }"
+          :default-conditions="{ daysBefore: 5, daysAfter: 5, windowSide: 'both', excludeClosing: true }"
+
+          :persisted-config="persistedConfig"
+
+          :readonly="isReadonly"
+
+          @config-change="(config) => emit('config-change', config)"
 
           @filled="onFilled"
 

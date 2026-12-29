@@ -20,8 +20,12 @@ import { useEntrySyncReadiness } from '../../sync/useEntrySyncReadiness'
 import GtEntrySyncCapabilityNotice from '../../sync/GtEntrySyncCapabilityNotice.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
 import http from '@/utils/http'
+import CutoffWindowExtras from '../../cutoff/CutoffWindowExtras.vue'
+import {
+  DEFAULT_WINDOW_SIDE, directionFilterOf, loadProjectPeriodEnd, mergeWindowParams, parseStored, readWindowParams, type CutoffWindowParams,
+} from '../../composables/cutoffParams'
 import { Plus } from '@element-plus/icons-vue'
-import type { ExtractedVoucher, FillMode } from '../../composables/useCutoffAutoSampling'
+import type { CutoffConfig, ExtractedVoucher, FillMode } from '../../composables/useCutoffAutoSampling'
 import { D4_MAIN_REVENUE_STANDARD } from '../../composables/d4AccountScope'
 import RowEvidenceEye from '@/components/attachment/RowEvidenceEye.vue'
 import { rowEvidenceCell, useRowEvidence } from '@/components/attachment/rowEvidence'
@@ -65,7 +69,8 @@ interface CutoffBackwardRow {
 const rows = ref<CutoffBackwardRow[]>([])
 const auditNote = ref('')
 const auditConclusion = ref('')
-const cutoffDate = ref('2025-12-31')
+// 截止日：页面存过的优先，否则项目审计期末（R4.1；不再写死 2025-12-31）。默认值不落库（仍由 cutoffDateDirty 门控）
+const cutoffDate = ref('')
 /** 用户是否在本会话显式改过截止日：只有改过才随 persistAll 落库（初始加载/只读不写，
  *  未改过 = 库里无键 = 后端整表不记跨期天数，与「宁缺勿造」一致；spec d4-formula-second-tier R2） */
 const cutoffDateDirty = ref(false)
@@ -109,6 +114,42 @@ function loadNoteConclusion() {
 
 watch(() => props.allResponses.get('D4-18-rows')?.remark, () => loadData(), { immediate: true })
 watch(() => props.allResponses.get('D4-18-note')?.remark, () => loadNoteConclusion(), { immediate: true })
+void loadProjectPeriodEnd(props.projectId).then((d) => { if (d && !cutoffDate.value) { cutoffDate.value = d; recalcAll() } })
+
+// ─── 截止窗口参数（D4-18-cutoff-window：前后天数 / 取侧 / 结转排除；页面与一键抽凭读写同一份，R4.3）───
+const CUTOFF_WINDOW_KEY = 'D4-18-cutoff-window'
+const cutoffWindow = ref<CutoffWindowParams>(readWindowParams(null, DEFAULT_WINDOW_SIDE['D4-18-rows']))
+/** 用户是否改过窗口参数：只有改过才落库（与截止日同一门控，默认值不写） */
+const cutoffWindowDirty = ref(false)
+watch(() => props.allResponses.get(CUTOFF_WINDOW_KEY)?.remark, (raw) => {
+  if (!cutoffWindowDirty.value) cutoffWindow.value = readWindowParams(raw, DEFAULT_WINDOW_SIDE['D4-18-rows'])
+}, { immediate: true })
+function onCutoffWindowChange() { if (props.isReadonly) return; cutoffWindowDirty.value = true; persistAll() }
+const panelFilters = ref<Record<string, unknown>>({})
+function onCutoffPanelConfig(cfg: CutoffConfig): void {
+  if (props.isReadonly) return
+  if (cfg.cutoffDate && cfg.cutoffDate !== cutoffDate.value) {
+    cutoffDate.value = cfg.cutoffDate
+    cutoffDateDirty.value = true
+    recalcAll()
+  }
+  cutoffWindow.value = {
+    ...cutoffWindow.value,
+    daysBefore: cfg.daysBefore,
+    daysAfter: cfg.daysAfter,
+    windowSide: cfg.windowSide,
+    excludeClosing: cfg.excludeClosing,
+    amountMin: cfg.amountThreshold,
+  }
+  panelFilters.value = {
+    directionFilter: cfg.directionFilter,
+    voucherTypeFilter: cfg.voucherTypeFilter,
+    summaryKeyword: cfg.summaryKeyword,
+    excludeExtracted: cfg.excludeExtracted,
+  }
+  cutoffWindowDirty.value = true
+  persistAll()
+}
 
 // ─── CRUD ────────────────────────────────────────────────────────────
 function addRow() {
@@ -162,7 +203,22 @@ function confirmOcrFill() {
 // ─── Cutoff auto-sampling（useCutoffAutoSampling / GtCutoffAutoSampling，科目6001）─
 const showCutoffPanel = ref(false)
 // 面板默认条件：绑定本表截止日期（v-if 切换重挂时读取最新值）
-const cutoffPanelDefaults = computed(() => ({ cutoffDate: cutoffDate.value }))
+const cutoffPanelDefaults = computed(() => {
+  const extra = parseStored(props.allResponses.get(CUTOFF_WINDOW_KEY)?.remark) ?? {}
+  const directionFilter = directionFilterOf(extra.directionFilter)
+  return {
+    cutoffDate: cutoffDate.value,
+    daysBefore: cutoffWindow.value.daysBefore,
+    daysAfter: cutoffWindow.value.daysAfter,
+    windowSide: cutoffWindow.value.windowSide,
+    excludeClosing: cutoffWindow.value.excludeClosing,
+    amountThreshold: cutoffWindow.value.amountMin,
+    ...(directionFilter ? { directionFilter } : {}),
+    ...(Array.isArray(extra.voucherTypeFilter) ? { voucherTypeFilter: extra.voucherTypeFilter.map((v) => String(v)) } : {}),
+    ...(typeof extra.summaryKeyword === 'string' && extra.summaryKeyword ? { summaryKeyword: extra.summaryKeyword } : {}),
+    ...(typeof extra.excludeExtracted === 'boolean' ? { excludeExtracted: extra.excludeExtracted } : {}),
+  }
+})
 
 /** ExtractedVoucher → D4-18 行（单据到账：序时账凭证映射到记账凭证侧，发货单侧留待审计师追查） */
 function extractedToRow(v: ExtractedVoucher): CutoffBackwardRow {
@@ -237,11 +293,15 @@ function persistAll() {
   if (cutoffDateDirty.value) {
     props.allResponses.set('D4-18-cutoff-date', { item_id: 'D4-18-cutoff-date', conclusion: null, remark: cutoffDate.value })
   }
+  if (cutoffWindowDirty.value) {
+    const merged = { ...mergeWindowParams(props.allResponses.get(CUTOFF_WINDOW_KEY)?.remark, cutoffWindow.value), ...panelFilters.value }
+    props.allResponses.set(CUTOFF_WINDOW_KEY, { item_id: CUTOFF_WINDOW_KEY, conclusion: null, remark: JSON.stringify(merged) })
+  }
   debounceSave()
 }
 function debounceSave() { if (debounceTimer) clearTimeout(debounceTimer); debounceTimer = setTimeout(() => { debounceTimer = null; flushSave() }, 2000) }
 function flushSave() {
-  const keys = ['D4-18-rows', 'D4-18-note', 'D4-18-conclusion', ...(cutoffDateDirty.value ? ['D4-18-cutoff-date'] : [])]
+  const keys = ['D4-18-rows', 'D4-18-note', 'D4-18-conclusion', ...(cutoffDateDirty.value ? ['D4-18-cutoff-date'] : []), ...(cutoffWindowDirty.value ? [CUTOFF_WINDOW_KEY] : [])]
   window.dispatchEvent(new CustomEvent('d4:save-items', { detail: { items: keys.map(k => props.allResponses.get(k)).filter(Boolean) } }))
 }
 function onCutoffDateChange() { cutoffDateDirty.value = true; recalcAll(); persistAll() }
@@ -401,6 +461,13 @@ defineExpose({ handleExportTemplate, handleExportData, handleImportClick })
       <div class="cutoff-date-bar">
         <label>截止日期：</label>
         <el-input v-model="cutoffDate" size="small" style="width:160px;" placeholder="YYYY-MM-DD" :disabled="isReadonly" @change="onCutoffDateChange()" />
+        <span>前</span>
+        <el-input-number v-model="cutoffWindow.daysBefore" size="small" :min="1" :max="60" :controls="false" style="width:60px" :disabled="isReadonly" @change="onCutoffWindowChange()" />
+        <span>天、后</span>
+        <el-input-number v-model="cutoffWindow.daysAfter" size="small" :min="1" :max="60" :controls="false" style="width:60px" :disabled="isReadonly" @change="onCutoffWindowChange()" />
+        <span>天</span>
+        <CutoffWindowExtras v-model:window-side="cutoffWindow.windowSide" v-model:exclude-closing="cutoffWindow.excludeClosing"
+          :disabled="isReadonly" @update:window-side="onCutoffWindowChange()" @update:exclude-closing="onCutoffWindowChange()" />
         <el-button size="small" type="success" plain :disabled="isReadonly" @click="showCutoffPanel = !showCutoffPanel">
           {{ showCutoffPanel ? '收起取数面板' : '从序时账一键取数' }}
         </el-button>
@@ -409,16 +476,18 @@ defineExpose({ handleExportTemplate, handleExportData, handleImportClick })
       <!-- 自动取数面板（科目6001，基准日±N天窗口一键取凭证并标注跨期） -->
       <GtCutoffAutoSampling
         v-if="showCutoffPanel"
-        :key="`d4-18-${cutoffDate}`"
+        :item-id="'D4-18-rows'"
         :account-code="D4_MAIN_REVENUE_STANDARD"
         cutoff-direction="window"
         :default-conditions="cutoffPanelDefaults"
+        :persisted-config="cutoffPanelDefaults"
         :workpaper-id="wpId"
         :project-id="projectId"
         :year="samplingYear"
         :readonly="isReadonly"
         @filled="handleCutoffFilled"
         @applied="onCutoffReviewApplied"
+        @config-change="onCutoffPanelConfig"
       />
 
       <!-- 主表格 -->

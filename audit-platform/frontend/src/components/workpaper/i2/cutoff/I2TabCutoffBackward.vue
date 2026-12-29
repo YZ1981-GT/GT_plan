@@ -79,6 +79,11 @@
             对首次接受委托的客户，对上期期末执行截止性测试（适用于首次接受委托）
           </el-checkbox>
         </div>
+        <div class="sample-row">
+          <CutoffWindowExtras :window-side="criteria.windowSide" :exclude-closing="criteria.excludeClosing"
+            :disabled="isReadonly" @update:window-side="(v: 'pre' | 'post' | 'both') => updateBackwardCriteria({ windowSide: v })"
+            @update:exclude-closing="(v: boolean) => updateBackwardCriteria({ excludeClosing: v })" />
+        </div>
         <div v-if="criteria.firstYearClient && priorPeriodCutoffDate" class="sample-row first-year">
           <el-alert type="error" :closable="false" show-icon
             :title="`首年承接：请对上期期末（${priorPeriodCutoffDate}）执行本表截止测试，建议扩大窗口至±30天。`" />
@@ -214,13 +219,14 @@
       v-if="showCutoffPanel"
       :account-code="samplingAccountCode"
       cutoff-direction="pre_cutoff"
-      :default-conditions="cutoffPanelDefaults"
+      :default-conditions="cutoffPanelDefaults" :persisted-config="cutoffPanelDefaults" :item-id="'I2-14-rows'"
       :workpaper-id="wpId"
       :project-id="projectId"
       :year="currentYear"
       :readonly="isReadonly"
       @filled="handleCutoffFilled"
       @applied="saveAuditNote"
+      @config-change="onCutoffPanelConfig"
     />
 
     <el-dialog v-model="showSamplingDialog" :title="`抽凭引擎（${samplingAccountCode} 开发支出 · I2-14）`" width="720px" destroy-on-close>
@@ -272,12 +278,13 @@ import { inject, toRef, ref, watch, computed, defineAsyncComponent, onMounted, o
 import type { EngineFilledPayload } from '../../composables/shared/voucherCheckFill'
 import type { Ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import CutoffWindowExtras from '../../cutoff/CutoffWindowExtras.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
 import I2CutoffSampleTable from './I2CutoffSampleTable.vue'
 import CutoffCrossCheck from '../../shared/CutoffCrossCheck.vue'
 import { useI2Cutoff } from '../../composables/useI2Cutoff'
 import type { CutoffRow } from '../../composables/useCycleCutoff'
-import type { ExtractedVoucher, FillMode } from '../../composables/useCutoffAutoSampling'
+import type { ExtractedVoucher, FillMode, CutoffConfig } from '../../composables/useCutoffAutoSampling'
 import { useCutoffMaterialityHint } from '../../composables/useCutoffMaterialityHint'
 import { useI2ImportExport } from '../../composables/useI2ImportExport'
 import WpSamplingMethodologyBar from '../../shared/WpSamplingMethodologyBar.vue'
@@ -354,6 +361,7 @@ const {
   isVoucherRowLocked,
   voucherFillReady,
 } = useI2Cutoff({
+  workpaperId: () => props.wpId,
   allResponses: toRef(props, 'allResponses'),
   saveResponses: props.saveResponse,
   projectId: toRef(props, 'projectId'),
@@ -378,7 +386,29 @@ const cutoffPanelDefaults = computed(() => ({
   daysBefore: criteria.value.daysBefore,
   daysAfter: criteria.value.daysAfter,
   amountThreshold: criteria.value.amountThreshold,
+  windowSide: criteria.value.windowSide,
+  excludeClosing: criteria.value.excludeClosing,
+  ...(criteria.value.directionFilter ? { directionFilter: criteria.value.directionFilter } : {}),
+  ...(criteria.value.voucherTypeFilter ? { voucherTypeFilter: criteria.value.voucherTypeFilter } : {}),
+  ...(criteria.value.summaryKeyword ? { summaryKeyword: criteria.value.summaryKeyword } : {}),
+  ...(criteria.value.excludeExtracted != null ? { excludeExtracted: criteria.value.excludeExtracted } : {}),
 }))
+
+function onCutoffPanelConfig(cfg: CutoffConfig): void {
+  if (props.isReadonly) return
+  updateBackwardCriteria({
+    cutoffDate: cfg.cutoffDate,
+    daysBefore: cfg.daysBefore,
+    daysAfter: cfg.daysAfter,
+    amountThreshold: cfg.amountThreshold,
+    windowSide: cfg.windowSide,
+    excludeClosing: cfg.excludeClosing,
+    directionFilter: cfg.directionFilter,
+    voucherTypeFilter: cfg.voucherTypeFilter,
+    summaryKeyword: cfg.summaryKeyword,
+    excludeExtracted: cfg.excludeExtracted,
+  })
+}
 
 const AUDIT_NOTE_KEY = 'I2-14-audit-note'
 const AUDIT_CONCLUSION_KEY = 'I2-14-audit-conclusion'

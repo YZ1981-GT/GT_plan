@@ -46,6 +46,8 @@ export function useI6Cutoff(params: {
   autoSaveMs?: number
   /** 本项目报表取数口径的研发费用科目码（宿主从 tbSourceCodes 取） */
   accountCodes?: MaybeRefOrGetter<readonly string[] | null | undefined>
+  /** 本底稿 id：自动提取按本表排除已抽并经 cutoff-fill 留痕 */
+  workpaperId?: MaybeRefOrGetter<string | null | undefined>
 }): ReturnType<typeof useCycleCutoff> {
   return useCycleCutoff({
     config: I6_CUTOFF_CONFIG,

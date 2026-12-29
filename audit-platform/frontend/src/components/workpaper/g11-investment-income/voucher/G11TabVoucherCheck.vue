@@ -265,7 +265,9 @@
       :account-code="G11_SAMPLING_ACCOUNT_CODE"
       cycle="g11"
       :year="auditYear ?? undefined"
+      :persisted-config="persistedCutoff"
       fill-target-hint="样本将回填至本表 G11-5；跨期疑点自动强制异常"
+      @config-change="onCutoffConfig"
     />
 
     <div class="tab-toolbar">
@@ -525,6 +527,7 @@ import {
   type GCycleCutoffFilledDetail,
 } from '../../composables/gCycleCutoffFill'
 import type { ChecklistResponse } from '../../composables/useF1FormData'
+import { readStoredPanelParams, toPanelParams, type CutoffConfig } from '../../composables/useCutoffAutoSampling'
 import G11ImportExportDropdown from '../G11ImportExportDropdown.vue'
 import GCycleProcedureCutoffPanel from '../../shared/GCycleProcedureCutoffPanel.vue'
 import GtVoucherSamplingEngine from '../../voucher-sampling/GtVoucherSamplingEngine.vue'
@@ -570,8 +573,17 @@ const vc = useG11VoucherCheck({
 
 const NOTE_KEY = 'G11-voucher-audit-note'
 const CONCLUSION_KEY = 'G11-voucher-audit-conclusion'
+const CUTOFF_PARAMS_KEY = 'G11-cutoff-params'
+const persistedCutoff = computed(() => readStoredPanelParams(props.allResponses.get(CUTOFF_PARAMS_KEY)?.remark))
 const auditNote = ref('')
 const auditConclusion = ref('')
+
+function onCutoffConfig(config: CutoffConfig): void {
+  if (props.isReadonly) return
+  const remark = JSON.stringify(toPanelParams(config))
+  props.allResponses.set(CUTOFF_PARAMS_KEY, { item_id: CUTOFF_PARAMS_KEY, conclusion: null, remark })
+  props.debouncedSave(CUTOFF_PARAMS_KEY, { remark, conclusion: null })
+}
 
 function saveAuditNote(val: string): void {
   if (props.isReadonly) return

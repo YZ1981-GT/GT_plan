@@ -43,6 +43,8 @@ export function useI2Cutoff(params: {
   autoSaveMs?: number
   /** 本项目报表取数口径的开发支出科目码（宿主从 tbSourceCodes 取） */
   accountCodes?: MaybeRefOrGetter<readonly string[] | null | undefined>
+  /** 本底稿 id：自动提取按本表排除已抽并经 cutoff-fill 留痕 */
+  workpaperId?: MaybeRefOrGetter<string | null | undefined>
 }): ReturnType<typeof useCycleCutoff> {
   return useCycleCutoff({
     config: I2_CUTOFF_CONFIG,

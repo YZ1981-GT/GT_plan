@@ -10,7 +10,7 @@
  * - 统计计算：选中/取消选中后金额合计变化
  * - 填充映射：tb_ledger 字段 → sample 字段对应关系（applyFillMode）
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
 
 // ─── Mock http ───────────────────────────────────────────────────────────────
@@ -29,6 +29,8 @@ vi.mock('element-plus', () => ({
 import {
   useCutoffAutoSampling,
   applyFillMode,
+  mergePanelParams,
+  type CutoffConfig,
   type ExtractedVoucher,
   type CutoffAutoSamplingOptions,
 } from '../composables/useCutoffAutoSampling'
@@ -45,6 +47,8 @@ function makeOptions(overrides?: Partial<CutoffAutoSamplingOptions>): CutoffAuto
     workpaperId: ref('wp-001'),
     accountCode: '1122',
     cutoffDirection: 'post_cutoff',
+    // 截止日默认 = 项目审计期末（spec voucher-sampling-subject-rules R4.1，不再按年度拼 12-31）
+    periodEnd: ref('2025-12-31'),
     ...overrides,
   }
 }
@@ -87,20 +91,23 @@ describe('useCutoffAutoSampling - 配置初始化', () => {
     expect(config.value.accountCodes).toEqual(['1405', '1403'])
   })
 
-  it('year=2025 → config.cutoffDate = "2025-12-31"', () => {
-    const { config } = useCutoffAutoSampling(makeOptions({ year: ref(2025) }))
-    expect(config.value.cutoffDate).toBe('2025-12-31')
+  // 用户 2026-12-29 拍板：截止日默认项目审计期末、前后各 5 天（原「年度-12-31」+ 前 5 后 10），R4.1 / R4.4
+  it('截止日默认 = 项目审计期末（非自然年度项目取 6-30，不再拼年度-12-31）', () => {
+    const { config } = useCutoffAutoSampling(makeOptions({ year: ref(2025), periodEnd: ref('2025-06-30') }))
+    expect(config.value.cutoffDate).toBe('2025-06-30')
   })
 
-  it('year=2024 → config.cutoffDate = "2024-12-31"', () => {
-    const { config } = useCutoffAutoSampling(makeOptions({ year: ref(2024) }))
-    expect(config.value.cutoffDate).toBe('2024-12-31')
+  it('项目没有审计期末 → 截止日留空，由校验提示填写', () => {
+    const { config } = useCutoffAutoSampling(makeOptions({ year: ref(2024), periodEnd: ref('') }))
+    expect(config.value.cutoffDate).toBe('')
   })
 
-  it('默认 daysBefore=5, daysAfter=10', () => {
+  it('默认 daysBefore=5, daysAfter=5，取侧两侧，排除结转凭证', () => {
     const { config } = useCutoffAutoSampling(makeOptions())
     expect(config.value.daysBefore).toBe(5)
-    expect(config.value.daysAfter).toBe(10)
+    expect(config.value.daysAfter).toBe(5)
+    expect(config.value.windowSide).toBe('both')
+    expect(config.value.excludeClosing).toBe(true)
   })
 
   it('默认 excludeExtracted=true', () => {
@@ -356,20 +363,46 @@ describe('useCutoffAutoSampling - triggerCutoffFetch 一键取数', () => {
     // http.post 的载荷形参是 unknown；此处按 voucher-extract 请求体形状读取断言字段
     const body = rawBody as { filters: { date_from: string; date_to: string; account_codes: string[] } }
     expect(url).toContain('/sampling/voucher-extract')
-    // 基准日 2025-12-31，前5后10 → 2025-12-26 至 2026-01-10
+    // 基准日 2025-12-31，默认前 5 后 5（原前 5 后 10，用户拍板改默认）→ 2025-12-26 至 2026-01-05
     expect(body.filters.date_from).toBe('2025-12-26')
-    expect(body.filters.date_to).toBe('2026-01-10')
+    expect(body.filters.date_to).toBe('2026-01-05')
     expect(body.filters.account_codes).toEqual(['1122'])
   })
 
-  it('映射返回项为 ExtractedVoucher，并标注跨期疑点（R25.4/R25.5）', async () => {
+  it('取侧决定实际查询区间：pre = 截止日前 N 天~当天，post = 次日~后 M 天（R4.13）', async () => {
+    mockPost.mockResolvedValue({ data: { items: [], stats: {} } })
+    const pre = useCutoffAutoSampling(makeOptions({ defaultConditions: { windowSide: 'pre', daysBefore: 3 } }))
+    await pre.triggerCutoffFetch()
+    const post = useCutoffAutoSampling(makeOptions({ defaultConditions: { windowSide: 'post', daysAfter: 2 } }))
+    await post.triggerCutoffFetch()
+    const [pb, qb] = mockPost.mock.calls.map(c => (c[1] as { filters: Record<string, unknown> }).filters)
+    expect([pb.date_from, pb.date_to]).toEqual(['2025-12-28', '2025-12-31'])
+    expect([qb.date_from, qb.date_to]).toEqual(['2026-01-01', '2026-01-02'])
+    expect(pb.exclude_closing).toBe(true)
+  })
+
+  it('开始提取：取侧 / 结转排除 / 本表 item_id 随请求发出', async () => {
+    mockPost.mockResolvedValueOnce({ data: { items: [], stats: {} } })
+    const s = useCutoffAutoSampling(makeOptions({
+      itemId: 'I2-13-rows', defaultConditions: { windowSide: 'pre', excludeClosing: false },
+    }))
+    await s.triggerExtraction()
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>
+    expect(mockPost.mock.calls[0][0]).toContain('/sampling/cutoff-extract')
+    expect(body).toMatchObject({
+      window_side: 'pre', exclude_closing: false, item_id: 'I2-13-rows', days_before: 5, days_after: 5,
+    })
+  })
+
+  it('映射返回项为 ExtractedVoucher，按双日期判定（R25.4 / R4.7）', async () => {
     mockPost.mockResolvedValueOnce({
       data: {
         items: [
-          // 窗口内、基准日之前 → 不跨期
+          // 凭证与单据都在基准日之前 → 正常
           {
             voucher_no: 'V-100',
             voucher_date: '2025-12-28',
+            business_date: '2025-12-27',
             summary: '期前入账',
             debit_amount: '1000.00',
             credit_amount: null,
@@ -377,40 +410,63 @@ describe('useCutoffAutoSampling - triggerCutoffFetch 一键取数', () => {
             account_name: '应收账款',
             voucher_type: '记',
           },
-          // 窗口内、基准日之后、无业务发生日期 → 单日期降级为跨期疑点
+          // 凭证在基准日后、单据在基准日前 → 可能跨期
           {
             voucher_no: 'V-200',
             voucher_date: '2026-01-05',
-            summary: '期后结转',
+            business_date: '2025-12-30',
+            summary: '期后入账',
             debit_amount: null,
             credit_amount: '2000.00',
             account_code: '112201',
             account_name: '应收账款',
             voucher_type: '转',
           },
+          // 缺单据日期：原先按单日期降级判跨期疑点，现在标「待补单据日期」、不判跨期
+          {
+            voucher_no: 'V-300',
+            voucher_date: '2026-01-03',
+            debit_amount: '50.00',
+            account_code: '112201',
+          },
         ],
-        stats: { population_count: 2 },
+        stats: { population_count: 3 },
       },
     })
 
-    const { triggerCutoffFetch, extractedVouchers, previewVisible } = useCutoffAutoSampling(
+    const { triggerCutoffFetch, extractedVouchers, previewVisible, cutoffErrorCount } = useCutoffAutoSampling(
       makeOptions({ year: ref(2025) }),
     )
     await triggerCutoffFetch()
 
-    expect(extractedVouchers.value.length).toBe(2)
-    const before = extractedVouchers.value.find(v => v.voucherNo === 'V-100')!
-    const after = extractedVouchers.value.find(v => v.voucherNo === 'V-200')!
+    expect(extractedVouchers.value.length).toBe(3)
+    const byNo = (no: string) => extractedVouchers.value.find(v => v.voucherNo === no)!
 
-    expect(before.cutoffStatus).toBe('正常')
-    expect(before.remark).toBe('')
-    expect(before.debitAmount).toBe('1000.00')
+    expect(byNo('V-100').cutoffStatus).toBe('正常')
+    expect(byNo('V-100').remark).toBe('')
+    expect(byNo('V-100').debitAmount).toBe('1000.00')
 
-    expect(after.cutoffStatus).toBe('可能跨期')
-    expect(after.remark).toBe('跨期疑点')
-    expect(after.creditAmount).toBe('2000.00')
+    expect(byNo('V-200').cutoffStatus).toBe('可能跨期')
+    expect(byNo('V-200').remark).toBe('跨期疑点')
+    expect(byNo('V-200').creditAmount).toBe('2000.00')
+
+    expect(byNo('V-300').cutoffStatus).toBe('待补单据日期')
+    expect(byNo('V-300').remark).toBe('')
+    expect(cutoffErrorCount.value).toBe(1)
 
     expect(previewVisible.value).toBe(true)
+  })
+
+  it('开始提取与一键取数同一判定：序时账无单据日期 ⇒ 都是「待补单据日期」', async () => {
+    const item = { voucher_no: 'V-1', voucher_date: '2026-01-02', debit_amount: '10', account_code: '112201' }
+    mockPost.mockResolvedValueOnce({ data: { items: [item], stats: {} } })
+    const a = useCutoffAutoSampling(makeOptions())
+    await a.triggerExtraction()
+    mockPost.mockResolvedValueOnce({ data: { items: [item], stats: {} } })
+    const b = useCutoffAutoSampling(makeOptions())
+    await b.triggerCutoffFetch()
+    expect(a.extractedVouchers.value[0].cutoffStatus).toBe('待补单据日期')
+    expect(b.extractedVouchers.value[0].cutoffStatus).toBe('待补单据日期')
   })
 
   it('窗口外凭证被 filterByCutoffWindow 兜底裁剪（R25.3）', async () => {
@@ -432,5 +488,74 @@ describe('useCutoffAutoSampling - triggerCutoffFetch 一键取数', () => {
     const nos = extractedVouchers.value.map(v => v.voucherNo)
     expect(nos).toContain('IN')
     expect(nos).not.toContain('OUT')
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 6. 面板参数双向同步（cutoff-panel-params-persistence R1）
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('useCutoffAutoSampling - 面板参数双向同步', () => {
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('首次挂载不报告（默认截止日、前后天数都不算用户改动）', () => {
+    const onConfigChange = vi.fn()
+    useCutoffAutoSampling(makeOptions({ onConfigChange }))
+    vi.advanceTimersByTime(500)
+    expect(onConfigChange).not.toHaveBeenCalled()
+  })
+
+  it('宿主写入 persistedConfig 不报告，且只改不同字段、不覆盖科目', () => {
+    const onConfigChange = vi.fn()
+    const persisted = ref<Partial<CutoffConfig> | null>(null)
+    const { config } = useCutoffAutoSampling(makeOptions({
+      onConfigChange,
+      persistedConfig: persisted,
+      defaultConditions: { summaryKeyword: '原摘要', voucherTypeFilter: ['记'] },
+    }))
+    const codes = config.value.accountCodes
+    const types = config.value.voucherTypeFilter
+    persisted.value = {
+      daysBefore: 5,
+      daysAfter: 8,
+      summaryKeyword: '原摘要',
+      accountCodes: ['9999'],
+    }
+    vi.advanceTimersByTime(500)
+    expect(onConfigChange).not.toHaveBeenCalled()
+    expect(config.value.daysAfter).toBe(8)
+    expect(config.value.daysBefore).toBe(5)
+    expect(config.value.summaryKeyword).toBe('原摘要')
+    expect(config.value.accountCodes).toBe(codes)
+    expect(config.value.voucherTypeFilter).toBe(types)
+  })
+
+  it('用户连续改天数只报告一次，带上最后的值', () => {
+    const onConfigChange = vi.fn()
+    const { config } = useCutoffAutoSampling(makeOptions({ onConfigChange }))
+    config.value.daysBefore = 3
+    config.value.daysBefore = 4
+    vi.advanceTimersByTime(499)
+    expect(onConfigChange).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(onConfigChange).toHaveBeenCalledTimes(1)
+    expect(onConfigChange.mock.calls[0][0].daysBefore).toBe(4)
+    vi.advanceTimersByTime(500)
+    expect(onConfigChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('只读时改参数不报告', () => {
+    const onConfigChange = vi.fn()
+    const { config } = useCutoffAutoSampling(makeOptions({ onConfigChange, readonly: ref(true) }))
+    config.value.daysBefore = 9
+    vi.advanceTimersByTime(500)
+    expect(onConfigChange).not.toHaveBeenCalled()
+    expect(config.value.daysBefore).toBe(9)
+  })
+
+  it('mergePanelParams 没有不同字段时返回 null', () => {
+    const { config } = useCutoffAutoSampling(makeOptions())
+    expect(mergePanelParams(config.value, { daysBefore: 5, accountCodes: ['1'] })).toBeNull()
   })
 })

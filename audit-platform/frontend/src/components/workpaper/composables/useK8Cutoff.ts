@@ -9,7 +9,7 @@
  * - 管理截止测试样本（K8-6记账→原始 / K8-7原始→记账，各44行）
  * - 使用 isCrossPeriod / autoSampleCutoff from CutoffEngine
  * - 两个方向：V2S (voucher-to-source) 和 S2V (source-to-voucher)
- * - 自动从序时账抽样期末±5天凭证 (useCutoffAutoSampling)
+ * - 自动从序时账按页签保存的前后天数与取侧抽样（默认前后各 5 天；K8-6 取截止日前、K8-7 取截止日后）
  * - 跨期项红色标记并提示调整
  *
  * Item IDs: "K8-6-row-{idx}-{field}" / "K8-7-row-{idx}-{field}"
@@ -29,6 +29,8 @@ import {
   counterpartText, useVoucherCheckFill, withRowMeta, type EngineFilledPayload, type FillSample, type PreparedItem,
 } from './shared/voucherCheckFill'
 import { assetAmount, assetLegacyKey, sampleOf } from './assetVoucherFill'
+import { DEFAULT_CUTOFF_DAYS, DEFAULT_WINDOW_SIDE, type K8CutoffCriteria } from './cutoffParams'
+import { sideQueryRange } from './cutoffJudgment'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -100,17 +102,17 @@ export interface UseK8CutoffParams {
   allResponses: Ref<Map<string, any>>
   projectId: Ref<string>
   wpId: Ref<string>
-  /** 会计期间截止日（如"2025-12-31"） */
+  /** 会计期间截止日 = 项目审计期末（宿主按项目取；取不到为空，不再写死日期） */
   periodEnd?: Ref<string>
   isReadonly?: Ref<boolean>
   onSave?: (itemId: string, value: any) => void
+  /** 截止窗口参数（页签「样本选取标准」，存 K8-6/7-criteria）：自动抽样按它取数；不给用默认 5/5 + 该表默认取侧 */
+  criteria?: Ref<Pick<K8CutoffCriteria, 'daysBefore' | 'daysAfter' | 'windowSide' | 'excludeClosing'>>
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const ACCOUNT_CODE_6601 = '6601'
-/** 默认截止阈值天数 */
-const DEFAULT_THRESHOLD_DAYS = 5
 
 function getKeys(direction: CutoffDirection) {
   const sheetId = direction === 'V2S' ? 'K8-6' : 'K8-7'
@@ -162,6 +164,18 @@ const k8CutoffLegacy = (r: K8CutoffRow) => assetLegacyKey(r.voucherNo, r.bookDat
 export function useK8Cutoff(params: UseK8CutoffParams) {
   const { direction, allResponses, projectId, wpId, periodEnd, isReadonly, onSave } = params
   const { sheetId, ROWS_KEY, CONCLUSION_KEY } = getKeys(direction)
+  /** 截止日：项目审计期末，取不到为空（原 4 处写死 2025-12-31） */
+  const _end = (): string => periodEnd?.value || ''
+  /** 本次自动抽样的窗口参数 */
+  function _window() {
+    const c = params.criteria?.value
+    return {
+      daysBefore: c?.daysBefore ?? DEFAULT_CUTOFF_DAYS,
+      daysAfter: c?.daysAfter ?? DEFAULT_CUTOFF_DAYS,
+      windowSide: c?.windowSide ?? DEFAULT_WINDOW_SIDE[ROWS_KEY] ?? (direction === 'V2S' ? 'pre' : 'post'),
+      excludeClosing: c?.excludeClosing ?? true,
+    }
+  }
 
   // ─── State ─────────────────────────────────────────────────────────────────
 
@@ -234,14 +248,14 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
   function _defaultConclusion(bookDate: string, sourceDate: string, _isCross: boolean): string {
     // 委托 cutoffCanonical.deriveConclusion（natural-month 单一真源）：
     // 缺任一侧日期→证据不完整；双侧齐全按自然月跨期→跨期/正常。行为等价（非法日期边界更严格：判证据不完整而非假绿正常）。
-    const end = periodEnd?.value ?? '2025-12-31'
+    const end = _end()
     return canonicalDeriveConclusion({ bookDate, documentDate: sourceDate }, end, 'natural-month')
   }
 
   function _normalizeSample(raw: any, idx: number): K8CutoffRow {
     const bookDate = raw.bookDate ?? ''
     const sourceDate = raw.sourceDate ?? ''
-    const end = periodEnd?.value ?? '2025-12-31'
+    const end = _end()
     const isCross = isCrossPeriod(sourceDate, bookDate, end)
 
     const amount = parseNum(raw.amount)
@@ -272,7 +286,7 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
   // ─── Computed: 带公式列的完整行 ───────────────────────────────────────────
 
   const computedSamples: ComputedRef<K8CutoffRow[]> = computed(() => {
-    const end = periodEnd?.value ?? '2025-12-31'
+    const end = _end()
     return samples.value.map((row, idx) => {
       const isCross = isCrossPeriod(row.sourceDate, row.bookDate, end)
       const amount = parseNum(row.amount)
@@ -338,10 +352,10 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
    */
   const postCutoffSamples = computed(() => computedSamples.value.filter(r => _sideOf(r) === 'post'))
 
-  // ─── 自动抽样（从序时账±5天） ─────────────────────────────────────────────
+  // ─── 自动抽样（从序时账按截止窗口取数） ─────────────────────────────────────
 
   /**
-   * @formula POST /sampling/cutoff-test(6601, 期末±5天, cutoff_date)
+   * @formula POST /sampling/cutoff-test(6601, 截止日前 N 天~当天（默认 5）, cutoff_date)
    * @name 自动从序时账抽样
    * @category 取数
    * @sheet K8-6
@@ -349,7 +363,7 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
    * @order 60
    * @source 提取窗口内凭证（autoSample）
    *
-   * @formula POST /sampling/cutoff-test(6601, 期末±5天)
+   * @formula POST /sampling/cutoff-test(6601, 截止日次日~后 M 天（默认 5）)
    * @name 自动从序时账抽样
    * @category 取数
    * @sheet K8-7
@@ -362,22 +376,33 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
     isLoading.value = true
     try {
       const { default: http } = await import('@/utils/http')
-      const end = periodEnd?.value ?? ''
-      if (!end) return
+      const end = _end()
+      if (!end) {
+        ElMessage.warning('项目未设置审计期末，无法确定截止日')
+        return
+      }
       const yr = Number(String(end).slice(0, 4))
       if (!Number.isFinite(yr) || yr <= 0) return
-      // 真实端点：POST /sampling/cutoff-test（提取期末±N天序时账交易）。
+      const win = _window()
+      const before = samples.value.map(r => withRowMeta({ ...r }, r))
+      // 真实端点：POST /sampling/cutoff-test（按页签保存的前后天数与取侧取窗口，R4.3 / R4.13）。
       // 旧代码调 GET /ledger/cutoff-samples 为不存在端点，导致「自动提取」恒 404 失败。
       const res = await http.post(`/api/projects/${projectId.value}/sampling/cutoff-test`, {
         account_codes: [ACCOUNT_CODE_6601],
         year: yr,
-        days_before: DEFAULT_THRESHOLD_DAYS,
-        days_after: DEFAULT_THRESHOLD_DAYS,
+        days_before: win.daysBefore,
+        days_after: win.daysAfter,
+        window_side: win.windowSide,
+        exclude_closing: win.excludeClosing,
         amount_threshold: 0, // 阈值0=窗口内全部非零凭证（销售费用逐笔）
         cutoff_date: end, // 显式截止基准日 = 资产负债表日，后端据此取窗口
+        // 按本表排除已抽（页面截止与一键抽凭互相排除，ADR-13）
+        ...(wpId.value ? { workpaper_id: wpId.value, exclude_extracted: true, item_id: ROWS_KEY } : {}),
       })
       const payload = (res as any).data?.data ?? (res as any).data ?? {}
       const entries: any[] = Array.isArray(payload.entries) ? payload.entries : []
+      const range = sideQueryRange(end, win.daysBefore, win.daysAfter, win.windowSide)
+      const windowText = `${range.start} 至 ${range.end}`
 
       samples.value = entries.map((e, idx) => ({
         rowKey: `row-${idx}-${Date.now()}`,
@@ -405,14 +430,39 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
       isChanged.value = true
       _persist()
       if (samples.value.length > 0) {
-        ElMessage.success(`已从序时账提取 ${samples.value.length} 条截止样本（期末±${DEFAULT_THRESHOLD_DAYS}天），请补充支出凭单日期后判定跨期`)
+        ElMessage.success(`已从序时账提取 ${samples.value.length} 条截止样本（${windowText}），请补充支出凭单日期后判定跨期`)
+        if (wpId.value) await _logCutoffFill(http, entries, before, win)
       } else {
-        ElMessage.info(`期末±${DEFAULT_THRESHOLD_DAYS}天窗口内未提取到销售费用凭证`)
+        ElMessage.info(`${windowText} 窗口内未提取到销售费用凭证`)
       }
     } catch {
       ElMessage.warning('截止样本自动提取失败，请手动录入')
     } finally {
       isLoading.value = false
+    }
+  }
+
+  /** 自动抽样留痕（R4.14 / ADR-13）：cutoff 类日志带本表 item_id 与样本身份；失败只提示，不撤回已填的行 */
+  async function _logCutoffFill(
+    http: { post: (url: string, body: unknown) => Promise<unknown> },
+    entries: any[], beforeData: unknown[], win: ReturnType<typeof _window>,
+  ): Promise<void> {
+    try {
+      await http.post(`/api/projects/${projectId.value}/sampling/cutoff-fill`, {
+        project_id: projectId.value,
+        workpaper_id: wpId.value,
+        extraction_type: 'cutoff',
+        extraction_criteria: { cutoffDate: _end(), ...win, account_codes: [ACCOUNT_CODE_6601], item_id: ROWS_KEY },
+        total_matched: entries.length,
+        filled_count: entries.length,
+        fill_mode: 'replace',
+        before_data: beforeData,
+        filled_voucher_keys: [...new Set(entries.map(e => e.voucher_key).filter((x: unknown): x is string => !!x))],
+        filled_line_fps: entries.every(e => e.line_fp) ? [...new Set(entries.map(e => String(e.line_fp)))] : [],
+        filled_voucher_nos: entries.map(e => String(e.voucher_no ?? '')).filter(Boolean),
+      })
+    } catch {
+      ElMessage.warning('样本已填入，但提取留痕失败：一键抽凭可能再次抽到这些分录')
     }
   }
 
@@ -467,7 +517,7 @@ export function useK8Cutoff(params: UseK8CutoffParams) {
 
     // 日期变化时自动重算跨期
     if (field === 'bookDate' || field === 'sourceDate') {
-      const end = periodEnd?.value ?? '2025-12-31'
+      const end = _end()
       row.isCross = isCrossPeriod(row.sourceDate, row.bookDate, end)
       row.isTimely = !row.isCross
       if (!row.conclusion) row.conclusion = _defaultConclusion(row.bookDate, row.sourceDate, row.isCross)

@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **873** = 活跃 **1** + 已归档 **872**；
+> **统计**：全部 spec **874** = 活跃 **2** + 已归档 **872**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -20,7 +20,7 @@
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 37 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 113 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 522 | `backend/app/services/auto_data_resolvers` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 523 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 27 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 29 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
@@ -438,7 +438,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（522 个）
+## A~S 循环底稿业务（科目/程序/检查表）（523 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -598,6 +598,7 @@
 | 📦已归档 | [`confirmation-shared-model-extension`](_archive/05-business-features/confirmation-shared-model-extension/requirements.md) | 19/19 | Requirements Document |
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
 | 📦已归档 | [`custom-workpaper-template-ingestion-and-sync-closure`](_archive/17-2026-10-03-verified-batch/custom-workpaper-template-ingestion-and-sync-closure/requirements.md) ⧉writeback | 15/19 | Requirements Document |
+| 🟢活跃 | [`cutoff-panel-params-persistence`](cutoff-panel-params-persistence/requirements.md) | 7/7 | 需求：截止面板参数保存（D2、E1、F2、G 循环，及其余截止面板的面板内改动） |
 | 📦已归档 | [`cutoff-test-architecture-convergence`](_archive/05-business-features/cutoff-test-architecture-convergence/requirements.md) ⧉platform | 16/17 | Requirements Document |
 | 📦已归档 | [`cutoff-test-auto-sampling`](_archive/05-business-features/cutoff-test-auto-sampling/requirements.md) ⧉cycle+platform | 45/45 | Requirements Document: 通用截止测试自动提取组件 |
 | 📦已归档 | [`cycle-palette-single-source`](_archive/05-business-features/cycle-palette-single-source/requirements.md) | 11/11 | 审计循环色板单一真源 — Requirements |

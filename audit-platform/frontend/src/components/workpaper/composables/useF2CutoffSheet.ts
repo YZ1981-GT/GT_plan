@@ -9,6 +9,7 @@ import { readRowJson, type ChecklistResponse } from './useF2FormData'
 import type { F2CutoffSheetConfig } from '../f2/inspection/f2CutoffSheetConfigs'
 import type { ExtractedVoucher, FillMode } from './useCutoffAutoSampling'
 import { buildCutoffCrossHints, readStocktakeMetaSeed } from './useF2CutoffCrossSheet'
+import { f2SamplingDays } from './f2CutoffWindow'
 
 export interface F2CutoffRow {
   id: string
@@ -208,6 +209,9 @@ export function useF2CutoffSheet(opts: {
   const isHydrating = () => hydrateDepth > 0
   function beginHydrate(): void { hydrateDepth += 1 }
   function endHydrate(): void { hydrateDepth = Math.max(0, hydrateDepth - 1) }
+  /** 已保存的主窗（primary）按新规则解释，每个底稿只提示一次 */
+  const windowRuleHint = ref(false)
+  let windowRuleHinted = false
 
   function applyStocktakeSeed(): void {
     const seed = readStocktakeMetaSeed(opts.allResponses.value)
@@ -232,6 +236,10 @@ export function useF2CutoffSheet(opts: {
     try {
       const parsed = JSON.parse(raw) as Record<string, string>
       meta.value = { ...meta.value, ...parsed }
+      if (!windowRuleHinted && (parsed.sampleWindowMode || 'primary') === 'primary') {
+        windowRuleHinted = true
+        windowRuleHint.value = true
+      }
     } catch { /* ignore */ }
     applyStocktakeSeed()
   }
@@ -347,20 +355,8 @@ export function useF2CutoffSheet(opts: {
   const rowsAfterCutoff = computed(() => filterBySegment(visibleRows.value, 'after'))
   const rowsUnsorted = computed(() => filterBySegment(visibleRows.value, 'unsorted'))
 
-  /** 自动提取窗口：主窗 or 对称 */
-  const samplingDays = computed(() => {
-    const before = Number(meta.value.sampleDaysBefore) || 5
-    const after = Number(meta.value.sampleDaysAfter) || 5
-    if (meta.value.sampleWindowMode === 'symmetric') {
-      const n = Math.max(before, after)
-      return { daysBefore: n, daysAfter: n }
-    }
-    // primary：账→单侧重日后；单→账侧重日前（对照窗保留较小一侧）
-    if (opts.config.value.trace === 'voucher_to_source') {
-      return { daysBefore: Math.min(before, 2), daysAfter: after }
-    }
-    return { daysBefore: before, daysAfter: Math.min(after, 2) }
-  })
+  /** 自动提取窗口：主窗 or 对称（账→单侧重截止日前，单→账侧重截止日后） */
+  const samplingDays = computed(() => f2SamplingDays(meta.value, opts.config.value.trace))
 
   function expandSymmetricWindow() {
     if (opts.isReadonly.value) return
@@ -564,6 +560,7 @@ export function useF2CutoffSheet(opts: {
     cutoffSummary,
     crossHints,
     samplingDays,
+    windowRuleHint,
     expandSymmetricWindow,
     cutoffConclusion,
     updateRow,

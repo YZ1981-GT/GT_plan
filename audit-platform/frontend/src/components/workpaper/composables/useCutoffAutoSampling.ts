@@ -6,7 +6,9 @@
  *
  * 职责：
  * - 定义所有 TypeScript 接口：CutoffConfig、ExtractedVoucher、ExtractStats、FillMode、ExtractionLogEntry
- * - config 响应式初始化（从 props.accountCode 解析默认科目、从 props.year 计算默认截止日 12月31日）
+ * - config 响应式初始化（从 props.accountCode 解析默认科目；截止日默认项目审计期末、前后各 5 天、
+ *   取侧两侧、排除结转凭证 —— spec voucher-sampling-subject-rules R4.1 / R4.4 / R4.13）
+ * - 两个按钮（开始提取 / 一键取数）同一判定 cutoffStatusOf（R4.7）
  * - validateConfig() — 校验 cutoffDate 非空 + accountCodes 非空
  * - dateRangeText computed — 显示 "2025-12-26 至 2026-01-10" 格式
  * - triggerExtraction() — 调用 POST /cutoff-extract → 填充 extractedVouchers → 打开预览
@@ -24,16 +26,24 @@ import { ElMessage } from 'element-plus'
 import http from '@/utils/http'
 import { exclusionCaveats } from '@/utils/voucherIdentity'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
-import { determineCutoffStatus, computeDateRange, type CutoffDirection, type CutoffStatus } from './cutoffJudgment'
+import {
+  cutoffStatusOf, sideQueryRange,
+  type CutoffDirection, type CutoffStatus, type CutoffWindowSide,
+} from './cutoffJudgment'
 import { inWindow as canonicalInWindow, judgeCrossPeriod as canonicalJudge } from './cutoffCanonical'
+import { DEFAULT_CUTOFF_DAYS, loadProjectPeriodEnd, parseStored } from './cutoffParams'
 import { newEntriesOnly } from './shared/voucherCheckFill'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface CutoffConfig {
-  cutoffDate: string          // YYYY-MM-DD
+  cutoffDate: string          // YYYY-MM-DD；默认项目审计期末（R4.1，不再拼「年度-12-31」）
   daysBefore: number          // 默认5
-  daysAfter: number           // 默认10
+  daysAfter: number           // 默认5（R4.4，原 10）
+  /** 窗口取侧：截止日前 / 截止日后 / 两侧（ADR-8；与判定模式 cutoffDirection 无关），默认两侧 */
+  windowSide: CutoffWindowSide
+  /** 排除结转损益凭证（R4.2），默认排除 */
+  excludeClosing: boolean
   amountThreshold: number     // 默认0(不限)
   accountCodes: string[]      // 科目列表(前缀匹配)
   directionFilter: 'debit' | 'credit' | 'all'
@@ -85,18 +95,113 @@ export interface ExtractionLogEntry {
 
 export interface CutoffAutoSamplingOptions {
   projectId: Ref<string>
-  /** 审计年度；项目没填为 null（默认截止日留空、一键取数提示补填） */
+  /** 审计年度；项目没填为 null（一键取数提示补填） */
   year: Ref<number | null>
   workpaperId: Ref<string>
   accountCode: string                       // 关联科目编码
-  cutoffDirection: CutoffDirection           // 截止判定方向
+  /** 判定模式（历史参数）：两个按钮已统一按 cutoffStatusOf 双日期判定（R4.7），这里不再参与判定 */
+  cutoffDirection: CutoffDirection
+  /** 项目审计期末（截止日默认值）；不给时按项目自取（useProjectAuditPhase） */
+  periodEnd?: Ref<string | null | undefined>
+  /** 本页对应的一键抽凭截止表（如 I2-13-rows）：随提取请求与填充日志带上，两种抽法按表互相排除已抽（ADR-13） */
+  itemId?: string
   defaultConditions?: Partial<CutoffConfig>  // 默认条件覆盖
   /** 当前已有 samples（用于 merge/before_data 快照） */
   existingSamples?: Ref<ExtractedVoucher[]>
   /** 填充回调（父组件决定如何集成到自身数据结构） */
   onFilled?: (payload: { samples: ExtractedVoucher[]; fillMode: FillMode }) => void
-  /** 只读态：为真时禁用一键取数与回写（R25.6） */
+  /** 只读态：为真时禁用一键取数与回写（R25.6）；只读时不报告参数变化 */
   readonly?: Ref<boolean> | ComputedRef<boolean>
+  /**
+   * 宿主已保存的面板参数。变化时只把不同字段合并进 config，合并期间不报告
+   * （spec cutoff-panel-params-persistence R1.2 / ADR-2）。科目范围不从这里覆盖。
+   */
+  persistedConfig?: Ref<Partial<CutoffConfig> | null | undefined>
+  /** 用户改动参数后报告（500 毫秒节流）。打开面板、宿主回填、补默认截止日都不调用 */
+  onConfigChange?: (config: CutoffConfig) => void
+}
+
+/** 落库的面板参数：六项截止参数 + 四个筛选项。科目范围由宿主按映射给，不保存（R2.6） */
+export const PANEL_PARAM_KEYS = [
+  'cutoffDate', 'daysBefore', 'daysAfter', 'windowSide', 'excludeClosing', 'amountThreshold',
+  'directionFilter', 'voucherTypeFilter', 'summaryKeyword', 'excludeExtracted',
+] as const
+export type PanelParamKey = typeof PANEL_PARAM_KEYS[number]
+export type PanelParams = Pick<CutoffConfig, PanelParamKey>
+
+export function toPanelParams(config: CutoffConfig): PanelParams {
+  return {
+    cutoffDate: config.cutoffDate,
+    daysBefore: config.daysBefore,
+    daysAfter: config.daysAfter,
+    windowSide: config.windowSide,
+    excludeClosing: config.excludeClosing,
+    amountThreshold: config.amountThreshold,
+    directionFilter: config.directionFilter,
+    voucherTypeFilter: [...config.voucherTypeFilter],
+    summaryKeyword: config.summaryKeyword,
+    excludeExtracted: config.excludeExtracted,
+  }
+}
+
+function samePanelField(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b)
+      && a.length === b.length && a.every((v, i) => v === b[i])
+  }
+  return Object.is(a, b)
+}
+
+/** 只合并与当前值不同的面板字段；不碰科目范围 */
+export function mergePanelParams(current: CutoffConfig, patch: Partial<CutoffConfig> | null | undefined): CutoffConfig | null {
+  if (!patch) return null
+  const next: CutoffConfig = { ...current, accountCodes: current.accountCodes, voucherTypeFilter: current.voucherTypeFilter }
+  let changed = false
+  for (const key of PANEL_PARAM_KEYS) {
+    const incoming = patch[key]
+    if (incoming === undefined || samePanelField(current[key], incoming)) continue
+    if (key === 'voucherTypeFilter' && Array.isArray(incoming)) {
+      next.voucherTypeFilter = [...incoming]
+    } else {
+      (next as Record<PanelParamKey, PanelParams[PanelParamKey]>)[key] = incoming as PanelParams[PanelParamKey]
+    }
+    changed = true
+  }
+  return changed ? next : null
+}
+
+/** 从 checklist remark 读回面板参数；没有或坏掉返回 null（不拿默认值冒充已保存） */
+export function readStoredPanelParams(raw: unknown): Partial<CutoffConfig> | null {
+  const parsed = parseStored(raw)
+  if (!parsed) return null
+  const out: Partial<CutoffConfig> = {}
+  const date = parsed.cutoffDate
+  if (typeof date === 'string' && date) out.cutoffDate = date
+  if (parsed.daysBefore != null && parsed.daysBefore !== '') {
+    const n = Number(parsed.daysBefore)
+    if (Number.isFinite(n)) out.daysBefore = n
+  }
+  if (parsed.daysAfter != null && parsed.daysAfter !== '') {
+    const n = Number(parsed.daysAfter)
+    if (Number.isFinite(n)) out.daysAfter = n
+  }
+  if (parsed.windowSide === 'pre' || parsed.windowSide === 'post' || parsed.windowSide === 'both') {
+    out.windowSide = parsed.windowSide
+  }
+  if (typeof parsed.excludeClosing === 'boolean') out.excludeClosing = parsed.excludeClosing
+  if (parsed.amountThreshold != null && parsed.amountThreshold !== '') {
+    const n = Number(parsed.amountThreshold)
+    if (Number.isFinite(n)) out.amountThreshold = n
+  }
+  if (parsed.directionFilter === 'debit' || parsed.directionFilter === 'credit' || parsed.directionFilter === 'all') {
+    out.directionFilter = parsed.directionFilter
+  }
+  if (Array.isArray(parsed.voucherTypeFilter)) {
+    out.voucherTypeFilter = parsed.voucherTypeFilter.map((v) => String(v))
+  }
+  if (typeof parsed.summaryKeyword === 'string') out.summaryKeyword = parsed.summaryKeyword
+  if (typeof parsed.excludeExtracted === 'boolean') out.excludeExtracted = parsed.excludeExtracted
+  return Object.keys(out).length ? out : null
 }
 
 // ─── Pure Function: applyFillMode（独立导出供 PBT 测试） ─────────────────────
@@ -183,11 +288,13 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
     year,
     workpaperId,
     accountCode,
-    cutoffDirection,
     defaultConditions,
     existingSamples,
     onFilled,
     readonly,
+    itemId,
+    persistedConfig,
+    onConfigChange,
   } = options
 
   // ─── Config 初始化 ──────────────────────────────────────────────────────
@@ -198,13 +305,13 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
       ? accountCode.split(',').map(c => c.trim()).filter(Boolean)
       : []
 
-    // 默认截止日 = 项目年度12月31日；年度未设置时留空（由校验提示填写，不拼出「null-12-31」）
-    const defaultCutoffDate = year.value == null ? '' : `${year.value}-12-31`
-
     return {
-      cutoffDate: defaultConditions?.cutoffDate ?? defaultCutoffDate,
-      daysBefore: defaultConditions?.daysBefore ?? 5,
-      daysAfter: defaultConditions?.daysAfter ?? 10,
+      // 截止日默认 = 项目审计期末（下方 periodEnd 到达后补上）；不再拼「年度-12-31」（R4.1）
+      cutoffDate: defaultConditions?.cutoffDate || '',
+      daysBefore: defaultConditions?.daysBefore ?? DEFAULT_CUTOFF_DAYS,
+      daysAfter: defaultConditions?.daysAfter ?? DEFAULT_CUTOFF_DAYS,
+      windowSide: defaultConditions?.windowSide ?? 'both',
+      excludeClosing: defaultConditions?.excludeClosing ?? true,
       amountThreshold: defaultConditions?.amountThreshold ?? 0,
       accountCodes: defaultConditions?.accountCodes ?? codes,
       directionFilter: defaultConditions?.directionFilter ?? 'all',
@@ -217,10 +324,48 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
   // ─── Reactive State ─────────────────────────────────────────────────────
 
   const config = ref<CutoffConfig>(buildDefaultConfig())
-  // 年度常在挂载后才取到：取到时补上留空的默认截止日（用户已填的不动）
-  watch(year, (y) => {
-    if (y != null && !config.value.cutoffDate) config.value.cutoffDate = `${y}-12-31`
-  })
+  // 程序写入（回填已存参数、补默认截止日）期间不报告。watch 用 sync，才能在计数还没减回去时看到
+  let suppressReport = 0
+  function runSilent(fn: () => void): void {
+    suppressReport += 1
+    try { fn() } finally { suppressReport -= 1 }
+  }
+  let reportTimer: ReturnType<typeof setTimeout> | null = null
+  let lastReported = ''
+  function scheduleReport(): void {
+    if (!onConfigChange) return
+    if (reportTimer) clearTimeout(reportTimer)
+    reportTimer = setTimeout(() => {
+      reportTimer = null
+      if (readonly?.value || suppressReport > 0) return
+      const snap = JSON.stringify(toPanelParams(config.value))
+      if (snap === lastReported) return
+      lastReported = snap
+      onConfigChange({ ...config.value, voucherTypeFilter: [...config.value.voucherTypeFilter], accountCodes: [...config.value.accountCodes] })
+    }, 500)
+  }
+  watch(config, () => {
+    if (suppressReport > 0 || readonly?.value) return
+    scheduleReport()
+  }, { deep: true, flush: 'sync' })
+  if (persistedConfig) {
+    watch(persistedConfig, (patch) => {
+      runSilent(() => {
+        const merged = mergePanelParams(config.value, patch)
+        if (merged) config.value = merged
+      })
+    }, { deep: true, immediate: true, flush: 'sync' })
+  }
+  // 项目审计期末常在挂载后才取到：取到时补上留空的默认截止日（用户已填的不动，不报告）
+  const periodEnd = options.periodEnd ?? ref<string>('')
+  if (!options.periodEnd) {
+    void loadProjectPeriodEnd(projectId.value).then((d) => { periodEnd.value = d })
+  }
+  watch(periodEnd, (d) => {
+    if (d && !config.value.cutoffDate) runSilent(() => { config.value.cutoffDate = d })
+  }, { immediate: true })
+  // 同步初始化（默认值、已存参数、审计期末）不算用户改动，避免一打开就写库
+  lastReported = JSON.stringify(toPanelParams(config.value))
   const extractedVouchers = ref<ExtractedVoucher[]>([])
   const stats = ref<ExtractStats | null>(null)
   const loading = ref(false)
@@ -250,13 +395,52 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
 
   const dateRangeText: ComputedRef<string> = computed(() => {
     if (!config.value.cutoffDate) return ''
-    const { start, end } = computeDateRange(
+    const { start, end } = queryRange()
+    return `${start} 至 ${end}`
+  })
+
+  /** 实际查询区间：由取侧决定（pre 截止日前 N 天~当天，post 次日~后 M 天，both 两侧） */
+  function queryRange(): { start: string; end: string } {
+    return sideQueryRange(
       config.value.cutoffDate,
       config.value.daysBefore,
       config.value.daysAfter,
+      config.value.windowSide,
     )
-    return `${start} 至 ${end}`
-  })
+  }
+
+  /** 结转凭证排除提示：「窗口内 X 笔，其中结转凭证 Y 笔已排除」（R4.2） */
+  function noteClosingExcluded(statsData: any, shown: number): void {
+    const excluded = Number(statsData?.closing_excluded ?? 0)
+    if (excluded > 0) ElMessage.info(`窗口内 ${shown + excluded} 笔，其中结转凭证 ${excluded} 笔已排除`)
+  }
+
+  /** 后端返回项 → 预览行；两个按钮同一判定 cutoffStatusOf（R4.7），缺单据日期 =「待补单据日期」 */
+  function toExtracted(item: any): ExtractedVoucher {
+    const debitAmt = item.debit_amount ?? item.debitAmount ?? null
+    const creditAmt = item.credit_amount ?? item.creditAmount ?? null
+    const voucherDate = item.voucher_date ?? item.voucherDate ?? ''
+    const documentDate = item.document_date ?? item.documentDate ?? item.business_date ?? item.businessDate
+      ?? item.bill_date ?? null
+    const status = cutoffStatusOf(voucherDate, documentDate, config.value.cutoffDate)
+    return {
+      voucherKey: item.voucher_key ?? null,
+      lineFp: item.line_fp ?? null,
+      voucherNo: item.voucher_no ?? item.voucherNo ?? '',
+      voucherDate,
+      summary: item.summary ?? null,
+      debitAmount: debitAmt != null ? String(debitAmt) : null,
+      creditAmount: creditAmt != null ? String(creditAmt) : null,
+      accountCode: item.account_code ?? item.accountCode ?? '',
+      accountName: item.account_name ?? item.accountName ?? null,
+      counterpartAccount: item.counterpart_account ?? item.counterpartAccount ?? null,
+      counterpartAccountName: item.counterpart_account_name ?? item.counterpartAccountName ?? null,
+      voucherType: item.voucher_type ?? item.voucherType ?? null,
+      cutoffStatus: status,
+      remark: status === '可能跨期' ? '跨期疑点' : '',
+      selected: true,  // 默认全部勾选
+    }
+  }
 
   // ─── Computed: 选中统计 ─────────────────────────────────────────────────
 
@@ -297,6 +481,8 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
           cutoff_date: config.value.cutoffDate,
           days_before: config.value.daysBefore,
           days_after: config.value.daysAfter,
+          window_side: config.value.windowSide,
+          exclude_closing: config.value.excludeClosing,
           amount_threshold: config.value.amountThreshold,
           account_codes: config.value.accountCodes,
           direction_filter: config.value.directionFilter,
@@ -304,6 +490,7 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
           summary_keyword: config.value.summaryKeyword,
           exclude_extracted: config.value.excludeExtracted,
           workpaper_id: workpaperId.value,
+          ...(itemId ? { item_id: itemId } : {}),
         },
       )
 
@@ -318,41 +505,8 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
         return
       }
 
-      // 映射并自动计算 cutoffStatus
-      extractedVouchers.value = items.map((item: any) => {
-        const debitAmt = item.debit_amount ?? item.debitAmount ?? null
-        const creditAmt = item.credit_amount ?? item.creditAmount ?? null
-        // 计算金额用于判定（借方为正，贷方为负）
-        const amount = debitAmt ? parseFloat(debitAmt) : (creditAmt ? -parseFloat(creditAmt) : 0)
-
-        const voucherDate = item.voucher_date ?? item.voucherDate ?? ''
-        const status = determineCutoffStatus(
-          voucherDate,
-          config.value.cutoffDate,
-          cutoffDirection,
-          amount,
-          config.value.daysBefore,
-          config.value.daysAfter,
-        )
-
-        return {
-          voucherKey: item.voucher_key ?? null,
-          lineFp: item.line_fp ?? null,
-          voucherNo: item.voucher_no ?? item.voucherNo ?? '',
-          voucherDate,
-          summary: item.summary ?? null,
-          debitAmount: debitAmt != null ? String(debitAmt) : null,
-          creditAmount: creditAmt != null ? String(creditAmt) : null,
-          accountCode: item.account_code ?? item.accountCode ?? '',
-          accountName: item.account_name ?? item.accountName ?? null,
-          counterpartAccount: item.counterpart_account ?? item.counterpartAccount ?? null,
-          counterpartAccountName: item.counterpart_account_name ?? item.counterpartAccountName ?? null,
-          voucherType: item.voucher_type ?? item.voucherType ?? null,
-          cutoffStatus: status,
-          remark: '',
-          selected: true,  // 默认全部勾选
-        } as ExtractedVoucher
-      })
+      // 映射并按双日期判定 cutoffStatus（序时账没有单据日期 ⇒ 待补单据日期）
+      extractedVouchers.value = items.map(toExtracted)
 
       // 填充统计
       stats.value = {
@@ -363,6 +517,7 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
         truncated: statsData.truncated ?? false,
       }
       exclusionCaveats(statsData).forEach(msg => ElMessage.warning(msg))
+      noteClosingExcluded(statsData, stats.value.totalCount)
 
       // 打开预览弹窗
       previewVisible.value = true
@@ -398,12 +553,8 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
 
     loading.value = true
     try {
-      // 基准日 ±N 天窗口（R25.1/R25.3）
-      const { start, end } = computeDateRange(
-        config.value.cutoffDate,
-        config.value.daysBefore,
-        config.value.daysAfter,
-      )
+      // 基准日窗口：取侧决定实际区间（R25.1/R25.3，ADR-8）
+      const { start, end } = queryRange()
 
       // 检索条件：科目范围 + 借贷方向 + 金额（R25.2），日期窗口经 filters.date_from/date_to
       const filters: Record<string, any> = {
@@ -415,6 +566,7 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
         exclude_extracted: false,
         date_from: start,
         date_to: end,
+        exclude_closing: config.value.excludeClosing,
       }
       if (config.value.amountThreshold && config.value.amountThreshold > 0) {
         // 金额条件：GREATEST(借,贷) ≥ 阈值（元），下沉到序时账查询
@@ -442,47 +594,12 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
         return
       }
 
-      // 映射为 ExtractedVoucher，并用 markCutoffCrossPeriod 标注跨期疑点（R25.5）
-      const mapped: ExtractedVoucher[] = items.map((item: any) => {
-        const debitAmt = item.debit_amount ?? item.debitAmount ?? null
-        const creditAmt = item.credit_amount ?? item.creditAmount ?? null
-        const voucherDate = item.voucher_date ?? item.voucherDate ?? ''
-        // 业务发生日期（单据日期）用于跨期判定；缺省时 markCutoffCrossPeriod 走单日期降级
-        const businessDate =
-          item.business_date ?? item.businessDate ?? item.bill_date ?? null
+      // 映射为 ExtractedVoucher；与「开始提取」同一判定 cutoffStatusOf（R4.7）：
+      // 有单据（业务发生）日期按双日期判，缺单据日期 =「待补单据日期」，不再按单日期降级判跨期
+      const mapped: ExtractedVoucher[] = items.map(toExtracted)
 
-        const crossPeriod = markCutoffCrossPeriod(
-          { voucherDate, businessDate },
-          config.value.cutoffDate,
-        )
-
-        return {
-          voucherKey: item.voucher_key ?? null,
-          lineFp: item.line_fp ?? null,
-          voucherNo: item.voucher_no ?? item.voucherNo ?? '',
-          voucherDate,
-          summary: item.summary ?? null,
-          debitAmount: debitAmt != null ? String(debitAmt) : null,
-          creditAmount: creditAmt != null ? String(creditAmt) : null,
-          accountCode: item.account_code ?? item.accountCode ?? '',
-          accountName: item.account_name ?? item.accountName ?? null,
-          counterpartAccount:
-            item.counterpart_account ?? item.counterpartAccount ?? null,
-          counterpartAccountName: item.counterpart_account_name ?? item.counterpartAccountName ?? null,
-          voucherType: item.voucher_type ?? item.voucherType ?? null,
-          cutoffStatus: crossPeriod ? ('可能跨期' as CutoffStatus) : ('正常' as CutoffStatus),
-          remark: crossPeriod ? '跨期疑点' : '',
-          selected: true, // 默认全部勾选
-        } as ExtractedVoucher
-      })
-
-      // 纯函数兜底裁剪窗口（后端已按 date_from/date_to 过滤，此处保证客户端窗口不变量，R25.3）
-      extractedVouchers.value = filterByCutoffWindow(
-        mapped,
-        config.value.cutoffDate,
-        config.value.daysBefore,
-        config.value.daysAfter,
-      )
+      // 兜底裁剪到取侧区间（后端已按 date_from/date_to 过滤，此处保证客户端窗口不变量，R25.3）
+      extractedVouchers.value = mapped.filter(v => v.voucherDate >= start && v.voucherDate <= end)
 
       if (extractedVouchers.value.length === 0) {
         ElMessage.info('未找到符合条件的凭证')
@@ -502,6 +619,7 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
         byVoucherType: {},
         truncated: data?.truncated ?? statsData.truncated ?? false,
       }
+      noteClosingExcluded(statsData, stats.value.totalCount)
 
       // 打开预览弹窗，由既有 confirmFill 回写截止底稿（R25.4）
       previewVisible.value = true
@@ -543,7 +661,8 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
           project_id: projectId.value,
           workpaper_id: workpaperId.value,
           extraction_type: 'cutoff',
-          extraction_criteria: config.value,
+          // 带上本页对应的截止表 item_id：后端按表与一键抽凭互相排除已抽（ADR-13 / R4.14）
+          extraction_criteria: { ...config.value, ...(itemId ? { item_id: itemId } : {}) },
           total_matched: stats.value?.totalCount ?? selected.length,
           filled_count: selected.length,
           fill_mode: mode,
@@ -574,7 +693,10 @@ export function useCutoffAutoSampling(options: CutoffAutoSamplingOptions) {
     previewVisible.value = false
 
     const cutoffCount = selected.filter(v => v.cutoffStatus === '可能跨期').length
-    ElMessage.success(`成功填充${selected.length}笔凭证，其中跨期${cutoffCount}笔`)
+    const pendingCount = selected.filter(v => v.cutoffStatus === '待补单据日期').length
+    ElMessage.success(
+      `成功填充${selected.length}笔凭证，其中跨期${cutoffCount}笔${pendingCount ? `、待补单据日期${pendingCount}笔` : ''}`,
+    )
 
     return result
   }

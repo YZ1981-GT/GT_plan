@@ -43,6 +43,11 @@
             对首次接受委托的客户，对上期期末执行截止性测试（适用于首次接受委托）
           </el-checkbox>
         </div>
+        <div class="sample-row">
+          <CutoffWindowExtras :window-side="criteria.windowSide" :exclude-closing="criteria.excludeClosing"
+            :disabled="isReadonly" @update:window-side="(v: 'pre' | 'post' | 'both') => updateBackwardCriteria({ windowSide: v })"
+            @update:exclude-closing="(v: boolean) => updateBackwardCriteria({ excludeClosing: v })" />
+        </div>
         <div v-if="criteria.firstYearClient && priorPeriodCutoffDate" class="sample-row first-year">
           <el-alert type="error" :closable="false" show-icon
             :title="`首年承接：请对上期期末（${priorPeriodCutoffDate}）执行本表截止测试，建议扩大窗口至±30天。`" />
@@ -104,8 +109,8 @@
     </div>
 
     <GtCutoffAutoSampling v-if="showCutoffPanel" :account-code="samplingAccountCode" cutoff-direction="pre_cutoff"
-      :default-conditions="cutoffPanelDefaults" :workpaper-id="wpId" :project-id="projectId" :year="currentYear"
-      :readonly="isReadonly" @filled="handleCutoffFilled" @applied="saveAuditNote" />
+      :default-conditions="cutoffPanelDefaults" :persisted-config="cutoffPanelDefaults" :item-id="'I6-6-rows'" :workpaper-id="wpId" :project-id="projectId" :year="currentYear"
+      :readonly="isReadonly" @filled="handleCutoffFilled" @applied="saveAuditNote" @config-change="onCutoffPanelConfig" />
 
     <el-dialog v-model="showSamplingDialog" :title="`抽凭引擎（${samplingAccountCode} 研发费用 · I6-6）`" width="720px" destroy-on-close>
       <GtVoucherSamplingEngine v-if="showSamplingDialog" :project-id="projectId" :workpaper-id="wpId"
@@ -137,12 +142,13 @@ import { inject, toRef, ref, watch, computed, defineAsyncComponent, onMounted, o
 import type { EngineFilledPayload } from '../../composables/shared/voucherCheckFill'
 import type { Ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import CutoffWindowExtras from '../../cutoff/CutoffWindowExtras.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
 import I2CutoffSampleTable from '../../i2/cutoff/I2CutoffSampleTable.vue'
 import I6CutoffCrossCheck from './I6CutoffCrossCheck.vue'
 import { useI6Cutoff } from '../../composables/useI6Cutoff'
 import type { CutoffRow } from '../../composables/useCycleCutoff'
-import type { ExtractedVoucher, FillMode } from '../../composables/useCutoffAutoSampling'
+import type { ExtractedVoucher, FillMode, CutoffConfig } from '../../composables/useCutoffAutoSampling'
 import { useCutoffMaterialityHint } from '../../composables/useCutoffMaterialityHint'
 import { useI6ImportExport } from '../../composables/useI6ImportExport'
 import WpSamplingMethodologyBar from '../../shared/WpSamplingMethodologyBar.vue'
@@ -194,6 +200,7 @@ const {
   syncCutoffDateFromProject, expandTestWindow, draftAjeFromCrossPeriod, persistCompletion,
   syncCriteriaToPeer, flushAutoSave, onEngineFilled, onUndoRequest, isVoucherRowLocked, voucherFillReady,
 } = useI6Cutoff({
+  workpaperId: () => props.wpId,
   allResponses: toRef(props, 'allResponses'),
   saveResponses: props.saveResponse,
   projectId: toRef(props, 'projectId'),
@@ -211,8 +218,28 @@ const { suggestedThreshold, fetchHint } = useCutoffMaterialityHint(toRef(props, 
 const { exportData, importData, isExporting } = useI6ImportExport({ wpId: toRef(props, 'wpId'), onImported: () => emit('save') })
 const cutoffPanelDefaults = computed(() => ({
   cutoffDate: criteria.value.cutoffDate, daysBefore: criteria.value.daysBefore,
-  daysAfter: criteria.value.daysAfter, amountThreshold: criteria.value.amountThreshold,
+  daysAfter: criteria.value.daysAfter, amountThreshold: criteria.value.amountThreshold, windowSide: criteria.value.windowSide, excludeClosing: criteria.value.excludeClosing,
+  ...(criteria.value.directionFilter ? { directionFilter: criteria.value.directionFilter } : {}),
+  ...(criteria.value.voucherTypeFilter ? { voucherTypeFilter: criteria.value.voucherTypeFilter } : {}),
+  ...(criteria.value.summaryKeyword ? { summaryKeyword: criteria.value.summaryKeyword } : {}),
+  ...(criteria.value.excludeExtracted != null ? { excludeExtracted: criteria.value.excludeExtracted } : {}),
 }))
+
+function onCutoffPanelConfig(cfg: CutoffConfig): void {
+  if (props.isReadonly) return
+  updateBackwardCriteria({
+    cutoffDate: cfg.cutoffDate,
+    daysBefore: cfg.daysBefore,
+    daysAfter: cfg.daysAfter,
+    amountThreshold: cfg.amountThreshold,
+    windowSide: cfg.windowSide,
+    excludeClosing: cfg.excludeClosing,
+    directionFilter: cfg.directionFilter,
+    voucherTypeFilter: cfg.voucherTypeFilter,
+    summaryKeyword: cfg.summaryKeyword,
+    excludeExtracted: cfg.excludeExtracted,
+  })
+}
 
 const AUDIT_NOTE_KEY = 'I6-6-audit-note'
 const AUDIT_CONCLUSION_KEY = 'I6-6-audit-conclusion'

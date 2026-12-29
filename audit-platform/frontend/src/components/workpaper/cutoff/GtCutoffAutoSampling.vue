@@ -11,6 +11,7 @@
 import { computed, onMounted, ref, toRef } from 'vue'
 import { useCutoffAutoSampling, type CutoffConfig, type ExtractedVoucher, type FillMode } from '../composables/useCutoffAutoSampling'
 import type { CutoffDirection } from '../composables/cutoffJudgment'
+import { CUTOFF_DAYS_MAX, CUTOFF_DAYS_MIN, WINDOW_SIDE_OPTIONS } from '../composables/cutoffParams'
 import http from '@/utils/http'
 import CutoffPreviewDialog from './CutoffPreviewDialog.vue'
 import CutoffHistoryDrawer from './CutoffHistoryDrawer.vue'
@@ -28,10 +29,15 @@ interface Props {
   year: number | null
   /** 只读态：为真时禁用一键取数与回写（R25.6） */
   readonly?: boolean
+  /** 本页对应的一键抽凭截止表 item_id（如 I2-13-rows）：提取与填充日志带上，按表互相排除已抽 */
+  itemId?: string
+  /** 宿主已保存的面板参数。只合并不同字段，合并期间不向上报告 */
+  persistedConfig?: Partial<CutoffConfig> | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
+  itemId: undefined,
 })
 
 // 只读态（R25.6）：以 computed 传入 composable，供一键取数/回写守卫使用
@@ -43,6 +49,8 @@ const emit = defineEmits<{
   (e: 'filled', payload: { samples: ExtractedVoucher[]; fillMode: FillMode }): void
   /** AI 复核意见经用户确认后回传，供父级写入截止底稿审计说明（Req 26.5） */
   (e: 'applied', text: string): void
+  /** 用户改了面板参数（节流后）。打开、回填、补默认截止日不发 */
+  (e: 'config-change', config: CutoffConfig): void
 }>()
 
 // ─── Composable ───────────────────────────────────────────────────────────────
@@ -77,6 +85,9 @@ const {
   accountCode: props.accountCode,
   cutoffDirection: props.cutoffDirection as CutoffDirection,
   defaultConditions: props.defaultConditions,
+  persistedConfig: toRef(props, 'persistedConfig'),
+  onConfigChange: (config) => emit('config-change', config),
+  itemId: props.itemId,
   readonly: readonlyRef,
   onFilled: (payload) => {
     emit('filled', payload)
@@ -197,8 +208,8 @@ function handleShowHistory() {
           <el-form-item label="前窗口天数">
             <el-input-number
               v-model="config.daysBefore"
-              :min="0"
-              :max="60"
+              :min="CUTOFF_DAYS_MIN"
+              :max="CUTOFF_DAYS_MAX"
               controls-position="right"
               style="width: 100%"
             />
@@ -208,11 +219,28 @@ function handleShowHistory() {
           <el-form-item label="后窗口天数">
             <el-input-number
               v-model="config.daysAfter"
-              :min="0"
-              :max="60"
+              :min="CUTOFF_DAYS_MIN"
+              :max="CUTOFF_DAYS_MAX"
               controls-position="right"
               style="width: 100%"
             />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <!-- 窗口取侧 + 结转凭证排除（R4.13 / R4.2） -->
+      <el-row :gutter="16">
+        <el-col :span="12">
+          <el-form-item label="窗口取侧">
+            <el-radio-group v-model="config.windowSide">
+              <el-radio v-for="opt in WINDOW_SIDE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="排除结转凭证">
+            <el-switch v-model="config.excludeClosing" />
+            <span class="field-hint">同一张凭证有本年利润分录即视为结转损益凭证</span>
           </el-form-item>
         </el-col>
       </el-row>
@@ -361,6 +389,12 @@ export default { components: { InfoFilled } }
   font-size: 12px;
   color: #909399;
   padding: 0 0 12px 100px;
+}
+
+.field-hint {
+  margin-left: 8px;
+  font-size: 12px;
+  color: #909399;
 }
 
 .field-error {
