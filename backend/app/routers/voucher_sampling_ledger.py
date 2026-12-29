@@ -5,6 +5,9 @@ GET  /api/projects/{project_id}/sampling/ledger/export           — 同口径 E
 POST /api/projects/{project_id}/sampling/ledger/attachments/match — 按文件名匹配凭证（不上传字节）
 POST /api/projects/{project_id}/sampling/ledger/attachments      — 上传一份电子凭证，挂到抽中它的每张底稿
 POST /api/projects/{project_id}/sampling/ledger/recognize        — 识别一张凭证的电子凭证并填进抽凭表
+POST /api/projects/{project_id}/sampling/ledger/recognize-job    — 批量识别（耐久任务，关页面不中断）
+POST /api/projects/{project_id}/sampling/ledger/adopt            — 采纳核对建议（批量只放行「是」且依据完整）
+POST /api/projects/{project_id}/sampling/ledger/opened           — 记录打开过附件（不改核对列）
 POST /api/projects/{project_id}/sampling/ledger/rows/delete      — 从抽凭表删除凭证行（台账随之减少）
 """
 
@@ -22,11 +25,19 @@ from app.core.database import get_db
 from app.deps import require_project_access
 from app.models.core import User
 from app.services.formula_management.delivery_export import content_disposition_attachment
+from app.services.voucher_identity import to_decimal
 from app.services.voucher_sampling_ledger import build_ledger, collect, match_vouchers
 from app.services.voucher_sampling_ledger_delete import DeleteTarget, delete_rows
+from app.services.voucher_evidence_staging import (
+    ZipRejected,
+    cleanup_expired_staging,
+    confirm_staged,
+    stage_uploads,
+    unlink_released_files,
+)
 from app.services.voucher_sampling_ledger_evidence import attach_file, recognize_voucher
 from app.services.voucher_sampling_ledger_export import build_workbook, export_file_name
-from app.services.voucher_sampling_ledger_match import match_file
+from app.services.voucher_sampling_ledger_match import match_file, match_recognized
 from app.services.workpaper_evidence_intake import read_upload_limited
 
 router = APIRouter(prefix="/api/projects/{project_id}/sampling/ledger", tags=["sampling"])
@@ -75,9 +86,16 @@ async def export_ledger(
     )
 
 
+class RecognizedHint(BaseModel):
+    voucher_no: str = ""
+    voucher_date: str = ""
+    amounts: list[str] = Field(default_factory=list, max_length=20)
+
+
 class MatchRequest(BaseModel):
     file_names: list[str] = Field(default_factory=list, max_length=_MAX_FILES)
     batch_ids: list[UUID] = Field(default_factory=list, max_length=_MAX_BATCHES)
+    recognized: list[RecognizedHint] = Field(default_factory=list, max_length=_MAX_FILES)
 
 
 @router.post("/attachments/match")
@@ -89,9 +107,23 @@ async def match_attachments(
 ):
     collected = await collect(db, project_id, current_user, batch_ids=body.batch_ids or None)
     vouchers = match_vouchers(collected.places)
+    amounts_by_key: dict[str, list] = {}
+    for place in collected.places:
+        if not place.key or not place.facts.amount:
+            continue
+        amounts_by_key.setdefault(place.key, []).append(abs(to_decimal(place.facts.amount)))
     items = []
-    for name in body.file_names:
+    for index, name in enumerate(body.file_names):
         m = match_file(str(name)[:255], vouchers)
+        hint = body.recognized[index] if index < len(body.recognized) else None
+        if m.status == "unmatched" and hint and (hint.voucher_no or hint.voucher_date or hint.amounts):
+            parsed = []
+            for raw in hint.amounts:
+                try:
+                    parsed.append(abs(to_decimal(raw)))
+                except Exception:
+                    continue
+            m = match_recognized(m.file_name, hint.voucher_no, hint.voucher_date, parsed, vouchers, amounts_by_key)
         items.append({
             "file_name": m.file_name,
             "status": m.status,
@@ -115,6 +147,73 @@ async def upload_attachment(
         db, project_id, current_user, voucher_key=voucher_key,
         file_name=(file.filename or "电子凭证").strip()[:255], content=content,
     )
+
+
+class StageConfirmGroup(BaseModel):
+    pages: list[int] = Field(..., min_length=1, max_length=30)
+    voucher_key: str = Field(..., min_length=1, max_length=600)
+
+
+class StageConfirmRequest(BaseModel):
+    attachment_id: UUID
+    voucher_key: str = Field("", max_length=600)
+    groups: list[StageConfirmGroup] = Field(default_factory=list, max_length=30)
+
+
+@router.post("/attachments/stage")
+async def stage_attachment_uploads(
+    project_id: UUID,
+    files: list[UploadFile] = File(...),
+    batch_ids: str | None = Form(None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """先暂存并识别。不挂到凭证；压缩包超限或路径不合法则整包拒绝。"""
+    if not files:
+        raise HTTPException(status_code=400, detail="没有文件")
+    if len(files) > _MAX_FILES:
+        raise HTTPException(status_code=400, detail=f"一次最多 {_MAX_FILES} 个文件")
+    try:
+        result = await stage_uploads(
+            db, project_id, current_user, files, batch_ids=_batch_ids(batch_ids) or None,
+        )
+    except ZipRejected as exc:
+        raise HTTPException(status_code=400, detail=exc.reason) from exc
+    await db.commit()
+    return result
+
+
+@router.post("/attachments/stage/confirm")
+async def confirm_staged_attachment(
+    project_id: UUID,
+    body: StageConfirmRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """人确认之后才挂到凭证。多页 PDF 按组挂。"""
+    result = await confirm_staged(
+        db, project_id, current_user, attachment_id=body.attachment_id,
+        voucher_key=body.voucher_key,
+        groups=[{"pages": group.pages, "voucher_key": group.voucher_key} for group in body.groups],
+    )
+    await db.commit()
+    return result
+
+
+@router.post("/attachments/stage/cleanup")
+async def cleanup_staged_attachments(
+    project_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """删掉本项目超过 24 小时仍未确认的暂存。仍被引用的资产块留下。"""
+    from datetime import datetime
+
+    result = await cleanup_expired_staging(db, now=datetime.now().astimezone(), project_id=project_id)
+    refs = result.pop("_file_refs", [])
+    await db.commit()
+    unlink_released_files(refs)
+    return result
 
 
 class DeleteRow(BaseModel):
@@ -158,3 +257,94 @@ async def recognize(
     current_user: User = Depends(require_project_access("edit")),
 ):
     return await recognize_voucher(db, project_id, current_user, voucher_key=body.voucher_key)
+
+
+class RecognizeJobRequest(BaseModel):
+    voucher_keys: list[str] = Field(..., min_length=1, max_length=200)
+    operation_id: str = Field(..., min_length=8, max_length=80)
+
+
+@router.post("/recognize-job")
+async def recognize_job(
+    project_id: UUID,
+    body: RecognizeJobRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    from app.services.voucher_evidence_jobs import enqueue
+
+    return await enqueue(db, project_id, current_user, body.operation_id.strip(), body.voucher_keys)
+
+
+@router.get("/recognize-job")
+async def recognize_job_status(
+    project_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("readonly")),
+):
+    """本人最近一次批量识别。页面重新打开时用来接上进度。"""
+    from app.models.platform_job_models import PlatformJob
+    from app.services import platform_job_service as jobs
+    from app.services.voucher_evidence_jobs import OPERATION
+
+    job = await db.scalar(sa.select(PlatformJob).where(
+        PlatformJob.operation == OPERATION,
+        PlatformJob.project_id == project_id,
+        PlatformJob.actor_id == current_user.id,
+    ).order_by(PlatformJob.queued_at.desc(), PlatformJob.id.desc()).limit(1))
+    return {"job": jobs.job_snapshot(job) if job is not None else None}
+
+
+class AdoptRow(BaseModel):
+    wp_id: UUID
+    entry_id: str = Field(..., max_length=200)
+    container: str = Field("", max_length=80)
+    index: int = Field(0, ge=0)
+    keys: list[str] = Field(default_factory=list, max_length=40)
+
+
+class AdoptRequest(BaseModel):
+    mode: str = Field("batch", pattern="^(one|batch)$")
+    rows: list[AdoptRow] = Field(default_factory=list, max_length=2000)
+    batch_ids: list[UUID] = Field(default_factory=list, max_length=_MAX_BATCHES)
+
+
+@router.post("/adopt")
+async def adopt(
+    project_id: UUID,
+    body: AdoptRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """单行或批量采纳核对建议。批量在服务端再校验「是 + 依据完整」，不满足的不写核对列。"""
+    from app.services.voucher_check_adopt import adopt_ledger
+
+    targets = [
+        {"wp_id": str(row.wp_id), "entry_id": row.entry_id, "container": row.container,
+         "index": row.index, "keys": row.keys}
+        for row in body.rows
+    ]
+    return await adopt_ledger(
+        db, project_id, current_user, mode=body.mode, targets=targets or None, batch_ids=body.batch_ids or None,
+    )
+
+
+class OpenedRequest(BaseModel):
+    wp_id: UUID
+    line_fp: str = Field("", max_length=600)
+    row_id: str = Field("", max_length=200)
+
+
+@router.post("/opened")
+async def mark_opened(
+    project_id: UUID,
+    body: OpenedRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """打开附件预览时记下 opened。不改核对列。"""
+    from app.services.voucher_check_adopt import mark_opened_ledger
+
+    return await mark_opened_ledger(
+        db, project_id, current_user, wp_id=str(body.wp_id), line_fp=body.line_fp.strip(), row_id=body.row_id.strip(),
+    )

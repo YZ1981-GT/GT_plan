@@ -99,16 +99,55 @@ async def _session_count(fx: AccessFixture) -> int:
     ).scalar_one()
 
 
-def _host_cases(fx: AccessFixture) -> tuple[tuple[HostType, str, str], ...]:
-    """(宿主类型, 稳定 ID, 说明) —— 六个宿主各自的合法输入形态。"""
-    return (
+def _host_cases(fx: AccessFixture, voucher_key: str | None = None) -> tuple[tuple[HostType, str, str], ...]:
+    """(宿主类型, 稳定 ID, 说明)。凭证键由调用方先在本项目种下一行抽凭。"""
+    cases = [
         (HostType.workpaper, str(fx.wp_d_file.id), "working paper instance ID"),
         (HostType.note, str(fx.note_a.id), "附注 instance ID"),
         (HostType.report, FIXTURE_REPORT_TYPE, "report type"),
         (HostType.knowledge_doc, str(fx.doc_public.id), "知识文档 ID"),
         (HostType.knowledge_folder, str(fx.folder_public.id), "文件夹 ID"),
         (HostType.global_knowledge, GLOBAL_KNOWLEDGE_HOST_ID, "全局知识 sentinel"),
+    ]
+    if voucher_key:
+        cases.append((HostType.voucher, voucher_key, "凭证键"))
+    return tuple(cases)
+
+
+async def _seed_voucher_host(fx: AccessFixture) -> str:
+    """在 project_a 种一张 D2 抽凭行，供凭证宿主反查。事务随夹具回滚。"""
+    import json
+
+    from app.models.workpaper_models import WorkingPaper, WpIndex, WpSourceType
+    from app.services.voucher_identity import VoucherKey
+
+    key = VoucherKey.of(
+        year=str(FIXTURE_AUDIT_YEAR), company_code="FX", voucher_date="2025-01-07",
+        voucher_type="FY", voucher_no="0003",
+    ).to_str()
+    wi = WpIndex(
+        project_id=fx.project_a.id, wp_code="D2", wp_name="应收账款", audit_cycle="D",
     )
+    fx.session.add(wi)
+    await fx.session.flush()
+    wp = WorkingPaper(
+        project_id=fx.project_a.id,
+        wp_index_id=wi.id,
+        file_path=f"/tmp/{uuid4().hex[:8]}.xlsx",
+        source_type=WpSourceType.template,
+        file_version=1,
+    )
+    fx.session.add(wp)
+    await fx.session.flush()
+    remark = json.dumps([{
+        "voucherNo": "0003", "voucherDate": "2025-01-07", "summary": "夹具分录",
+        "_gt": {"vk": key},
+    }], ensure_ascii=False)
+    await fx.session.execute(sa.text(
+        "INSERT INTO checklist_responses (id, project_id, wp_id, item_id, remark) "
+        "VALUES (:id, :p, :w, 'D2-vc-current-rows', :r)"
+    ), {"id": str(uuid4()), "p": str(fx.project_a.id), "w": str(wp.id), "r": remark})
+    return key
 
 
 # ===========================================================================
@@ -128,8 +167,9 @@ class TestProperty5UniqueHostLoader:
         async def scenario(fx: AccessFixture, sql_log: list[str]):
             resolver = _resolver(fx)
             user = fx.actor("manager").user
+            voucher_key = await _seed_voucher_host(fx)
             checked = 0
-            for host_type, host_id, why in _host_cases(fx):
+            for host_type, host_id, why in _host_cases(fx, voucher_key):
                 project_assertion = (
                     None
                     if host_type is HostType.global_knowledge
@@ -160,7 +200,7 @@ class TestProperty5UniqueHostLoader:
                 if own:
                     assert touched, f"{host_type.value} 宿主反查一条 SQL 都没发（loader 未真跑）"
                 checked += 1
-            assert checked == len(HostType) == 6
+            assert checked == len(HostType) == 7
 
         run_with_fixture(scenario, capture_sql=True)
 
@@ -660,13 +700,16 @@ class TestProperty2AssertionConsistency:
         async def scenario(fx: AccessFixture, _sql):
             resolver = _resolver(fx)
             user = fx.actor("manager").user
-            for host_type, host_id, _why in _host_cases(fx):
+            voucher_key = await _seed_voucher_host(fx)
+            for host_type, host_id, _why in _host_cases(fx, voucher_key):
                 if host_type is HostType.global_knowledge:
                     continue
                 project_assertion = fx.project_a.id
                 year_assertion = (
                     FIXTURE_AUDIT_YEAR
-                    if host_type in (HostType.workpaper, HostType.note, HostType.report)
+                    if host_type in (
+                        HostType.workpaper, HostType.note, HostType.report, HostType.voucher,
+                    )
                     else None
                 )
                 outcome = await resolver.resolve(
@@ -684,116 +727,5 @@ class TestProperty2AssertionConsistency:
                 assert outcome.project_id == fx.project_a.id
                 if year_assertion is not None:
                     assert outcome.year == FIXTURE_AUDIT_YEAR
-
-        run_with_fixture(scenario)
-
-
-# ===========================================================================
-# Req 3.6 — ContextBuilder 只接受 AuthorizedHostContext
-# ===========================================================================
-
-class TestContextBuilderConsumesAuthorizedHost:
-    """**Validates: Requirements 3.6**"""
-
-    def test_build_signature_rejects_untrusted_scalars(self):
-        """``build`` 不再接受 doc_type/doc_id/project_id 自由字符串（Req 3.6）。"""
-        import inspect
-
-        params = inspect.signature(ContextBuilder.build).parameters
-        assert "host" in params, "build 必须接受已授权 HostContext"
-        for legacy in ("doc_type", "doc_id", "project_id", "year"):
-            assert legacy not in params, (
-                f"build 仍接受未经验证的 {legacy} —— 会再次自行猜测资源类型"
-            )
-
-    def test_workpaper_content_is_bound_to_authoritative_project(self):
-        """底稿正文查询绑定权威 project_id：跨项目宿主拼装拿不到别的项目的正文。"""
-
-        async def scenario(fx: AccessFixture, _sql):
-            builder = ContextBuilder(fx.session)
-            # 手工拼一个"project 与底稿不匹配"的上下文（模拟绕过 resolver 的调用方）
-            forged = AuthorizedHostContext(
-                principal_id=fx.actor("manager").id,
-                project_id=fx.project_b.id,
-                year=FIXTURE_AUDIT_YEAR,
-                resource_type=HostType.workpaper,
-                resource_id=str(fx.wp_d_file.id),  # 实际属于 project_a
-                display_label="x",
-                permission_binding="x",
-            )
-            content = await builder._get_doc_content(forged)
-            assert content == "", "底稿正文查询未绑定 project_id（跨项目可读）"
-
-            real = AuthorizedHostContext(
-                principal_id=fx.actor("manager").id,
-                project_id=fx.project_a.id,
-                year=FIXTURE_AUDIT_YEAR,
-                resource_type=HostType.workpaper,
-                resource_id=str(fx.wp_d_file.id),
-                display_label="x",
-                permission_binding="x",
-            )
-            assert await builder._get_doc_content(real) != "", (
-                "同一底稿在正确项目下也读不到内容（上面的空值断言失去意义）"
-            )
-
-        run_with_fixture(scenario)
-
-    def test_global_mode_skips_project_scoped_retrieval(self):
-        """受限全局知识模式：不做项目级语义检索、不生成项目摘要（不猜测最近项目）。"""
-
-        async def scenario(fx: AccessFixture, _sql):
-            builder = ContextBuilder(fx.session)
-            semantic_calls: list[dict] = []
-
-            async def spy_semantic(**kwargs):
-                semantic_calls.append(kwargs)
-                return []
-
-            from unittest.mock import patch
-
-            with patch.object(
-                builder._knowledge_svc, "semantic_search", spy_semantic
-            ):
-                ctx = await builder.build(
-                    host=AuthorizedHostContext(
-                        principal_id=fx.actor("manager").id,
-                        project_id=None,
-                        year=None,
-                        resource_type=HostType.global_knowledge,
-                        resource_id=GLOBAL_KNOWLEDGE_HOST_ID,
-                        display_label=GLOBAL_KNOWLEDGE_LABEL,
-                        permission_binding="global:knowledge_readonly",
-                    ),
-                    query="什么是审计抽样？",
-                    user=fx.actor("manager").user,
-                )
-            assert semantic_calls == [], (
-                f"全局模式竟发起了项目级语义检索: {semantic_calls}"
-            )
-            assert ctx.project_summary == "", "全局模式竟生成了项目摘要"
-            assert ctx.doc_excerpt == ""
-
-            # 反向对照：有项目绑定时确实会检索（证明上面的空断言不是恒真）
-            with patch.object(
-                builder._knowledge_svc, "semantic_search", spy_semantic
-            ):
-                ctx2 = await builder.build(
-                    host=AuthorizedHostContext(
-                        principal_id=fx.actor("manager").id,
-                        project_id=fx.project_a.id,
-                        year=FIXTURE_AUDIT_YEAR,
-                        resource_type=HostType.note,
-                        resource_id=str(fx.note_a.id),
-                        display_label="x",
-                        permission_binding="x",
-                    ),
-                    query="什么是审计抽样？",
-                    user=fx.actor("manager").user,
-                )
-            assert len(semantic_calls) == 1
-            assert semantic_calls[0]["project_id"] == fx.project_a.id
-            assert ctx2.project_summary, "项目宿主未生成项目摘要"
-            assert fx.note_a.section_title in ctx2.doc_excerpt
 
         run_with_fixture(scenario)

@@ -235,9 +235,12 @@ async def run(stop_event: asyncio.Event) -> None:
     from app.services.consol_note_reaggregate_executor import execute_consol_note_reaggregate  # noqa: F401
     from app.services.formula_push import durable_job_executor as formula_push_durable_job_executor  # noqa: F401
     from app.services import voucher_sampling_jobs
+    from app.services import voucher_evidence_jobs
     from app.services import note_headless_refresh_executor  # noqa: F401
     if get_executor(voucher_sampling_jobs.OPERATION) is None:
         raise RuntimeError('抽凭任务执行器未注册')
+    if get_executor(voucher_evidence_jobs.OPERATION) is None:
+        raise RuntimeError('凭证识别任务执行器未注册')
     from app.services.formula_hub import refresh_executor as formula_hub_refresh_executor  # noqa: F401
 
     # 并发消费（多项目批量刷新不再串行排队）；任一循环异常只影响自己，其余继续

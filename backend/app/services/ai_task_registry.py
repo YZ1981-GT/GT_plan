@@ -159,6 +159,40 @@ PROMPT_VERSIONS: dict[str, tuple[PromptVersion, ...]] = {
             "为指定底稿字段起草供人工复核的文字。只陈述输入事实；资料不足时列待补证据，不得宣告通过。",
         ),
     ),
+    "voucher.evidence_extract": (
+        PromptVersion(
+            "voucher.evidence_extract",
+            "1.0.0",
+            "你是注册会计师审计助手。根据单据识别文字提取字段，只返回一个 JSON 对象，不要解释。"
+            "documentType 取 bank_receipt、invoice、shipping、statement、contract、voucher 之一；无法判断留空字符串。"
+            "记账凭证填写 voucherNo、voucherType、voucherDate（YYYY-MM-DD）、debitTotal、creditTotal、summary、"
+            "attachmentCount、preparer、reviewer、bookkeeper，以及 lines（数组，元素含 account、debit、credit、summary）。"
+            "其他单据填写 doc_no、date、amount、counterparty、summary。"
+            "不要编造文字里没有的内容；没有的文本字段留空字符串，没有的金额留 0。",
+        ),
+    ),
+    "voucher.check_note": (
+        PromptVersion(
+            "voucher.check_note",
+            "1.0.0",
+            "你是注册会计师审计助手。根据用户给出的凭证要素、账面比对和已发现的差异，起草一条单笔检查记录，供人工复核。"
+            "只陈述输入里已经给出的凭证号、日期、对方单位、账面金额、单据金额和差异。"
+            "输入里没有的金额、笔数、日期和单位不要写。"
+            "不要宣告审计通过，不要建议发表审计意见。"
+            "只返回一段中文，不要 JSON。",
+        ),
+    ),
+    "voucher.sample_summary": (
+        PromptVersion(
+            "voucher.sample_summary",
+            "1.0.0",
+            "你是注册会计师审计助手。根据用户给出的抽样事实，起草表级抽凭小结，供人工复核。"
+            "小结只使用输入中的样本笔数、金额覆盖、关键项目全查笔数、异常笔数、异常金额、错报上限，以及是否需要扩大样本。"
+            "输入里没有的金额和笔数不要写。错报上限未计算时不要编一个数字。"
+            "不要宣告总体可接受，不要建议发表审计意见。"
+            "只返回一段中文，不要 JSON。",
+        ),
+    ),
 }
 
 
@@ -175,6 +209,7 @@ def _task(
     context: str = "host_and_authorized_knowledge",
     tokens: int = 1500,
     actions: FrozenSet[str] | None = None,
+    mask: str | None = None,
 ) -> AiTaskSpec:
     versions = PROMPT_VERSIONS[prompt]
     if actions is None:
@@ -192,7 +227,7 @@ def _task(
         allowed_actions=actions,
         allowed_roles=roles,
         allowed_trust_zones=zones,
-        mask_policy="strict" if AiTrustZone.approved_provider in zones else "role_based",
+        mask_policy=mask or ("strict" if AiTrustZone.approved_provider in zones else "role_based"),
         context_recipe=context,
         prompt_id=prompt,
         prompt_version=versions[-1].version,
@@ -260,6 +295,24 @@ AI_TASK_SPECS: dict[str, AiTaskSpec] = {
         "workpaper.field_draft", risk=AiTaskRisk.normal, roles=_DRAFT_ROLES,
         zones=_LOCAL_OR_FIRM, prompt="workpaper.field_draft",
         verifier="preserve_note_facts", tokens=1200,
+    ),
+    # 凭证全文是客户数据：信任区不含外部供应商时仍用 strict，与台账 R9.3 一致。
+    "voucher.evidence_extract": _task(
+        "voucher.evidence_extract", risk=AiTaskRisk.normal, roles=_ALL_HUMAN_ROLES,
+        zones=_LOCAL_OR_FIRM, prompt="voucher.evidence_extract",
+        output="structured_fields", verifier="voucher_evidence_json",
+        writeback="none", tokens=800, mask="strict",
+    ),
+    # 凭证全文是客户数据，与 voucher.evidence_extract 一样强制 strict。
+    "voucher.check_note": _task(
+        "voucher.check_note", risk=AiTaskRisk.normal, roles=_DRAFT_ROLES,
+        zones=_LOCAL_OR_FIRM, prompt="voucher.check_note",
+        verifier="note_fact_claims", tokens=800, mask="strict",
+    ),
+    "voucher.sample_summary": _task(
+        "voucher.sample_summary", risk=AiTaskRisk.normal, roles=_DRAFT_ROLES,
+        zones=_LOCAL_OR_FIRM, prompt="voucher.sample_summary",
+        verifier="note_fact_claims", tokens=800, mask="strict",
     ),
 }
 

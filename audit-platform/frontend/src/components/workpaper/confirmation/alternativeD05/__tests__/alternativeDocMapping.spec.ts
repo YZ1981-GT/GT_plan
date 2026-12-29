@@ -47,7 +47,7 @@ function l05Keys(): string[] {
 }
 
 function backendSchemas(): Record<string, string[]> {
-  const src = read('backend/app/routers/wp_render_strategies/_confirmation_alt_doc_ocr.py')
+  const src = read('backend/app/services/voucher_doc_schemas.py')
   const body = /DOCUMENT_SCHEMAS: dict\[str, dict\[str, str\]\] = \{([\s\S]*?)\n\}\n/.exec(src)?.[1] ?? ''
   const out: Record<string, string[]> = {}
   for (const m of body.matchAll(/^    "(\w+)": \{([\s\S]*?)^    \},/gm)) {

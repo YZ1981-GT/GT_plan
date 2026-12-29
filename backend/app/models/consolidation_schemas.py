@@ -242,7 +242,7 @@ class EliminationSummary(BaseModel):
 
 
 # 合并工作底稿自动生成草稿分录（spec consol-elimination-single-source-push 需求 2，design §9.1）
-WorksheetOrigin = Literal["ws_equity_sim", "ws_internal_arap", "ws_internal_trade"]
+WorksheetOrigin = Literal["ws_equity_sim", "ws_internal_arap", "ws_internal_trade", "ws_internal_cashflow"]
 
 
 class WorksheetSourceLine(BaseModel):
@@ -254,6 +254,8 @@ class WorksheetSourceLine(BaseModel):
     detail: str | None = Field(default=None, max_length=200)
     direction: str = Field(default="", max_length=10)   # 借 / 贷（也认 debit / credit）
     amount: Decimal | None = None
+    # 只给内部现金流量抵销：现金流量表行次编码（CFS-xxx），不走科目名称映射
+    account_code: str | None = Field(default=None, max_length=40)
 
 
 class WorksheetSourceGroup(BaseModel):
@@ -281,13 +283,15 @@ class ServerWorksheetGenerationRequest(BaseModel):
     """服务端按已保存工作表生成草稿；客户端不再上传计算后的 groups。"""
 
     year: int
-    source_sheet_keys: list[Literal["equity_sim", "internal_arap", "internal_trade"]] = Field(
+    source_sheet_keys: list[Literal["equity_sim", "internal_arap", "internal_trade", "internal_cashflow"]] = Field(
         default_factory=lambda: ["equity_sim", "internal_arap", "internal_trade"],
         min_length=1,
-        max_length=3,
+        max_length=4,
     )
     expected_versions: dict[str, int] = Field(default_factory=dict)
     preview_token: str | None = Field(default=None, max_length=4096)
+    # 内部现金流付款 ≠ 收款时，用户已确认按较小金额抵销（不确认 ⇒ 428）
+    confirm_diffs: bool = False
 
 
 class LegacySheetConvertRequest(BaseModel):

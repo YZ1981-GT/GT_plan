@@ -191,5 +191,26 @@ def verify_ai_output(
                 verifier_id, "failed", "final_opinion_prohibited",
                 "AI 输出越过专业判断边界，已拒绝形成草稿", output_hash,
             )
+    elif verifier_id == "voucher_evidence_json":
+        if _json_object(stripped) is None:
+            return AiVerifierOutcome(
+                verifier_id, "failed", "evidence_json_invalid",
+                "识别结果不是 JSON 对象", output_hash,
+            )
 
     return AiVerifierOutcome(verifier_id, "passed", output_hash=output_hash)
+
+
+def _json_object(text: str) -> dict | None:
+    """去掉 ```json 围栏后必须是对象。不是对象则校验失败，调用方退回规则解析。"""
+    import json
+
+    body = (text or "").strip()
+    if "```" in body:
+        body = body.split("```json", 1)[-1] if "```json" in body else body.split("```", 1)[-1]
+        body = body.split("```", 1)[0]
+    try:
+        parsed = json.loads(body.strip())
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None

@@ -457,8 +457,13 @@ async def load_root_consol_records(
     year: int,
     *,
     template_type: str | None = None,
+    node_key: str | None = None,
 ) -> RootConsolNoteRecords:
-    """验证项目、年度与企业树后，只读加载根节点原始记录。"""
+    """验证项目、年度与企业树后，只读加载根节点（或给定中间层节点）的原始记录。
+
+    ``node_key`` 为中间层汇总节点时按该节点范围读取（spec consol-five-feature-closure R2.4），
+    不走根节点旧数据兜底；不给或等于根节点时行为不变。
+    """
     from app.services.consol_group_tree import ROLE_CONSOL
     from app.services.consol_node_scope import (
         NodeScopeError,
@@ -488,33 +493,48 @@ async def load_root_consol_records(
             "CONSOL_NOTE_ROOT_MISSING",
             "合并项目无法确定唯一企业树根节点，已中止附注导出",
         )
+    wanted = node_key if node_key and node_key != tree.node_key else None
+    if wanted is not None:
+        from app.services.consol_node_report_run import publishable_nodes
+
+        if wanted not in {n.node_key for n in publishable_nodes(tree)}:
+            raise ConsolNoteExportError(
+                "CONSOL_NOTE_NODE_INVALID",
+                f"节点 {wanted} 不是企业树上的中间层汇总节点，不能单独导出附注",
+                status=400,
+            )
     try:
-        scope = await resolve_node_scope(db, project_id, year, tree.node_key)
+        scope = await resolve_node_scope(db, project_id, year, wanted or tree.node_key)
     except NodeScopeError as exc:
         raise ConsolNoteExportError(
             "CONSOL_NOTE_ROOT_SCOPE_INVALID",
             str(exc),
             status=getattr(exc, "status", 400),
         ) from exc
-    if not scope.is_root_consol or scope.node_key != tree.node_key:
+    if wanted is None and (not scope.is_root_consol or scope.node_key != tree.node_key):
         raise ConsolNoteExportError(
             "CONSOL_NOTE_ROOT_SCOPE_INVALID",
             "合并附注读取范围不是当前企业树根节点，已中止导出",
+        )
+    if wanted is not None and scope.node_key != wanted:
+        raise ConsolNoteExportError(
+            "CONSOL_NOTE_ROOT_SCOPE_INVALID",
+            "合并附注读取范围与所选节点不一致，已中止导出",
         )
 
     records = await load_scoped_note_records(
         db,
         scope,
-        allow_root_legacy_fallback=True,
+        allow_root_legacy_fallback=wanted is None,
     )
     if not records:
         raise ConsolNoteExportError(
             "CONSOL_NOTE_ROOT_DATA_MISSING",
-            "合并项目根节点没有附注数据，请先完成重新汇总",
+            "所选节点没有附注数据，请先完成重新汇总" if wanted else "合并项目根节点没有附注数据，请先完成重新汇总",
         )
     return RootConsolNoteRecords(
         template_type=actual_template,
-        node_key=tree.node_key,
+        node_key=scope.node_key,
         records=list(records),
     )
 
@@ -527,8 +547,9 @@ async def load_root_consol_export_notes(
     template_type: str,
     index_sections: Sequence[dict[str, Any]],
     selected_sections: Sequence[str] | None = None,
+    node_key: str | None = None,
 ) -> list[ConsolExportNote]:
-    """加载并严格转换当前合并项目根节点的 Word 导出章节。"""
+    """加载并严格转换当前合并项目根节点（或中间层节点）的 Word 导出章节。"""
     from app.services.consol_note_formula_service import consol_note_tables
 
     root = await load_root_consol_records(
@@ -536,6 +557,7 @@ async def load_root_consol_export_notes(
         project_id,
         year,
         template_type=template_type,
+        node_key=node_key,
     )
     return adapt_root_consol_records(
         root.records,
@@ -548,11 +570,30 @@ async def load_root_consol_export_notes(
     )
 
 
+async def load_node_export_notes(
+    db: AsyncSession, project_id: UUID, year: int, *,
+    project_template_type: str | None, selected_sections: Sequence[str] | None, node_key: str,
+) -> list[ConsolExportNote]:
+    """合并项目中间层节点的附注 Word 导出章节（与根节点同一转换，spec consol-five-feature-closure R2）。"""
+    from app.services.note_section_catalog import build_variant_key, normalize_template_type
+    from app.services.note_word_exporter import _load_section_code_index
+
+    template_type = normalize_template_type(project_template_type)
+    return await load_root_consol_export_notes(
+        db, project_id, year,
+        template_type=template_type,
+        index_sections=_load_section_code_index(build_variant_key(template_type, "consolidated")),
+        selected_sections=selected_sections,
+        node_key=node_key,
+    )
+
+
 __all__ = [
     "ConsolExportNote",
     "ConsolNoteExportError",
     "RootConsolNoteRecords",
     "adapt_root_consol_records",
+    "load_node_export_notes",
     "load_root_consol_export_notes",
     "load_root_consol_records",
 ]

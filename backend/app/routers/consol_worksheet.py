@@ -156,6 +156,21 @@ def _view_error(err) -> HTTPException:
     return HTTPException(status_code=getattr(err, "status", 404), detail=str(err))
 
 
+@router.get("/cash-flow-items")
+async def get_cash_flow_items(
+    project_id: UUID = Query(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("readonly")),
+):
+    """内部现金流抵消表可选的项目：本项目合并现金流量表明细行 + 流入 / 流出方向（spec consol-five-feature-closure R3）。"""
+    from app.services.consol_cash_flow import cash_flow_items
+    from app.services.consol_report_values import load_report_rows, resolve_consol_standard
+
+    standard = await resolve_consol_standard(db, project_id)
+    return {"applicable_standard": standard,
+            "items": cash_flow_items(await load_report_rows(db, standard, project_id))}
+
+
 @router.get("/report-trial")
 async def get_report_trial(
     project_id: UUID = Query(...),
@@ -210,16 +225,19 @@ async def get_report_breakdown(
 async def drill_entries(
     project_id: UUID = Query(...),
     row_code: str = Query(..., description="报表行次"),
-    measure: str = Query(..., description="elim_equity / elim_trade / adjustment / consolidated"),
+    measure: str = Query(..., description="elim_equity / elim_trade / adjustment / consolidated / consolidated_with_drafts"),
     node_key: str | None = Query(None, description="汇总节点；不传取根合并节点"),
     year: int | None = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_project_access("readonly")),
 ):
-    """报表行 → 分录明细（§五 穿透）：只计已审批、已归属到该节点子树的分录；贡献之和 = 该行该列。"""
-    from app.services.consol_report_view_service import ViewError, load_entry_drill
+    """报表行 → 分录明细（§五 穿透）：只计已审批、已归属到该节点子树的分录；贡献之和 = 该行该列。
 
-    ctx = await _view_context(db, project_id, year)
+    ``consolidated_with_drafts`` = 试算页「含草稿预览」列：另计草稿与待审批分录（只作对照）。
+    """
+    from app.services.consol_report_view_service import MEASURE_WITH_DRAFTS, ViewError, load_entry_drill
+
+    ctx = await _view_context(db, project_id, year, include_drafts=measure == MEASURE_WITH_DRAFTS)
     try:
         return {"year": ctx.year, **await load_entry_drill(
             db, ctx, row_code=row_code, measure=measure, node_key=node_key,

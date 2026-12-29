@@ -88,6 +88,7 @@ _RESOURCE_BY_HOST: dict[HostType, ResourceType] = {
     HostType.knowledge_doc: ResourceType.knowledge_doc,
     HostType.knowledge_folder: ResourceType.knowledge_folder,
     HostType.global_knowledge: ResourceType.global_knowledge,
+    HostType.voucher: ResourceType.voucher,
 }
 
 #: 底稿 gate 的读入口（已登记于 ``ActionMatrix``：entrypoint/method/action 三元组）。
@@ -446,6 +447,12 @@ class ResourceAccessResolver:
                 return self._deny(
                     principal_id, project_hint, AiChatDenialCode.invalid_resource_id
                 )
+        elif resource_type is ResourceType.voucher:
+            # 凭证键不是 UUID。空串在这里拒绝；格式由凭证宿主再判。
+            if not resource_id or not resource_id.strip():
+                return self._deny(
+                    principal_id, project_hint, AiChatDenialCode.invalid_resource_id
+                )
         else:
             if _coerce_uuid(resource_id) is None:
                 return self._deny(
@@ -481,6 +488,12 @@ class ResourceAccessResolver:
                 user, principal_id, resource_id, action,
                 project_hint=host.project_id if host is not None else project_hint,
                 role=role,
+            )
+        if resource_type is ResourceType.voucher:
+            from app.services.ai_chat.voucher_host import authorize_voucher
+
+            return await authorize_voucher(
+                self, user, principal_id, resource_id, action, role, project_hint,
             )
 
         # 未注册资源类型（attachment）→ fail-closed

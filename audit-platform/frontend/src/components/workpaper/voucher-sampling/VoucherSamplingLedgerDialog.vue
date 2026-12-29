@@ -12,7 +12,7 @@
         <el-radio-button value="batches" :disabled="!batchIds?.length" data-testid="ledger-scope-batches">本次一键抽凭</el-radio-button>
         <el-radio-button value="all" data-testid="ledger-scope-all">全部抽凭底稿</el-radio-button>
       </el-radio-group>
-      <el-button size="small" :disabled="busy" data-testid="ledger-summarize" @click="summarizeAll">一键汇总</el-button>
+      <el-button size="small" :disabled="busy" data-testid="ledger-summarize" @click="summarizeAll">刷新全部抽凭</el-button>
       <el-button v-if="jobId" size="small" type="danger" plain :disabled="busy" data-testid="ledger-undo" @click="undoBatch">
         撤销本次一键抽凭
       </el-button>
@@ -20,6 +20,9 @@
       <el-button size="small" :disabled="busy || !vouchers.length" data-testid="ledger-upload" @click="pickFiles">上传电子凭证</el-button>
       <el-button size="small" type="primary" :disabled="busy || !recognizable.length" data-testid="ledger-recognize" @click="recognizeAll">
         一键识别填充
+      </el-button>
+      <el-button size="small" :disabled="busy || !vouchers.length" data-testid="ledger-adopt" @click="adoptYes">
+        采纳「是」的建议
       </el-button>
       <el-checkbox v-model="onlyPending" size="small" :disabled="busy">只识别还没识别的</el-checkbox>
       <el-button size="small" type="danger" plain :disabled="busy || !selectedPlaces.length" data-testid="ledger-delete-selected" @click="deleteSelected">
@@ -29,6 +32,7 @@
       <input ref="fileInput" type="file" multiple hidden :accept="ACCEPT" data-testid="ledger-file-input" @change="onFiles" />
     </div>
     <p class="ledger-summary" data-testid="ledger-summary">{{ summaryText }}</p>
+    <p v-if="recognizeProgress" class="ledger-summary" data-testid="ledger-recognize-progress">{{ recognizeProgress }}</p>
 
     <div v-if="fileRows.length" class="ledger-files" data-testid="ledger-files">
       <p>{{ filesText }}</p>
@@ -42,13 +46,13 @@
             <tr v-for="(row, i) in fileRows" :key="i" data-testid="ledger-file-row">
               <td>{{ row.file.name }}</td>
               <td>
-                <el-tag :type="row.status === 'matched' ? 'success' : row.status === 'ambiguous' ? 'warning' : 'info'" size="small">
+                <el-tag :type="row.status === 'matched' ? 'success' : row.status === 'unmatched' || row.status === 'duplicate' ? 'info' : 'warning'" size="small">
                   {{ MATCH_STATUS_LABELS[row.status] }}
                 </el-tag>
               </td>
               <td>
                 <el-select
-                  v-if="row.status !== 'duplicate'"
+                  v-if="row.status !== 'duplicate' && !(row.plan && row.plan.length > 1)"
                   v-model="row.voucherKey"
                   size="small"
                   filterable
@@ -61,7 +65,25 @@
                   <el-option v-for="opt in optionsFor(row, voucherOptions)" :key="opt.key" :label="opt.label" :value="opt.key" />
                 </el-select>
               </td>
-              <td>{{ row.result || row.reason }}</td>
+              <td>
+                <div>{{ row.result || row.reason }}</div>
+                <div v-if="row.plan && row.plan.length > 1">
+                  <div v-for="(group, gi) in row.plan" :key="gi" class="ledger-plan">
+                    第 {{ group.pages.join('、') }} 页
+                    <el-select
+                      v-model="group.voucherKey"
+                      size="small"
+                      filterable
+                      clearable
+                      placeholder="按页选择凭证"
+                      :disabled="busy"
+                      data-testid="ledger-plan-voucher"
+                    >
+                      <el-option v-for="opt in optionsFor(row, voucherOptions)" :key="opt.key" :label="opt.label" :value="opt.key" />
+                    </el-select>
+                  </div>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -69,7 +91,7 @@
       <div class="ledger-files__actions">
         <el-button size="small" :disabled="busy" @click="fileRows = []">取消</el-button>
         <el-button size="small" type="primary" :loading="uploading" :disabled="!uploadableRows(fileRows).length || busy && !uploading" data-testid="ledger-upload-confirm" @click="uploadAll">
-          上传 {{ uploadableRows(fileRows).length }} 个
+          确认挂载 {{ uploadableRows(fileRows).length }} 个
         </el-button>
       </div>
     </div>
@@ -95,6 +117,11 @@
                 </el-table-column>
                 <el-table-column prop="source_label" label="来源" width="80" />
                 <el-table-column prop="phase_label" label="阶段" width="56" />
+                <el-table-column label="操作" width="88">
+                  <template #default="{ row: p }">
+                    <el-button link type="primary" size="small" data-testid="ledger-open-wp" @click="openWorkpaper(p)">打开底稿</el-button>
+                  </template>
+                </el-table-column>
                 <el-table-column label="核对" width="64">
                   <template #default="{ row: p }">{{ p.checked ? '已核对' : '未测' }}</template>
                 </el-table-column>
@@ -129,8 +156,16 @@
             </template>
           </el-table-column>
           <el-table-column prop="status_label" label="备注" min-width="140" show-overflow-tooltip />
-          <el-table-column label="操作" width="64" fixed="right">
+          <el-table-column label="操作" width="150" fixed="right">
             <template #default="{ row }">
+              <el-button
+                v-if="row.key" link type="primary" size="small" data-testid="ledger-ask-ai"
+                @click="askVoucher(row)"
+              >问 AI</el-button>
+              <el-button
+                v-if="voucherRoute(row)" link type="primary" size="small" data-testid="ledger-view-voucher"
+                @click="router.push(voucherRoute(row)!)"
+              >查看凭证</el-button>
               <el-button
                 link type="danger" size="small" :disabled="busy || !deletable(row.places).length" data-testid="ledger-delete-voucher"
                 @click="() => deleteRows(row.places, `凭证 ${row.label}`)"
@@ -177,6 +212,9 @@
     <ul v-if="log.length" class="ledger-log" data-testid="ledger-log">
       <li v-for="(line, i) in log" :key="i">{{ line }}</li>
     </ul>
+    <div v-if="askHost" class="ledger-ask" data-testid="ledger-ask-panel">
+      <PlatformAiChatPanel :host="askHost" :visible="true" />
+    </div>
     <template #footer>
       <span class="ledger-note">识别只把电子凭证说明写进抽凭表的支持性文件栏，不勾核对项、不下结论；删除会把行从底稿抽凭表里去掉。写入前请先关闭正在编辑的相关底稿。</span>
       <el-button :disabled="busy" @click="emit('update:modelValue', false)">关闭</el-button>
@@ -186,15 +224,20 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import PlatformAiChatPanel from '@/components/ai/PlatformAiChatPanel.vue'
+import { buildVoucherHost } from '@/composables/useAiHostContext'
+import { voucherViewRoute, workpaperSheetRoute } from './ledgerNavigation'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http, { downloadFile } from '@/utils/http'
+import { newUuid } from '@/utils/uuid'
 import { handleApiError } from '@/utils/errorHandler'
 import { fmtAmount } from '@/utils/formatters'
 import {
   MATCH_STATUS_LABELS,
-  buildFileRows,
   matchSummary,
   optionsFor,
+  rowsFromStage,
   uploadableRows,
   type FileRow,
   type VoucherOption,
@@ -247,11 +290,13 @@ interface Ledger {
     recognized: Record<string, number>
     unresolved: number
     skipped_rows: number
+    adopted_without_open?: number
+    adopted_without_open_text?: string
   }
   vouchers: LedgerVoucher[]
 }
 
-const ACCEPT = '.pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,.ofd,.xml'
+const ACCEPT = '.pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,.ofd,.xml,.zip'
 const MAX_FILES = 500
 const VERDICT_TAG: Record<string, 'success' | 'danger' | 'info'> = {
   consistent: 'success',
@@ -262,11 +307,56 @@ const VERDICT_TAG: Record<string, 'success' | 'danger' | 'info'> = {
 const props = defineProps<{ modelValue: boolean; projectId: string; batchIds?: string[]; jobId?: string }>()
 const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void; (e: 'changed'): void }>()
 
+const router = useRouter()
+function openWorkpaper(place: LedgerPlace) {
+  void router.push(workpaperSheetRoute(props.projectId, place.wp_id, place.sheet_name))
+}
+function voucherRoute(row: LedgerVoucher) {
+  const account = row.places.find(place => place.account_code)?.account_code
+  return voucherViewRoute(props.projectId, row.key, account)
+}
+const askKey = ref('')
+function askVoucher(row: LedgerVoucher) {
+  if (!row.key) return
+  askKey.value = row.key
+}
+const askHost = computed(() => (
+  askKey.value ? buildVoucherHost({ voucherKey: askKey.value, projectId: props.projectId }) : null
+))
+async function undoBatch() {
+  if (!props.jobId || busy.value) return
+  const accepted = await ElMessageBox.confirm(
+    '只撤销本次写入、还没核对的行。已核对的行会保留。',
+    '撤销本次一键抽凭',
+    { type: 'warning', confirmButtonText: '撤销', cancelButtonText: '取消' },
+  ).then(() => true, () => false)
+  if (!accepted) return
+  deleting.value = true
+  try {
+    const { data } = await http.post(`/api/projects/${props.projectId}/sampling/batch-jobs/${props.jobId}/undo`)
+    const tables = (data?.tables ?? []) as Array<{ status: string; reason?: string; kept?: unknown[] }>
+    const undone = tables.filter(row => row.status === 'undone').length
+    const skipped = tables.filter(row => row.status !== 'undone')
+    const kept = tables.reduce((n, row) => n + (row.kept?.length ?? 0), 0)
+    let text = `已撤销 ${undone} 张表`
+    if (kept) text += `，保留已核对 ${kept} 行`
+    if (skipped.length) text += `，跳过 ${skipped.length} 张：` + skipped.map(row => row.reason || '').filter(Boolean).join('；')
+    ElMessage.success(text)
+    emit('changed')
+    await load()
+  } catch (e) {
+    handleApiError(e, '撤销失败')
+  } finally {
+    deleting.value = false
+  }
+}
+
 const scope = ref<'batches' | 'all'>('all')
 const ledger = ref<Ledger | null>(null)
 const loading = ref(false)
 const uploading = ref(false)
 const recognizing = ref(false)
+const recognizeProgress = ref('')
 const matching = ref(false)
 const keyword = ref('')
 const tab = ref('vouchers')
@@ -276,11 +366,12 @@ const fileRows = ref<FileRow[]>([])
 const voucherOptions = ref<VoucherOption[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
 const deleting = ref(false)
+const adopting = ref(false)
 const selectedVouchers = ref<LedgerVoucher[]>([])
 const selectedLines = ref<LedgerPlace[]>([])
 
 const base = computed(() => `/api/projects/${props.projectId}/sampling/ledger`)
-const busy = computed(() => loading.value || uploading.value || recognizing.value || matching.value || deleting.value)
+const busy = computed(() => loading.value || uploading.value || recognizing.value || matching.value || deleting.value || adopting.value)
 /** 当前页签勾选的抽凭表行（凭证清单页勾凭证 = 该凭证的全部行）。 */
 const selectedPlaces = computed(() => deletable(
   tab.value === 'vouchers' ? selectedVouchers.value.flatMap((v) => v.places) : selectedLines.value,
@@ -309,16 +400,21 @@ const summaryText = computed(() => {
   ]
   if (s.unresolved) parts.push(`${s.unresolved} 张没认出是哪张凭证`)
   if (s.skipped_rows) parts.push(`${s.skipped_rows} 行缺日期或凭证号未列入`)
+  parts.push(s.adopted_without_open_text || `没打开过附件就采纳 ${s.adopted_without_open ?? 0} 笔`)
   return parts.join('；')
 })
 
+// 看板 ?open=ledger 挂载时弹窗已经打开。watch 默认不跑，台账会停在 0 张。
 watch(() => props.modelValue, (open) => {
-  if (!open) return
+  if (!open) {
+    askKey.value = ''
+    return
+  }
   scope.value = props.batchIds?.length ? 'batches' : 'all'
   fileRows.value = []
   log.value = []
-  void load()
-})
+  void load().then(() => { void resumeRecognizeJob() })
+}, { immediate: true })
 
 function params() {
   return activeBatchIds.value.length ? { batch_ids: activeBatchIds.value.join(',') } : {}
@@ -347,35 +443,6 @@ async function load() {
 /** 底稿里还在的行才能删（「底稿中已无此行」只是日志记录）。 */
 function deletable(places: LedgerPlace[]): LedgerPlace[] {
   return places.filter((p) => p.entry_id && p.status !== 'row_missing')
-}
-
-
-async function undoBatch() {
-  if (!props.jobId || busy.value) return
-  const accepted = await ElMessageBox.confirm(
-    '只撤销本次写入、还没核对的行。已核对的行会保留。',
-    '撤销本次一键抽凭',
-    { type: 'warning', confirmButtonText: '撤销', cancelButtonText: '取消' },
-  ).then(() => true, () => false)
-  if (!accepted) return
-  deleting.value = true
-  try {
-    const { data } = await http.post(`/api/projects/${props.projectId}/sampling/batch-jobs/${props.jobId}/undo`)
-    const tables = (data?.tables ?? []) as Array<{ status: string; reason?: string; kept?: unknown[] }>
-    const undone = tables.filter(row => row.status === 'undone').length
-    const skipped = tables.filter(row => row.status !== 'undone')
-    const kept = tables.reduce((n, row) => n + (row.kept?.length ?? 0), 0)
-    let message = `已撤销 ${undone} 张表`
-    if (kept) message += `，保留已核对 ${kept} 行`
-    if (skipped.length) message += `，跳过 ${skipped.length} 张：` + skipped.map(row => row.reason || '').filter(Boolean).join('；')
-    ElMessage.success(message)
-    await load()
-    emit('changed')
-  } catch (e) {
-    handleApiError(e, '撤销失败')
-  } finally {
-    deleting.value = false
-  }
 }
 
 async function deleteSelected() {
@@ -447,15 +514,18 @@ async function onFiles(event: Event) {
   }
   matching.value = true
   try {
-    const res = await http.post(`${base.value}/attachments/match`, {
-      file_names: files.map((f) => f.name),
-      batch_ids: activeBatchIds.value,
+    const form = new FormData()
+    files.forEach((file) => form.append('files', file))
+    if (activeBatchIds.value.length) form.append('batch_ids', activeBatchIds.value.join(','))
+    const res = await http.post(`${base.value}/attachments/stage`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 180000,
     })
     const data = res.data || {}
     voucherOptions.value = data.vouchers || []
-    fileRows.value = buildFileRows(files, data.items || [])
+    fileRows.value = rowsFromStage(data.items || [])
   } catch (e) {
-    handleApiError(e, '匹配电子凭证')
+    handleApiError(e, '暂存并识别电子凭证')
   } finally {
     matching.value = false
   }
@@ -467,29 +537,77 @@ async function uploadAll() {
   let ok = 0
   try {
     for (const row of rows) {
-      const form = new FormData()
-      form.append('file', row.file)
-      form.append('voucher_key', row.voucherKey)
       try {
-        const res = await http.post(`${base.value}/attachments`, form, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-          timeout: 180000,
-          _silent: true,
-        } as any)
-        const data = res.data || {}
-        if (data.status === 'skipped') {
-          row.result = `跳过：${data.reason}`
+        if (row.attachmentId && row.plan && row.plan.length > 1) {
+          const res = await http.post(`${base.value}/attachments/stage/confirm`, {
+            attachment_id: row.attachmentId,
+            groups: row.plan.map((group) => ({ pages: group.pages, voucher_key: group.voucherKey })),
+          }, { _silent: true } as any)
+          const data = res.data || {}
+          ok += data.items?.length || 1
+          row.result = '已按页挂上'
+        } else if (row.attachmentId) {
+          const res = await http.post(`${base.value}/attachments/stage/confirm`, {
+            attachment_id: row.attachmentId,
+            voucher_key: row.voucherKey,
+          }, { _silent: true } as any)
+          const data = res.data || {}
+          const mounted = data.items?.[0] || {}
+          if (mounted.status === 'skipped') row.result = `跳过：${mounted.reason}`
+          else {
+            ok += 1
+            row.result = `已挂到 ${(mounted.linked || []).join('、')}` + (mounted.denied?.length ? `；无编辑权限未挂：${mounted.denied.join('、')}` : '')
+          }
         } else {
-          ok += 1
-          row.result = `已挂到 ${(data.linked || []).join('、')}` + (data.denied?.length ? `；无编辑权限未挂：${data.denied.join('、')}` : '')
+          const form = new FormData()
+          form.append('file', row.file)
+          form.append('voucher_key', row.voucherKey)
+          const res = await http.post(`${base.value}/attachments`, form, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 180000,
+            _silent: true,
+          } as any)
+          const data = res.data || {}
+          if (data.status === 'skipped') {
+            row.result = `跳过：${data.reason}`
+          } else {
+            ok += 1
+            row.result = `已挂到 ${(data.linked || []).join('、')}` + (data.denied?.length ? `；无编辑权限未挂：${data.denied.join('、')}` : '')
+          }
         }
       } catch (e) {
         row.result = `失败：${failureText(e)}`
       }
     }
-    ElMessage.success(`上传 ${ok} 个电子凭证`)
+    ElMessage.success(`确认挂载 ${ok} 个电子凭证`)
   } finally {
     uploading.value = false
+  }
+  await load()
+}
+
+async function adoptYes() {
+  adopting.value = true
+  try {
+    const res = await http.post(`${base.value}/adopt`, {
+      mode: 'batch',
+      batch_ids: activeBatchIds.value,
+      rows: [],
+    }, { timeout: 180000 })
+    const data = res.data || {}
+    const skipped = (data.skipped || []) as Array<{ reason?: string; voucher_no?: string }>
+    const head = skipped.slice(0, 5).map((item) => {
+      const who = item.voucher_no ? `${item.voucher_no}：` : ''
+      return `${who}${item.reason || '跳过'}`
+    })
+    const extra = head.length ? `。跳过：${head.join('；')}` : ''
+    if (data.adopted) ElMessage.success(`${data.message || '已采纳'}${extra}`)
+    else ElMessage.warning(`${data.message || '没有可采纳的建议'}${extra}`)
+    emit('changed')
+  } catch (e) {
+    handleApiError(e, '采纳核对建议')
+  } finally {
+    adopting.value = false
   }
   await load()
 }
@@ -510,22 +628,53 @@ async function recognizeAll() {
     return
   }
   recognizing.value = true
+  recognizeProgress.value = '正在提交识别任务…'
   log.value = []
   try {
-    for (const [i, v] of targets.entries()) {
-      try {
-        const res = await http.post(`${base.value}/recognize`, { voucher_key: v.key }, { timeout: 240000, _silent: true } as any)
-        const data = res.data || {}
-        const denied = data.denied?.length ? `；无编辑权限未写：${data.denied.join('、')}` : ''
-        log.value.push(`${i + 1}/${targets.length} ${v.label}：${data.label}，${data.message}${denied}`)
-      } catch (e) {
-        log.value.push(`${i + 1}/${targets.length} ${v.label}：${failureText(e)}`)
-      }
-    }
-  } finally {
+    const res = await http.post(`${base.value}/recognize-job`, {
+      voucher_keys: targets.map((v) => v.key),
+      operation_id: newUuid(),
+    }, { _silent: true } as any)
+    const job = res.data as { job_id: string }
+    await watchRecognizeJob(job.job_id)
+  } catch (e) {
+    recognizeProgress.value = ''
+    handleApiError(e, '提交识别任务')
     recognizing.value = false
   }
-  await load()
+}
+
+async function resumeRecognizeJob() {
+  try {
+    const res = await http.get(`${base.value}/recognize-job`, { _silent: true, _background: true } as any)
+    const job = (res.data as { job?: { job_id: string, status: string } | null }).job
+    if (!job || ['succeeded', 'failed', 'cancelled'].includes(job.status) || recognizing.value) return
+    recognizing.value = true
+    await watchRecognizeJob(job.job_id)
+  } catch {
+    // 接不上进度不影响台账本身
+  }
+}
+
+async function watchRecognizeJob(jobId: string) {
+  const terminal = new Set(['succeeded', 'failed', 'cancelled'])
+  try {
+    for (;;) {
+      const res = await http.get(`/api/projects/${props.projectId}/platform-jobs/${jobId}`, { _silent: true, _background: true } as any)
+      const job = res.data as { status: string, progress_current: number, progress_total: number, progress_message: string | null, error_message: string | null }
+      recognizeProgress.value = `${job.progress_current || 0}/${job.progress_total || 0} ${job.progress_message || job.status}`
+      if (terminal.has(job.status)) {
+        if (job.error_message) recognizeProgress.value += `。${job.error_message}`
+        break
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    }
+  } catch (e) {
+    handleApiError(e, '读取识别进度')
+  } finally {
+    recognizing.value = false
+    await load()
+  }
 }
 </script>
 
@@ -591,6 +740,11 @@ async function recognizeAll() {
 .ledger-muted {
   color: var(--gt-color-text-tertiary, #909399);
 }
+.ledger-ask {
+  margin-top: 8px;
+  max-height: 360px;
+  overflow: auto;
+}
 .ledger-log {
   margin: 10px 0 0;
   padding-left: 18px;
@@ -603,5 +757,11 @@ async function recognizeAll() {
   font-size: 12px;
   color: var(--gt-color-text-tertiary, #909399);
   line-height: 32px;
+}
+.ledger-plan {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **875** = 活跃 **3** + 已归档 **872**；
+> **统计**：全部 spec **877** = 活跃 **5** + 已归档 **872**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -18,11 +18,11 @@
 | --- | --- | --- | --- |
 | **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 89 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
-| **[合并 / 集团 / 三码企业树](#domain-consol)** | 37 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
+| **[合并 / 集团 / 三码企业树](#domain-consol)** | 38 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 113 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 524 | `backend/app/services/auto_data_resolvers` | — |
-| **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 28 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
-| **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 29 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 525 | `backend/app/services/auto_data_resolvers` | — |
+| **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 29 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
+| **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 30 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 31 | `backend/app/services/procedure_trim_engine.py` | — |
@@ -272,7 +272,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-consol"></a>
-## 合并 / 集团 / 三码企业树（37 个）
+## 合并 / 集团 / 三码企业树（38 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -301,6 +301,7 @@
 | 📦已归档 | [`consol-comprehensive-runtime-defect-closure`](_archive/40-consol-note-defect-closure-and-template-alignment/consol-comprehensive-runtime-defect-closure/requirements.md) | 13/14 | 合并模块运行缺陷收口：需求 |
 | 📦已归档 | [`consol-disclosure-note-persistence`](_archive/09-consolidation-phases/consol-disclosure-note-persistence/requirements.md) ⧉note | 9/9 | Requirements Document |
 | 📦已归档 | [`consol-elimination-single-source-push`](_archive/09-consolidation-phases/consol-elimination-single-source-push/requirements.md) | 65/65 | 需求文档：合并抵销分录单源与差额表推送（consol-elimination-single-source-push） |
+| 🟢活跃 | [`consol-five-feature-closure`](consol-five-feature-closure/requirements.md) | 17/19 | 合并五项功能闭环 · 需求 |
 | 📦已归档 | [`consol-node-key-isolation-and-shared-context`](_archive/24-consol-note-and-key-isolation/consol-node-key-isolation-and-shared-context/requirements.md) | 64/64 | 需求文档：合并节点隔离、共享上下文与工作底稿联动 |
 | 📦已归档 | [`consol-note-node-refresh-and-formula-orchestration`](_archive/25-2026-10-06-playwright-verified/consol-note-node-refresh-and-formula-orchestration/requirements.md) ⧉note | 28/28 | 需求文档：合并附注节点级自动刷新与公式编排 |
 | 📦已归档 | [`consol-note-refresh-multi-header-fix`](_archive/24-consol-note-and-key-isolation/consol-note-refresh-multi-header-fix/requirements.md) ⧉note | 4/4 | 完善合并附注刷新对多级表头的列定位 |
@@ -438,7 +439,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（524 个）
+## A~S 循环底稿业务（科目/程序/检查表）（525 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -897,6 +898,7 @@
 | 📦已归档 | [`trial-balance-cross-comparison`](_archive/05-business-features/trial-balance-cross-comparison/requirements.md) | 6/6 | Requirements Document |
 | 📦已归档 | [`trial-balance-version-timemachine`](_archive/05-business-features/trial-balance-version-timemachine/requirements.md) | 8/8 | Requirements Document |
 | 📦已归档 | [`voucher-check-sampling-integration`](_archive/05-business-features/voucher-check-sampling-integration/requirements.md) ⧉cycle | 14/14 | Requirements Document |
+| 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 7/11 | 需求：凭证附件识别、核对建议与 AI 记录 |
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
@@ -970,7 +972,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-voucher"></a>
-## 凭证 / 序时账 / 抽样审计（28 个）
+## 凭证 / 序时账 / 抽样审计（29 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -998,6 +1000,7 @@
 | 📦已归档 | [`sampling-compliance-closure`](_archive/05-business-features/sampling-compliance-closure/requirements.md) ⧉cycle | 25/25 | Requirements Document |
 | 📦已归档 | [`sampling-evaluation-and-governance-closure`](_archive/05-business-features/sampling-evaluation-and-governance-closure/requirements.md) ⧉cycle+platform | 19/19 | Requirements Document |
 | 📦已归档 | [`voucher-check-sampling-integration`](_archive/05-business-features/voucher-check-sampling-integration/requirements.md) ⧉cycle | 14/14 | Requirements Document |
+| 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 7/11 | 需求：凭证附件识别、核对建议与 AI 记录 |
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
@@ -1006,7 +1009,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-attachment"></a>
-## 附件 / 证据 / 归档与交付件（29 个）
+## 附件 / 证据 / 归档与交付件（30 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1038,6 +1041,7 @@
 | 📦已归档 | [`phase13-word-export`](_archive/01-phase-foundation/phase13-word-export/requirements.md) | 119/119 | Phase 13: 审计报告·报表·附注生成与导出 - 需求文档 |
 | 📦已归档 | [`phase16-evidence-package-and-versionline`](_archive/01-phase-foundation/phase16-evidence-package-and-versionline/requirements.md) | 126/126 | Phase 16: 取证包与版本链闭环 - 需求文档 |
 | 📦已归档 | [`platform-evidence-knowledge-ai-governance`](_archive/04-infra-architecture/platform-evidence-knowledge-ai-governance/requirements.md) ⧉attachment+platform | 101/101 | 需求文档：附件证据、知识库与 AI 治理闭环 |
+| 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 7/11 | 需求：凭证附件识别、核对建议与 AI 记录 |
 | 📦已归档 | [`wp-evidence-collection`](_archive/05-business-features/wp-evidence-collection/requirements.md) ⧉cycle | 19/19 | 需求文档：审计证据收集体系（wp-evidence-collection） |
 
 [↑ 返回概览](#top)

@@ -51,6 +51,26 @@ async def _resolve_year(db: AsyncSession, project_id: UUID, year: int | None) ->
     return int(resolved) if resolved is not None else 0
 
 
+async def ensure_shell_on_first_write(
+    db: AsyncSession, project_id: UUID, *, year: int | None, created_by: UUID | None,
+) -> bool:
+    """编制人第一次保存合并工作表 / 生成分录时自动建 A3-CONSOL 底稿壳（spec consol-five-feature-closure R4.1）。
+
+    已有壳不动（不改指针、不涨版本）；建壳失败只记日志，不挡住保存。返回本次是否新建。
+    """
+    import logging
+
+    try:
+        async with db.begin_nested():
+            if await get_consol_workpaper_shell(db, project_id) is not None:
+                return False
+            result = await ensure_consol_workpaper_shell(db, project_id, year=year, created_by=created_by)
+            return bool(result.get("created"))
+    except Exception as exc:  # noqa: BLE001 —— 附属动作，失败不影响工作表保存
+        logging.getLogger(__name__).warning("合并底稿壳自动建立失败（不影响保存）：%s", exc)
+        return False
+
+
 async def ensure_consol_workpaper_shell(
     db: AsyncSession,
     project_id: UUID,

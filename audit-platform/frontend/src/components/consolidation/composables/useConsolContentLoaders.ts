@@ -18,6 +18,21 @@ interface ReportState {
   runId: Ref<string | null>
   rowDigest: Ref<string | null>
   notice: Ref<string>
+  /** 正式结果已过期（仍可查看、不能导出 / 签字）；null = 未过期或不是正式结果 */
+  stale?: Ref<ConsolReportStale | null>
+  /** 当前正式结果是否企业树根节点（中间层节点不开放合并底稿导出与签字） */
+  isRoot?: Ref<boolean>
+}
+
+export interface ConsolReportStale {
+  reason: string
+  at: string | null
+}
+
+interface ReportMeta {
+  stale: ConsolReportStale | null
+  isRoot: boolean
+  notice: string
 }
 
 interface NoteTreeState {
@@ -31,7 +46,8 @@ interface LoaderOptions {
   year: () => number | null
   nodeKey: () => string
   isStandalone: () => boolean
-  isRootReportNode: () => boolean
+  /** 当前节点能否看正式结果：根节点与中间层汇总节点（spec consol-five-feature-closure R2） */
+  isPublishableReportNode: () => boolean
   reportType: () => string
   reportTemplateType: () => string
   reportMode: Ref<ConsolReportMode>
@@ -60,6 +76,8 @@ interface NoteTreeRequest {
 
 export function useConsolContentLoaders(options: LoaderOptions) {
   const reportCache = new Map<string, any[]>()
+  // 缓存命中时恢复过期标记与提示（只缓存行会让过期结果从缓存读出后看起来像未过期）
+  const reportMeta = new Map<string, ReportMeta>()
   const noteCache = new Map<string, any[]>()
 
   const reportGuard = createConsolRequestGuard(() => ({
@@ -96,6 +114,14 @@ export function useConsolContentLoaders(options: LoaderOptions) {
     options.report.operationRevision.value = null
     options.report.runId.value = null
     options.report.rowDigest.value = null
+    if (options.report.stale) options.report.stale.value = null
+    if (options.report.isRoot) options.report.isRoot.value = true
+  }
+
+  function applyMeta(meta: ReportMeta | undefined): void {
+    if (options.report.stale) options.report.stale.value = meta?.stale ?? null
+    if (options.report.isRoot) options.report.isRoot.value = meta?.isRoot ?? true
+    if (meta) options.report.notice.value = meta.notice
   }
 
   async function loadReport(forceRefresh = false): Promise<void> {
@@ -105,7 +131,7 @@ export function useConsolContentLoaders(options: LoaderOptions) {
       options.report.loading.value = false
       return
     }
-    const mode: ConsolReportMode = options.isRootReportNode()
+    const mode: ConsolReportMode = options.isPublishableReportNode()
       ? options.reportMode.value
       : 'preview'
     if (options.reportMode.value !== mode) options.reportMode.value = mode
@@ -119,6 +145,7 @@ export function useConsolContentLoaders(options: LoaderOptions) {
     if (!forceRefresh && reportCache.has(cacheKey)) {
       reportGuard.abort()
       options.report.rows.value = reportCache.get(cacheKey)!
+      applyMeta(reportMeta.get(cacheKey))
       options.report.loading.value = false
       options.report.error.value = ''
       return
@@ -145,8 +172,16 @@ export function useConsolContentLoaders(options: LoaderOptions) {
       options.report.operationRevision.value = envelope?.operation_revision ?? null
       options.report.runId.value = responseRunId
       options.report.rowDigest.value = envelope?.row_digest || null
-      options.report.notice.value = envelope?.notice || ''
+      const meta: ReportMeta = {
+        stale: envelope?.stale
+          ? { reason: envelope.stale_reason || '正式结果已过期', at: envelope.stale_at || null }
+          : null,
+        isRoot: envelope?.is_root ?? true,
+        notice: envelope?.notice || '',
+      }
+      applyMeta(meta)
       reportCache.set(reportKey({ ...request, runId: responseRunId }), rows)
+      reportMeta.set(reportKey({ ...request, runId: responseRunId }), meta)
       options.loadReportComments(`report_${request.reportType}`)
     } catch (error: any) {
       if (reportGuard.isStale(ticket) || isAborted(error)) return
@@ -160,7 +195,7 @@ export function useConsolContentLoaders(options: LoaderOptions) {
       options.report.error.value = message
       if (status === 409 && request.mode === 'published') {
         resetPublishedRun()
-        options.report.notice.value = '尚无正式结果，可切换到“实时预览”查看当前计算值'
+        options.report.notice.value = message || '尚无正式结果，可切换到“实时预览”查看当前计算值'
       }
     } finally {
       if (!reportGuard.isStale(ticket)) options.report.loading.value = false
@@ -217,6 +252,7 @@ export function useConsolContentLoaders(options: LoaderOptions) {
     reportGuard.abort()
     noteGuard.abort()
     reportCache.clear()
+    reportMeta.clear()
     noteCache.clear()
   }
 
@@ -239,6 +275,7 @@ export function useConsolContentLoaders(options: LoaderOptions) {
   /** 只清报表缓存（子企业数据变化后正式结果过期；附注目录不受影响、也不打断正在读的附注）。 */
   function clearReports(): void {
     reportCache.clear()
+    reportMeta.clear()
   }
 
   return {

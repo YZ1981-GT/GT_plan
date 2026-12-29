@@ -52,6 +52,8 @@ const props = withDefaults(
   { fileName: null, fileType: null, ocrStatus: null },
 )
 
+const emit = defineEmits<{ opened: [] }>()
+
 const loading = ref(false)
 const mounted = ref(false)
 const visible = ref(false)
@@ -157,6 +159,7 @@ async function open(event?: Event): Promise<void> {
     })
     mounted.value = true
     visible.value = true
+    emit('opened')
   } finally {
     if (mine === openSeq) {
       loading.value = false

@@ -234,6 +234,8 @@ async def _execute_push(
         refs["report_run_ids"] = dict(result.report_run_ids)
         refs["report_row_digests"] = dict(result.report_row_digests)
         refs["input_revision"] = claim.revision
+        if getattr(result, "node_report_run_ids", None):
+            refs["node_report_run_ids"] = {k: dict(v) for k, v in result.node_report_run_ids.items()}
         source_run = result.report_run_ids.get(str(claim.project_id))
         if source_run:
             refs["report_run_id"] = source_run
@@ -394,6 +396,8 @@ async def _execute_refresh(
     if result.report_run_id is not None:
         refs["report_run_id"] = str(result.report_run_id)
         refs["report_run_ids"] = {str(claim.project_id): str(result.report_run_id)}
+        if getattr(result, "node_report_run_ids", None):
+            refs["node_report_run_ids"] = {str(claim.project_id): dict(result.node_report_run_ids)}
         refs["report_row_digest"] = result.report_row_digest
         refs["input_revision"] = claim.revision
         refs["pushed_projects"] = [str(claim.project_id)]

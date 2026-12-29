@@ -247,7 +247,8 @@ async def test_materialize_is_idempotent_and_only_succeeded_operation_publishes(
     await db.flush()
     published = await resolve_published_run(db, p.id, YEAR)
     assert published is not None and published.id == first.run_id
-    selected_run, rows = await published_report_payload(db, p.id, YEAR, "balance_sheet")
+    selected_run, rows, state = await published_report_payload(db, p.id, YEAR, "balance_sheet")
+    assert state == {"stale": False, "stale_reason": None, "stale_at": None, "download_allowed": True}
     assert selected_run.id == first.run_id
     assert rows[0]["current_period_amount"] == "123.45"
 
@@ -415,7 +416,8 @@ async def test_report_endpoint_defaults_published_and_preview_is_zero_write(db: 
     published_rows = [{"row_code": "BS-002", "row_name": "货币资金", "current_period_amount": "123.45"}]
 
     async def fake_published(*_args, **_kwargs):
-        return run, published_rows
+        return run, published_rows, {"stale": False, "stale_reason": None, "stale_at": None,
+                                     "download_allowed": True}
 
     basis = SimpleNamespace(categories={}, tree=root)
     view = SimpleNamespace(

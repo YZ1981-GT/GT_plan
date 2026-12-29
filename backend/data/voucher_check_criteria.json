@@ -1,0 +1,231 @@
+{
+  "criteria": {
+    "original_complete": "原始凭证齐全",
+    "authorization": "授权审批",
+    "accounting": "账务处理正确",
+    "counterparty": "往来单位一致",
+    "cutoff": "截止正确"
+  },
+  "styles": {
+    "d1": {
+      "accuracyCheck": "accounting",
+      "appropriatenessCheck": "cutoff"
+    },
+    "d2": {
+      "check1": "accounting",
+      "check2": "cutoff",
+      "check3": "accounting",
+      "check5": "original_complete"
+    },
+    "d3": {
+      "checkItems.0": "original_complete",
+      "checkItems.1": "accounting",
+      "checkItems.2": "accounting",
+      "checkItems.3": "cutoff"
+    },
+    "d4_walk": "不适用",
+    "d4_cutoff": {
+      "isCutoff": "cutoff"
+    },
+    "d5": "不适用",
+    "d6": {
+      "check1": "accounting",
+      "check2": "original_complete",
+      "check4": "accounting"
+    },
+    "d7": {
+      "checkItems.0": "original_complete",
+      "checkItems.1": "accounting",
+      "checkItems.2": "accounting",
+      "checkItems.3": "cutoff"
+    },
+    "d7_post": {
+      "checkItems.0": "original_complete",
+      "checkItems.1": "accounting",
+      "checkItems.2": "accounting",
+      "checkItems.3": "cutoff"
+    },
+    "e1": "不适用",
+    "e1_debit": "不适用",
+    "e1_credit": {
+      "isProperlyApproved": "authorization"
+    },
+    "e1_journal": "不适用",
+    "f1_debit": {
+      "approvalOk": "authorization"
+    },
+    "f1_credit": "不适用",
+    "f2_purchase": "不适用",
+    "f2_material": "不适用",
+    "f2_56": "不适用",
+    "f4": {
+      "approvalProper": "authorization"
+    },
+    "f5": "不适用",
+    "g1": {
+      "check1DocsComplete": "original_complete",
+      "check2VoucherMatch": "accounting",
+      "check3Accounting": "accounting",
+      "check4Period": "cutoff",
+      "check6Approval": "authorization"
+    },
+    "g1_deriv": "不适用",
+    "g2_debit": {
+      "check1DocsComplete": "original_complete",
+      "check2VoucherMatch": "accounting",
+      "check3Accounting": "accounting",
+      "check4Period": "cutoff"
+    },
+    "g2_credit": {
+      "check1DocsComplete": "original_complete",
+      "check2VoucherMatch": "accounting",
+      "check3Accounting": "accounting",
+      "check4Period": "cutoff"
+    },
+    "g3_sub": {
+      "check1": "original_complete",
+      "check2": "accounting",
+      "check3": "accounting",
+      "check4": "cutoff"
+    },
+    "g4": {
+      "checkOriginalComplete": "original_complete",
+      "checkAuthorized": "authorization",
+      "checkAccountingCorrect": "accounting"
+    },
+    "g6": {
+      "checkOriginal": "original_complete",
+      "checkAuthorized": "authorization",
+      "checkAccounting": "accounting"
+    },
+    "g7": {
+      "check1Original": "original_complete",
+      "check2Authorization": "authorization",
+      "check3Accounting": "accounting",
+      "check4Amount": "accounting"
+    },
+    "g7_sample": "不适用",
+    "g8": {
+      "check1OriginalComplete": "original_complete",
+      "check2Authorization": "authorization",
+      "check3Accounting": "accounting"
+    },
+    "g9": {
+      "checkOriginal": "original_complete",
+      "checkAuthorized": "authorization",
+      "checkAccounting": "accounting"
+    },
+    "g10": {
+      "check1OriginalComplete": "original_complete",
+      "check2Authorization": "authorization",
+      "check3Accounting": "accounting"
+    },
+    "g11": {
+      "check1": "original_complete",
+      "check2": "authorization",
+      "check3": "accounting",
+      "check4": "cutoff",
+      "check5": "accounting"
+    },
+    "g12": {
+      "check1OriginalComplete": "original_complete",
+      "check2Authorization": "authorization",
+      "check3Accounting": "accounting"
+    },
+    "h1": "不适用",
+    "h1_dec": "不适用",
+    "h2_add": "不适用",
+    "h2_dec": "不适用",
+    "h3_cost": "不适用",
+    "h3_fair": "不适用",
+    "h4_add": {
+      "checks.check1": "original_complete",
+      "checks.check2": "accounting",
+      "checks.check3": "accounting",
+      "checks.check4": "cutoff",
+      "checks.check5": "counterparty"
+    },
+    "h4_dec": {
+      "checks.check1": "original_complete",
+      "checks.check2": "accounting",
+      "checks.check3": "accounting",
+      "checks.check4": "cutoff"
+    },
+    "h5_add": "不适用",
+    "h5_dec": "不适用",
+    "h6": {
+      "checks.0": "original_complete",
+      "checks.1": "accounting",
+      "checks.2": "accounting",
+      "checks.3": "cutoff"
+    },
+    "h8": {
+      "checks.check1": "original_complete",
+      "checks.check2": "accounting",
+      "checks.check3": "accounting",
+      "checks.check4": "cutoff"
+    },
+    "h10": "不适用",
+    "i1": {
+      "purchaseContractComplete": "original_complete",
+      "purchasePaymentApproved": "authorization",
+      "purchaseEntryCorrect": "accounting",
+      "investApproval": "authorization",
+      "investProcedureComplete": "original_complete",
+      "financeEntryCorrect": "accounting"
+    },
+    "i1_dec": "不适用",
+    "i2_material": "不适用",
+    "i2_staff": "不适用",
+    "i2_hours": "不适用",
+    "i2_outsource": "不适用",
+    "i2_targeted": {
+      "check1": "original_complete",
+      "check2": "accounting",
+      "check3": "accounting",
+      "check4": "cutoff"
+    },
+    "cutoff": "不适用",
+    "targeted": {
+      "check1": "original_complete",
+      "check2": "accounting",
+      "check3": "accounting",
+      "check4": "cutoff"
+    },
+    "k1": {
+      "checks.0": "original_complete",
+      "checks.1": "accounting",
+      "checks.2": "accounting",
+      "checks.3": "cutoff",
+      "checks.4": "counterparty"
+    },
+    "k3_voucher": "不适用",
+    "k5": "不适用",
+    "k8_amort": "不适用",
+    "k8_cutoff": {
+      "isCross": "cutoff",
+      "isTimely": "cutoff"
+    },
+    "k10": "不适用",
+    "k12": {
+      "checks.0": "original_complete",
+      "checks.1": "accounting",
+      "checks.2": "accounting",
+      "checks.3": "cutoff"
+    },
+    "k13": {
+      "checks.0": "original_complete",
+      "checks.1": "accounting",
+      "checks.2": "accounting",
+      "checks.3": "cutoff"
+    },
+    "l2": {
+      "check1": "original_complete",
+      "check2": "authorization",
+      "check3": "accounting",
+      "check4": "accounting",
+      "check5": "cutoff"
+    },
+    "l8_cutoff": "不适用"
+  }
+}

@@ -176,7 +176,8 @@ describe('EliminationSheet', () => {
     })
     expect(opts).toEqual({ silent: true })
     expect(wrapper.find('[data-testid="elim-pending-summary"]').text()).toBe('共 1 组，将新建 1')
-    expect(wrapper.find('[data-testid="elim-pending-missing"]').text()).toContain('模拟权益法、内部往来表尚无已保存的数据')
+    // 内部现金流也是来源（spec consol-five-feature-closure R3）
+    expect(wrapper.find('[data-testid="elim-pending-missing"]').text()).toContain('模拟权益法、内部往来、内部现金流表尚无已保存的数据')
     expect(wrapper.find('[data-testid="elim-pending-action-0"]').text()).toBe('将新建')
   })
 
@@ -248,6 +249,23 @@ describe('EliminationSheet', () => {
     })
     expect(message.success).toHaveBeenCalledWith('已生成草稿分录：新建 1 笔、删除 1 笔')
     expect(wrapper.emitted('changed')).toHaveLength(1)
+  })
+
+  it('内部现金流付款 ≠ 收款：生成前列出差异确认；取消不写库，确认后带 confirm_diffs', async () => {
+    const diff = { row: 2, payer: '甲', receiver: '乙', payer_amount: '50.00', receiver_amount: '40.00', difference: '10.00', used_amount: '40.00' }
+    api.previewEliminationsFromWorksheets.mockResolvedValue({ ...dryResult(), source_summary: { cashflow_diffs: [diff] } })
+    api.generateEliminationsFromWorksheets.mockResolvedValue({ ...dryResult(), dry_run: false, created: 1 })
+    const wrapper = mountSheet()
+    await flushPromises()
+    confirm.confirmDangerous.mockRejectedValueOnce(new Error('cancel'))
+    await wrapper.find('[data-testid="elim-pending-generate"]').trigger('click')
+    await flushPromises()
+    expect(api.generateEliminationsFromWorksheets).not.toHaveBeenCalled()
+    expect(confirm.confirmDangerous.mock.calls.at(-1)?.[0].message).toContain('第 2 行 甲 → 乙：付款 50.00、收款 40.00')
+
+    await wrapper.find('[data-testid="elim-pending-generate"]').trigger('click')
+    await flushPromises()
+    expect(api.generateEliminationsFromWorksheets.mock.calls[0][1]).toMatchObject({ confirm_diffs: true, preview_token: 'preview-token' })
   })
 
   it('没有可写入的变化 ⇒「生成草稿分录」禁用；预演失败在页面上说明（403 给权限提示）', async () => {

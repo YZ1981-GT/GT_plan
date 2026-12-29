@@ -56,12 +56,16 @@ async def test_declared_unsatisfied_lists_missing_type(world):
     other = await add_attachment(world, world.target, file_name="无关.pdf", attachment_type="evidence")
     await world._add(AttachmentWorkingPaper(attachment_id=other.id, wp_id=wp.id, association_type="evidence"))
     reqs = await evaluate_wp_evidence_requirements(world.db, wp.id)
-    assert _brief(reqs) == [("note", "票据影像", "recommended", False, False)]
+    # F3 在一键抽凭目录里，另带凭证影像（建议级，spec voucher-sampling-subject-rules R7.1）
+    assert _brief(reqs) == [
+        ("note", "票据影像", "recommended", False, False),
+        ("voucher", "记账凭证/原始单据影像", "recommended", False, False),
+    ]
     found = await _qc17(world, wp)
     assert [(f["rule_id"], f["severity"], f["message"]) for f in found] == [
-        ("QC-17", "warning", "建议补充：票据影像"),
+        ("QC-17", "warning", "建议补充：票据影像；记账凭证/原始单据影像"),
     ]
-    assert (found[0]["expected_value"], found[0]["actual_value"]) == (["note"], [])
+    assert (found[0]["expected_value"], found[0]["actual_value"]) == (["note", "voucher"], [])
 
 
 async def test_row_level_evidence_satisfies(world):
@@ -74,8 +78,10 @@ async def test_row_level_evidence_satisfies(world):
     reqs = await evaluate_wp_evidence_requirements(world.db, wp.id)
     # 与抽屉同一判定
     assert reqs == view["evidence_requirements"]
-    assert [(r["type"], r["satisfied"], r["provided_by"]) for r in reqs] == [("note", True, ["F3-5"])]
-    assert await _qc17(world, wp) == []
+    assert [(r["type"], r["satisfied"], r["provided_by"]) for r in reqs] == [
+        ("note", True, ["F3-5"]), ("voucher", False, []),   # 凭证影像是 R7.1 叠加的建议项
+    ]
+    assert [f["message"] for f in await _qc17(world, wp)] == ["建议补充：记账凭证/原始单据影像"]
 
 
 async def test_signed_copy_satisfies_a16(world):

@@ -56,6 +56,8 @@ class EliminationEntryType(str, enum.Enum):
     internal_ar_ap = "internal_ar_ap"
     unrealized_profit = "unrealized_profit"
     other = "other"
+    # 内部现金流量抵销：分录行的 account_code 是现金流量表行次（CFS-xxx），不进科目口径（V299）
+    internal_cashflow = "internal_cashflow"
 
 
 class TradeType(str, enum.Enum):

@@ -87,6 +87,7 @@ __all__ = [
 #: 这属于该宿主自己的权限域，不是回退到别人的 loader。
 HOST_BUSINESS_MODEL: dict[HostType, tuple[str, ...]] = {
     HostType.workpaper: (WorkingPaper.__tablename__, WpIndex.__tablename__),
+    HostType.voucher: (WorkingPaper.__tablename__, WpIndex.__tablename__),
     HostType.note: (DisclosureNote.__tablename__,),
     HostType.report: (FinancialReport.__tablename__,),
     HostType.knowledge_doc: (
@@ -104,6 +105,7 @@ GLOBAL_KNOWLEDGE_LABEL = "全局知识库（无项目上下文）"
 #: 前端"当前 AI 可见范围"提示使用；取值稳定，前端不自造第二份）。
 _PERMISSION_BINDING: dict[HostType, str] = {
     HostType.workpaper: "workpaper:gate_wp",
+    HostType.voucher: "workpaper:gate_wp",
     HostType.note: "project:member",
     HostType.report: "project:member",
     HostType.knowledge_doc: "knowledge:access_policy",
@@ -165,7 +167,9 @@ class AuthorizedHostContext:
         if self.resource_type is HostType.global_knowledge:
             if self.project_id is not None:
                 raise ValueError("受限全局知识模式不得携带 project_id")
-        elif self.resource_type in (HostType.workpaper, HostType.note, HostType.report):
+        elif self.resource_type in (
+            HostType.workpaper, HostType.note, HostType.report, HostType.voucher,
+        ):
             if self.project_id is None:
                 raise ValueError(
                     f"{self.resource_type.value} 宿主必须有权威 project_id（Req 3.4）"
@@ -220,6 +224,7 @@ class HostContextResolver:
             HostType.knowledge_doc: self._locate_knowledge_doc,
             HostType.knowledge_folder: self._locate_knowledge_folder,
             HostType.global_knowledge: self._locate_global_knowledge,
+            HostType.voucher: self._locate_voucher,
         }
         self._labelers: dict[HostType, Callable[[HostLocator], Awaitable[str]]] = {
             HostType.workpaper: self._label_workpaper,
@@ -228,6 +233,7 @@ class HostContextResolver:
             HostType.knowledge_doc: self._label_knowledge_doc,
             HostType.knowledge_folder: self._label_knowledge_folder,
             HostType.global_knowledge: self._label_global_knowledge,
+            HostType.voucher: self._label_voucher,
         }
         assert set(self._locators) == set(HostType) == set(self._labelers), (
             "每个 HostType 必须有专属 locate + label（禁止 default 回退到 WorkingPaper）"
@@ -637,6 +643,22 @@ class HostContextResolver:
     async def _label_global_knowledge(self, located: HostLocator) -> str:
         return GLOBAL_KNOWLEDGE_LABEL
 
+    async def _locate_voucher(self, host: HostRef) -> HostLocator | str:
+        from app.services.ai_chat.voucher_host import locate_voucher
+
+        located = await locate_voucher(self._db, host)
+        if isinstance(located, str):
+            return located
+        mismatch = _assert_bindings(
+            host, project_id=located.project_id, year=located.year,
+        )
+        return mismatch or located
+
+    async def _label_voucher(self, located: HostLocator) -> str:
+        from app.services.ai_chat.voucher_host import label_voucher
+
+        return label_voucher(located.resource_id)
+
 
 #: 报表类型 → 中文展示名（NFR-5 全中文；取值域由 ``REPORT_HOST_IDS`` 锁死）。
 REPORT_LABELS: dict[str, str] = {
@@ -656,6 +678,7 @@ _RESOURCE_BY_HOST: dict[HostType, ResourceType] = {
     HostType.knowledge_doc: ResourceType.knowledge_doc,
     HostType.knowledge_folder: ResourceType.knowledge_folder,
     HostType.global_knowledge: ResourceType.global_knowledge,
+    HostType.voucher: ResourceType.voucher,
 }
 
 

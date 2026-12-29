@@ -1,7 +1,7 @@
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import { mount, shallowMount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import ProjectDashboard from '../ProjectDashboard.vue'
 import ProjectConsistencyCard from '../composables/ProjectConsistencyCard.vue'
 

@@ -223,7 +223,7 @@
           @audit="onTbAudit"
           @cell-context-menu="onTbCellContextMenu"
           @node-change="onChildNodeChange"
-          @enter-project="onTrialEnterProject"
+          @enter-project="onTrialEnterProject" @open-standalone="onOpenStandaloneReport"
         />
       </el-tab-pane>
 
@@ -252,12 +252,13 @@
               <el-radio-group v-if="consolReportView === 'report' && !currentStandalone"
                 :model-value="consolReportMode" size="small" data-testid="consol-report-mode"
                 @change="(v: any) => setConsolReportMode(v)">
-                <el-radio-button value="published" :disabled="!isRootConsolReportNode">正式结果</el-radio-button>
+                <el-radio-button value="published" :disabled="!publishedNode.publishable.value">正式结果</el-radio-button>
                 <el-radio-button value="preview">实时预览</el-radio-button>
               </el-radio-group>
               <el-tag v-if="consolReportView === 'report' && !currentStandalone"
-                :type="consolReportIsPublished ? 'success' : 'warning'" size="small" effect="plain">
-                {{ consolReportIsPublished ? `正式运行 ${consolReportRunId?.slice(0, 8)}` : '未发布预览' }}
+                :type="publishedNode.stale.value ? 'danger' : consolReportIsPublished ? 'success' : 'warning'" size="small" effect="plain"
+                data-testid="consol-report-run-tag">
+                {{ consolReportIsPublished ? `${publishedNode.stale.value ? '已过期 · ' : ''}正式运行 ${consolReportRunId?.slice(0, 8)}` : '未发布预览' }}
               </el-tag>
               <span v-if="consolReportIsPublished" class="gt-run-meta"
                 :title="`operation=${consolReportOperationId} · row_digest=${consolReportRowDigest}`">
@@ -268,13 +269,20 @@
             </div>
             <div v-if="consolReportView === 'report' && !currentStandalone" class="gt-ctb-toolbar-right">
               <el-button size="small" type="primary" @click="loadConsolReport(true)" :loading="consolReportLoading">🔄 重新读取</el-button>
-              <el-button size="small" :disabled="!consolReportIsPublished" :loading="consolReportExporting"
+              <el-button size="small" :disabled="!!publishedNode.exportBlockedReason.value" :loading="consolReportExporting"
+                :title="publishedNode.exportBlockedReason.value" data-testid="consol-report-export"
                 @click="exportConsolReport">📤 导出正式运行</el-button>
+              <el-button size="small" :disabled="!!publishedNode.exportBlockedReason.value" :loading="publishedNode.noteExporting.value"
+                :title="publishedNode.exportBlockedReason.value || '按当前节点导出合并附注 Word'" data-testid="consol-note-word-export"
+                @click="publishedNode.exportNoteWord">📄 导出附注 Word</el-button>
             </div>
           </div>
           <el-alert v-if="consolReportView === 'report' && !currentStandalone && consolReportNotice"
-            :type="consolReportIsPublished ? 'success' : 'warning'" :closable="false" show-icon
-            :title="consolReportNotice" style="margin-bottom:6px" data-testid="consol-report-mode-notice" />
+            :type="consolReportIsPublished && !publishedNode.stale.value ? 'success' : 'warning'" :closable="false" show-icon
+            :title="consolReportNotice" style="margin-bottom:6px" data-testid="consol-report-mode-notice">
+            <el-button v-if="publishedNode.stale.value && !workspaceReadonlyReason" size="small" type="warning" link
+              data-testid="consol-report-stale-refresh" @click="onRefreshAll">更新合并结果</el-button>
+          </el-alert>
           <el-alert v-if="consolReportError" type="error" :closable="false" show-icon
             :title="consolReportError" description="已保留上次成功读取的数据；请稍后重新读取。"
             style="margin-bottom:6px" data-testid="consol-report-error" />
@@ -446,7 +454,10 @@
             :readonly-reason="workspaceReadonlyReason"
             @revert-standard="consolNoteTemplateType = $event"
             @restore-note-context="restoreNoteContext"
+            @open-standalone-notes="standaloneNotePickerRef?.open($event)"
           />
+          <ConsolStandaloneNotePicker ref="standaloneNotePickerRef" :note-tree="consolNoteTree" :year="effectiveConsolYear()"
+            :root="currentNode?.kind === 'aggregate' ? currentNode : (groupTree[0] ?? null)" />
         </div>
       </el-tab-pane>
 
@@ -580,7 +591,13 @@
     >
       <div class="gt-ucell-ctx-item" @click="onConsolCtxDrillDown"><span class="gt-ucell-ctx-icon">📊</span> 汇总穿透</div>
       <div class="gt-ucell-ctx-item" @click="onConsolCtxCellTrace"><span class="gt-ucell-ctx-icon">🔍</span> 数字溯源</div>
+      <div v-for="a in CONSOL_CELL_ACTIONS" :key="a.kind" class="gt-ucell-ctx-item" :data-testid="`consol-ctx-${a.kind}`"
+        @click="onConsolCellAction(a.kind)"><span class="gt-ucell-ctx-icon">{{ a.icon }}</span> {{ a.label }}</div>
     </CellContextMenu>
+    <ConsolRowDrillDialog ref="consolRowDrillRef" :project-id="projectId" :year="effectiveConsolYear()"
+      @enter-project="onTrialEnterProject" @open-standalone="onOpenStandaloneReport" />
+    <CellFormulaDetail :visible="consolFormula.visible" module="REPORT" :wp-code="consolFormula.code" sheet-name=""
+      :label="consolFormula.label" @update:visible="(v: boolean) => consolFormula.visible = v" @navigate="onConsolCellDetailNavigate" />
 
     <!-- 选中区域状态栏 -->
     <SelectionBar :stats="consolCtx.selectionStats()" />
@@ -668,6 +685,7 @@ import {
   type ConsolTreeDiagnostic,
   type ConsolTreeNode,
   type CurrentConsolEntity,
+  type ConsolTrialColumnKey,
 } from '@/services/consolidationApi'
 import { api } from '@/services/apiProxy'
 import type { PlatformJobSnapshot } from '@/services/platformJobs'
@@ -719,6 +737,11 @@ import { provideConsolWorkspaceGuard } from '@/components/consolidation/composab
 import { useConsolWorkspaceAccess } from '@/components/consolidation/composables/useConsolWorkspaceAccess'
 import { useCellSelection } from '@/composables/useCellSelection'
 import CellContextMenu from '@/components/common/CellContextMenu.vue'
+import CellFormulaDetail from '@/components/CellFormulaDetail.vue'
+import ConsolRowDrillDialog from '@/components/consolidation/ConsolRowDrillDialog.vue'
+import ConsolStandaloneNotePicker from '@/components/consolidation/ConsolStandaloneNotePicker.vue'
+import { useConsolCellActions, type ConsolCellAction } from '@/components/consolidation/composables/useConsolCellActions'
+import { navigateCellDetailUri } from '@/views/composables/cellDetailNavigate'
 import TrustScorePanel from '@/components/trust/TrustScorePanel.vue'
 import CommentTooltip from '@/components/common/CommentTooltip.vue'
 import SelectionBar from '@/components/common/SelectionBar.vue'
@@ -735,6 +758,7 @@ import GtAmountCell from '@/components/common/GtAmountCell.vue'
 import GtIndexChip from '@/components/workpaper/GtIndexChip.vue'
 import { useConsolReportAddress } from '@/components/consolidation/composables/useConsolReportAddress'
 import { useConsolContentLoaders } from '@/components/consolidation/composables/useConsolContentLoaders'
+import { isPublishableReportNode, useConsolPublishedNode } from '@/components/consolidation/composables/useConsolPublishedNode'
 import { createConsolRequestGuard, isAborted } from '@/components/consolidation/composables/consolRequestGuard'
 import { resolveRefreshedConsolNode } from '@/components/consolidation/composables/consolNodeRefresh'
 import {
@@ -1758,7 +1782,8 @@ function onTbAudit(results: any[]) {
 }
 
 /** 试算页右键：「汇总穿透」按合并审定数看企业树构成（单元格本身点开是分录 / 个别数穿透） */
-function onTbCellContextMenu(e: MouseEvent, row: any, ri: number) {
+function onTbCellContextMenu(e: MouseEvent, row: any, ri: number, measure: ConsolTrialColumnKey | null = null) {
+  consolCtxMeasure.value = measure
   const target = createTbConsolDrillTarget(row, {
     reportType: consolTbType.value,
     nodeKey: consolTbNodeKey.value,
@@ -1798,14 +1823,16 @@ function effectiveEntityYear(): number | null {
 const currentEntityNodeKey = computed((): string => {
   return currentConsolEntity.value.nodeKey || groupTree.value[0]?.node_key || ROOT_CONSOL_NODE_KEY
 })
-const isRootConsolReportNode = computed(() => (
-  !!groupTree.value[0]?.node_key && currentEntityNodeKey.value === groupTree.value[0]?.node_key
-))
 
 // ─── 当前节点（spec consol-autotree-linkage-closure R6 / R7）──────────────────────
 // 中栏 / 组织图 / 树形列表 / 试算页 / 差额表切换节点都经 setCurrentNode；页面广播 consol-current-node，中栏同步高亮。
 const NODE_TABS = new Set(['consol_tb', 'consol_report', 'consol_note'])
 const currentNode = computed(() => findNodeByKey(groupTree.value[0], currentEntityNodeKey.value))
+// 正式结果：根节点与中间层汇总节点可看；过期可看不可导出（spec consol-five-feature-closure R1 / R2）
+const publishedNode = useConsolPublishedNode({
+  projectId, year: computed(() => effectiveEntityYear() ?? 0), currentNode,
+  rootKey: () => groupTree.value[0]?.node_key, isPublished: consolReportIsPublished,
+})
 /** 数据节点 ⇒ 右侧显示该企业单体项目的报表 / 附注（R6）；汇总户 / 差额户为 null（仍按合并口径读时计算） */
 const currentStandalone = computed(() => standaloneEntityOf(currentNode.value))
 const standaloneNoteTarget = computed(() => findStandaloneNoteTarget(consolNoteTree.value, consolNoteTabRef.value?.selectedNoteSection?.section_id))
@@ -1833,7 +1860,7 @@ function commitResolvedNode(node: ConsolTreeNode | null): void {
   if (!node || !standaloneEntityOf(node)) {
     noteEntity.value = { ...currentConsolEntity.value }
   }
-  if (node && node.node_key !== groupTree.value[0]?.node_key && consolReportMode.value === 'published') {
+  if (node && !isPublishableReportNode(node, groupTree.value[0]?.node_key) && consolReportMode.value === 'published') {
     consolReportMode.value = 'preview'
     consolReportOperationId.value = null
     consolReportOperationRevision.value = null
@@ -1989,10 +2016,10 @@ const consolNoteTree = ref<any[]>([])
 const consolReportView = ref<'report' | 'breakdown'>('report')
 const consolBreakdownViewRef = ref<InstanceType<typeof ConsolReportBreakdownView> | null>(null)
 
-/** 正式结果只支持根节点；实时预览不产生可导出 run。 */
+/** 正式结果支持根节点与中间层汇总节点；差额户 / 数据节点只有实时预览，预览不产生可导出 run。 */
 function setConsolReportMode(mode: ConsolReportMode) {
-  if (mode === 'published' && !isRootConsolReportNode.value) {
-    ElMessage.info('非根节点属于分析视图，只能查看实时预览')
+  if (mode === 'published' && !publishedNode.publishable.value) {
+    ElMessage.info('差额户与单体企业节点没有正式结果，只能查看实时预览')
     return
   }
   if (consolReportMode.value === mode) return
@@ -2049,13 +2076,14 @@ const contentLoaders = useConsolContentLoaders({
   projectId: () => projectId.value, year: effectiveEntityYear,
   nodeKey: () => currentEntityNodeKey.value,
   isStandalone: () => Boolean(currentStandalone.value),
-  isRootReportNode: () => isRootConsolReportNode.value,
+  isPublishableReportNode: () => publishedNode.publishable.value,
   reportType: () => consolReportType.value,
   reportTemplateType: () => consolReportTemplateType.value, reportMode: consolReportMode,
   report: {
     loading: consolReportLoading, error: consolReportError, rows: consolReportRows,
     operationId: consolReportOperationId, operationRevision: consolReportOperationRevision,
     runId: consolReportRunId, rowDigest: consolReportRowDigest, notice: consolReportNotice,
+    stale: publishedNode.stale, isRoot: publishedNode.isRootRun,
   },
   loadReportComments: (sheetKey) => { void consolComments.loadComments(sheetKey) },
   noteTemplateType: () => consolNoteTemplateType.value,
@@ -2111,6 +2139,7 @@ function onReportCellClick(row: any, column: any, _cell: HTMLElement, event: Mou
 }
 
 function onReportCellContextMenu(row: any, column: any, _cell: HTMLElement, event: MouseEvent) {
+  consolCtxMeasure.value = null
   const rowIdx = consolReportRows.value.indexOf(row)
   const colIdx = reportColumnIndex(column.label)
   if (rowIdx < 0 || colIdx < 0) return
@@ -2180,6 +2209,41 @@ async function onConsolTraceLocate(node: any) {
   if (reason) ElMessage.warning(reason)
 }
 
+// ─── 右键业务动作（与单体报表右键对齐，spec consol-five-feature-closure R5） ─────────────
+const CONSOL_CELL_ACTIONS: ReadonlyArray<{ kind: ConsolCellAction; icon: string; label: string }> = [
+  { kind: 'entries', icon: '🧾', label: '查看抵销分录' }, { kind: 'individual', icon: '🏢', label: '各企业个别数' },
+  { kind: 'note', icon: '📝', label: '跳转合并附注' }, { kind: 'worksheet', icon: '📂', label: '打开合并底稿页签' },
+  { kind: 'formula', icon: 'ƒ', label: '查看公式来源' },
+]
+const consolCtxMeasure = ref<ConsolTrialColumnKey | null>(null)
+const consolRowDrillRef = ref<InstanceType<typeof ConsolRowDrillDialog> | null>(null)
+const standaloneNotePickerRef = ref<InstanceType<typeof ConsolStandaloneNotePicker> | null>(null)
+const consolFormula = reactive({ visible: false, code: '', label: '' })
+const consolCellActions = useConsolCellActions({
+  projectId: () => projectId.value, year: effectiveConsolYear, row: () => consolCtx.contextMenu.rowData,
+  measure: () => (activeTab.value === 'consol_tb' ? consolCtxMeasure.value : null),
+  reportType: () => (activeTab.value === 'consol_tb' ? consolTbType.value : consolReportType.value),
+  nodeKey: () => (activeTab.value === 'consol_tb' ? consolTbNodeKey.value : currentEntityNodeKey.value),
+  noteTree: consolNoteTree, drill: () => consolRowDrillRef.value,
+  openNoteSection: async (s) => { activeTab.value = 'consol_note'; await loadConsolNoteTree(); await nextTick(); return onNoteNodeClick(s) },
+  openWorksheet: async (sheet) => { activeTab.value = 'worksheets'; await nextTick(); return consolWorksheetTabsRef.value?.requestSheetChange(sheet) },
+  openFormulaSource: (code, label) => Object.assign(consolFormula, { visible: true, code, label }),
+})
+function onConsolCellAction(kind: ConsolCellAction) {
+  consolCtx.closeContextMenu()
+  void consolCellActions.run(kind)
+}
+/** 各企业个别数 ⇒ 打开该企业单体报表并定位本行（单体报表页读 ?tab=&highlight=） */
+function onOpenStandaloneReport(t: { projectId: string; reportType: string; rowCode: string }) {
+  const year = effectiveConsolYear()
+  router.push({ path: `/projects/${t.projectId}/reports`, query: { tab: t.reportType, highlight: t.rowCode, ...(year == null ? {} : { year: String(year) }) } })
+}
+async function onConsolCellDetailNavigate(uri: string) {
+  consolFormula.visible = false
+  const reason = await navigateCellDetailUri(router, projectId.value, uri)
+  if (reason) ElMessage.warning(reason)
+}
+
 function onConsolCtxFormula() {
   consolCtx.closeContextMenu()
   onOpenFormula()
@@ -2214,8 +2278,8 @@ function onConsolCtxCompare() {
 async function exportConsolReport() {
   const exportYear = effectiveEntityYear()
   if (exportYear == null) { ElMessage.warning(MISSING_AUDIT_YEAR_MESSAGE); return }
-  if (!consolReportIsPublished.value || !consolReportRunId.value) {
-    ElMessage.warning('实时预览不能正式导出，请切换到“正式结果”并完成更新合并结果')
+  if (publishedNode.exportBlockedReason.value || !consolReportRunId.value) {
+    ElMessage.warning(publishedNode.exportBlockedReason.value || '实时预览不能正式导出，请切换到“正式结果”并完成更新合并结果')
     return
   }
   consolReportExporting.value = true

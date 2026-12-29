@@ -8,13 +8,14 @@ from decimal import Decimal, InvalidOperation
 from pathlib import PurePath
 from typing import Any
 
+from app.services.ocr_fields_partition import SOURCE_ALT_DOC, SOURCE_SAMPLING_LEDGER, SOURCE_WORKPAPER_OCR, iter_field_views
 from app.services.voucher_identity import VoucherKey, norm_date, norm_text
 
 CONSISTENT = "consistent"
 INCONSISTENT = "inconsistent"
 UNDETERMINED = "undetermined"
 VERDICT_LABELS = {CONSISTENT: "一致", INCONSISTENT: "不一致", UNDETERMINED: "无法判定"}
-FIELDS_SOURCE = "sampling_ledger"
+FIELDS_SOURCE = SOURCE_SAMPLING_LEDGER
 
 # 年月日：2025-03-05 / 2025.3.5 / 2025年3月5日 / 20250305（前后不是数字）
 _FULL_DATE = re.compile(r"(20\d{2})\s*[-_./年]\s*(\d{1,2})\s*[-_./月]\s*(\d{1,2})\s*日?|(?<!\d)(20\d{2})(\d{2})(\d{2})(?!\d)")
@@ -117,6 +118,41 @@ def match_file(name: str, vouchers: list[LedgerVoucher]) -> FileMatch:
     return FileMatch(name, "ambiguous", candidates=cands[:20], reason=f"对上 {len(cands)} 张凭证，请选择")
 
 
+def match_recognized(
+    name: str,
+    voucher_no: str,
+    voucher_date: str,
+    amounts: list[Decimal],
+    vouchers: list[LedgerVoucher],
+    amounts_by_key: dict[str, list[Decimal]],
+) -> FileMatch:
+    """文件名没对上时，用识别出的凭证号、日期、合计金额找候选。
+
+    即使只剩一张，也不写入 voucher_key：挂载前必须由人确认。
+    """
+    number = recognized_no(voucher_no)
+    if not number:
+        return FileMatch(name, "unmatched", reason="没有识别出凭证号")
+    found = [v for v in vouchers if norm_no(v.voucher_no) == number]
+    if voucher_date:
+        found = [v for v in found if v.voucher_date == voucher_date]
+    wanted = {a for a in amounts if a}
+    if wanted:
+        kept = []
+        for voucher in found:
+            have = {a for a in amounts_by_key.get(voucher.key, []) if a}
+            if not have or wanted & have:
+                kept.append(voucher)
+        found = kept
+    if not found:
+        return FileMatch(name, "unmatched", reason="识别出的凭证号、日期或金额对不上台账")
+    if len(found) == 1:
+        return FileMatch(name, "suggested", candidates=found, reason=f"建议挂到 {found[0].label}")
+    return FileMatch(
+        name, "ambiguous", candidates=found[:20], reason=f"识别出 {len(found)} 张候选，请选择",
+    )
+
+
 # ─── 识别字段与比对 ─────────────────────────────────────────────────────────
 
 
@@ -144,8 +180,22 @@ class Recognized:
 
     @classmethod
     def from_fields(cls, fields: Any) -> "Recognized | None":
-        """附件 ocr_fields_cache 里本模块写过的字段（别的识别端点的字段名不同，不混用）；
-        凭证号、日期、金额都没有时返回 None。"""
+        """读分区缓存，并兼容旧的顶层字段。
+
+        顺序：抽凭分区、函证替代程序分区、底稿页分区，然后旧的 extracted_fields 与顶层。
+        抽凭分区按本模块字段名读；其他来源把单据号、日期、合计金额投影过来。
+        凭证号、日期、金额都没有时返回 None。
+        """
+        if not isinstance(fields, dict):
+            return None
+        for view in iter_field_views(fields):
+            rec = cls._from_sampling(view) or cls._from_other_document(view)
+            if rec is not None:
+                return rec
+        return None
+
+    @classmethod
+    def _from_sampling(cls, fields: Any) -> "Recognized | None":
         if not isinstance(fields, dict) or fields.get("source") != FIELDS_SOURCE:
             return None
         out = cls(
@@ -156,6 +206,23 @@ class Recognized:
             summary=norm_text(fields.get("summary")),
             strict_amount=bool(fields.get("strictAmount")),
             method=norm_text(fields.get("method")),
+        )
+        return out if (out.voucher_no or out.voucher_date or out.amounts) else None
+
+    @classmethod
+    def _from_other_document(cls, fields: Any) -> "Recognized | None":
+        """函证替代程序 / 底稿页识别的单据字段。金额只认合计字段 ``amount``，0 不算。"""
+        if not isinstance(fields, dict) or fields.get("source") not in (SOURCE_ALT_DOC, SOURCE_WORKPAPER_OCR):
+            return None
+        amount = _dec(fields.get("amount"))
+        amounts = [amount] if amount not in (None, Decimal(0)) else []
+        out = cls(
+            voucher_no=norm_text(fields.get("doc_no") or fields.get("voucherNo")),
+            voucher_date=norm_date(fields.get("date") or fields.get("voucherDate")),
+            amounts=amounts,
+            summary=norm_text(fields.get("summary"))[:200],
+            strict_amount=bool(amounts),
+            method=str(fields.get("source")),
         )
         return out if (out.voucher_no or out.voucher_date or out.amounts) else None
 
@@ -211,12 +278,11 @@ def compare(rec: Recognized, vk: VoucherKey, ledger_amounts: list[Decimal]) -> d
     if rec.voucher_date:
         out["voucher_date"] = CONSISTENT if rec.voucher_date == vk.voucher_date else INCONSISTENT
     wanted = [abs(a) for a in ledger_amounts if a]
-    if rec.amounts and wanted:
+    # 金额只认合计栏（strict_amount）：规则回退收的是文中所有数字（单价、数量也在里面），只作参考，
+    # 碰巧等于账面金额也不判一致（R9.2）
+    if rec.strict_amount and rec.amounts and wanted:
         hit = any(abs(a - w) < Decimal("0.01") for a in rec.amounts for w in wanted)
-        if hit:
-            out["amount"] = CONSISTENT
-        elif rec.strict_amount:
-            out["amount"] = INCONSISTENT
+        out["amount"] = CONSISTENT if hit else INCONSISTENT
     return out
 
 
@@ -238,6 +304,8 @@ def describe(rec: Recognized, result: dict[str, str]) -> tuple[str, str]:
         parts.append(f"日期 {rec.voucher_date}")
     if rec.strict_amount and rec.amounts:
         parts.append("金额 " + "、".join(f"{a:,.2f}" for a in rec.amounts[:2]))
+    elif rec.amounts:
+        parts.append("金额未从合计栏识别，仅作参考")
     names = {"voucher_no": "凭证号", "voucher_date": "日期", "amount": "金额"}
     bad = [names[k] for k, v in result.items() if v == INCONSISTENT]
     overall = verdict(result)

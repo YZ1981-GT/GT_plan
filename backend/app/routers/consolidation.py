@@ -149,7 +149,11 @@ async def generate_eliminations_from_server_worksheets(
             expected_versions=body.expected_versions,
             preview_token=body.preview_token,
             user_id=user.id,
+            confirm_diffs=body.confirm_diffs,
         )
+        from app.services.consol_workpaper_shell import ensure_shell_on_first_write
+
+        await ensure_shell_on_first_write(db, project_id, year=body.year, created_by=user.id)
         await db.commit()
         return result
     except WorksheetGenerationError as exc:

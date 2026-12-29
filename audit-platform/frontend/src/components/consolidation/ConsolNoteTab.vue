@@ -433,6 +433,8 @@
     <div v-if="selectedCellIsManual && !props.readonlyReason" class="gt-ucell-ctx-item" @click="restoreSelectedFormula"><span class="gt-ucell-ctx-icon">↩</span> 恢复按公式填入</div>
     <div class="gt-ucell-ctx-item" @click="addCellComment"><span class="gt-ucell-ctx-icon">💬</span> 添加批注</div>
     <div class="gt-ucell-ctx-item" @click="markCellReviewed"><span class="gt-ucell-ctx-icon">✅</span> 标记已复核</div>
+    <div class="gt-ucell-ctx-item" data-testid="consol-note-ctx-standalone"
+      @click="noteCtx.closeContextMenu(); emit('open-standalone-notes', selectedNoteSection?.section_id || '')"><span class="gt-ucell-ctx-icon">🏢</span> 查看各企业单体附注</div>
     <div class="gt-ucell-ctx-divider" />
     <div class="gt-ucell-ctx-item" @click="openAggregateDialog"><span class="gt-ucell-ctx-icon">Σ</span> 汇总</div>
   </CellContextMenu>
@@ -877,6 +879,8 @@ const emit = defineEmits<{
   (e: 'revert-standard', standard: string): void
   // CP-05：脏状态下用户取消切模板 → 请求父组件把 standard 等 scope 恢复到加载时的上下文
   (e: 'restore-note-context', context: { projectId: string; year: number; nodeKey: string; variant: string; sectionId: string }): void
+  /** 右键「查看各企业单体附注」（spec consol-five-feature-closure R5.4） */
+  (e: 'open-standalone-notes', sectionId: string): void
 }>()
 
 /**

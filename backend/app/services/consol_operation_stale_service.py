@@ -71,6 +71,10 @@ async def compensate(
     # ── 2. report_generation_run → status='stale' ──
     report_run_ids_raw = result_refs.get("report_run_ids") or {}
     run_ids = [UUID(rid) for rid in report_run_ids_raw.values() if rid]
+    # 中间层节点运行与根运行同一次物化，输入变了一起过期（spec consol-five-feature-closure R2.6）
+    for per_project in (result_refs.get("node_report_run_ids") or {}).values():
+        if isinstance(per_project, dict):
+            run_ids.extend(UUID(rid) for rid in per_project.values() if rid)
     if run_ids:
         from app.models.report_models import ReportGenerationRun
 

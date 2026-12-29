@@ -31,7 +31,7 @@ from app.models.core import Project
 from app.models.evidence_governance_models import AttachmentVersion, LegalHold, LegalHoldScope
 from app.models.gate_acknowledgement_models import GateAcknowledgement
 from app.models.wp_optimization_models import EvidenceLink
-from app.models.workpaper_models import WorkingPaper, WpIndex
+from app.models.workpaper_models import SampledVoucher, WorkingPaper, WpIndex
 from tests.authz_world import WORLD_TABLES, AuthzWorld, _index_statement, create_world_schema, pg_engine
 
 EXTRA_TABLES: tuple[Table, ...] = (
@@ -41,6 +41,8 @@ EXTRA_TABLES: tuple[Table, ...] = (
     LegalHold.__table__, LegalHoldScope.__table__,
     # 证据放行复用门禁逐项确认表（spec attachment-evidence-policy-closure ADR-AEP-03）
     GateAcknowledgement.__table__,
+    # 凭证类声明附抽凭样本逐笔统计（一键抽凭目录全部底稿都声明凭证影像，spec voucher-sampling-subject-rules R7.1）
+    SampledVoucher.__table__,
 )
 _ALL_NAMES = frozenset(t.name for t in (*WORLD_TABLES, *EXTRA_TABLES))
 

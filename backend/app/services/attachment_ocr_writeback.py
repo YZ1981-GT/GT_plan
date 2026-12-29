@@ -20,6 +20,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.attachment_models import Attachment, AttachmentWorkingPaper
+from app.services.ocr_fields_partition import build_merged_ocr_cache, resolve_source
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +118,7 @@ async def writeback_ocr_to_linked_attachment(
     ocr_text: str,
     extracted_fields: dict[str, Any] | None = None,
     confidence: float = 0.0,
+    cache_source: str | None = None,
 ) -> bool:
     """回流 OCR 到已关联附件。未关联 / 失败 / 按保护规则不写 → False（fail-open）。
 
@@ -168,17 +170,15 @@ async def writeback_ocr_to_linked_attachment(
             meta["last_error"] = WORKPAPER_OCR_EMPTY
 
         fields = dict(extracted_fields or {})
-        # 人工确认闸门标记写入 cache（不落业务表）
-        cache_payload = {
-            **fields,
-            "extracted_fields": fields,
-            "confidence": confidence,
-            "governed": False,
-            "requires_human_confirmation": True,
-            "_extract_meta": meta,
-        }
+        # 人工确认闸门标记仍写在顶层（不落业务表）。字段按来源放进 by_source，只换本格。
         att.ocr_text = text
-        att.ocr_fields_cache = cache_payload
+        att.ocr_fields_cache = build_merged_ocr_cache(
+            att.ocr_fields_cache,
+            fields=fields,
+            meta=meta,
+            confidence=confidence,
+            source=resolve_source(fields, cache_source),
+        )
         att.ocr_status = "completed" if has_text else "failed"
         await db.flush()
         return True
@@ -201,6 +201,7 @@ async def finalize_linked_ocr_writeback(
     ocr_text: str,
     extracted_fields: dict[str, Any] | None,
     confidence: float,
+    cache_source: str | None = None,
 ) -> tuple[str, bool]:
     """统一 OCR 回流收尾：返回 ``(out_attachment_id, written_back)``。
 
@@ -215,6 +216,7 @@ async def finalize_linked_ocr_writeback(
         ocr_text=ocr_text,
         extracted_fields=extracted_fields,
         confidence=confidence,
+        cache_source=cache_source,
     )
     if written:
         try:

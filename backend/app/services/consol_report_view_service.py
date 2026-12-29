@@ -44,6 +44,7 @@ from app.services.consol_calc_basis import (
     to_cents,
     validate_calc_basis,
 )
+from app.services.consol_cash_flow import CF_ENTRY_TYPE, DIRECTION_IN, cash_flow_directions
 from app.services.consol_group_tree import KIND_AGGREGATE, KIND_DATA, KIND_ELIM
 from app.services.consol_report_values import (
     REPORT_TYPE_ORDER,
@@ -152,8 +153,13 @@ async def trial_view(
         cells = {m: report[m][row.row_code] for m, _label in TRIAL_COLUMNS}
         reasons = list(dict.fromkeys(v.reason for v in cells.values() if v.reason))
         extra = {MEASURE_WITH_DRAFTS: _amount(drafts[row.row_code])} if drafts is not None else {}
+        meta = _row_meta(row)
+        if not meta["has_formula"] and row.report_type == "cash_flow_statement" and any(
+            v.amount for v in cells.values()
+        ):  # 现金流明细行无公式，值取自个别数 / 抵销（R3）：照常显示、可穿透
+            meta.update(has_formula=True, value_source="cash_flow")
         out_rows.append({
-            **_row_meta(row),
+            **meta,
             **{m: _amount(v) for m, v in cells.items()},
             **extra,
             "linear": cells[MEASURE_CONSOLIDATED].linear,
@@ -172,6 +178,8 @@ async def trial_view(
         "rows": out_rows,
         "balance": account_balance(basis, measures.get(MEASURE_CONSOLIDATED, {})),
         "draft_pending_entries": pending if draft_basis is not None else None,
+        # 单体现金流行次对不上合并模板、未计入个别数的行（R3.1：不静默丢）
+        "cash_flow_unmatched": list(basis.cf_unmatched) if report_type == "cash_flow_statement" else [],
     }
 
 
@@ -299,13 +307,27 @@ def entry_drill_rows(
     labels = {n.node_key: n.display_name or n.company_name for n in iter_nodes(basis.tree)}
     entries = list(entries)
     descriptions = {e.id: getattr(e, "description", None) for e in entries}
+    origins = {e.id: getattr(e, "origin", None) for e in entries}  # 右键「打开合并底稿页签」按来源定位（R5）
     records, _invalid = records_from_entries(entries)
     lines: list[DrillLine] = []
+    cf_directions: dict[str, str] | None = None
     for entry in sorted(records, key=lambda e: (e.entry_no, str(e.id))):
         key = basis.attributed.get(entry.id)
         if key is None or key not in subtree:
             continue
         if measure != MEASURE_CONSOLIDATED and _measure_of(entry.entry_type) != measure:
+            continue
+        if entry.entry_type == CF_ENTRY_TYPE:  # 行次即现金流量表明细行（R3）：只对本行计贡献
+            if cf_directions is None:
+                cf_directions = cash_flow_directions(rows)
+            for line in entry.lines:
+                if line.account_code != row_code:
+                    continue
+                net = line.debit - line.credit
+                lines.append(DrillLine(
+                    entry.id, entry.entry_no, entry.entry_type, key, line.account_code, line.account_name,
+                    line.debit, line.credit, to_cents(-net if cf_directions.get(row_code) == DIRECTION_IN else net),
+                ))
             continue
         for line in entry.lines:
             if terms is None:
@@ -336,6 +358,7 @@ def entry_drill_rows(
                 "entry_type": ln.entry_type,
                 "entry_type_label": ENTRY_TYPE_LABELS.get(ln.entry_type, ln.entry_type),
                 "description": descriptions.get(ln.entry_id),
+                "origin": origins.get(ln.entry_id),
                 "node_key": ln.node_key,
                 "node_label": labels.get(ln.node_key, ln.node_key),
                 "account_code": ln.account_code,
@@ -464,6 +487,16 @@ async def prior_node_values(
     ``standard`` 是本年报表口径：上年口径不同则行次对不上，留空并说明（不按行次硬套）。
     🔴 旧实现拿本项目算 ``year − 1``：本项目的企业树是本年度的，年度边界拒绝后被吞 ⇒ 上期恒空。
     """
+    prior_ctx, reason = await load_prior_view_context(db, project_id, year, standard=standard)
+    if prior_ctx is None:
+        return None, reason
+    return await prior_values_from_context(prior_ctx, node_key, report_type)
+
+
+async def load_prior_view_context(
+    db: AsyncSession, project_id: UUID, year: int, *, standard: str | None = None,
+) -> tuple[ViewContext | None, str | None]:
+    """上年同企业合并项目的计算上下文（``prior_node_values`` 与中间层正式运行共用，一次运行只装载一次）。"""
     from fastapi import HTTPException
 
     from app.services.prior_year_context import find_prior_project
@@ -480,6 +513,13 @@ async def prior_node_values(
         return None, "合并上期留空：上年项目不是合并项目，或无法确定其审计年度"
     if standard is not None and prior_ctx.standard != standard:
         return None, f"合并上期留空：上年合并项目报表口径（{prior_ctx.standard}）与本年（{standard}）不同"
+    return prior_ctx, None
+
+
+async def prior_values_from_context(
+    prior_ctx: ViewContext, node_key: str, report_type: str,
+) -> tuple[dict[str, RowValue] | None, str | None]:
+    """上年上下文里某节点某报表的合并数（与预览「上期」列同一口径）。"""
     node_ms = node_measures(prior_ctx.basis).get(node_key)
     if node_ms is None:
         return None, f"合并上期留空：上年企业树没有节点「{node_key}」"
@@ -496,12 +536,30 @@ async def prior_node_values(
 async def load_entry_drill(
     db: AsyncSession, ctx: ViewContext, *, row_code: str, measure: str, node_key: str | None,
 ) -> dict:
-    """分录穿透；合并审定数列另给完整构成（R10.3）：``individual_total``（审定汇总）+ 分录贡献 = ``consolidated_total``。"""
-    entries = await load_tree_entries(db, ctx.basis.tree, ctx.year)
-    result = entry_drill_rows(ctx.basis, entries, ctx.rows, row_code=row_code, measure=measure, node_key=node_key)
-    if measure == MEASURE_CONSOLIDATED:
-        node = find_node(ctx.basis.tree, node_key)
-        report = await node_report(ctx.rows, node_measures(ctx.basis)[node.node_key], categories=ctx.basis.categories)
+    """分录穿透；合并审定数列另给完整构成（R10.3）：``individual_total``（审定汇总）+ 分录贡献 = ``consolidated_total``。
+
+    「含草稿预览」列（spec consol-five-feature-closure R5.2）：按 ``draft_basis`` 与草稿 / 待审批 / 已审批分录
+    同口径穿透（调用方须以 ``include_drafts=True`` 装载上下文）。
+    """
+    basis = ctx.basis
+    if measure == MEASURE_WITH_DRAFTS:
+        from app.services.consol_calc_basis import PREVIEW_STATUSES, _enum_value
+
+        if ctx.draft_basis is None:
+            raise ViewError("含草稿预览口径未装载", status=400)
+        basis = ctx.draft_basis
+        entries = [
+            e for e in await load_tree_entries(db, basis.tree, ctx.year, approved_only=False)
+            if _enum_value(e.review_status) in PREVIEW_STATUSES
+        ]
+    else:
+        entries = await load_tree_entries(db, basis.tree, ctx.year)
+    drill_measure = MEASURE_CONSOLIDATED if measure == MEASURE_WITH_DRAFTS else measure
+    result = entry_drill_rows(basis, entries, ctx.rows, row_code=row_code, measure=drill_measure, node_key=node_key)
+    result["measure"] = measure
+    if drill_measure == MEASURE_CONSOLIDATED:
+        node = find_node(basis.tree, node_key)
+        report = await node_report(ctx.rows, node_measures(basis)[node.node_key], categories=basis.categories)
         result["individual_total"] = _amount(report[MEASURE_INDIVIDUAL][row_code])
         result["consolidated_total"] = _amount(report[MEASURE_CONSOLIDATED][row_code])
     return result

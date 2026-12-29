@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Iterable
@@ -67,6 +67,8 @@ class ReportRunResult:
     rows: dict[str, list[dict[str, Any]]]
     row_count: int
     changed_rows: int
+    # 中间层节点运行 {node_key: run_id}（spec consol-five-feature-closure R2；单层树为空）
+    node_run_ids: dict[str, str] = field(default_factory=dict)
 
 
 def _enum_text(value: Any) -> str:
@@ -420,7 +422,10 @@ async def materialize_consol_report_run(
         ).with_for_update()
     )).scalar_one_or_none()
     if existing is not None and existing.status == "succeeded":
-        return _snapshot_of(existing)
+        return await _node_runs.with_node_runs(
+            db, _snapshot_of(existing), operation=operation, operation_revision=operation_revision,
+            trigger=trigger, triggered_by=triggered_by, basis=basis, provenance=dict(existing.provenance or {}),
+        )
 
     standard = applicable_standard if applicable_standard in CONSOL_STANDARDS else (
         await resolve_consol_standard(db, project_id)
@@ -543,16 +548,33 @@ async def materialize_consol_report_run(
     }
     await write_consol_formula_audit(db, project_id, year, canonical, triggered_by)
     await db.flush()
-    return _snapshot_of(run)
+    return await _node_runs.with_node_runs(
+        db, _snapshot_of(run), operation=operation, operation_revision=operation_revision,
+        trigger=trigger, triggered_by=triggered_by, basis=basis, provenance=dict(run.provenance or {}),
+    )
 
 
-def _operation_references_run(operation: ConsolOperation, run: ReportGenerationRun) -> bool:
+def _operation_references_run(
+    operation: ConsolOperation, run: ReportGenerationRun, *, node_key: str | None = None,
+) -> bool:
+    """operation 是否精确引用该运行：根运行认 ``report_run_id`` / ``report_run_ids``；
+    给了 ``node_key`` 时另认 ``node_report_run_ids[project_id][node_key]``（中间层运行）。"""
     refs = dict(operation.result_refs or {})
     wanted = str(run.id)
     if str(refs.get("report_run_id") or "") == wanted:
         return True
     run_ids = refs.get("report_run_ids") or {}
-    return isinstance(run_ids, dict) and str(run_ids.get(str(run.project_id)) or "") == wanted
+    if isinstance(run_ids, dict) and str(run_ids.get(str(run.project_id)) or "") == wanted:
+        return True
+    if node_key is None:
+        return False
+    node_ids = refs.get("node_report_run_ids") or {}
+    per_project = node_ids.get(str(run.project_id)) if isinstance(node_ids, dict) else None
+    return isinstance(per_project, dict) and str(per_project.get(node_key) or "") == wanted
+
+
+# 正式视图（只读查看）可接受的过期状态；导出、签字、就绪度等仍只认 succeeded（spec consol-five-feature-closure R1）
+_VIEWABLE_STATUSES = frozenset({"succeeded", "stale"})
 
 
 async def resolve_published_operation_run(
@@ -562,8 +584,16 @@ async def resolve_published_operation_run(
     *,
     operation_id: UUID | None = None,
     report_run_id: UUID | None = None,
+    node_key: str | None = None,
+    allow_stale: bool = False,
 ) -> tuple[ConsolOperation, ReportGenerationRun] | None:
-    """返回最新相关 full operation 的正式 run；最新 full 未成功时 fail-closed。"""
+    """返回最新相关 full operation 的正式 run；最新 full 未成功时 fail-closed。
+
+    ``node_key``：取该节点的运行（中间层节点运行由 ``node_report_run_ids`` 引用）；不给取根运行。
+    ``allow_stale``：只给正式**查看**用 —— operation / run 已被标过期仍返回（调用方须标「已过期」并禁止导出）；
+    导出、签字封存、快照、归档、就绪度一律不传（守卫 ``test_consol_published_stale_view``）。
+    """
+    accepted = _VIEWABLE_STATUSES if allow_stale else frozenset({"succeeded"})
     target_participation_at = (
         sa.select(sa.func.max(ReportGenerationRun.started_at))
         .where(
@@ -633,7 +663,7 @@ async def resolve_published_operation_run(
         if selected_operation is not None or len(page) < _PUBLISHED_SCAN_PAGE_SIZE:
             break
         offset += len(page)
-    if selected_operation is None or selected_operation.status != "succeeded":
+    if selected_operation is None or selected_operation.status not in accepted:
         return None
 
     run_stmt = (
@@ -652,10 +682,12 @@ async def resolve_published_operation_run(
     )
     if report_run_id is not None:
         run_stmt = run_stmt.where(ReportGenerationRun.id == report_run_id)
+    if node_key is not None:
+        run_stmt = run_stmt.where(ReportGenerationRun.node_key == node_key)
     for run in (await db.execute(run_stmt)).scalars().all():
-        if not _operation_references_run(selected_operation, run):
+        if not _operation_references_run(selected_operation, run, node_key=node_key):
             continue
-        return (selected_operation, run) if run.status == "succeeded" else None
+        return (selected_operation, run) if run.status in accepted else None
     return None
 
 
@@ -666,11 +698,13 @@ async def resolve_published_run(
     *,
     operation_id: UUID | None = None,
     report_run_id: UUID | None = None,
+    node_key: str | None = None,
 ) -> ReportGenerationRun | None:
     resolved = await resolve_published_operation_run(
         db, project_id, year,
         operation_id=operation_id,
         report_run_id=report_run_id,
+        node_key=node_key,
     )
     return resolved[1] if resolved is not None else None
 
@@ -678,51 +712,21 @@ async def resolve_published_run(
 STALE_RUN_MESSAGE = "正式合并报表已过期（子企业审定数或集团架构已变化），请点「更新合并结果」重新生成"
 
 
-async def latest_run_is_stale(db: AsyncSession, project_id: UUID, year: int) -> bool:
+async def latest_run_is_stale(
+    db: AsyncSession, project_id: UUID, year: int, *, node_key: str | None = None,
+) -> bool:
     """最近一次合并报表运行已被标过期（子企业试算变化 / 集团架构变化 / 运行后输入变化）。"""
+    stmt = sa.select(ReportGenerationRun.status).where(
+        ReportGenerationRun.project_id == project_id,
+        ReportGenerationRun.year == year,
+        ReportGenerationRun.operation_id.is_not(None),
+    )
+    if node_key is not None:
+        stmt = stmt.where(ReportGenerationRun.node_key == node_key)
     status = (await db.execute(
-        sa.select(ReportGenerationRun.status).where(
-            ReportGenerationRun.project_id == project_id,
-            ReportGenerationRun.year == year,
-            ReportGenerationRun.operation_id.is_not(None),
-        ).order_by(ReportGenerationRun.started_at.desc(), ReportGenerationRun.id.desc()).limit(1)
+        stmt.order_by(ReportGenerationRun.started_at.desc(), ReportGenerationRun.id.desc()).limit(1)
     )).scalar_one_or_none()
     return status == "stale"
-
-
-async def published_report_payload(
-    db: AsyncSession,
-    project_id: UUID,
-    year: int,
-    report_type: str,
-    *,
-    operation_id: UUID | None = None,
-    report_run_id: UUID | None = None,
-) -> tuple[ReportGenerationRun, list[dict[str, Any]]]:
-    run = await resolve_published_run(
-        db,
-        project_id,
-        year,
-        operation_id=operation_id,
-        report_run_id=report_run_id,
-    )
-    if run is None:
-        raise ReportRunError(
-            "PUBLISHED_REPORT_NOT_FOUND",
-            STALE_RUN_MESSAGE if await latest_run_is_stale(db, project_id, year)
-            else "当前项目年度没有已发布的合并报表，请先完成“更新合并结果”",
-            status_code=409,
-        )
-    rows = copy.deepcopy((run.rows_json or {}).get(report_type) or [])
-    if not rows:
-        raise ReportRunError(
-            "REPORT_TYPE_NOT_IN_RUN",
-            f"正式运行中没有报表类型 {report_type}",
-            status_code=404,
-        )
-    if report_row_digest(copy.deepcopy(run.rows_json or {})) != run.row_digest:
-        raise ReportRunError("REPORT_RUN_DIGEST_MISMATCH", "正式报表运行行摘要校验失败")
-    return run, rows
 
 
 def run_summary(run: ReportGenerationRun) -> dict[str, Any]:
@@ -763,3 +767,11 @@ __all__ = [
     "run_summary",
     "write_consol_formula_audit",
 ]
+
+
+# 正式视图取数与中间层运行拆到伴生模块（行数门）；调用方仍从本模块导入（spec consol-five-feature-closure）
+from app.services import consol_node_report_run as _node_runs  # noqa: E402
+from app.services.consol_report_published_view import (  # noqa: E402
+    NODE_RUN_MISSING_MESSAGE,
+    published_report_payload,
+)

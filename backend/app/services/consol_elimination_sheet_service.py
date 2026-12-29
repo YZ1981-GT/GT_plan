@@ -54,12 +54,14 @@ from app.services.consol_tree_service import TreeNode, iter_nodes
 ORIGIN_EQUITY_SIM = "ws_equity_sim"
 ORIGIN_INTERNAL_ARAP = "ws_internal_arap"
 ORIGIN_INTERNAL_TRADE = "ws_internal_trade"
+ORIGIN_INTERNAL_CASHFLOW = "ws_internal_cashflow"
 ORIGIN_LEGACY = "legacy_sheet"
-WORKSHEET_ORIGINS = (ORIGIN_EQUITY_SIM, ORIGIN_INTERNAL_ARAP, ORIGIN_INTERNAL_TRADE)
+WORKSHEET_ORIGINS = (ORIGIN_EQUITY_SIM, ORIGIN_INTERNAL_ARAP, ORIGIN_INTERNAL_TRADE, ORIGIN_INTERNAL_CASHFLOW)
 ORIGIN_LABELS: dict[str, str] = {
     ORIGIN_EQUITY_SIM: "模拟权益法",
     ORIGIN_INTERNAL_ARAP: "内部往来",
     ORIGIN_INTERNAL_TRADE: "内部交易",
+    ORIGIN_INTERNAL_CASHFLOW: "内部现金流量",
     ORIGIN_LEGACY: "旧版明细表",
 }
 ORIGINS = tuple(ORIGIN_LABELS)
@@ -68,17 +70,19 @@ ORIGIN_ENTRY_TYPES: dict[str, tuple[str, ...]] = {
     ORIGIN_EQUITY_SIM: ("equity", "other"),
     ORIGIN_INTERNAL_ARAP: ("internal_ar_ap",),
     ORIGIN_INTERNAL_TRADE: ("internal_trade", "unrealized_profit"),
+    ORIGIN_INTERNAL_CASHFLOW: ("internal_cashflow",),
     ORIGIN_LEGACY: ("other", "equity", "internal_ar_ap", "internal_trade", "unrealized_profit"),
 }
 DEFAULT_DESCRIPTIONS = {
     ORIGIN_EQUITY_SIM: "模拟权益法自动生成",
     ORIGIN_INTERNAL_ARAP: "内部往来抵销自动生成",
     ORIGIN_INTERNAL_TRADE: "内部交易抵销自动生成",
+    ORIGIN_INTERNAL_CASHFLOW: "内部现金流量抵销自动生成",
     ORIGIN_LEGACY: "旧版明细表转入",
 }
 ENTRY_TYPE_LABELS = {
     "equity": "权益抵销", "internal_ar_ap": "内部往来抵销", "internal_trade": "内部交易抵销",
-    "unrealized_profit": "未实现利润抵销", "other": "其他调整",
+    "unrealized_profit": "未实现利润抵销", "other": "其他调整", "internal_cashflow": "内部现金流量抵销",
 }
 STATUS_LABELS = {"draft": "草稿", "pending_review": "待审批", "approved": "已审批", "rejected": "已驳回"}
 STANDARD_LABELS = {"soe_consolidated": "国企版合并报表", "listed_consolidated": "上市版合并报表"}
@@ -568,7 +572,7 @@ class GroupPlan:
         }
 
 
-def _plan_line(index: int, line: Any, mapper: SubjectMapper) -> PlannedLine | None:
+def _plan_line(index: int, line: Any, mapper: SubjectMapper, origin: str = "") -> PlannedLine | None:
     """一行来源 ⇒ 计划行；金额为 0 ⇒ None（不入账）。负金额换向取绝对值。"""
     subject = normalize_name(getattr(line, "subject", None))
     detail = normalize_name(getattr(line, "detail", None))
@@ -589,7 +593,12 @@ def _plan_line(index: int, line: Any, mapper: SubjectMapper) -> PlannedLine | No
         direction = "credit" if direction == "debit" else "debit"
         amount = -amount
     planned.direction, planned.amount = direction, amount
-    planned.mapped = mapper.map(subject, detail)
+    code = str(getattr(line, "account_code", "") or "").strip()
+    if origin == ORIGIN_INTERNAL_CASHFLOW:  # 现金流量表行次不是科目：编码由生成器给出，不走名称映射
+        planned.mapped = MappedAccount(code, subject, "现金流量表行次", in_report=True) if code else (
+            MappedAccount(reason="内部现金流行缺少现金流量表行次编码"))
+    else:
+        planned.mapped = mapper.map(subject, detail)
     if planned.mapped.reason:
         planned.reason = f"第 {index} 行（{planned.label()}）：{planned.mapped.reason}"
     return planned
@@ -607,7 +616,7 @@ def plan_group(group: Any, mapper: SubjectMapper, *, existing_type: str | None =
         _related_list(group.related_company_codes), [],
     )
     for i, line in enumerate(group.lines or (), 1):
-        planned = _plan_line(i, line, mapper)
+        planned = _plan_line(i, line, mapper, origin)
         if planned is not None:
             plan.lines.append(planned)
     if plan.empty:

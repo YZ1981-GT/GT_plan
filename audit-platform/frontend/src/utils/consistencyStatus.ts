@@ -13,6 +13,7 @@ export type ConsistencyStatus = 'passed' | 'failed' | 'not_executed' | 'not_appl
 
 export interface ConsistencyCheckLike {
   check_name?: string
+  branch_id?: string | null
   passed?: boolean
   status?: ConsistencyStatus | string | null
   reason?: string | null

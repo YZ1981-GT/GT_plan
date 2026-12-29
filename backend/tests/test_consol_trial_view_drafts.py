@@ -116,3 +116,21 @@ class TestDrillCompleteness:
                                params={"project_id": gid, "row_code": "BS-006"})).json()
             parents = {r["node_key"]: r["parent_label"] for r in ind["rows"]}
             assert parents["A1:subsidiary"] == parents["A:parent"] and parents["G:parent"] != parents["A1:subsidiary"]
+
+
+class TestDraftColumnDrill:
+    """spec consol-five-feature-closure R5.2：右键「含草稿预览」列 ⇒ 含草稿 / 待审批分录穿透（已驳回不计）。"""
+
+    @pytest.mark.asyncio
+    async def test_with_drafts_drill_sums_to_preview_cell(self, db, group, client_for):
+        await _entries(db, group)
+        gid = str(group["G"].id)
+        async with client_for(_User(UserRole.admin)) as c:
+            drill = (await c.get("/api/consolidation/worksheet/drill/entries", params={
+                "project_id": gid, "row_code": "BS-006", "measure": "consolidated_with_drafts"})).json()
+            assert drill["measure"] == "consolidated_with_drafts"
+            assert sorted(ln["entry_no"] for ln in drill["lines"]) == ["IA-1", "IA-2", "IA-3"], "已驳回 IA-4 不计"
+            assert (drill["individual_total"], drill["total"], drill["consolidated_total"]) == ("400.00", "-63.00", "337.00")
+            approved = (await c.get("/api/consolidation/worksheet/drill/entries", params={
+                "project_id": gid, "row_code": "BS-006", "measure": "consolidated"})).json()
+            assert [ln["entry_no"] for ln in approved["lines"]] == ["IA-1"], "合并数穿透仍只认已审批"

@@ -774,7 +774,7 @@ class AIChatSession(Base):
     #: 取值域 = app.services.ai_chat.contracts.HostType（V147 CHECK 锁死）。
     host_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
     #: 全局知识模式使用 GLOBAL_KNOWLEDGE_HOST_ID sentinel，不用空字符串。
-    host_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    host_id: Mapped[str | None] = mapped_column(String(600), nullable=True)
     audit_year: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
     engine_preference: Mapped[str | None] = mapped_column(String(32), nullable=True)
     review_mode: Mapped[bool] = mapped_column(
@@ -884,7 +884,7 @@ class AIChatRun(Base):
         ForeignKey("projects.id"), nullable=True
     )
     host_type: Mapped[str] = mapped_column(String(32), nullable=False)
-    host_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    host_id: Mapped[str] = mapped_column(String(600), nullable=False)
     engine: Mapped[str] = mapped_column(String(32), nullable=False)
     status: Mapped[str] = mapped_column(
         String(16),

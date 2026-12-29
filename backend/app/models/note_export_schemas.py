@@ -14,6 +14,8 @@ class NoteWordExportRequest(BaseModel):
     confirmation_token: str | None = None
     #: 排版模式；不传时跟随 USE_TEMPLATE_FILL_SERVICE（spec note-word-export-entry-unification R1）
     mode: Literal["template", "programmatic"] | None = Field(default=None)
+    #: 合并项目的中间层汇总节点；不传 = 企业树根节点（spec consol-five-feature-closure R2.4）
+    node_key: str | None = Field(default=None, max_length=200)
 
     @field_validator("mode", mode="before")
     @classmethod

@@ -120,8 +120,11 @@ export type EliminationReviewAction =
 
 /** 工作底稿来源（可由生成接口写入） */
 export type WorksheetOrigin = 'ws_equity_sim' | 'ws_internal_arap' | 'ws_internal_trade'
-/** 分录来源：工作底稿三类 + 旧版明细表转入 */
-export type EliminationOrigin = WorksheetOrigin | 'legacy_sheet'
+/** 分录来源：工作底稿三类 + 内部现金流（只由服务端生成，spec consol-five-feature-closure R3）+ 旧版明细表转入 */
+export type EliminationOrigin = WorksheetOrigin | 'ws_internal_cashflow' | 'legacy_sheet'
+
+/** 内部现金流抵消表可选项目：本项目合并现金流量表明细行与方向（GET /consolidation/worksheet/cash-flow-items） */
+export interface CashFlowItem { row_code: string; row_name: string; direction: 'in' | 'out' }
 
 /** 明细表的一行 = 一笔分录的一条明细（金额为到分的字符串；明细无法识别的分录占一行、金额为 null） */
 export interface ElimTreeLine {
@@ -359,9 +362,10 @@ export interface ConsolReportBreakdownResponse {
   rows: ConsolReportBreakdownRow[]
 }
 
-export type ConsolDrillMeasure = 'elim_equity' | 'elim_trade' | 'adjustment' | 'consolidated'
+export type ConsolDrillMeasure = 'elim_equity' | 'elim_trade' | 'adjustment' | 'consolidated' | 'consolidated_with_drafts'
 
 export interface ConsolEntryDrillLine {
+  origin?: string | null  // ws_* = 合并工作底稿页签生成（右键跳页签用）
   entry_id: string
   entry_no: string
   entry_type: string
@@ -1022,6 +1026,8 @@ export interface ConsolReportEnvelope {
   download_allowed: boolean
   rows: ConsolReportRow[]
   notice: string | null
+  /** 过期仍可查看、不能导出签字（R1）；is_root=false ⇒ 中间层节点（spec consol-five-feature-closure） */
+  stale?: boolean; stale_reason?: string | null; stale_at?: string | null; is_root?: boolean
 }
 
 export interface ConsolReportData {
@@ -1192,9 +1198,15 @@ export async function previewEliminationsFromWorksheets(
 }
 
 /** 使用预览凭证二次校验版本后生成草稿；客户端不上传 groups。 */
+export async function getCashFlowItems(projectId: string): Promise<CashFlowItem[]> {
+  const res = await api.get(`/api/consolidation/worksheet/cash-flow-items?project_id=${projectId}`) as any
+  return Array.isArray(res?.items) ? res.items : []
+}
+
 export async function generateEliminationsFromWorksheets(
   projectId: string,
-  body: { year: number; source_sheet_keys: string[]; expected_versions: Record<string, number>; preview_token: string },
+  // confirm_diffs：内部现金流付款 ≠ 收款时用户已确认按较小金额抵销
+  body: { year: number; source_sheet_keys: string[]; expected_versions: Record<string, number>; preview_token: string; confirm_diffs?: boolean },
 ): Promise<GenerateFromWorksheetResult> {
   return api.post(`${P.eliminations.worksheetGenerate}?project_id=${projectId}`, body)
 }

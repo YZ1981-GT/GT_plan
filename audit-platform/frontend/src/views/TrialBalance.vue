@@ -1335,6 +1335,7 @@ import { useMountOnFirstOpen } from '@/composables/useMountOnFirstOpen'
 import UnifiedImportDialog from '@/components/import/UnifiedImportDialog.vue'
 import { useCellSelection } from '@/composables/useCellSelection'
 import CellContextMenu from '@/components/common/CellContextMenu.vue'
+import { useTrialRouteFocus } from '@/composables/useTrialRouteFocus'
 import QueryDetailEntry from '@/components/query/QueryDetailEntry.vue'
 import TrustScorePanel from '@/components/trust/TrustScorePanel.vue'
 import CellFormulaDetail from '@/components/CellFormulaDetail.vue'
@@ -2613,6 +2614,7 @@ async function reloadTrialBalanceContext() {
   if (tbViewMode.value === 'summary') await loadTbSummary()
 }
 
+useTrialRouteFocus(route, { rows: groupedRows, tableRef: tbTableRef, loading }) // ?account_code= 定位（合并页跳转）
 // 初次加载（替代 onMounted 一次性加载）
 reloadTrialBalanceContext()
 

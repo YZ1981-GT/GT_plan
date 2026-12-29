@@ -119,6 +119,7 @@ async def test_recommended_missing_only_warns(world):
     assert result.status == "ready" and result.missing_types == ()
     assert [(w["error_code"], w["evidence_type"], w["blocking"]) for w in result.warnings] == [
         ("EVIDENCE_RECOMMENDED_MISSING", "contract", False),
+        ("EVIDENCE_RECOMMENDED_MISSING", "voucher", False),   # D4 在一键抽凭目录，R7.1 叠加凭证影像
     ]
     assert _req(result, "contract")["blocking"] is False
 
@@ -238,7 +239,8 @@ async def test_waiver_validations(world, monkeypatch):
     url = URL.format(pid=world.target.id)
     bodies = [
         {"wp_id": str(h1.id), "evidence_type": "stocktake", "kind": "offline", "reason": "太短"},
-        {"wp_id": str(h1.id), "evidence_type": "voucher", "kind": "offline", "reason": REASON},
+        # H1 自 R7.1 起声明了凭证影像，用它没声明的合同类验证「未声明不能放行」
+        {"wp_id": str(h1.id), "evidence_type": "contract", "kind": "offline", "reason": REASON},
         {"wp_id": str(h1.id), "evidence_type": "stocktake", "kind": "later", "reason": REASON},
         {"wp_id": str(d0.id), "evidence_type": "confirmation", "kind": "not_applicable", "reason": REASON},
     ]

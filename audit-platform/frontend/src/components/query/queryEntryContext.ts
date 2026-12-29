@@ -241,7 +241,8 @@ function label(...parts: unknown[]): string {
  * 业务对象 → 一次查询请求；不可用时返回 `{disabledReason}`（组件据此置灰并显示原因，不发事件）。
  *
  * 年度 = `target.year ?? hostYear`（宿主取数用的那个年度，附注编辑器页内切年也跟着变，§16 #7）；
- * 都取不到就不带，交弹窗按所选项目的审计年度解析。项目只取当前路由。
+ * 都取不到就不带，交弹窗按所选项目的审计年度解析。项目取 `target.project_id`（合并页「各企业构成」按所选企业查，
+ * spec consol-five-feature-closure R5.1），没有就取当前路由。
  */
 export function buildQueryEntry(
   kind: QueryEntryKind,
@@ -249,7 +250,7 @@ export function buildQueryEntry(
   route: RouteLike | null | undefined,
   hostYear?: number | null,
 ): QueryEntryResult {
-  const projectId = first(route?.params?.projectId)
+  const projectId = text(target?.project_id) || first(route?.params?.projectId)
   if (!projectId) return { disabledReason: ENTRY_NO_PROJECT }
   const year = isKnownYear(target?.year) ? Number(target?.year) : (isKnownYear(hostYear) ? Number(hostYear) : undefined)
   const base = { kind, projectId, ...(year === undefined ? {} : { year }) }

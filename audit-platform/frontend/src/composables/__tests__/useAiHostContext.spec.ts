@@ -28,6 +28,7 @@ import {
   buildNoteHost,
   buildReportHost,
   buildWorkpaperHost,
+  buildVoucherHost,
   hostScopeHint,
   hostPathSegments,
   hostQueryString,
@@ -76,6 +77,7 @@ describe('useAiHostContext — 宿主类型取值域与后端枚举对账', () =
       'knowledge_doc',
       'knowledge_folder',
       'global_knowledge',
+      'voucher',
     ])
     // 每个类型都有中文标签（NFR-5 全中文），无遗漏
     for (const t of AI_HOST_TYPES) {
@@ -108,6 +110,11 @@ describe('useAiHostContext — 六个宿主同形（Req 3.5）', () => {
     ['knowledge_doc', buildKnowledgeDocHost({ docId: DOC_ID })],
     ['knowledge_folder', buildKnowledgeFolderHost({ folderId: FOLDER_ID })],
     ['global_knowledge', buildGlobalKnowledgeHost()],
+    ['voucher', buildVoucherHost({
+      voucherKey: '["2025","FX","2025-01-07","FY","0003"]',
+      projectId: PROJECT_ID,
+      auditYear: 2025,
+    })],
   ]
 
   it.each(all)('%s adapter 产出形状一致且类型正确', (type, request) => {
@@ -155,6 +162,10 @@ describe('useAiHostContext — 绝不把项目 ID 当文档 ID（Req 3.5）', ()
       buildKnowledgeFolderHost({ folderId: FOLDER_ID, projectId: PROJECT_ID }),
       buildKnowledgeDocHost({ docId: DOC_ID, projectId: PROJECT_ID }),
       buildGlobalKnowledgeHost(),
+      buildVoucherHost({
+        voucherKey: '["2025","FX","2025-01-07","FY","0003"]',
+        projectId: PROJECT_ID,
+      }),
     ]
     for (const req of requests) {
       if (req.host) expect(req.host.id).not.toBe(PROJECT_ID)
@@ -304,6 +315,23 @@ describe('useAiHostContext — 请求载荷', () => {
       docType: 'report',
       docId: 'balance_sheet',
     })
+  })
+
+  it('凭证键进路径时编码引号，标识本身仍是凭证键不是项目', () => {
+    const key = '["2025","FX","2025-01-07","FY","0003"]'
+    const req = buildVoucherHost({ voucherKey: key, projectId: PROJECT_ID, auditYear: 2025 })
+    assertShape(req)
+    expect(req.available).toBe(true)
+    expect(req.host!.type).toBe('voucher')
+    expect(req.host!.id).toBe(key)
+    expect(req.host!.id).not.toBe(PROJECT_ID)
+    expect(req.label).toBe('凭证')
+    expect(hostPathSegments(req.host!)).toEqual({
+      docType: 'voucher',
+      docId: encodeURIComponent(key),
+    })
+    expect(buildVoucherHost({ voucherKey: '  ', projectId: PROJECT_ID }).available).toBe(false)
+    expect(buildVoucherHost({ voucherKey: key, projectId: '' }).available).toBe(false)
   })
 
   it('无项目绑定时不发 project_id 查询参数', () => {

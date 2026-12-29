@@ -1,7 +1,7 @@
 {
-  "scanned_files": 1905,
+  "scanned_files": 1908,
   "totals": {
-    "el_input_number": 3007,
+    "el_input_number": 3024,
     "el_input_number_with_formatter": 18,
     "wp_amount_input": 1921
   },
@@ -7640,7 +7640,7 @@
     },
     {
       "file": "l8/cutoff/L8TabCutoffTest.vue",
-      "line": 135,
+      "line": 146,
       "label": "金额",
       "full_label": "金额",
       "control": "el-input-number",

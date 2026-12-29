@@ -46,6 +46,7 @@ export const AI_HOST_TYPES = [
   'knowledge_doc',
   'knowledge_folder',
   'global_knowledge',
+  'voucher',
 ] as const
 
 export type AiHostType = (typeof AI_HOST_TYPES)[number]
@@ -73,6 +74,7 @@ export const AI_HOST_LABELS: Record<AiHostType, string> = {
   knowledge_doc: '知识文档',
   knowledge_folder: '知识库文件夹',
   global_knowledge: '全局知识库',
+  voucher: '凭证',
 }
 
 // ---------------------------------------------------------------------------
@@ -169,6 +171,28 @@ export function buildWorkpaperHost(input: {
   return available({
     type: 'workpaper',
     id: wpId,
+    projectId,
+    year: normalizeYear(input.auditYear),
+  })
+}
+
+/** 凭证宿主：稳定标识 = 凭证键。项目必须是当前台账的项目，不猜测。 */
+export function buildVoucherHost(input: {
+  voucherKey: unknown
+  projectId: unknown
+  auditYear?: unknown
+}): AiHostRequest {
+  const projectId = normalizeId(input.projectId)
+  if (!isUuid(projectId)) {
+    return unavailable('voucher', '当前页面未解析到项目，项目工具不可用')
+  }
+  const voucherKey = normalizeId(input.voucherKey)
+  if (!voucherKey) {
+    return unavailable('voucher', '尚未选定凭证')
+  }
+  return available({
+    type: 'voucher',
+    id: voucherKey,
     projectId,
     year: normalizeYear(input.auditYear),
   })
@@ -347,7 +371,7 @@ export function hostScopeHint(request: AiHostRequest): string {
 
 /** 宿主的 REST 路径片段：`/api/ai-chat/doc/{docType}/{docId}`。 */
 export function hostPathSegments(host: AiHostRef): { docType: string; docId: string } {
-  return { docType: host.type, docId: host.id ?? '' }
+  return { docType: host.type, docId: encodeURIComponent(host.id ?? '') }
 }
 
 /** 历史 / 清除请求的 project 查询串（无项目绑定时**不发**该参数）。 */

@@ -583,7 +583,7 @@
     "backend/data/workpaper_sync_entry_manifest.json": "0b5d5da9cfe2a2d20029db28607ad98ef9a8ee4bfe04f30b4f8b0673fcd2559a",
     "backend/data/workpaper_sync_entry_overlay.json": "892db61842d1d5e3f598c54c8eabbf7a9d1a85c68bc87c2f30ac1a9827bac062",
     "backend/data/workpaper_sync_program_milestone_definitions.json": "21988137c70a59b316902aaa37129c0c6f7644ebe9916f654c7bbaddd3a33e89",
-    "backend/data/workpaper_writer_inventory.json": "f8667a41b8afdfcdf779d26ebbbd8a156ecc4965cebfbf14a60ad09582401042",
+    "backend/data/workpaper_writer_inventory.json": "6e1754626dca75e0568c9a74755a0a29552bd9645222b4b341ea94965a1fdcbd",
     "backend/scripts/check/check_workpaper_writer_revision_gate.py": "ec06b9a62e75164fd9d17216917ccf2b17eae801501ae4354986e0ac5a83c734",
     "backend/scripts/gen/generate_workpaper_sync_manifest.py": "c2dec7f7a028e7f83c403daa9fd9fd57ca0c4d911f48121d2994136ba765ccd5",
     "docs/operations/workpaper-html-onlyoffice-bidirectional-writeback-master-control.md": "b67ab929ceb16cf315a87a7da39706e21c4c5c71258d84e609e7471170588154"
@@ -9718,7 +9718,7 @@
         {
           "details": {
             "count": 4,
-            "inventory_digest": "310a01294dbd2097c1ff7d53960fbe38ad4ddc3672459cc6d3c3612281ceebca",
+            "inventory_digest": "f09df4db05a6748c1bba17340edf43b62053fde85d60e8329f40e269700e4f39",
             "issue": "multi_resolver",
             "sample": [
               "app.routers.wp_onlyoffice_router::get_sheet_onlyoffice_config",
@@ -9733,7 +9733,7 @@
           "source_refs": [
             {
               "path": "backend/data/workpaper_writer_inventory.json",
-              "sha256": "f8667a41b8afdfcdf779d26ebbbd8a156ecc4965cebfbf14a60ad09582401042"
+              "sha256": "6e1754626dca75e0568c9a74755a0a29552bd9645222b4b341ea94965a1fdcbd"
             }
           ]
         },
@@ -10168,12 +10168,12 @@
       "state": "BLOCKED"
     }
   ],
-  "program_digest": "16e1deaa6ca9aa08f13f8905121c5184828257809d7b9cb6878e20ace36b509c",
+  "program_digest": "ceab3f3c7aadc2e524947dc8a26bb7f27d9a4f155d00fac91b72f56fbbd69cd4",
   "program_id": "workpaper-html-onlyoffice-bidirectional-writeback",
   "program_state": "STALE",
   "schema_version": "workpaper-sync-program-milestones/v1",
   "source_commit": null,
-  "source_digest": "c8957b675cc935e0b1eefef0420b10b78a10821b22007fc768483af9f345cb30",
+  "source_digest": "106df92f0802e1de7635a762e6508881cc7176779efc41227d3454fcb00025b1",
   "source_state": "digest_bound_without_common_commit",
   "specs": {
     "custom-workpaper-template-ingestion-and-sync-closure": {
@@ -11097,7 +11097,7 @@
     ]
   },
   "writer_gate_facts": {
-    "inventory_digest": "310a01294dbd2097c1ff7d53960fbe38ad4ddc3672459cc6d3c3612281ceebca",
+    "inventory_digest": "f09df4db05a6748c1bba17340edf43b62053fde85d60e8329f40e269700e4f39",
     "issue_counts": {
       "after_save_still_increments_revision": 0,
       "artifact_snapshot_writer_not_verifiable": 0,

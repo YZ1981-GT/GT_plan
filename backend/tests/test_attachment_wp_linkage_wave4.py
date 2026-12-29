@@ -18,7 +18,7 @@ from app.models.attachment_models import Attachment, AttachmentWorkingPaper
 from app.models.base import Base
 from app.models.confirmation_models import Confirmation, ConfirmationAttachmentLink
 from app.models.evidence_governance_models import EvidenceRef
-from app.models.workpaper_models import WorkingPaper, WpIndex
+from app.models.workpaper_models import SampledVoucher, WorkingPaper, WpIndex
 from app.models.core import Project, ProjectStatus, ProjectType, User
 from app.models.wp_optimization_models import EvidenceLink
 from app.services.attachment_service import AttachmentService
@@ -47,6 +47,8 @@ _CORE_TABLES = [
     Confirmation.__table__,
     ConfirmationAttachmentLink.__table__,
     EvidenceRef.__table__,
+    # E1 等一键抽凭底稿自 R7.1 起声明凭证影像，要读抽凭样本登记
+    SampledVoucher.__table__,
 ]
 
 
@@ -145,9 +147,9 @@ class TestSatisfied:
     def test_d4_contract(self):
         reqs = build_evidence_requirements("D4", [])
         assert reqs is not None
-        assert len(reqs) == 1
-        assert reqs[0]["type"] == "contract"
-        assert reqs[0]["satisfied"] is False
+        # D4 在一键抽凭目录，R7.1 叠加凭证影像（建议级）
+        assert [r["type"] for r in reqs] == ["contract", "voucher"]
+        assert not any(r["satisfied"] for r in reqs)
 
 
 class TestGetWpAttachmentsEvidenceReq:

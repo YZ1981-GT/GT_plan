@@ -39,6 +39,7 @@ from app.services.voucher_sampling_ledger_match import (
     recognized_no,
     verdict,
 )
+from app.services.voucher_check_criteria import adopted_without_opening
 from app.services.voucher_sampling_ledger_rows import RowFacts, iter_rows, parse_payload, row_facts
 
 logger = logging.getLogger(__name__)
@@ -72,6 +73,7 @@ class Place:
     key: str = ""          # 凭证键串；认不出时为空
     status: str = ""
     account_name: str = ""
+    adopted_unopened: bool = False  # 采纳了核对建议但没打开过附件
 
 
 @dataclass
@@ -158,6 +160,7 @@ def collect_places(targets: list[Any], workpapers: dict[str, dict[str, str]], st
                 wp_id=wp["wp_id"], wp_code=target.wp_code, wp_name=wp["wp_name"], item_id=target.item_id,
                 entry_id=entry_id, sheet_name=target.sheet_name, facts=facts,
                 key=facts.vk.to_str() if facts.vk else "",
+                adopted_unopened=adopted_without_opening(row),
             ))
     return places, skipped
 
@@ -322,7 +325,7 @@ async def voucher_evidence(db: AsyncSession, project_id: UUID, keys: list[str], 
         items = []
         for att_id, att in by_att.items():
             cache = caches.get(att_id) if isinstance(caches.get(att_id), dict) else {}
-            rec = Recognized.from_fields(cache.get("extracted_fields") or cache)
+            rec = Recognized.from_fields(cache)
             att["recognized"] = rec.as_fields() if rec else None
             att["wp_ids"] = sorted(set(att["wp_ids"]))
             items.append(att)
@@ -411,6 +414,8 @@ def assemble(places: list[Place], ledger: dict[str, dict], evidence: dict[str, l
             "recognized": {k: verdicts.count(k) for k in ("consistent", "inconsistent", "undetermined")},
             "unresolved": sum(1 for v in vouchers if v["status"] in (AMBIGUOUS, NOT_IN_LEDGER)),
             "skipped_rows": skipped,
+            "adopted_without_open": sum(1 for p in places if p.adopted_unopened),
+            "adopted_without_open_text": f"没打开过附件就采纳 {sum(1 for p in places if p.adopted_unopened)} 笔",
         },
         "vouchers": vouchers,
     }

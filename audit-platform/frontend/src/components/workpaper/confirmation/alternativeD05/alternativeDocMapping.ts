@@ -2,7 +2,7 @@
  * 函证替代程序：单据类型 → 本区块哪些列可以由识别结果填入（spec attachment-confirmation-evidence-loop 需求 3，ADR-ACE-03）
  *
  * 键 = 「表头分组 | 列名」（与 `blockColumnConfigs*.ts` 的 group / label 逐字一致；L0-5 自有表格的证据列没有分组，
- * 键为 `|列名`），值 = 后端 `_confirmation_alt_doc_ocr.DOCUMENT_SCHEMAS[类型]` 的字段；`date_no` 是派生字段（日期 + 编号）。
+ * 键为 `|列名`），值 = 后端 `voucher_doc_schemas.DOCUMENT_SCHEMAS[类型]` 的字段；`date_no` 是派生字段（日期 + 编号）。
  * 守卫：每个键都能在某页列配置里找到（无死条目）；每个值都在后端该类 schema 里。
  *
  * 改造前四页各写一张 `OCR_FIELD_MAP`，键是 `date` / `金额` / `付款方`，而借来的合同识别回 `contractNo` / `contractAmount`

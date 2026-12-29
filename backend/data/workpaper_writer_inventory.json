@@ -4526,7 +4526,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 442,
+      "line": 449,
       "module": "app.routers.working_paper",
       "qualname": "update_parsed_data",
       "resolver_identities": [],
@@ -18976,7 +18976,7 @@
       },
       "is_async": true,
       "kind": "writer",
-      "line": 310,
+      "line": 267,
       "module": "app.services.consistency_check_service",
       "qualname": "ConsistencyCheckService.update_workpaper_consistency",
       "resolver_identities": [],
@@ -28963,7 +28963,7 @@
       "writer_id": "app.services.wp_xlsx_export_service::_sync_export_workpaper_xlsx"
     }
   ],
-  "inventory_digest": "310a01294dbd2097c1ff7d53960fbe38ad4ddc3672459cc6d3c3612281ceebca",
+  "inventory_digest": "f09df4db05a6748c1bba17340edf43b62053fde85d60e8329f40e269700e4f39",
   "overlay_digest": "2cddfc8bcd8686c7b3621150de9fe3a95d707a6d402b6b5f2d10cde4f43fe2f7",
   "representation_upgrade_lane": [
     {

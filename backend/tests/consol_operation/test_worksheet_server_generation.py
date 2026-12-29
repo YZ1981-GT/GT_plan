@@ -88,6 +88,8 @@ def test_server_builder_matches_canonical_origin_keys_and_amounts():
         "group_count": 6,
         "groups_by_origin": {
             "ws_equity_sim": 2, "ws_internal_arap": 2, "ws_internal_trade": 2,
+            # 内部现金流来源（spec consol-five-feature-closure R3）：本例没有该表 ⇒ 0 组
+            "ws_internal_cashflow": 0,
         },
     }
 

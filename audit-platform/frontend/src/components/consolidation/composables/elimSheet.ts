@@ -126,6 +126,32 @@ export function deletionConfirmText(result: GenerateFromWorksheetResult): string
   return `以下草稿分录的来源数据已不再产出，生成时将删除：${shown}。确认继续？`
 }
 
+/** 内部现金流付款与收款金额不一致的行（后端预览 source_summary.cashflow_diffs） */
+export interface CashflowDiff {
+  row: number
+  payer: string
+  receiver: string
+  payer_amount: string
+  receiver_amount: string
+  difference: string
+  used_amount: string
+}
+
+export function cashflowDiffs(result: GenerateFromWorksheetResult | null | undefined): CashflowDiff[] {
+  const diffs = (result?.source_summary as any)?.cashflow_diffs
+  return Array.isArray(diffs) ? diffs : []
+}
+
+/** 生成前确认文案：逐行写明差异，默认按较小金额抵销（用户决定 2026-12-29） */
+export function cashflowDiffText(diffs: CashflowDiff[]): string {
+  const lines = diffs.slice(0, 10).map((d) => (
+    `第 ${d.row} 行 ${d.payer} → ${d.receiver}：付款 ${d.payer_amount}、收款 ${d.receiver_amount}，`
+    + `差异 ${d.difference}，按 ${d.used_amount} 抵销`
+  ))
+  if (diffs.length > 10) lines.push(`另有 ${diffs.length - 10} 行`)
+  return `内部现金流抵消表有 ${diffs.length} 行付款与收款金额不一致：\n${lines.join('\n')}\n确认按较小金额抵销？差异请在单体现金流量表中核查。`
+}
+
 /** 生成完成后的提示 */
 export function generateResultText(result: GenerateFromWorksheetResult): string {
   const parts: string[] = []

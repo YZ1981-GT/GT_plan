@@ -99,9 +99,14 @@ async def retry_platform_job(
     if old.status not in {"failed", "cancelled"}:
         raise HTTPException(status_code=409, detail="只有失败或已取消的任务可以重试")
     from app.services import voucher_sampling_jobs as sampling
+    from app.services import voucher_evidence_jobs as evidence
 
     if old.operation in sampling.OPERATIONS:
         return await sampling.enqueue(db, project_id, user, f'retry:{old.id}', old.payload_ref['targets'], previous=old)
+    if old.operation == evidence.OPERATION:
+        return await evidence.enqueue(
+            db, project_id, user, f'retry:{old.id}', list(old.payload_ref.get('voucher_keys') or []), previous=old,
+        )
     key = f"retry:{old.id}:{jobs.canonical_hash({'operation_id': body.operation_id.strip()})}"
     try:
         new, _created = await jobs.create_or_get_job(

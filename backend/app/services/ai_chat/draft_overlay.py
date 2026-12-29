@@ -362,6 +362,7 @@ def overlay_label(host_type: HostType, host_ref: str, *, named: bool = False) ->
         HostType.workpaper: "底稿",
         HostType.note: "附注",
         HostType.report: "报表",
+        HostType.voucher: "凭证",
     }.get(host_type, host_type.value)
     # named=True 表示 host_ref 是展示名（可能自带底稿编码），不再拼 "底稿" 前缀两次。
     target = host_ref if named else f"{kind} {host_ref}"

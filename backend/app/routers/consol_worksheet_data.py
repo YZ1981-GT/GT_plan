@@ -286,6 +286,9 @@ async def save_worksheet_data(
             row.version = current_version + 1
             row.updated_at = now
 
+        from app.services.consol_workpaper_shell import ensure_shell_on_first_write
+
+        await ensure_shell_on_first_write(db, project_id, year=year, created_by=getattr(user, "id", None))
         await db.commit()
         await db.refresh(row)
         return _worksheet_response(

@@ -54,6 +54,7 @@ from app.services.formula_engine import (
     parse_to_ast,
 )
 from app.services.formula_grammar import SUM_TB_PATTERN, TB_PATTERN
+from app.services.consol_cash_flow import CF_REPORT_TYPE, cash_flow_directions, cash_flow_row_value
 
 REPORT_TYPE_ORDER: tuple[str, ...] = (
     "balance_sheet",
@@ -561,7 +562,7 @@ def ordered_rows(rows: Iterable[ReportRow]) -> list[ReportRow]:
 class _Pass:
     """一次 ``report_values`` 调用的求值状态：行缓存、已算 / 留空集合在全部报表类型间共享。"""
 
-    def __init__(self, rows: list[ReportRow], resolver: BasisResolver, require_linear: bool):
+    def __init__(self, rows: list[ReportRow], resolver: BasisResolver, require_linear: bool, source_values=None):
         self.rows = rows
         self.resolver = resolver
         self.require_linear = require_linear
@@ -570,6 +571,9 @@ class _Pass:
         self.cache: dict[str, Decimal] = {}
         self.blank: set[str] = set()
         self.done: set[str] = set()
+        has_cf = bool(getattr(source_values, "cash_flow", None) or getattr(source_values, "cash_flow_elim", None))
+        self.cash_flow_values = source_values if has_cf else None  # 现金流行值（consol_cash_flow，R3）
+        self.cash_flow_directions = cash_flow_directions(rows) if has_cf else {}
 
     def inputs(self, shape: FormulaShape, own: str) -> tuple[dict[str, Decimal], str | None]:
         """本行公式用到的行值（只传被引用的行与 ``SUM_ROW`` 区间内的行）；引用有问题返回原因。
@@ -604,8 +608,10 @@ class _Pass:
 
     async def value(self, row: ReportRow, evaluate_formula: Any) -> RowValue:
         text = (row.formula or "").strip()
-        if not text:
-            return RowValue(to_cents(ZERO), has_formula=False)
+        if not text:  # 现金流量表明细行取度量上挂的个别数 / 抵销；其余无公式行记 0
+            cf = self.cash_flow_values is not None and row.report_type == CF_REPORT_TYPE
+            amount = cash_flow_row_value(row.row_code, self.cash_flow_values, self.cash_flow_directions) if cf else None
+            return RowValue(to_cents(amount if amount is not None else ZERO), has_formula=False)
         shape = analyze_formula(text)
         if shape.error:
             return RowValue(None, shape.error, linear=False)
@@ -658,7 +664,7 @@ async def report_values(
     而 ``REPORT()`` 对这两种情况的报错文案本就不同（``引用…留空`` vs ``不存在或尚未计算``）。
     种子同时进 ``known`` / ``done``（有值的另进 ``cache``）⇒ 与「前置行先算完」逐值等价。
     """
-    state = _Pass(ordered_rows(rows), BasisResolver(values, categories=categories), require_linear)
+    state = _Pass(ordered_rows(rows), BasisResolver(values, categories=categories), require_linear, values)
     if seed:
         # ``inputs()`` 先查 ``ref not in known``（报「不存在」），再查 ``code in blank``（报「留空」），
         # 最后查 ``code not in done``（报「尚未计算」）⇒ 三个集合都要按原语义填。

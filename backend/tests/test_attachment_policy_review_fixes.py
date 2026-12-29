@@ -298,19 +298,24 @@ async def test_a5_sufficiency_reports_only_blocking_and_surfaces_recommended(wor
 
     waived = await service.check_sufficiency(e1.id)
     assert (waived["status"], waived["sufficient"]) == ("not_ready", False)
-    assert waived["warnings"] == [{"type": "confirmation", "message": "缺少银行询证函回函"}]
+    # E1 / F2 在一键抽凭目录，R7.1 叠加凭证影像（建议级）
+    voucher = {"type": "voucher", "message": "建议补充：记账凭证/原始单据影像", "blocking": False}
+    assert waived["warnings"] == [{"type": "confirmation", "message": "缺少银行询证函回函"}, voucher]
 
     mixed = await service.check_sufficiency(f2.id)  # 盘点必传缺 + 合同建议缺
     assert (mixed["status"], mixed["sufficient"]) == ("not_ready", False)
     assert mixed["warnings"] == [
         {"type": "stocktake", "message": "缺少存货盘点/监盘记录"},
         {"type": "contract", "message": "建议补充：购销合同/入库单据", "blocking": False},
+        voucher,
     ]
 
     await _link(world, f2, attachment_type="stocktake")  # 必传齐了：ready，建议项照样提示
     ready = await service.check_sufficiency(f2.id)
     assert (ready["status"], ready["sufficient"]) == ("ready", True)
-    assert ready["warnings"] == [{"type": "contract", "message": "建议补充：购销合同/入库单据", "blocking": False}]
+    assert ready["warnings"] == [
+        {"type": "contract", "message": "建议补充：购销合同/入库单据", "blocking": False}, voucher,
+    ]
 
 
 # ── A7 组内任一工作簿登记了函证就不能放行函证 ───────────────────────────────

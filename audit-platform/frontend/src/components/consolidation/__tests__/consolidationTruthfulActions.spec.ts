@@ -49,7 +49,8 @@ describe('集团合并工作台动作真实语义', () => {
     expect(contentLoader).toContain("`${base}|${request.mode}|${request.runId || 'latest'}`")
     expect(index).toContain('createConsolArtifact(')
     expect(index).toContain('consolArtifactDownloadUrl(')
-    expect(index).toContain(':disabled="!consolReportIsPublished"')
+    // 预览与过期结果都不能导出（spec consol-five-feature-closure R1）：判定收在 useConsolPublishedNode
+    expect(index).toContain(':disabled="!!publishedNode.exportBlockedReason.value"')
     expect(index).not.toContain('reportPaths.exportAllExcel')
     expect(index).not.toContain('reportPaths.exportExcel')
   })

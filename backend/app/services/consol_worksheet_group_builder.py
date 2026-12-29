@@ -12,6 +12,7 @@ ORIGIN_SHEETS: dict[str, str] = {
     "ws_equity_sim": "equity_sim",
     "ws_internal_arap": "internal_arap",
     "ws_internal_trade": "internal_trade",
+    "ws_internal_cashflow": "internal_cashflow",
 }
 SHEET_ORIGINS = {sheet: origin for origin, sheet in ORIGIN_SHEETS.items()}
 SOURCE_SHEETS = tuple(SHEET_ORIGINS)
@@ -231,11 +232,78 @@ def trade_groups(
     return groups
 
 
+def _money(value: Decimal) -> str:
+    return str(value.quantize(Decimal("0.01")))
+
+
+def _cf_item(row: dict[str, Any], side: str, by_code: dict[str, dict], by_name: dict[str, dict]) -> dict | None:
+    code = _text(row.get(f"{side}ItemCode"))
+    return by_code.get(code) if code else by_name.get(_text(row.get(f"{side}Item")))
+
+
+def cashflow_groups(
+    rows: list[dict[str, Any]], companies: list[dict[str, Any]], root_code: str, items: list[dict[str, str]],
+) -> tuple[list[WorksheetSourceGroup], list[dict[str, Any]], list[dict[str, Any]]]:
+    """内部现金流抵消表 ⇒ 每行一笔「内部现金流量抵销」（spec consol-five-feature-closure R3）。
+
+    收款方流入行记借、付款方流出行记贷，金额取两方较小者；两方金额不同 ⇒ 写进 ``diffs``（生成前须用户确认）。
+    项目不是本项目现金流量表的明细行、方向不对、缺企业或金额 ⇒ 写进 ``skipped`` 不生成。
+    返回 ``(groups, diffs, skipped)``。
+    """
+    by_code = {item["row_code"]: item for item in items}
+    by_name = {item["row_name"]: item for item in items}
+    groups: list[WorksheetSourceGroup] = []
+    diffs: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
+    seen: dict[str, int] = {}
+    for index, row in enumerate(rows, 1):
+        payer, receiver = _text(row.get("payerCompany")), _text(row.get("receiverCompany"))
+        paid, received = _decimal(row.get("payerAmount")), _decimal(row.get("receiverAmount"))
+        if not payer and not receiver and not paid and not received:
+            continue
+        out_item, in_item = _cf_item(row, "payer", by_code, by_name), _cf_item(row, "receiver", by_code, by_name)
+        reason = (
+            "付款方或收款方未填" if not payer or not receiver
+            else "付款方现金流项目不是本项目现金流量表的流出明细行" if not out_item or out_item["direction"] != "out"
+            else "收款方现金流项目不是本项目现金流量表的流入明细行" if not in_item or in_item["direction"] != "in"
+            else "付款或收款金额未填（或不大于 0）" if paid <= 0 or received <= 0 else None
+        )
+        if reason:
+            skipped.append({"row": index, "reason": reason})
+            continue
+        amount = min(paid, received)
+        base = f"internal_cashflow:{payer}>{receiver}:{out_item['row_code']}>{in_item['row_code']}"
+        seen[base] = seen.get(base, 0) + 1
+        if paid != received:
+            diffs.append({
+                "row": index, "payer": payer, "receiver": receiver, "payer_amount": _money(paid),
+                "receiver_amount": _money(received), "difference": _money(paid - received),
+                "used_amount": _money(amount),
+            })
+        groups.append(WorksheetSourceGroup(
+            origin="ws_internal_cashflow", origin_key=f"{base}#{seen[base]}",
+            description=f"内部现金流量抵销：{payer} → {receiver}",
+            lines=[
+                WorksheetSourceLine(subject=in_item["row_name"], direction="借", amount=_amount(amount),
+                                    account_code=in_item["row_code"]),
+                WorksheetSourceLine(subject=out_item["row_name"], direction="贷", amount=_amount(amount),
+                                    account_code=out_item["row_code"]),
+            ],
+            related_company_codes=_codes(_code_of(companies, root_code, name) for name in (payer, receiver)),
+        ))
+    return groups, diffs, skipped
+
+
 def build_groups_from_worksheet(
     contents: dict[str, dict[str, Any]],
     tree: TreeNode,
+    *,
+    cash_flow_items: list[dict[str, str]] | None = None,
 ) -> tuple[list[WorksheetSourceGroup], list[str], dict[str, Any]]:
-    """纯函数：工作表内容 → canonical groups、负责来源和摘要。"""
+    """纯函数：工作表内容 → canonical groups、负责来源和摘要。
+
+    ``cash_flow_items``：本项目合并现金流量表明细行与方向（``consol_cash_flow.cash_flow_items``）。
+    """
     info_rows = (contents.get("info") or {}).get("rows") or []
     info_rows = [row for row in info_rows if isinstance(row, dict)]
     companies = _companies(tree, info_rows)
@@ -259,6 +327,11 @@ def build_groups_from_worksheet(
             [row for row in trade_rows if isinstance(row, dict)], companies, root_code,
         ),
     }
+    cf_rows = (contents.get("internal_cashflow") or {}).get("rows") or []
+    cf_groups, cf_diffs, cf_skipped = cashflow_groups(
+        [row for row in cf_rows if isinstance(row, dict)], companies, root_code, list(cash_flow_items or []),
+    )
+    by_origin["ws_internal_cashflow"] = cf_groups
     origins = [
         origin for origin, sheet in ORIGIN_SHEETS.items()
         if sheet in contents or bool(by_origin[origin])
@@ -269,4 +342,6 @@ def build_groups_from_worksheet(
         "group_count": len(groups),
         "groups_by_origin": {origin: len(items) for origin, items in by_origin.items()},
     }
+    if "internal_cashflow" in contents:  # 差异须确认、跳过的行写明原因（R3）
+        summary.update(cashflow_diffs=cf_diffs, cashflow_skipped=cf_skipped)
     return groups, origins, summary

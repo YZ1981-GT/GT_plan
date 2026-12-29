@@ -116,6 +116,9 @@ class ReadinessCheckItem(BaseModel):
     passed: bool
     detail: str | None = None
     failed_wp_ids: list[UUID] = []
+    #: 提示项（如「凭证影像（提示）」）：severity=warning、hint_only=True，不计入 all_passed
+    severity: str | None = None
+    hint_only: bool = False
 
 
 class WorkpaperReadinessResponse(BaseModel):

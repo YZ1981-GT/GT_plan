@@ -199,6 +199,8 @@ class PushResult:
     warnings: list[str] = field(default_factory=list)
     operation_id: UUID | None = None
     report_run_ids: dict[str, str] = field(default_factory=dict)
+    # 中间层节点运行 {project_id: {node_key: run_id}}（spec consol-five-feature-closure R2）
+    node_report_run_ids: dict[str, dict[str, str]] = field(default_factory=dict)
     report_row_digests: dict[str, str] = field(default_factory=dict)
     requested_actions: list[str] = field(default_factory=list)
     is_full_run: bool = True
@@ -216,6 +218,7 @@ class PushResult:
             "steps": list(self.steps),
             "warnings": list(self.warnings),
             "report_run_ids": dict(self.report_run_ids),
+            "node_report_run_ids": {k: dict(v) for k, v in self.node_report_run_ids.items()},
             "report_row_digests": dict(self.report_row_digests),
         }
 
@@ -306,6 +309,7 @@ async def _push_one(
     report_trigger: str = "push",
     report_version_vector: dict[str, Any] | None = None,
     report_run_ids: dict[str, str] | None = None,
+    node_report_run_ids: dict[str, dict[str, str]] | None = None,
     report_row_digests: dict[str, str] | None = None,
     selected_steps: tuple[str, ...] = STEP_ORDER,
 ) -> bool:
@@ -357,6 +361,8 @@ async def _push_one(
             results = report_run.rows
             if report_run_ids is not None:
                 report_run_ids[str(project_id)] = str(report_run.run_id)
+            if node_report_run_ids is not None and report_run.node_run_ids:
+                node_report_run_ids[str(project_id)] = dict(report_run.node_run_ids)
             if report_row_digests is not None:
                 report_row_digests[str(project_id)] = report_run.row_digest
         else:
@@ -496,6 +502,7 @@ async def push(
     warnings: list[str] = [action_warning] if action_warning else []
     pushed: list[str] = []
     report_run_ids: dict[str, str] = {}
+    node_report_run_ids: dict[str, dict[str, str]] = {}
     report_row_digests: dict[str, str] = {}
     failed_projects = 0
     aborted = False
@@ -599,22 +606,12 @@ async def push(
                 continue
 
             if not await _push_one(
-                db,
-                target,
-                year,
-                steps,
-                warnings,
-                context=target_context,
-                tree=target_tree,
-                basis=target_basis,
-                user_id=user_id,
-                operation_id=operation_id,
-                operation_revision=operation_revision,
-                report_trigger=trigger,
+                db, target, year, steps, warnings,
+                context=target_context, tree=target_tree, basis=target_basis, user_id=user_id,
+                operation_id=operation_id, operation_revision=operation_revision, report_trigger=trigger,
                 report_version_vector=target_report_vector.model_dump(mode="json"),
-                report_run_ids=report_run_ids,
-                report_row_digests=report_row_digests,
-                selected_steps=selected_steps,
+                report_run_ids=report_run_ids, node_report_run_ids=node_report_run_ids,
+                report_row_digests=report_row_digests, selected_steps=selected_steps,
             ):
                 failed_projects += 1
             # 完整模式只有报表真正写入成功才算已推送；附注局部刷新则只要
@@ -648,6 +645,7 @@ async def push(
         run_id, project_id, year, status, pushed, steps, warnings,
         operation_id=operation_id,
         report_run_ids=report_run_ids,
+        node_report_run_ids=node_report_run_ids,
         report_row_digests=report_row_digests,
         requested_actions=list(normalized_actions),
         is_full_run=selected_steps == STEP_ORDER,

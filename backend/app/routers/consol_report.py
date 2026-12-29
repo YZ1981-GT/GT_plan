@@ -177,26 +177,21 @@ async def get_consol_report(
     else:
         resolved_node_key = tree_result.root.node_key
 
-    # 正式模式只允许根节点，且只读 succeeded operation 精确引用的 immutable report run。
+    # 正式模式只读 operation 精确引用的 immutable report run：根节点读根运行，中间层节点读该节点运行
+    # （spec consol-five-feature-closure R2）；运行已过期仍可查看，标 stale 且不可下载（R1）。
     if mode == "published":
-        if resolved_node_key != tree_result.root.node_key:
-            raise HTTPException(
-                status_code=400,
-                detail={
-                    "code": "NON_ROOT_PUBLISHED_UNSUPPORTED",
-                    "message": "非根节点属于分析预览，请切换 mode=preview",
-                },
-            )
         from app.services.consol_report_run_service import ReportRunError, published_report_payload
 
+        is_root = resolved_node_key == tree_result.root.node_key
         try:
-            run, rows = await published_report_payload(
+            run, rows, stale_state = await published_report_payload(
                 db,
                 project_id,
                 year,
                 report_type.value,
                 operation_id=operation_id,
                 report_run_id=report_run_id,
+                node_key=None if is_root else resolved_node_key,
             )
         except ReportRunError as exc:
             raise HTTPException(
@@ -216,9 +211,16 @@ async def get_consol_report(
             "input_digest": run.input_digest,
             "row_digest": run.row_digest,
             "applicable_standard": run.applicable_standard,
-            "download_allowed": True,
+            "download_allowed": stale_state["download_allowed"],
+            "stale": stale_state["stale"],
+            "stale_reason": stale_state["stale_reason"],
+            "stale_at": stale_state["stale_at"],
+            "is_root": is_root,
             "rows": rows,
-            "notice": "正式结果：页面与导出固定到同一报表运行",
+            "notice": (
+                f"结果已过期：{stale_state['stale_reason']}；可以查看，不能导出或签字"
+                if stale_state["stale"] else "正式结果：页面与导出固定到同一报表运行"
+            ),
         }
 
     # ── 节点读时计算（设计 §六.2）──

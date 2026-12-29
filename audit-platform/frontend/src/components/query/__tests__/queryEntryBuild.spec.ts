@@ -73,6 +73,12 @@ describe('年度来源（§16 #7）', () => {
     expect(ok(buildQueryEntry('tb_row', { standard_account_code: '1002', year: 2023 }, ROUTE, 2025)).year).toBe(2023)
   })
 
+  it('target.project_id 覆盖路由项目（合并页按所选企业查，spec consol-five-feature-closure R5.1）', () => {
+    expect(ok(buildQueryEntry('report_row', { row_code: 'BS-002', project_id: 'p-sub' }, ROUTE, 2025)).projectId).toBe('p-sub')
+    expect(ok(buildQueryEntry('report_row', { row_code: 'BS-002', project_id: ' ' }, ROUTE, 2025)).projectId).toBe('p-1')
+    expect(ok(buildQueryEntry('report_row', { row_code: 'BS-002', project_id: 'p-sub' }, { name: 'X' }, 2025)).projectId).toBe('p-sub')
+  })
+
   it('target 没有年度时取 hostYear（宿主取数用的年度）', () => {
     expect(ok(buildQueryEntry('tb_row', { standard_account_code: '1002' }, ROUTE, 2024)).year).toBe(2024)
   })

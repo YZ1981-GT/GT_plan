@@ -96,6 +96,7 @@ class HostType(str, enum.Enum):
     knowledge_doc = "knowledge_doc"
     knowledge_folder = "knowledge_folder"
     global_knowledge = "global_knowledge"
+    voucher = "voucher"
 
 
 @dataclass(frozen=True)
@@ -121,6 +122,7 @@ class ResourceType(str, enum.Enum):
     knowledge_doc = "knowledge_doc"
     knowledge_folder = "knowledge_folder"
     global_knowledge = "global_knowledge"
+    voucher = "voucher"
     # 尚未接入的资源域：``ResourceAccessResolver`` 对其 **fail-closed**（Task 22 接地址坐标、
     # Task 16 接会话附件时才注册对应 authorizer）。列在此处是为了让"未注册即拒绝"可被断言，
     # 而不是让调用方以为已支持。

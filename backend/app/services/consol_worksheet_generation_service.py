@@ -134,7 +134,13 @@ async def load_snapshot(
     if tree is None:
         raise WorksheetGenerationError(409, "CONSOL_TREE_MISSING", "当前项目没有可计算的企业树")
     scoped_contents = {key: contents[key] for key in ["info", *keys] if key in contents}
-    groups, all_origins, summary = build_groups_from_worksheet(scoped_contents, tree)
+    cf_items = None
+    if "internal_cashflow" in keys:  # 内部现金流项目 = 本项目合并现金流量表明细行（R3）
+        from app.services.consol_cash_flow import cash_flow_items
+        from app.services.consol_report_values import load_report_rows, resolve_consol_standard
+
+        cf_items = cash_flow_items(await load_report_rows(db, await resolve_consol_standard(db, project_id), project_id))
+    groups, all_origins, summary = build_groups_from_worksheet(scoped_contents, tree, cash_flow_items=cf_items)
     allowed_origins = {SHEET_ORIGIN for SHEET_ORIGIN, sheet in ORIGIN_SHEETS.items() if sheet in keys}
     groups = [group for group in groups if group.origin in allowed_origins]
     origins = [origin for origin in all_origins if origin in allowed_origins]
@@ -193,6 +199,7 @@ async def generate_from_server_worksheets(
     expected_versions: dict[str, int],
     preview_token: str,
     user_id: UUID | None,
+    confirm_diffs: bool = False,
 ) -> dict[str, Any]:
     from app.services.consol_elimination_sheet_service import generate_from_worksheet
 
@@ -204,6 +211,13 @@ async def generate_from_server_worksheets(
         "project_id": str(project_id), "year": year,
         "source_digest": snapshot.source_digest, "versions": snapshot.versions,
     })
+    diffs = snapshot.summary.get("cashflow_diffs") or []
+    if diffs and not confirm_diffs:  # 付款 ≠ 收款：默认按较小金额抵销，须用户确认（用户决定 2026-12-29）
+        raise WorksheetGenerationError(
+            428, "CASHFLOW_DIFF_UNCONFIRMED",
+            f"内部现金流抵消表有 {len(diffs)} 行付款与收款金额不一致，请确认按较小金额抵销后再生成",
+            {"cashflow_diffs": diffs},
+        )
     result = await generate_from_worksheet(
         db, project_id, year, snapshot.groups, origins=snapshot.origins,
         dry_run=False, user_id=user_id,

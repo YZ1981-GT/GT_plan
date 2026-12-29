@@ -13,6 +13,8 @@ import { exportWarningLines, readExportWarnings, requestNoteWord } from '@/servi
 export interface UseNoteExportOptions {
   projectId: ComputedRef<string> | Ref<string>
   year: ComputedRef<number> | Ref<number>
+  /** 合并项目按企业树节点导出（中间层合并户，spec consol-five-feature-closure R2.4）；不传 = 根节点 / 单体 */
+  nodeKey?: ComputedRef<string | null> | Ref<string | null>
 }
 
 export interface UseNoteExportReturn {
@@ -21,7 +23,7 @@ export interface UseNoteExportReturn {
 }
 
 export function useNoteExport(options: UseNoteExportOptions): UseNoteExportReturn {
-  const { projectId, year } = options
+  const { projectId, year, nodeKey } = options
 
   const exportLoading = ref(false)
 
@@ -29,11 +31,13 @@ export function useNoteExport(options: UseNoteExportOptions): UseNoteExportRetur
     exportLoading.value = true
     const requestedProject = projectId.value
     const requestedYear = year.value
+    const requestedNode = nodeKey?.value || null
     try {
       const resp = await requestNoteWord(
         P.disclosureNotes.exportWord(requestedProject, requestedYear),
-        {},
-        () => projectId.value === requestedProject && year.value === requestedYear,
+        requestedNode ? { node_key: requestedNode } : {},
+        () => projectId.value === requestedProject && year.value === requestedYear
+          && (nodeKey?.value || null) === requestedNode,
       )
       if (!resp) return
       // 下载 blob

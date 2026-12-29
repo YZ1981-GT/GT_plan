@@ -165,16 +165,10 @@ def build_consol_workpaper_bytes(payload: dict[str, Any]) -> bytes:
     for row in _flatten_tree(payload.get("tree") or {}):
         tree_ws.append(row)
 
-    worksheet_ws = wb.create_sheet("编制表")
-    worksheet_ws.append(["工作表", "版本", "内容摘要", "分片", "规范JSON"])
-    for item in payload.get("worksheets") or []:
-        content = _json(item.get("data") or {})
-        parts = [content[i:i + 30000] for i in range(0, len(content), 30000)] or [""]
-        for index, part in enumerate(parts, 1):
-            worksheet_ws.append([
-                item.get("sheet_key"), item.get("version"), item.get("digest"),
-                f"{index}/{len(parts)}", part,
-            ])
+    # 编制表：总览 + 每张工作表一个结构化 sheet（原先写原始 JSON 文本，spec consol-five-feature-closure R4.2）
+    from app.services.consol_workpaper_sheets import write_worksheet_sheets
+
+    write_worksheet_sheets(wb, list(payload.get("worksheets") or []))
 
     entry_ws = wb.create_sheet("已审批抵销分录")
     entry_ws.append(["分录ID", "分录号", "类型", "归属节点", "科目码", "科目名", "借方", "贷方"])
@@ -359,6 +353,20 @@ async def collect_workpaper_payload(
     return payload
 
 
+def is_intermediate_run(run: ReportGenerationRun) -> bool:
+    """中间层节点运行（spec consol-five-feature-closure R2）：只开放报表 Excel 与附注 Word，不开放合并工作底稿与签字。"""
+    return (run.provenance or {}).get("node_scope") == "intermediate"
+
+
+async def _resolve_published_by_id(
+    db: AsyncSession, project_id: UUID, year: int, report_run_id: UUID,
+) -> ReportGenerationRun | None:
+    """按运行 id 取**未过期**的正式运行；中间层运行按其 node_key 走节点引用（严格口径，不接受过期）。"""
+    target = await db.get(ReportGenerationRun, report_run_id)
+    node_key = target.node_key if target is not None and target.project_id == project_id else None
+    return await resolve_published_run(db, project_id, year, report_run_id=report_run_id, node_key=node_key)
+
+
 async def reserve_artifact(
     db: AsyncSession,
     project_id: UUID,
@@ -372,12 +380,14 @@ async def reserve_artifact(
     """预留唯一 artifact；ready 直接返回，failed 可重试，generating 由调用方报告正在生成。"""
     if kind not in ARTIFACT_KINDS:
         raise ArtifactError("ARTIFACT_KIND_INVALID", f"不支持的 artifact 类型：{kind}", status_code=422)
-    run = await resolve_published_run(db, project_id, year, report_run_id=report_run_id)
+    run = await _resolve_published_by_id(db, project_id, year, report_run_id)
     if run is None:
-        raise ArtifactError("REPORT_RUN_NOT_PUBLISHED", "指定报表运行不是当前项目已发布结果")
+        raise ArtifactError("REPORT_RUN_NOT_PUBLISHED", "指定报表运行不是当前项目已发布结果（或已过期，请先更新合并结果）")
     resolved_node = node_key or run.node_key
     if not resolved_node or resolved_node != run.node_key:
-        raise ArtifactError("NON_ROOT_ARTIFACT_UNSUPPORTED", "正式 artifact 只支持报表运行的根节点")
+        raise ArtifactError("NON_ROOT_ARTIFACT_UNSUPPORTED", "导出节点与报表运行的节点不一致")
+    if kind == "consol_workpaper" and is_intermediate_run(run):
+        raise ArtifactError("NON_ROOT_ARTIFACT_UNSUPPORTED", "合并工作底稿只针对集团整体导出，中间层节点不提供")
     existing = (await db.execute(sa.select(ConsolArtifact).where(
         ConsolArtifact.report_run_id == run.id,
         ConsolArtifact.kind == kind,
@@ -449,12 +459,7 @@ async def generate_reserved_artifact(
         return artifact
     if artifact.status != "generating":
         raise ArtifactError("ARTIFACT_NOT_RESERVED", "artifact 未处于可生成状态")
-    run = await resolve_published_run(
-        db,
-        artifact.project_id,
-        artifact.year,
-        report_run_id=artifact.report_run_id,
-    )
+    run = await _resolve_published_by_id(db, artifact.project_id, artifact.year, artifact.report_run_id)
     if run is None:
         raise ArtifactError("REPORT_RUN_NOT_PUBLISHED", "报表运行已不再是正式发布结果")
     from app.services.consol_report_run_service import report_row_digest

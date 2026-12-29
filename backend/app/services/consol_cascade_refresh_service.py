@@ -91,6 +91,8 @@ class CascadeRefreshResult:
     reconciliation: ReconciliationResult | None = None
     report_run_id: UUID | None = None
     report_row_digest: str | None = None
+    # 中间层节点运行 {node_key: run_id}（spec consol-five-feature-closure R2）
+    node_report_run_ids: dict[str, str] = field(default_factory=dict)
 
 
 async def _rollback_quietly(db: AsyncSession) -> None:
@@ -279,6 +281,7 @@ async def refresh_all(
             )
             result.report_run_id = report_run.run_id
             result.report_row_digest = report_run.row_digest
+            result.node_report_run_ids = dict(report_run.node_run_ids)
         else:
             await generate_consol_reports_sync(
                 db,

@@ -121,6 +121,7 @@ _DICTS: dict[str, list[dict[str, str]]] = {
         {"value": "internal_ar_ap",    "label": "内部往来抵销",   "color": "warning"},
         {"value": "unrealized_profit", "label": "未实现利润抵销", "color": "danger"},
         {"value": "other",             "label": "其他调整",       "color": "info"},  # 进调整列（与分录枚举口径一致）
+        {"value": "internal_cashflow", "label": "内部现金流量抵销", "color": "warning"},  # 只进现金流量表（V299）
     ],
     # 审计循环代号 A~N + S
     "audit_cycle": [

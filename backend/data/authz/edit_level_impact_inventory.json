@@ -9660,6 +9660,30 @@
     },
     {
       "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/l8-financial-expenses/{wp_id}/cutoff-extract"
+      ],
+      "file": "app/routers/l8_financial_expenses.py",
+      "form": "authorize_wp_read",
+      "function": "l8_cutoff_extract",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "system",
       "endpoints": [
         "POST /api/projects/{project_id}/ledger-data/incremental/apply"
@@ -15329,6 +15353,30 @@
       "via_helper": null
     },
     {
+      "conditional": true,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/cutoff-test"
+      ],
+      "file": "app/routers/sampling_enhanced.py",
+      "form": "authorize_wp_read",
+      "function": "cutoff_test",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
@@ -16522,6 +16570,27 @@
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{pid}/sampling/batch-jobs/{job_id}/repreview"
+      ],
+      "file": "app/routers/voucher_sampling_batch.py",
+      "form": "assert_project_permission",
+      "function": "repreview_target",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
       "ordinal": 1,
       "overlays": {
         "consol_lock": false,
@@ -21448,15 +21517,15 @@
     },
     "workpaper": {
       "direct_comparisons": 0,
-      "endpoints": 226,
-      "files": 71,
-      "gate_points": 231
+      "endpoints": 228,
+      "files": 72,
+      "gate_points": 234
     }
   },
   "totals": {
     "direct_comparisons": 11,
-    "endpoints": 940,
-    "files": 271,
-    "gate_points": 1003
+    "endpoints": 942,
+    "files": 272,
+    "gate_points": 1006
   }
 }

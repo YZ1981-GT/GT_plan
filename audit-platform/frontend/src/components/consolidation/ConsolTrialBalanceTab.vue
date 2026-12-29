@@ -60,7 +60,7 @@
     <div v-loading="loading" class="gt-ctb-table-wrap">
       <el-table :data="rows" border size="small" max-height="calc(100vh - 300px)" style="width:100%"
         :header-cell-style="{ whiteSpace: 'nowrap', fontSize: '12px' }" :cell-style="{ padding: '2px 8px', fontSize: '13px' }"
-        :row-class-name="rowClassName" data-testid="ctb-table" @row-contextmenu="onRowContextMenu">
+        :row-class-name="rowClassName" data-testid="ctb-table" @cell-contextmenu="onCellContextMenu">
         <el-table-column prop="row_code" label="行次" width="80" align="center">
           <template #default="{ row }"><span class="gt-ctb-code">{{ row.row_code }}</span></template>
         </el-table-column>
@@ -97,95 +97,22 @@
     </div>
     <el-empty v-if="!rows.length && !loading && !loadError" :image-size="80" description="该报表没有可显示的行" />
 
-    <!-- 穿透：金额为空（取不到数）显示「空」，为 0 显示 0.00，两者分开（R10.3） -->
-    <el-dialog v-model="drill.visible" :title="drill.title" width="920px" append-to-body destroy-on-close data-testid="ctb-drill">
-      <div v-loading="drill.loading">
-        <p v-if="drill.note" class="gt-ctb-drill-note" data-testid="ctb-drill-note">{{ drill.note }}</p>
-        <p v-if="drill.composition" class="gt-ctb-drill-note gt-ctb-drill-composition" data-testid="ctb-drill-composition">
-          合并审定数 {{ drill.composition.consolidated ?? '空' }} = 审定汇总 {{ drill.composition.individual ?? '空' }}
-          + 已审批分录 {{ drill.composition.entries ?? '空' }}
-        </p>
-        <el-table v-if="drill.mode === 'entries'" :data="drill.lines" border size="small" max-height="420"
-          empty-text="没有已审批分录取到该行" data-testid="ctb-drill-entries">
-          <el-table-column prop="entry_no" label="分录编号" width="100" />
-          <el-table-column label="类型" width="110" show-overflow-tooltip>
-            <template #default="{ row }"><span data-testid="ctb-drill-type">{{ row.entry_type_label || row.entry_type }}</span></template>
-          </el-table-column>
-          <el-table-column prop="node_label" label="归属节点" min-width="140" show-overflow-tooltip />
-          <el-table-column label="科目" min-width="150" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.account_code }} {{ row.account_name || '' }}</template>
-          </el-table-column>
-          <el-table-column label="借方" width="110" align="right">
-            <template #default="{ row }">
-              <span v-if="amountKind(row.debit) === 'blank'" class="gt-ctb-null">空</span>
-              <span v-else-if="amountKind(row.debit) === 'zero'" class="gt-ctb-zero">0.00</span>
-              <GtAmountCell v-else :value="row.debit" />
-            </template>
-          </el-table-column>
-          <el-table-column label="贷方" width="110" align="right">
-            <template #default="{ row }">
-              <span v-if="amountKind(row.credit) === 'blank'" class="gt-ctb-null">空</span>
-              <span v-else-if="amountKind(row.credit) === 'zero'" class="gt-ctb-zero">0.00</span>
-              <GtAmountCell v-else :value="row.credit" />
-            </template>
-          </el-table-column>
-          <el-table-column label="对该行贡献" width="120" align="right">
-            <template #default="{ row }">
-              <span v-if="amountKind(row.contribution) === 'blank'" class="gt-ctb-null" title="该行公式不能展开到科目">空</span>
-              <span v-else-if="amountKind(row.contribution) === 'zero'" class="gt-ctb-zero">0.00</span>
-              <GtAmountCell v-else :value="row.contribution" />
-            </template>
-          </el-table-column>
-          <el-table-column label="说明" min-width="140" show-overflow-tooltip>
-            <template #default="{ row }"><span data-testid="ctb-drill-desc">{{ row.description || '' }}</span></template>
-          </el-table-column>
-        </el-table>
-        <el-table v-else :data="drill.individual" border size="small" max-height="420"
-          empty-text="没有数据节点" data-testid="ctb-drill-individual">
-          <el-table-column prop="node_label" label="数据节点" min-width="180" show-overflow-tooltip />
-          <el-table-column label="所属上级" min-width="150" show-overflow-tooltip>
-            <template #default="{ row }"><span data-testid="ctb-drill-parent">{{ row.parent_label || '' }}</span></template>
-          </el-table-column>
-          <el-table-column label="个别数" width="140" align="right">
-            <template #default="{ row }">
-              <span v-if="amountKind(row.amount) === 'blank'" class="gt-ctb-null" :data-testid="`ctb-drill-amount-${row.node_key}`">空</span>
-              <span v-else-if="amountKind(row.amount) === 'zero'" class="gt-ctb-zero" :data-testid="`ctb-drill-amount-${row.node_key}`">0.00</span>
-              <span v-else :data-testid="`ctb-drill-amount-${row.node_key}`"><GtAmountCell :value="row.amount" /></span>
-            </template>
-          </el-table-column>
-          <el-table-column label="说明" min-width="160" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.reason || '' }}</template>
-          </el-table-column>
-          <el-table-column label="操作" width="110" align="center">
-            <template #default="{ row }">
-              <el-button v-if="row.project_id" size="small" link type="primary" :data-testid="`ctb-drill-enter-${row.node_key}`"
-                @click="emit('enter-project', { projectId: row.project_id, label: row.node_label })">进入项目</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <div v-if="drill.total !== null" class="gt-ctb-drill-total" data-testid="ctb-drill-total">
-          合计 <GtAmountCell :value="drill.total" />
-          <span v-if="drill.cell !== null">（本表该格 <GtAmountCell :value="drill.cell" />）</span>
-        </div>
-      </div>
-    </el-dialog>
+    <!-- 穿透（与合并报表右键共用同一弹窗，spec consol-five-feature-closure R5） -->
+    <ConsolRowDrillDialog ref="drillDialogRef" :project-id="projectId" :year="year"
+      @enter-project="emit('enter-project', $event)" @open-standalone="emit('open-standalone', $event)" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import GtAmountCell from '@/components/common/GtAmountCell.vue'
+import ConsolRowDrillDialog from '@/components/consolidation/ConsolRowDrillDialog.vue'
 import { exportMultiSheetData } from '@/composables/useExcelIO'
 import {
-  drillConsolRowEntries,
-  drillConsolRowIndividual,
   getConsolPushStatus,
   getConsolReportTrial,
   pushConsolidation,
-  type ConsolDrillMeasure,
-  type ConsolEntryDrillLine,
-  type ConsolIndividualDrillRow,
   type ConsolPushStatus,
   type ConsolReportTrialRow,
   type ConsolTreeNode,
@@ -194,7 +121,6 @@ import {
 } from '@/services/consolidationApi'
 import { treeOptionsWithDepth } from '@/components/consolidation/composables/consolTreeView'
 import {
-  amountKind,
   balanceHint,
   cellValue,
   DRAFT_COLUMN,
@@ -202,7 +128,6 @@ import {
   isDrillable,
   pushStatusText,
   reportTypeLabel,
-  sumAmounts,
   TRIAL_MEASURES,
   TRIAL_REPORT_TYPES,
   trialAuditResults,
@@ -225,7 +150,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'audit', results: TrialAuditResult[]): void
-  (e: 'cell-context-menu', event: MouseEvent, row: ConsolReportTrialRow, ri: number): void
+  (e: 'cell-context-menu', event: MouseEvent, row: ConsolReportTrialRow, ri: number, measure: ConsolTrialColumnKey | null): void
+  (e: 'open-standalone', target: { projectId: string; reportType: string; rowCode: string }): void
   /** 本页下拉切换节点 ⇒ 回写合并页当前节点（左树同步高亮，R10.2） */
   (e: 'node-change', nodeKey: string): void
   /** 个别数穿透里「进入项目」 */
@@ -345,55 +271,16 @@ async function push() {
   }
 }
 
-// ─── 穿透 ────────────────────────────────────────────────────────────────────
-const drill = reactive({
-  visible: false,
-  loading: false,
-  title: '',
-  mode: 'entries' as 'entries' | 'individual',
-  note: '',
-  lines: [] as ConsolEntryDrillLine[],
-  individual: [] as ConsolIndividualDrillRow[],
-  total: null as string | null,
-  cell: null as string | null,
-  /** 合并审定数列的完整构成（审定汇总 + 已审批分录 = 合并数） */
-  composition: null as { individual: string | null; entries: string | null; consolidated: string | null } | null,
-})
+// ─── 穿透（共用 ConsolRowDrillDialog） ────────────────────────────────────────
+const drillDialogRef = ref<InstanceType<typeof ConsolRowDrillDialog> | null>(null)
 
-async function openDrill(row: ConsolReportTrialRow, measure: ConsolTrialColumnKey) {
+function openDrill(row: ConsolReportTrialRow, measure: ConsolTrialColumnKey) {
   if (measure === DRAFT_COLUMN || !isDrillable(row)) return
-  const label = columns.value.find((c) => c.key === measure)?.label || measure
-  Object.assign(drill, {
-    visible: true, loading: true, title: `${row.row_name} — ${label}`, note: '', composition: null,
-    lines: [], individual: [], total: null, cell: cellValue(row, measure),
-    mode: measure === 'individual' ? 'individual' : 'entries',
+  void drillDialogRef.value?.open({
+    rowCode: row.row_code, rowName: row.row_name, linear: row.linear !== false, measure,
+    label: columns.value.find((c) => c.key === measure)?.label || measure,
+    nodeKey: nodeKey.value, reportType: reportType.value, cell: cellValue(row, measure),
   })
-  try {
-    if (measure === 'individual') {
-      const res = await drillConsolRowIndividual(props.projectId, {
-        rowCode: row.row_code, nodeKey: nodeKey.value, year: props.year,
-      })
-      drill.individual = res?.rows || []
-      drill.total = drill.individual.length ? sumAmounts(drill.individual.map((r) => r.amount)) : null
-      if (!row.linear) drill.note = '该行公式非线性，各数据节点的值之和不一定等于本表该格'
-    } else {
-      const res = await drillConsolRowEntries(props.projectId, {
-        rowCode: row.row_code, measure: measure as ConsolDrillMeasure, nodeKey: nodeKey.value, year: props.year,
-      })
-      drill.lines = res?.lines || []
-      drill.total = res?.decomposable ? res.total : null
-      drill.note = res?.note || ''
-      if (measure === 'consolidated' && res?.decomposable) {
-        drill.composition = {
-          individual: res.individual_total ?? null, entries: res.total, consolidated: res.consolidated_total ?? null,
-        }
-      }
-    }
-  } catch {
-    drill.visible = false
-  } finally {
-    drill.loading = false
-  }
 }
 
 // ─── 导出 / 审核 ─────────────────────────────────────────────────────────────
@@ -422,9 +309,11 @@ function rowClassName({ row }: { row: ConsolReportTrialRow }): string {
   return ''
 }
 
-function onRowContextMenu(row: ConsolReportTrialRow, _col: unknown, event: MouseEvent) {
+function onCellContextMenu(row: ConsolReportTrialRow, column: { label?: string }, _cell: unknown, event: MouseEvent) {
   event.preventDefault()
-  emit('cell-context-menu', event, row, rows.value.indexOf(row))
+  // 所点列 ⇒ 度量（个别数 / 各类抵销 / 合并数 / 含草稿）；行次 / 项目 / 说明列为 null（spec consol-five-feature-closure R5.2）
+  const measure = columns.value.find((c) => c.label === column?.label)?.key ?? null
+  emit('cell-context-menu', event, row, rows.value.indexOf(row), measure)
 }
 
 watch(() => [props.projectId, props.year] as const, ([pid, y], old) => {
@@ -439,7 +328,7 @@ onBeforeUnmount(() => {
   loadSeq += 1
 })
 
-defineExpose({ load, rows, reportType, loading, nodeKey })
+defineExpose({ load, rows, reportType, loading, nodeKey, openDrill })
 </script>
 
 <style scoped>

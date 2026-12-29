@@ -132,9 +132,14 @@ socket 未必立即释放，所以必须显式等端口空闲。
 
 现行规则：先按启动器专用窗口标题清理自己创建的进程树；`:kill_port` 只清理
 socket 记录的 owner 已死亡、且命令行匹配 `spawn_main(parent_pid=<owner>,` 的孤儿
-worker。端口上仍存活的 listener 一律视为未知进程，不再强杀。随后对 9980 和 3030
-执行 `:wait_port_free`；端口仍被占用时启动器打印 `[ERROR]` 并以非零状态退出，避免
-误杀其他程序，也避免新旧服务共享端口。
+worker。随后 `:kill_own_listener` 只结束「命令行能证明是本仓库」的存活监听：
+`run_uvicorn.py`、带 `GT-Backend` / `GT-Frontend` 标题的窗口、以及本仓库
+`vite.js`（含它上面的 `cmd /c vite` 和 `npm run dev`）。从监听进程往父进程走，
+遇到 PowerShell / Kiro / Explorer 就停，避免误杀 IDE。除此之外的存活监听仍视为
+未知进程，不杀。随后对 9980 和 3030 执行 `:wait_port_free`；端口仍被占用时启动器
+打印 `[ERROR]` 并以非零状态退出，避免误杀其他程序，也避免新旧服务共享端口。
+2026-12-29 的情况就是：前端从 IDE 终端 `npm run dev` 拉起、命令行没有窗口标题标记，
+旧逻辑不杀它，3030 被占，启动器在拉起后端之前直接退出，看起来像前后端都起不来。
 
 守卫：`backend/tests/test_start_dev_kill_port_orphan_guard.py` 真实复现
 「supervisor 先死、worker 持句柄存活」，执行从 bat 原样提取的 `:kill_port`

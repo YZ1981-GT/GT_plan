@@ -779,4 +779,5 @@ _RESOURCE_BY_HOST: dict[HostType, ResourceType] = {
     HostType.knowledge_doc: ResourceType.knowledge_doc,
     HostType.knowledge_folder: ResourceType.knowledge_folder,
     HostType.global_knowledge: ResourceType.global_knowledge,
+    HostType.voucher: ResourceType.voucher,
 }

@@ -1244,9 +1244,12 @@ async def export_word(
     await _guard_action(db, current_user, project_id, DeliverableAction.export)
     from app.services.note_export_confirmation_api import prepare_confirmed_note_export
 
+    node_key = (body.node_key or "").strip() or None
     confirmation = await prepare_confirmed_note_export(
         db, project_id=project_id, user_id=current_user.id, year=year,
-        entrypoint="disclosure-notes-export", confirmation_token=body.confirmation_token,
+        # 中间层节点的确认令牌绑定到该节点，不能拿根节点的令牌下载节点附注
+        entrypoint="disclosure-notes-export" if node_key is None else f"disclosure-notes-export:{node_key}",
+        confirmation_token=body.confirmation_token,
         selected_sections=body.sections, skip_empty=body.skip_empty,
     )
     snapshot = confirmation.snapshot
@@ -1255,6 +1258,20 @@ async def export_word(
     from app.services.note_export_mode import NoteTemplateMissingError, resolve_note_export_mode, warnings_headers
     from app.services.note_section_catalog import normalize_report_scope, normalize_template_type
     from app.services.note_word_exporter import NoteWordExporter
+
+    scope = normalize_report_scope(snapshot.project.report_scope)
+    preloaded = snapshot.notes if scope == "standalone" else None
+    if node_key is not None:
+        if scope != "consolidated":
+            raise HTTPException(status_code=400, detail="只有合并项目可以按企业树节点导出附注")
+        from app.services.consol_note_export_adapter import ConsolNoteExportError, load_node_export_notes
+
+        try:  # 中间层节点附注（与根节点同一转换，spec consol-five-feature-closure R2）
+            preloaded = await load_node_export_notes(
+                db, project_id, year, project_template_type=snapshot.project.template_type,
+                selected_sections=body.sections, node_key=node_key)
+        except ConsolNoteExportError as exc:
+            raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": str(exc)}) from exc
 
     exporter = NoteWordExporter(db)
     try:
@@ -1267,7 +1284,7 @@ async def export_word(
             skip_empty=body.skip_empty,
             mode=resolve_note_export_mode(body.mode),
             flatten_formulas=True,
-            preloaded_notes=snapshot.notes if normalize_report_scope(snapshot.project.report_scope) == "standalone" else None,
+            preloaded_notes=preloaded,
             unit_policy=snapshot.unit_policy,
         )
     except NoteTemplateMissingError as e:

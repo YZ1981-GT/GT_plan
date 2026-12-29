@@ -348,5 +348,9 @@ describe('ConsolTrialBalanceTab：含草稿预览、口径说明、平衡提示�
     expect(wrapper.find('[data-testid="ctb-drill-enter-B:subsidiary"]').exists()).toBe(false)
     await wrapper.find('[data-testid="ctb-drill-enter-G:parent"]').trigger('click')
     expect(wrapper.emitted('enter-project')).toEqual([[{ projectId: 'p-gs', label: '某集团（单体母公司户）' }]])
+    // 「单体报表」⇒ 该企业单体报表定位本行（spec consol-five-feature-closure R5）
+    expect(wrapper.find('[data-testid="ctb-drill-standalone-B:subsidiary"]').exists()).toBe(false)
+    await wrapper.find('[data-testid="ctb-drill-standalone-G:parent"]').trigger('click')
+    expect(wrapper.emitted('open-standalone')).toEqual([[{ projectId: 'p-gs', reportType: 'balance_sheet', rowCode: 'BS-002' }]])
   })
 })

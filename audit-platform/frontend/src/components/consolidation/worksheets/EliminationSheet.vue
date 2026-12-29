@@ -143,7 +143,8 @@
         <span>待生成（来自
           <a class="ws-link" @click="emit('goto-sheet', 'equity_sim')">模拟权益法</a>、
           <a class="ws-link" @click="emit('goto-sheet', 'internal_arap')">内部往来</a>、
-          <a class="ws-link" @click="emit('goto-sheet', 'internal_trade')">内部交易</a>）</span>
+          <a class="ws-link" @click="emit('goto-sheet', 'internal_trade')">内部交易</a>、
+          <a class="ws-link" @click="emit('goto-sheet', 'internal_cashflow')">内部现金流</a>）</span>
         <span style="flex:1" />
         <el-button size="small" :loading="previewing" data-testid="elim-pending-preview" @click="preview">重新预览</el-button>
         <el-button size="small" type="primary" :loading="generating" :disabled="!summary.actionable"
@@ -255,6 +256,8 @@ import {
 import {
   actionLabel,
   actionTagType,
+  cashflowDiffText,
+  cashflowDiffs,
   deletionConfirmText,
   entryFromLines,
   entrySpan,
@@ -519,6 +522,7 @@ const SOURCE_NAMES: Record<string, string> = {
   equity_sim: '模拟权益法',
   internal_arap: '内部往来',
   internal_trade: '内部交易',
+  internal_cashflow: '内部现金流',
 }
 const ALL_SOURCE_SHEETS = Object.keys(SOURCE_NAMES)
 
@@ -531,13 +535,14 @@ const missingOriginsText = computed(() => {
     : ''
 })
 
-function requestBody(previewToken?: string) {
+function requestBody(previewToken?: string, confirmDiffs = false) {
   const sourceSheetKeys = [...props.sourceSheetKeys].filter((key) => key in SOURCE_NAMES)
   return {
     year: props.year as number,
     source_sheet_keys: sourceSheetKeys,
     expected_versions: Object.fromEntries(sourceSheetKeys.map((key) => [key, props.sourceVersions[key] ?? 0])),
     ...(previewToken ? { preview_token: previewToken } : {}),
+    ...(confirmDiffs ? { confirm_diffs: true } : {}),
   }
 }
 
@@ -584,11 +589,20 @@ async function generate() {
       return
     }
   }
+  // 内部现金流付款 ≠ 收款：默认按较小金额抵销，写明差异并由用户确认（spec consol-five-feature-closure R3.2）
+  const diffs = cashflowDiffs(dry)
+  if (diffs.length) {
+    try {
+      await confirmDangerous({ title: '内部现金流金额不一致', message: cashflowDiffText(diffs), confirmText: '按较小金额抵销' })
+    } catch {
+      return
+    }
+  }
   generating.value = true
   try {
     const res = await generateEliminationsFromWorksheets(
       props.projectId,
-      requestBody(dry.preview_token) as ReturnType<typeof requestBody> & { preview_token: string },
+      requestBody(dry.preview_token, diffs.length > 0) as ReturnType<typeof requestBody> & { preview_token: string },
     )
     ElMessage.success(generateResultText(res))
     await afterChange()

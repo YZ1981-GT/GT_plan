@@ -38,6 +38,7 @@ from app.services.consol_group_tree import (
     ROLE_CONSOL_ELIM,
     Diagnostic,
 )
+from app.services.consol_cash_flow import CF_ENTRY_TYPE, MeasureAmounts, attach_leaf_cash_flow
 from app.services.consol_group_tree import node_key as make_node_key
 from app.services.consol_tree_service import TreeNode, build_tree, iter_nodes
 from app.services.ledger_import.direction_resolver import resolve_account_direction  # noqa: F401
@@ -189,6 +190,10 @@ class CalcBasis:
     entry_accounts: dict[str, set[UUID]] = field(default_factory=dict)
     # 数据叶子 node_key → TB 原始 company_code 集合（身份映射溯源）
     leaf_tb_codes: dict[str, set[str]] = field(default_factory=dict)
+    # 现金流量表（spec consol-five-feature-closure R3，见 consol_cash_flow）：不进科目口径
+    cf_leaf: dict[str, dict[str, Decimal]] = field(default_factory=dict)   # 数据叶子 → {行次: 本期数}
+    cf_elims: dict[str, dict[str, Decimal]] = field(default_factory=dict)  # 差额节点 → {行次: 借−贷}
+    cf_unmatched: list[dict] = field(default_factory=list)                # 行次对不上合并模板的个别数
 
 
 class CalcBasisBoundaryError(ValueError):
@@ -505,8 +510,14 @@ def build_calc_basis(
     attributed: dict[UUID, str] = {}
     entry_accounts: dict[str, set[UUID]] = {}
     pairs, orphans = attribute_entries(entries, index, invalid_entries)
+    cf_elims: dict[str, dict[str, Decimal]] = {}
     for entry, key in pairs:
         attributed[entry.id] = key
+        if entry.entry_type == CF_ENTRY_TYPE:  # 行次不是科目：只进现金流量表行值（R3.7）
+            for line in entry.lines:
+                bucket = cf_elims.setdefault(key, {})
+                bucket[line.account_code] = bucket.get(line.account_code, ZERO) + line.debit - line.credit
+            continue
         node_bucket = elim_totals.setdefault(key, {})
         for line in entry.lines:
             node_bucket.setdefault(line.account_code, ElimTotals()).add(entry.entry_type, line.debit, line.credit)
@@ -532,36 +543,11 @@ def build_calc_basis(
         orphans=orphans,
         entry_accounts=entry_accounts,
         leaf_tb_codes=leaf_tb_codes,
+        cf_elims=cf_elims,
     )
 
 
 # ─────────────────────────────── 纯函数：节点金额 / 试算金额 ───────────────────────────────
-
-
-def aggregate_leaf_amounts(
-    company_amounts: Iterable[tuple[dict, dict[str, Decimal]]],
-) -> tuple[dict[str, Decimal], dict[str, list[dict]]]:
-    """个别数汇总 + 溯源（B1 核心，合并试算唯一实现）。
-
-    ``company_amounts`` = ``[(节点元信息, {科目: 审定数}), ...]``；元信息至少含 ``company_code`` /
-    ``company_name``，其余键（``node_key`` / ``role`` …）原样带进溯源行。
-    金额 0 不写溯源行；``acc[a]`` 恒等于 ``Σ prov[a][*].amount``（P2），全程 Decimal（P7）。
-    """
-    acc: dict[str, Decimal] = {}
-    prov: dict[str, list[dict]] = {}
-    for meta, amounts in company_amounts:
-        extra = {k: v for k, v in meta.items() if k not in ("company_code", "company_name")}
-        for code, amount in amounts.items():
-            if amount == ZERO:
-                continue
-            acc[code] = acc.get(code, ZERO) + amount
-            prov.setdefault(code, []).append({
-                "company_code": meta.get("company_code"),
-                "company_name": meta.get("company_name"),
-                "amount": str(amount),
-                **extra,
-            })
-    return acc, prov
 
 
 def elim_net(basis: CalcBasis, node_key: str, account: str) -> tuple[Decimal, Decimal]:
@@ -627,7 +613,8 @@ def node_measures(basis: CalcBasis) -> dict[str, dict[str, dict[str, Decimal]]]:
             bucket.pop(account, None)
 
     def visit(node: TreeNode) -> dict[str, dict[str, Decimal]]:
-        measures: dict[str, dict[str, Decimal]] = {m: {} for m in MEASURES}
+        # 现金流量表行值挂在 MeasureAmounts 属性上、不作科目键（consol_cash_flow，R3）
+        measures: dict[str, MeasureAmounts] = {m: MeasureAmounts() for m in MEASURES}
         if node.kind == KIND_ELIM:
             for account in sorted(basis.elim_totals.get(node.node_key, {})):
                 adj, equity, trade = elim_measures(basis, node.node_key, account)
@@ -635,12 +622,17 @@ def node_measures(basis: CalcBasis) -> dict[str, dict[str, dict[str, Decimal]]]:
                 put(measures[MEASURE_ELIM_EQUITY], account, equity)
                 put(measures[MEASURE_ELIM_TRADE], account, trade)
                 put(measures[MEASURE_CONSOLIDATED], account, adj + equity + trade)
+            for m in (MEASURE_ELIM_TRADE, MEASURE_CONSOLIDATED):
+                measures[m].cash_flow_elim.update(basis.cf_elims.get(node.node_key, {}))
         elif node.children:
             for child in node.children:
                 for m, amounts in visit(child).items():
                     for account, amount in amounts.items():
                         put(measures[m], account, amount)
+                    measures[m].add_cash_flow(amounts)
         else:
+            for m in (MEASURE_INDIVIDUAL, MEASURE_CONSOLIDATED):
+                measures[m].cash_flow.update(basis.cf_leaf.get(node.node_key, {}))
             for account, amount in basis.leaf_amounts.get(node.node_key, {}).items():
                 put(measures[MEASURE_INDIVIDUAL], account, amount)
                 put(measures[MEASURE_CONSOLIDATED], account, amount)
@@ -706,127 +698,6 @@ def worksheet_rows(basis: CalcBasis) -> list[tuple[str, str, NodeAmounts]]:
     ]
 
 
-def leaf_meta(leaf: TreeNode, entity_kind: str) -> dict:
-    """数据叶子的溯源元信息（需求 5.9：标注每行来自哪个节点）。"""
-    return {
-        "company_code": leaf.company_code,
-        "company_name": leaf.company_name,
-        "node_key": leaf.node_key,
-        "role": leaf.role,
-        "entity_kind": entity_kind,
-        "display_name": leaf.display_name or leaf.company_name,
-        "source_project_id": str(leaf.project_id) if leaf.project_id else None,
-    }
-
-
-def _enrich_by_company(by_company: list[dict], leaf_tb_codes: dict[str, set[str]]) -> list[dict]:
-    """给 by_company 条目补上 TB 原始 company_code（身份映射溯源）。
-
-    返回新列表（浅拷贝各条目 dict），不修改原始 by_company。
-    """
-    enriched = []
-    for item in by_company:
-        nk = item.get("node_key")
-        if nk and nk in leaf_tb_codes:
-            new_item = {**item, "source_tb_company_codes": sorted(leaf_tb_codes[nk])}
-        else:
-            new_item = dict(item)
-        enriched.append(new_item)
-    return enriched
-
-
-def trial_amounts(basis: CalcBasis) -> dict[str, TrialAmounts]:
-    """合并试算逐科目：个别数汇总（全部数据叶子）+ 调整 + 抵销 = 合并数（需求 5.9 / P8）。
-
-    溯源 ``by_company`` 按数据叶子逐行记录（金额 0 不写），合计恒等于个别数汇总。
-    ``source_entry_ids`` 列出贡献了调整/抵销的分录 UUID（provenance，可从附注/报表反查分录）。
-    """
-    kinds = entity_kinds(basis.tree)
-    acc, prov = aggregate_leaf_amounts(
-        (leaf_meta(leaf, kinds.get(leaf.company_code, "subsidiary")), basis.leaf_amounts.get(leaf.node_key, {}))
-        for leaf in data_leaves(basis.tree)
-    )
-    elim_keys = [n.node_key for n in iter_nodes(basis.tree) if n.kind == KIND_ELIM]
-    out: dict[str, TrialAmounts] = {}
-    for a in basis.accounts:
-        individual = acc.get(a, ZERO)
-        adjustment = elimination = ZERO
-        for key in elim_keys:
-            adj, elim = elim_net(basis, key, a)
-            adjustment += adj
-            elimination += elim
-        # 从 entry_accounts 收集该科目的分录 provenance
-        entry_ids = sorted(str(eid) for eid in basis.entry_accounts.get(a, set()))
-        # 给 by_company 补上 TB 原始 company_code（身份映射溯源）
-        enriched = _enrich_by_company(list(prov.get(a, [])), basis.leaf_tb_codes)
-        out[a] = TrialAmounts(
-            individual_sum=individual,
-            consol_adjustment=adjustment,
-            consol_elimination=elimination,
-            consol_amount=individual + adjustment + elimination,
-            by_company=enriched,
-            source_entry_ids=entry_ids,
-        )
-    return out
-
-
-class NodeNotFoundError(LookupError):
-    """企业树中没有该 node_key 的节点。"""
-
-
-def node_amount_rows(basis: CalcBasis, node_key: str) -> list[dict]:
-    """某节点逐科目金额（与差额表同一口径 ``node_values``），只列有非零金额的科目，按科目码排序。"""
-    values = node_values(basis).get(node_key)
-    if values is None:
-        raise NodeNotFoundError(node_key)
-    rows: list[dict] = []
-    for code in basis.accounts:
-        amounts = values[code]
-        cols = amounts.columns()
-        if not any(cols.values()):
-            continue
-        rows.append({
-            "account_code": code,
-            "account_name": basis.names.get(code),
-            "direction": "credit" if basis.signs.get(code, ONE) < ZERO else "debit",
-            **{k: str(v) for k, v in cols.items()},
-        })
-    return rows
-
-
-async def load_node_amounts(
-    db: AsyncSession, project_id: UUID, node_key: str, year: int | None = None,
-) -> dict | None:
-    """实时按计算口径求某节点金额（不读差额表存量，也不写库）。
-
-    差额分录面板用（需求 9.3）：审批后差额表由事件异步重算，面板直接求值，看到的就是重算会写入的数。
-    项目不存在返回 None；节点不在本项目企业树中抛 ``NodeNotFoundError``。
-    """
-    from app.services.consol_group_tree import build_group_tree
-
-    result = await build_group_tree(db, project_id)
-    if result is None or result.root is None:
-        return None
-    tree = result.root
-    node = next((n for n in iter_nodes(tree) if n.node_key == node_key), None)
-    if node is None:
-        raise NodeNotFoundError(node_key)
-    effective_year = year if year is not None else result.year
-    payload = {
-        "year": effective_year,
-        "node_key": node.node_key,
-        "display_name": node.display_name or node.company_name,
-        "kind": node.kind,
-        "rows": [],
-    }
-    if effective_year is None:
-        return payload
-    basis = await load_calc_basis(db, project_id, effective_year, tree=tree)
-    assert basis is not None
-    payload["rows"] = node_amount_rows(basis, node_key)
-    return payload
-
-
 #: 「含草稿预览」计入的分录状态（spec consol-autotree-linkage-closure R5）：已驳回不计
 PREVIEW_STATUSES = frozenset({"draft", "pending_review", "approved"})
 
@@ -859,7 +730,9 @@ async def load_calc_basis(
     else:
         entries = await load_tree_entries(db, tree, year)
     records, invalid = records_from_entries(entries)
-    return build_calc_basis(tree, year, tb_rows, records, invalid)
+    basis = build_calc_basis(tree, year, tb_rows, records, invalid)
+    await attach_leaf_cash_flow(db, project_id, (basis,), year)
+    return basis
 
 
 async def load_calc_basis_pair(
@@ -876,6 +749,7 @@ async def load_calc_basis_pair(
     for wanted in ({"approved"}, PREVIEW_STATUSES):
         records, invalid = records_from_entries([e for e in entries if statuses[e.id] in wanted])
         pair.append(build_calc_basis(tree, year, tb_rows, records, invalid))
+    await attach_leaf_cash_flow(db, project_id, pair, year)
     return pair[0], pair[1]
 
 
@@ -935,20 +809,22 @@ __all__ = [
 ]
 
 
+# ──────────── 伴生 re-export（试算金额 / 节点金额，spec consol-five-feature-closure 拆出） ────────────
+from app.services.consol_calc_basis_trial import (  # noqa: E402,F401
+    NodeNotFoundError, aggregate_leaf_amounts, leaf_meta, load_node_amounts, node_amount_rows, trial_amounts,
+)
+
 # ──────────── 伴生 re-export（连库装载与诊断；置底避免循环导入） ────────────
 # 拆分见 consol_calc_basis_io.py（spec 合并模块改进批 #5b）：调用方 import 路径不变。
 from app.services import consol_calc_basis_io as _calc_io  # noqa: E402
 from app.services.consol_calc_basis_io import (  # noqa: E402,F401  伴生：连库装载与诊断（re-export）
-    NodeNotFoundError,
     _STATUS_TEXT,
     account_options,
     entry_scope,
     load_account_options,
-    load_node_amounts,
     load_orphan_diagnostics,
     load_tb_rows,
     load_tree_entries,
-    node_amount_rows,
     orphan_diagnostics,
 )
 # 伴生函数体引用的宿主纯函数/类型：此刻主模块已初始化完毕，显式注入其 globals（循环导入安全）。

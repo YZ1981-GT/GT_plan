@@ -2,12 +2,11 @@
 
 - 一个文件只存一份附件：第一张可写底稿经 ``create_evidence`` 建附件并挂凭证级链接，其余底稿用
   ``create_voucher_link`` 引用同一附件（与底稿「引用他稿凭证证据」同一做法）。
-- 识别只补支持性文件说明，不勾核对项、不写结论。识别结果写回附件（已人工确认的识别文字不覆盖）。
+- 识别补支持性文件说明，并按行样式把核对建议写进 ``_gt.ai``；不勾核对项、不写结论。识别结果写回附件（已人工确认的识别文字不覆盖）。
 """
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from decimal import Decimal
@@ -32,8 +31,6 @@ from app.services.voucher_sampling_ledger_match import (
     Recognized,
     compare,
     describe,
-    from_llm,
-    from_text,
     verdict,
 )
 from app.services.voucher_sampling_ledger_rows import (
@@ -50,20 +47,11 @@ from app.services.voucher_sampling_ledger_rows import (
 
 logger = logging.getLogger(__name__)
 
-_LLM_TIMEOUT_SECONDS = 90
-_LLM_FIELDS = {
-    "voucherNo": "凭证号（含凭证字时原样写，如 记-0012）",
-    "voucherType": "凭证字，如 记、收、付、转；没有就留空",
-    "voucherDate": "凭证日期 YYYY-MM-DD",
-    "debitTotal": "借方合计（正数，没有留 0）",
-    "creditTotal": "贷方合计（正数，没有留 0）",
-    "summary": "摘要（第一条分录的摘要）",
-}
-_LLM_PROMPT = (
-    "你是注册会计师审计助手。下面是一张记账凭证（或其附件）的识别文字，请提取凭证信息，只返回 JSON：\n"
-    + json.dumps(_LLM_FIELDS, ensure_ascii=False, indent=1)
-    + "\n规则：不要编造文字里没有的内容；取不到的字段留空串或 0。"
-)
+
+def _role_name(user: Any) -> str:
+    role = getattr(user, "role", None)
+    value = getattr(role, "value", role)
+    return str(value or "auditor")
 
 
 async def _voucher_places(db: AsyncSession, project_id: UUID, user: Any, voucher_key: str) -> tuple[Collected, str, list[Place]]:
@@ -162,36 +150,21 @@ async def _attachment_text(db: AsyncSession, attachment_id: UUID) -> tuple[str, 
     return (result.text or ""), ("" if (result.text or "").strip() else (result.error or "没有识别出文字"))
 
 
-async def _recognize_text(text: str) -> Recognized:
-    """先用大模型按凭证字段抽取；不可用或没取到时退回规则解析。"""
-    if not text.strip():
-        return Recognized(method="none")
-    try:
-        from app.services.llm_client import chat_completion
+async def _recognize_text(text: str, *, role: str = "auditor") -> Recognized:
+    """走已登记任务 ``voucher.evidence_extract``（脱敏、本机/内网）。失败退回规则解析。"""
+    from app.services.voucher_evidence_extract import extract_from_text
 
-        raw = await asyncio.wait_for(chat_completion(
-            messages=[{"role": "system", "content": _LLM_PROMPT},
-                      {"role": "user", "content": f"识别文字：\n{text[:8000]}"}],
-            temperature=0.1, max_tokens=800,
-        ), timeout=_LLM_TIMEOUT_SECONDS)
-        body = raw if isinstance(raw, str) else str(raw)
-        if "```" in body:
-            body = body.split("```json", 1)[-1] if "```json" in body else body.split("```", 1)[-1]
-            body = body.split("```", 1)[0]
-        parsed = json.loads(body.strip())
-        if isinstance(parsed, dict):
-            rec = from_llm(parsed)
-            if rec.voucher_no or rec.voucher_date or rec.amounts:
-                return rec
-    except Exception as exc:  # noqa: BLE001 — 大模型失败退回规则解析
-        logger.info("抽凭台账识别：大模型抽取失败，改用规则解析 error_type=%s", type(exc).__name__)
-    return from_text(text)
+    return (await extract_from_text(text, role=role)).recognized
 
 
 async def _fill_rows(
     db: AsyncSession, project_id: UUID, user: Any, places: list[Place], *, file_name: str, text: str,
+    suggestions_for=None,
 ) -> tuple[int, int, int, list[str]]:
-    """把说明写进各抽凭表行。返回 (写了几行, 已写过几行, 没有可写栏的行数, 无编辑权限的底稿编号)。"""
+    """把说明写进各抽凭表行。返回 (写了几行, 已写过几行, 没有可写栏的行数, 无编辑权限的底稿编号)。
+
+    ``suggestions_for`` 给出这一行的 ``_gt.ai``。写回仍走 ``ChecklistResponseWriter``，不改核对列。
+    """
     from app.services.checklist_response_writer import ChecklistResponseWriter
     from app.services.voucher_sampling_batch import target_by_item
 
@@ -219,6 +192,7 @@ async def _fill_rows(
             new_text, n_filled, n_same, n_none = fill_payload(
                 stored[1] if mirror and stored[1] else stored[0], group,
                 indexed=bool(target and target.shape == "indexed"), file_name=file_name, text=text,
+                suggestions_for=suggestions_for,
             )
             filled += n_filled
             unchanged += n_same
@@ -232,23 +206,34 @@ async def _fill_rows(
 
 def fill_payload(
     stored: str | None, places: list[Place], *, indexed: bool, file_name: str, text: str,
+    suggestions_for=None,
 ) -> tuple[str | None, int, int, int]:
     """在一份抽凭表内容里给台账行写说明。返回 (新内容或 None=未改, 写了几行, 已写过几行, 没有可写栏的行数)。
 
     位置上的行与台账里的不是同一笔（读台账后页面删过行、改过行）就不写。
+    ``suggestions_for(place)`` 非空时，把建议写进该行 ``_gt.ai``，核对列保持原样。
     """
+    from app.services.voucher_check_criteria import write_row_ai
+
     payload = parse_payload(stored)
     if indexed:
         rows = [(places[0].entry_id, 0, payload)] if isinstance(payload, dict) else []
     else:
         rows = iter_rows(payload)
     counts = {FILLED: 0, SAME: 0, NO_COLUMN: 0}
+    changed = False
     for place in places:
         row = next((r for c, i, r in rows if c == place.facts.container and i == place.facts.index), None)
         if row is None or not same_voucher_row(row_facts(place.facts.container, place.facts.index, row), place.facts):
             continue
-        counts[fill_evidence(row, file_name, text)] += 1
-    new_text = json.dumps(payload, ensure_ascii=False) if counts[FILLED] else None
+        status = fill_evidence(row, file_name, text)
+        ai_written = bool(suggestions_for) and write_row_ai(row, suggestions_for(place))
+        if status == FILLED or ai_written:
+            changed = True
+            counts[FILLED] += 1
+        else:
+            counts[status] += 1
+    new_text = json.dumps(payload, ensure_ascii=False) if changed else None
     return new_text, counts[FILLED], counts[SAME], counts[NO_COLUMN]
 
 
@@ -267,7 +252,7 @@ async def recognize_voucher(db: AsyncSession, project_id: UUID, user: Any, *, vo
     results = []
     for att in attachments:
         text, error = await _attachment_text(db, UUID(att["id"]))
-        rec = await _recognize_text(text)
+        rec = await _recognize_text(text, role=_role_name(user))
         result = compare(rec, vk, wanted)
         overall = verdict(result)
         if text.strip():
@@ -282,8 +267,30 @@ async def recognize_voucher(db: AsyncSession, project_id: UUID, user: Any, *, vo
     shown, against = describe(best["rec"], best["compare"])
     if best["error"]:
         shown, against = "", f"无法判定（{best['error']}）"
+    from datetime import datetime, timezone
+
+    from app.services.voucher_check_criteria import (
+        build_ai_suggestions,
+        criteria_from_recognized,
+        ledger_for_sample,
+        row_style_for_place,
+    )
+
+    recognized = criteria_from_recognized(best["rec"])
+    stamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+    def suggestions_for(place: Place) -> dict:
+        return build_ai_suggestions(
+            row_style_for_place(place.item_id, place.facts.side),
+            recognized,
+            ledger_for_sample(info, vk.voucher_date, place.facts),
+            at=stamp,
+        )
+
     filled, unchanged, no_column, denied = await _fill_rows(
-        db, project_id, user, places, file_name=best["file_name"], text=evidence_text(best["file_name"], shown, against),
+        db, project_id, user, places, file_name=best["file_name"],
+        text=evidence_text(best["file_name"], shown, against),
+        suggestions_for=suggestions_for,
     )
     await db.commit()
     return {

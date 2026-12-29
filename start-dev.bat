@@ -93,8 +93,12 @@ taskkill /F /FI "WINDOWTITLE eq %BACKEND_TITLE%*" /T >nul 2>nul
 taskkill /F /FI "WINDOWTITLE eq %FRONTEND_TITLE%*" /T >nul 2>nul
 call :kill_port %BACKEND_PORT%
 call :kill_port %FRONTEND_PORT%
+call :kill_own_listener %BACKEND_PORT% "%ROOT_DIR%"
+call :kill_own_listener %FRONTEND_PORT% "%ROOT_DIR%"
 timeout /t 1 /nobreak >nul
 REM Ports may linger after taskkill. Never start beside an unknown listener.
+REM Own listeners (run_uvicorn / this repo's vite) are stopped even when the
+REM window title tag is missing, which is how an IDE terminal keeps the port.
 call :wait_port_free %BACKEND_PORT%
 if errorlevel 1 exit /b 1
 call :wait_port_free %FRONTEND_PORT%
@@ -232,6 +236,13 @@ REM Tagged live process trees are stopped by :kill_named_tree above. Any remaini
 REM live listener is treated as unknown; :wait_port_free aborts instead of killing it.
 REM netstat is required because Get-NetTCPConnection can collapse duplicate binds.
 powershell -NoProfile -NonInteractive -Command "$port = %~1; $ids = @(netstat -ano | Select-String -Pattern ('^\s*TCP\s+\S+:' + $port + '\s+\S+\s+LISTENING\s+(\d+)\s*$') | ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Where-Object { $_ -gt 4 } | Select-Object -Unique); if ($ids.Count -eq 0) { exit 0 }; $dead = @($ids | Where-Object { -not (Get-Process -Id $_ -ErrorAction SilentlyContinue) }); $orphans = @(Get-CimInstance Win32_Process | Where-Object { $cl = [string]$_.CommandLine; $hit = $false; foreach ($o in $dead) { if ($cl -like ('*spawn_main(parent_pid=' + $o + ',*')) { $hit = $true } }; $hit } | Select-Object -ExpandProperty ProcessId); foreach ($p in @($orphans | Select-Object -Unique)) { & taskkill.exe /PID $p /F /T 2>$null | Out-Null }" >nul 2>nul
+exit /b 0
+
+:kill_own_listener
+REM Stop a live listener only when its process tree is this repo's backend or
+REM frontend. Walk from the socket owner through spawn workers, cmd wrappers and
+REM npm, and stop before powershell / Kiro / Explorer. Unknown listeners stay.
+powershell -NoProfile -NonInteractive -Command "$port=%~1; $root='%~2'; $ids=@(netstat -ano | Select-String -Pattern ('^\s*TCP\s+\S+:' + $port + '\s+\S+\s+LISTENING\s+(\d+)\s*$') | ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Where-Object { $_ -gt 4 } | Select-Object -Unique); foreach ($id in $ids) { $chain=@(); $cur=$id; for ($i=0; $i -lt 8; $i++) { $p=Get-CimInstance Win32_Process -Filter ('ProcessId=' + $cur); if (-not $p) { break }; $chain += $p; $cur=[int]$p.ParentProcessId; if ($cur -le 4) { break } }; $killId=0; $owned=$false; foreach ($p in $chain) { $name=[string]$p.Name; if ($name -match 'powershell|pwsh|Kiro|explorer') { break }; $cl=[string]$p.CommandLine; $marker=($cl -like '*run_uvicorn.py*') -or ($cl -like '*GT-Backend-*') -or ($cl -like '*GT-Frontend-*') -or (($cl -like '*vite.js*') -and ($cl -like ('*' + $root + '*'))); $bridge=($cl -like '*spawn_main*') -or ($cl -like '*npm-cli.js*') -or ($cl -like '* /c vite*'); if ($marker) { $owned=$true; $killId=[int]$p.ProcessId } elseif ($bridge) { if ($owned) { $killId=[int]$p.ProcessId } } else { break } }; if ($owned -and ($killId -gt 4)) { & taskkill.exe /PID $killId /F /T | Out-Null } }" >nul 2>nul
 exit /b 0
 
 :wait_port_free
