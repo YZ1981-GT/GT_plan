@@ -168,13 +168,11 @@ export function useG7ConsolLinkageEntry(
     if (!projectId.value) return
     // 年度为空不带 year 参数（原先 String(null) 带成 year=null）：合并页按项目年度口径自行解析
     const y = year.value
-    router.push({
-      name: 'ConsolidationIndex',
+    // 路由名是 Consolidation（原先写 ConsolidationIndex 不存在：push 同步抛错，.catch 兜不住）
+    void router.push({
+      name: 'Consolidation',
       params: { projectId: projectId.value },
       query: y == null ? {} : { year: String(y) },
-    }).catch(() => {
-      // 路由名不同环境可能不同，兜底跳 URL
-      window.location.href = `/projects/${projectId.value}/consolidation${y == null ? '' : `?year=${y}`}`
     })
   }
 

@@ -574,6 +574,7 @@
       :multi-count="consolCtx.selectedCells.value.length"
       @copy="onConsolCtxCopy"
       @formula="onConsolCtxFormula"
+      @trust-score="onConsolCtxTrustScore"
       @sum="onConsolCtxSum"
       @compare="onConsolCtxCompare"
     >
@@ -583,6 +584,8 @@
 
     <!-- 选中区域状态栏 -->
     <SelectionBar :stats="consolCtx.selectionStats()" />
+    <!-- 右键「数字信任度」（与单体试算 / 报表同一面板） -->
+    <TrustScorePanel ref="consolTrustPanelRef" :project-id="projectId" />
 
     <!-- 数字溯源弹窗（lineage endpoint） -->
     <el-dialog v-model="consolTraceDialogVisible" title="🔍 数字溯源" width="700px" append-to-body destroy-on-close>
@@ -716,6 +719,7 @@ import { provideConsolWorkspaceGuard } from '@/components/consolidation/composab
 import { useConsolWorkspaceAccess } from '@/components/consolidation/composables/useConsolWorkspaceAccess'
 import { useCellSelection } from '@/composables/useCellSelection'
 import CellContextMenu from '@/components/common/CellContextMenu.vue'
+import TrustScorePanel from '@/components/trust/TrustScorePanel.vue'
 import CommentTooltip from '@/components/common/CommentTooltip.vue'
 import SelectionBar from '@/components/common/SelectionBar.vue'
 import TableSearchBar from '@/components/common/TableSearchBar.vue'
@@ -915,7 +919,11 @@ async function onConsolPushEvent(raw: unknown, eventName: string) {
   if (eventYear == null || !isCurrentConsolPushEvent(payload, projectId.value, eventYear)) return
   const eventContext = { projectId: String(projectId.value), year: eventYear }
   if (eventName === CONSOL_PUSH_EVENTS.stale) {
+    // 子企业审定数变了：后端已把正式报表运行标过期。原先只重读推送状态，开着的页面仍显示缓存的「正式结果」
+    contentLoaders.clearReports()
+    consolReadinessBarRef.value?.load?.()
     await loadConsolPushStatus()
+    if (activeTab.value === 'consol_report') await reloadConsolReportView(true)
     return
   }
   if (eventName === CONSOL_PUSH_EVENTS.failed) {
@@ -2175,6 +2183,18 @@ async function onConsolTraceLocate(node: any) {
 function onConsolCtxFormula() {
   consolCtx.closeContextMenu()
   onOpenFormula()
+}
+
+// 共用菜单固定有「数字信任度」：原先合并页没接，点了没反应、菜单也不关
+const consolTrustPanelRef = ref<InstanceType<typeof TrustScorePanel> | null>(null)
+function onConsolCtxTrustScore() {
+  consolCtx.closeContextMenu()
+  const row = consolCtx.contextMenu.rowData as any
+  const reportType = activeTab.value === 'consol_tb' ? consolTbType.value : consolReportType.value
+  const context = row?.row_code ? `report:${reportType}|${row.row_code}`
+    : row?.standard_account_code ? `tb:${row.standard_account_code}` : ''
+  if (!context) { ElMessage.info('请在数据行上右键'); return }
+  consolTrustPanelRef.value?.open(context)
 }
 
 function onConsolCtxSum() {

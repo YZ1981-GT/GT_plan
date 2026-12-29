@@ -306,6 +306,41 @@ describe('ConsolidationIndex 真实挂载联动', () => {
     wrapper.unmount()
   })
 
+  it('子企业数据变化推送：清报表缓存并重读当前报表（原先开着的页面一直显示缓存的正式结果）', async () => {
+    const wrapper = await mountIndex()
+    eventBus.emit('consol-catalog-select', { type: 'report', reportType: 'balance_sheet', standard: 'soe' })
+    await flushPromises()
+    ;(wrapper.vm as any).activeTab = 'consol_report'
+    await flushPromises()
+    // 同一视图再读一次走缓存，不发请求
+    await (wrapper.vm as any).reloadConsolReportView()
+    await flushPromises()
+    mocks.apiGet.mockClear()
+    mocks.getPushStatus.mockClear()
+
+    await (wrapper.vm as any).onConsolPushEvent({ project_id: 'p1', year: 2025 }, 'consol.push_stale')
+    await flushPromises()
+    expect(mocks.getPushStatus).toHaveBeenCalledTimes(1)
+    expect(reportCalls()).toHaveLength(1)
+
+    // 别的项目的推送不处理
+    mocks.apiGet.mockClear()
+    await (wrapper.vm as any).onConsolPushEvent({ project_id: 'other', year: 2025 }, 'consol.push_stale')
+    await flushPromises()
+    expect(reportCalls()).toHaveLength(0)
+
+    // 推送到达时不在报表页：之后回到报表页不能再读缓存的旧结果
+    ;(wrapper.vm as any).activeTab = 'consol_note'
+    await flushPromises()
+    await (wrapper.vm as any).onConsolPushEvent({ project_id: 'p1', year: 2025 }, 'consol.push_stale')
+    await flushPromises()
+    mocks.apiGet.mockClear()
+    await (wrapper.vm as any).reloadConsolReportView()
+    await flushPromises()
+    expect(reportCalls()).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('完整推送失败后仅附注刷新成功不清横幅；仅附注刷新失败不拉起横幅', async () => {
     const wrapper = await mountIndex()
     eventBus.emit('consol-catalog-select', { type: 'note', sectionId: '五-1', title: '货币资金', standard: 'soe' })

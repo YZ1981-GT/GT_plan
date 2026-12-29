@@ -304,9 +304,10 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { openWorkpaperCell } from '@/services/openWorkpaperCell'
 import { fetchTemplateRecommendation, type TemplateRecommendation } from '@/services/commonApi'
 import { useWizardStore, type BasicInfo } from '@/stores/wizard'
 import { normalizeUsccInput, validateUSCC } from '@/utils/uscc_validator'
@@ -392,12 +393,13 @@ function onCategorySelect(value: string) {
   showCategoryReference.value = false
 }
 
-function jumpToWp(wpCode: string) {
+async function jumpToWp(wpCode: string) {
   const projectId = wizardStore.projectId
-  if (projectId) {
-    showCategoryReference.value = false
-    router.push({ name: 'WorkpaperByCode', params: { projectId }, query: { wp_code: wpCode } })
-  }
+  if (!projectId) return
+  showCategoryReference.value = false
+  // 按编码打开本项目底稿（原先 push 到不存在的路由 WorkpaperByCode，点了报路由错误）
+  const reason = await openWorkpaperCell(router, { projectId, wpCode })
+  if (reason) ElMessage.warning(reason)
 }
 
 /**

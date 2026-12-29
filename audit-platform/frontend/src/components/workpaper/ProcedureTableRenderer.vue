@@ -38,6 +38,7 @@ import { ref, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { apiProxy } from '@/utils/apiProxy'
 import { useRouter } from 'vue-router'
+import { openWorkpaperCell } from '@/services/openWorkpaperCell'
 
 const props = defineProps<{
   wpId: string
@@ -76,11 +77,11 @@ async function load() {
   }
 }
 
-function jumpToRef(refIndex: string) {
-  // 使用 useWorkpaperNavigation 的跳转逻辑
-  if (props.projectId) {
-    router.push({ name: 'WorkpaperByCode', params: { projectId: props.projectId }, query: { wp_code: refIndex } })
-  }
+async function jumpToRef(refIndex: string) {
+  // 按编码打开本项目底稿（原先 push 到不存在的路由 WorkpaperByCode，点了报路由错误）
+  if (!props.projectId) return
+  const reason = await openWorkpaperCell(router, { projectId: props.projectId, wpCode: refIndex })
+  if (reason) ElMessage.warning(reason)
 }
 
 onMounted(load)

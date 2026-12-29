@@ -260,14 +260,14 @@ function treeCtxAggregateDirect() {
   closeTreeCtxMenu()
   const data = treeContextMenu.nodeData
   if (!data) return
-  eventBus.emit('consol-tree-aggregate', { mode: 'direct', companyCode: data.companyCode, companyName: data.label })
+  eventBus.emit('consol-tree-aggregate', { mode: 'direct', companyCode: data.companyCode, companyName: data.label, nodeKey: data.key })
 }
 
 function treeCtxAggregateCustom() {
   closeTreeCtxMenu()
   const data = treeContextMenu.nodeData
   if (!data) return
-  eventBus.emit('consol-tree-aggregate', { mode: 'custom', companyCode: data.companyCode, companyName: data.label })
+  eventBus.emit('consol-tree-aggregate', { mode: 'custom', companyCode: data.companyCode, companyName: data.label, nodeKey: data.key })
 }
 
 function treeCtxRefresh() {

@@ -460,10 +460,11 @@ function goToWpList() {
   router.push({ name: 'WorkpaperList', params: { projectId: projectId.value }, query: { ...yearQuery(), filter: 'stale' } })
 }
 function goToReportView() {
-  router.push({ name: 'ReportView', params: { projectId: projectId.value }, query: yearQuery() })
+  // 路由名是 Reports / DisclosureNotes（原先写的 ReportView / DisclosureEditor 不存在，点了报路由错误）
+  router.push({ name: 'Reports', params: { projectId: projectId.value }, query: yearQuery() })
 }
 function goToNotes() {
-  router.push({ name: 'DisclosureEditor', params: { projectId: projectId.value }, query: yearQuery() })
+  router.push({ name: 'DisclosureNotes', params: { projectId: projectId.value }, query: yearQuery() })
 }
 function goToMisstatements() {
   router.push({ name: 'Misstatements', params: { projectId: projectId.value }, query: yearQuery() })

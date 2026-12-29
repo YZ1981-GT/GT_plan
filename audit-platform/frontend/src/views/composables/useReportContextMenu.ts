@@ -9,6 +9,7 @@ import type { ReportRow } from '@/services/auditPlatformApi'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import type { useCellSelection } from '@/composables/useCellSelection'
 import type { usePenetrate } from '@/composables/usePenetrate'
+import { navigateCellDetailUri } from './cellDetailNavigate'
 
 // ─── Interfaces ─────────────────────────────────────────────────────────────
 
@@ -124,17 +125,10 @@ export function useReportContextMenu(options: UseReportContextMenuOptions): UseR
     showCellFormulaDetail.value = true
   }
 
-  function onCellDetailNavigate(uri: string) {
+  async function onCellDetailNavigate(uri: string) {
     showCellFormulaDetail.value = false
-    const parts = uri.split(':')
-    const mod = parts[0]?.toUpperCase()
-    if (mod === 'WP' && parts[1]) {
-      router.push({ name: 'WorkpaperEditor', params: { id: projectId.value }, query: { wp: parts[1] } })
-    } else if (mod === 'NOTE') {
-      router.push({ name: 'DisclosureEditor', params: { id: projectId.value } })
-    } else if (mod === 'TB') {
-      router.push({ path: `/projects/${projectId.value}/trial-balance` })
-    }
+    const reason = await navigateCellDetailUri(router, projectId.value, uri)
+    if (reason) ElMessage.warning(reason)
   }
 
   // ─── Cell Event Handlers ──────────────────────────────────────────────────

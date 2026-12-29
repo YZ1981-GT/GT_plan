@@ -19,6 +19,7 @@ import {
   parseManualCells,
   cellAggregateSummary,
   reaggregateSummary,
+  resolveAggregateTarget,
   sectionIdsWithFormulas,
   toEditRows,
 } from '../composables/consolNoteView'
@@ -307,5 +308,45 @@ describe('ConsolNoteTab 生产接线守卫', () => {
     expect(component).toContain('ElMessage.warning(`${action}：${detail}`)')
     const fill = api.slice(api.indexOf('export async function fillConsolNoteByFormula'))
     expect(fill).toContain('{ _silent: true } as any')
+  })
+})
+
+// 2026-12-29 实测：企业树右键「直接下级汇总」弹窗固定显示第 1 行，执行却写进当时选中的格
+describe('resolveAggregateTarget：弹窗显示的目标格 = 写入格', () => {
+  const sec = { headers: ['项目', '期末数', '期初数'], editRows: [['1年以内', '1', ''], ['2至3年', '5', '']] }
+
+  it('取选中格的行名 / 列名 / 当前值', () => {
+    expect(resolveAggregateTarget(sec, { row: 1, col: 2, value: '8' })).toEqual({
+      target: { row: 1, col: 2, itemName: '2至3年', colName: '期初数', currentValue: '8' },
+    })
+  })
+
+  it('没开表 / 没选格 / 选中项目名称列 ⇒ 给原因不打开弹窗', () => {
+    expect(resolveAggregateTarget(null, { row: 0, col: 1 }).reason).toBe('请先在附注目录打开一张表格')
+    expect(resolveAggregateTarget(sec, null).reason).toBe('请先在表格中选中要填入汇总结果的单元格')
+    expect(resolveAggregateTarget(sec, { row: 9, col: 1 }).reason).toBe('请先在表格中选中要填入汇总结果的单元格')
+    expect(resolveAggregateTarget(sec, { row: 0, col: 0 }).reason).toBe('请选中金额列的单元格（第一列是项目名称）')
+  })
+
+  it('右键的不是当前单位 ⇒ 先切换再汇总（表格是当前单位的附注）', () => {
+    const r = resolveAggregateTarget(sec, { row: 1, col: 1 }, {
+      requestedNodeKey: 'B:subsidiary', currentNodeKey: 'G:consol', requestedName: 'B子公司',
+    })
+    expect(r.reason).toBe('「B子公司」不是当前单位：请先点击它切换为当前单位，再选中要填入的单元格后汇总')
+    expect(resolveAggregateTarget(sec, { row: 1, col: 1 }, {
+      requestedNodeKey: 'G:consol', currentNodeKey: 'G:consol',
+    }).target?.itemName).toBe('2至3年')
+  })
+
+  it('生产接线：执行时写冻结的目标格，不再读选区；树右键带 nodeKey', () => {
+    const component = fs.readFileSync(path.resolve(__dirname, '../ConsolNoteTab.vue'), 'utf8')
+    const body = component.slice(component.indexOf('async function executeAggregate'), component.indexOf('// ─── 附注数据操作'))
+    expect(body).toContain('aggTarget.row')
+    expect(body).not.toContain('selectedCells.value[0]')
+    const tree = component.slice(component.indexOf('function onTreeAggregate'), component.indexOf('// Listen for audit-all'))
+    expect(tree).toContain('freezeAggregateTarget({ nodeKey: detail.nodeKey')
+    expect(tree).not.toContain('editRows?.[0]?.[0]')
+    const nav = fs.readFileSync(path.resolve(__dirname, '../ConsolMiddleNav.vue'), 'utf8')
+    expect(nav.match(/'consol-tree-aggregate', \{[^}]*nodeKey: data\.key/g) || []).toHaveLength(2)
   })
 })

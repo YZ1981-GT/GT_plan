@@ -104,8 +104,9 @@ async function loadStats() {
 }
 
 function navigateToCenter() {
+  // 路由名是 DeliverableCenter（原先写成路径段 deliverable-center，push 报路由错误）
   router.push({
-    name: 'deliverable-center',
+    name: 'DeliverableCenter',
     params: { projectId: props.projectId },
   })
 }

@@ -425,6 +425,7 @@
     :multi-count="noteCtx.selectedCells.value.length"
     @copy="onNoteCtxCopy"
     @formula="onNoteCtxFormula"
+    @trust-score="onNoteCtxTrustScore"
     @sum="onNoteCtxSum"
     @compare="onNoteCtxCompare"
   >
@@ -435,6 +436,7 @@
     <div class="gt-ucell-ctx-divider" />
     <div class="gt-ucell-ctx-item" @click="openAggregateDialog"><span class="gt-ucell-ctx-icon">Σ</span> 汇总</div>
   </CellContextMenu>
+  <TrustScorePanel ref="noteTrustPanelRef" :project-id="props.projectId" />
 
   <!-- 批量导入导出弹窗 -->
   <el-dialog v-model="showNoteBatchDialog" title="附注导入导出与批量操作" width="520px" append-to-body>
@@ -798,6 +800,7 @@ import { pushConsolNoteTemplate } from '@/components/consolidation/composables/c
 import { runConsolNoteAutoMap } from '@/components/consolidation/composables/consolNoteAutoMap'
 import {
   cellAggregateSummary,
+  resolveAggregateTarget,
   clearManual,
   emptyEditRow,
   fillDetailRows,
@@ -829,6 +832,7 @@ import ConsolNoteStaleTag from '@/components/consolidation/ConsolNoteStaleTag.vu
 import ConsolNoteSourceDetail from '@/components/consolidation/ConsolNoteSourceDetail.vue'
 import { useCellSelection } from '@/composables/useCellSelection'
 import CellContextMenu from '@/components/common/CellContextMenu.vue'
+import TrustScorePanel from '@/components/trust/TrustScorePanel.vue'
 import ConsolNoteGridCell from '@/components/consolidation/ConsolNoteGridCell.vue'
 import GtTableDisplaySettings from '@/components/common/GtTableDisplaySettings.vue'
 import { usePreferredFixedColumns } from '@/composables/usePreferredFixedColumns'
@@ -1505,6 +1509,8 @@ const aggLoading = ref(false)
 const aggTreeRef = ref<any>(null)
 const aggTarget = reactive({
   itemName: '', colName: '', currentValue: '',
+  // 打开弹窗时冻结的写入格（与弹窗显示一致；执行时不再重读选区）
+  row: -1, col: -1,
   mode: 'direct' as 'direct' | 'custom',
   source: 'same' as 'same' | 'report' | 'note',
   reportTypes: [] as string[],
@@ -1758,6 +1764,15 @@ function onNoteCtxFormula() {
   openNoteFormula()
 }
 
+// 共用菜单固定有「数字信任度」：原先合并附注没接，点了没反应
+const noteTrustPanelRef = ref<InstanceType<typeof TrustScorePanel> | null>(null)
+function onNoteCtxTrustScore() {
+  noteCtx.closeContextMenu()
+  const sid = selectedNoteSection.value?.section_id
+  if (!sid || drillDownCell.rowIdx < 0) { ElMessage.info('请先在附注表格的单元格上右键'); return }
+  noteTrustPanelRef.value?.open(`note:${sid}|row${drillDownCell.rowIdx}`)
+}
+
 function onNoteCtxSum() {
   noteCtx.closeContextMenu()
   const sum = noteCtx.sumSelectedValues()
@@ -1936,14 +1951,19 @@ async function markCellReviewed() {
 }
 
 // ─── 汇总功能 ────────────────────────────────────────────────────────────────
+/** 冻结汇总目标格；不能汇总时提示原因并返回 false（企业树右键带 requestedNodeKey） */
+function freezeAggregateTarget(requested?: { nodeKey?: string; name?: string }): boolean {
+  const resolved = resolveAggregateTarget(selectedNoteSection.value, selectedNoteCell(), {
+    requestedNodeKey: requested?.nodeKey, currentNodeKey: currentNodeKey(), requestedName: requested?.name,
+  })
+  if (!resolved.target) { ElMessage.warning(resolved.reason); return false }
+  Object.assign(aggTarget, resolved.target)
+  return true
+}
+
 function openAggregateDialog() {
   noteCtx.closeContextMenu()
-  if (!noteCtx.selectedCells.value.length) { ElMessage.warning('请先选中单元格'); return }
-  const c = noteCtx.selectedCells.value[0]
-  const sec = selectedNoteSection.value
-  aggTarget.itemName = sec?.editRows?.[c.row]?.[0] || ''
-  aggTarget.colName = sec?.headers?.[c.col] || ''
-  aggTarget.currentValue = c.value || ''
+  if (!freezeAggregateTarget()) return
   aggTarget.mode = 'direct'
   aggTarget.source = 'same'
   aggTarget.rowName = ''
@@ -1983,9 +2003,10 @@ async function executeAggregate() {
   aggLoading.value = true
   try {
     const sec = selectedNoteSection.value
-    if (!sec) return
-    const c = selectedCells.value[0]
-    if (!c) return
+    // 写入打开弹窗时冻结的格（= 弹窗里显示的「目标单元格」），不读执行时的选区
+    const c = aggTarget.row >= 0 && aggTarget.col >= 1 && sec?.editRows?.[aggTarget.row]
+      ? { row: aggTarget.row, col: aggTarget.col } : null
+    if (!sec || !c) { ElMessage.warning('汇总目标单元格已失效，请重新选中单元格后再汇总'); return }
 
     if (aggTarget.mode === 'direct') {
       const entityCode = props.currentEntity.code || ''
@@ -3175,16 +3196,8 @@ function onDocClick(e: MouseEvent) {
 // Listen for tree aggregate events
 function onTreeAggregate(detail: ConsolTreeAggregatePayload) {
   if (!detail) return
-  const sec = selectedNoteSection.value
-  if (sec) {
-    aggTarget.itemName = sec.editRows?.[0]?.[0] || ''
-    aggTarget.colName = sec.headers?.[1] || ''
-    aggTarget.currentValue = ''
-  } else {
-    aggTarget.itemName = '（请先选择附注表格）'
-    aggTarget.colName = ''
-    aggTarget.currentValue = ''
-  }
+  // 原先弹窗固定显示第 1 行 / 第 2 列，执行时却写进当时选中的格（2026-12-29 实测错位）
+  if (!freezeAggregateTarget({ nodeKey: detail.nodeKey, name: detail.companyName })) return
   aggTarget.mode = detail.mode || 'direct'
   aggTarget.source = 'same'
   aggTarget.rowName = ''

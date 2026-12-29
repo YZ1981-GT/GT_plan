@@ -278,6 +278,43 @@ export function cellAggregateSummary(
   return { level: 'info', text: '下级这一格都没有数，没有可汇总的数据' }
 }
 
+/** 汇总写入目标：弹窗显示的格 = 执行时写入的格（打开弹窗时冻结，不在执行时重读选区）。 */
+export interface AggregateTargetCell {
+  row: number
+  col: number
+  itemName: string
+  colName: string
+  currentValue: string
+}
+
+/**
+ * 打开汇总弹窗前的目标格判定。返回 `{ target }` 或 `{ reason }`（中文提示，不打开弹窗）。
+ *
+ * - 没打开附注表格 / 没选格 / 选中第一列（项目名称）⇒ 不能汇总；
+ * - 从企业树右键的节点不是当前单位 ⇒ 表格显示的是当前单位的附注，把别的单位的下级汇总填进来会错位，先切换再汇总。
+ */
+export function resolveAggregateTarget(
+  sec: { editRows?: any[][]; headers?: string[] } | null | undefined,
+  cell: { row: number; col: number; value?: unknown } | null | undefined,
+  opts: { requestedNodeKey?: string | null; currentNodeKey?: string | null; requestedName?: string } = {},
+): { target: AggregateTargetCell; reason?: undefined } | { target?: undefined; reason: string } {
+  if (opts.requestedNodeKey && opts.currentNodeKey && opts.requestedNodeKey !== opts.currentNodeKey) {
+    return { reason: `「${opts.requestedName || opts.requestedNodeKey}」不是当前单位：请先点击它切换为当前单位，再选中要填入的单元格后汇总` }
+  }
+  if (!sec?.editRows) return { reason: '请先在附注目录打开一张表格' }
+  if (!cell || cell.row < 0 || !sec.editRows[cell.row]) return { reason: '请先在表格中选中要填入汇总结果的单元格' }
+  if (cell.col < 1) return { reason: '请选中金额列的单元格（第一列是项目名称）' }
+  return {
+    target: {
+      row: cell.row,
+      col: cell.col,
+      itemName: String(sec.editRows[cell.row]?.[0] ?? ''),
+      colName: String(sec.headers?.[cell.col] ?? ''),
+      currentValue: cell.value == null ? '' : String(cell.value),
+    },
+  }
+}
+
 // ─── 查看差额 ─────────────────────────────────────────────────────────────────
 
 export interface NoteBreakdownRow extends ConsolNoteBreakdownCell {

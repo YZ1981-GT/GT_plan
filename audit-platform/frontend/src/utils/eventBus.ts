@@ -185,6 +185,8 @@ export interface ConsolTreeAggregatePayload {
   mode: 'direct' | 'custom'
   companyCode: string
   companyName: string
+  /** 右键的节点；与附注页当前单位不同时不汇总（表格显示的是当前单位的附注） */
+  nodeKey?: string
 }
 
 /** 附注全审 */

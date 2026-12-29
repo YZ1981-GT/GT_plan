@@ -19,6 +19,7 @@ import { handleApiError } from '@/utils/errorHandler'
 import type { TraceSourceData } from '@/components/common/TraceSourcePopover.vue'
 import type { CellSourceRef } from '@/components/notes/cellSources'
 import { sourceCellRefOf } from './noteTableWriteback'
+import { navigateCellDetailUri } from './cellDetailNavigate'
 
 export interface UseNoteCellActionsOptions {
   projectId: ComputedRef<string> | Ref<string>
@@ -131,17 +132,10 @@ export function useNoteCellActions(options: UseNoteCellActionsOptions) {
     penetrate.toTB(payload.account_code)
   }
 
-  function onCellDetailNavigate(uri: string) {
+  async function onCellDetailNavigate(uri: string) {
     showCellFormulaDetail.value = false
-    const parts = uri.split(':')
-    const mod = parts[0]?.toUpperCase()
-    if (mod === 'WP' && parts[1]) {
-      router.push({ name: 'WorkpaperEditor', params: { id: projectId.value }, query: { wp: parts[1] } })
-    } else if (mod === 'REPORT') {
-      router.push({ name: 'ReportView', params: { id: projectId.value } })
-    } else if (mod === 'TB') {
-      router.push({ path: `/projects/${projectId.value}/trial-balance` })
-    }
+    const reason = await navigateCellDetailUri(router, projectId.value, uri)
+    if (reason) ElMessage.warning(reason)
   }
 
   async function onAutoCellTraceClick(rowIndex: number, colIndex: number, event: MouseEvent) {

@@ -46,7 +46,7 @@ describe('DeliverableShortcut', () => {
     })
     await wrapper.find('.deliverable-shortcut__header').trigger('click')
     expect(mockPush).toHaveBeenCalledWith({
-      name: 'deliverable-center',
+      name: 'DeliverableCenter',
       params: { projectId: 'proj-abc' },
     })
   })

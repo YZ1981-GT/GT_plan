@@ -236,10 +236,16 @@ export function useConsolContentLoaders(options: LoaderOptions) {
     )
   }
 
+  /** 只清报表缓存（子企业数据变化后正式结果过期；附注目录不受影响、也不打断正在读的附注）。 */
+  function clearReports(): void {
+    reportCache.clear()
+  }
+
   return {
     loadReport,
     loadNoteTree,
     clearAll,
+    clearReports,
     resetScope,
     clearEntity,
     abortReport: reportGuard.abort,

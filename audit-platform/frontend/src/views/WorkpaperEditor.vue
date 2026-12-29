@@ -411,6 +411,7 @@ import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { confirmLeave } from '@/utils/confirm'
 import { eventBus, type WorkpaperSavedPayload } from '@/utils/eventBus'
 import { ElMessage } from 'element-plus'
+import { navigateCellDetailUri } from '@/views/composables/cellDetailNavigate'
 import { handleApiError } from '@/utils/errorHandler'
 import { useAuditContext } from '@/composables/useAuditContext'
 import { useA13MisstatementBridge } from '@/composables/useA13MisstatementBridge'
@@ -1092,17 +1093,10 @@ function onOpenAttachment(_payload: { wpId: string; sheetName: string; rowRef: s
 
 // ─── Cell formula detail ────────────────────────────────────────────────────
 
-function onCellDetailNavigate(uri: string) {
+async function onCellDetailNavigate(uri: string) {
   showCellFormulaDetail.value = false
-  const parts = uri.split(':')
-  const mod = parts[0]?.toUpperCase()
-  if (mod === 'REPORT') {
-    router.push({ name: 'ReportView', params: { id: projectId.value } })
-  } else if (mod === 'NOTE') {
-    router.push({ name: 'DisclosureEditor', params: { id: projectId.value } })
-  } else if (mod === 'WP' && parts[1]) {
-    router.push({ name: 'WorkpaperEditor', params: { id: projectId.value }, query: { wp: parts[1] } })
-  }
+  const reason = await navigateCellDetailUri(router, projectId.value, uri)
+  if (reason) ElMessage.warning(reason)
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
