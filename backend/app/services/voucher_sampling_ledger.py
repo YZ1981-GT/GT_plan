@@ -216,10 +216,11 @@ async def _batch_fps(db: AsyncSession, project_id: UUID, batch_ids: list[UUID]) 
             Log.batch_id.in_(batch_ids),
         )
     )).all()
+    from app.services.voucher_sampling_exclusion import log_identity
+
     out: dict[str, list[str]] = defaultdict(list)
     for wp_id, criteria in rows:
-        fps = (criteria or {}).get("filled_line_fps") if isinstance(criteria, dict) else None
-        out[str(wp_id)] += [str(fp) for fp in fps or [] if fp]
+        out[str(wp_id)] += list(log_identity(criteria).live().line_fps)  # 台账删行释放的分录不再列出
     return out
 
 

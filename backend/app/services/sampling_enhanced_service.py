@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -21,6 +21,7 @@ from app.services.ledger_sampling_service import (
     LedgerQueryFilters,
     LedgerSamplingService,
 )
+from app.services.voucher_identity import line_identities
 
 logger = logging.getLogger(__name__)
 
@@ -40,19 +41,19 @@ def cutoff_window(
     cutoff_date: str | date | None = None,
     days_before: int = DEFAULT_CUTOFF_DAYS_BEFORE,
     days_after: int = DEFAULT_CUTOFF_DAYS_AFTER,
+    window_side: str = "both",
 ) -> CutoffWindow:
-    """按截止性测试既有规则计算期末日前后窗口。"""
+    """按截止性测试既有规则计算期末日前后窗口；``window_side`` 取侧见 ``side_window``（ADR-8）。"""
+    from app.services.voucher_sampling_cutoff_params import side_window
+
     period_end = date(year, 12, 31)
     if cutoff_date:
         try:
             period_end = date.fromisoformat(str(cutoff_date)[:10])
         except (ValueError, TypeError):
             period_end = date(year, 12, 31)
-    return CutoffWindow(
-        period_end=period_end,
-        start=period_end - timedelta(days=days_before),
-        end=period_end + timedelta(days=days_after),
-    )
+    start, end = side_window(period_end, days_before, days_after, window_side)
+    return CutoffWindow(period_end=period_end, start=start, end=end)
 
 
 class CutoffTestService:
@@ -68,19 +69,27 @@ class CutoffTestService:
         days_after: int = DEFAULT_CUTOFF_DAYS_AFTER,
         amount_threshold: float = 10000,
         cutoff_date: str | None = None,
+        *,
+        exclude_closing_codes: list[str] | None = None,
+        exclusions: Any = None,
+        window_side: str = "both",
     ) -> dict[str, Any]:
-        """从 tb_ledger 提取截止基准日前后 N 天交易。
+        """从 tb_ledger 提取截止基准日前后 N 天交易（``window_side`` 取侧见 ``side_window``）。
 
         - period_end：优先使用显式传入的 ``cutoff_date``（YYYY-MM-DD），
           非法或缺省时回退 ``date(year, 12, 31)``——支持期中/短期/非自然年度项目。
         - 科目匹配：前缀 LIKE（``6601%`` 命中 ``6601.01`` / ``660101`` 等子科目），
           与 ``LedgerSamplingService.build_ledger_query`` 口径一致，不再精确匹配漏子科目。
+        - ``exclude_closing_codes``：客户本年利润码，同凭证有这些分录即整张排除（R4.2）；
+          ``exclusions``：``collect_exclusions`` 的结果（已抽排除，与截止面板同口径，R4.8）。
+        - 每条分录带凭证键与分录指纹（``voucher_key`` / ``line_fp``，回填时随 cutoff-fill 留痕）。
         """
         window = cutoff_window(
             year,
             cutoff_date=cutoff_date,
             days_before=days_before,
             days_after=days_after,
+            window_side=window_side,
         )
         period_end = window.period_end
         start_date = window.start
@@ -118,6 +127,8 @@ class CutoffTestService:
             account_codes=valid_codes,
             amount_threshold=Decimal(str(amount_threshold)),
             direction_filter="all",
+            exclude_closing_codes=list(exclude_closing_codes or []),
+            **(exclusions.filter_kwargs() if exclusions is not None else {}),
         )
         stmt = (
             await LedgerSamplingService.build_ledger_query(db, project_id, year, filters)
@@ -152,7 +163,19 @@ class CutoffTestService:
                 "credit_amount": float(r.credit_amount or 0),
                 "summary": r.summary or "",
                 "is_before_cutoff": r.voucher_date <= period_end if r.voucher_date else True,
+                "voucher_type": r.voucher_type or "",
+                "company_code": r.company_code or "",
+                "voucher_key": None,
+                "line_fp": None,
             })
+        try:  # 与 enrich_voucher_context 同范式：补身份失败不阻断取数（保存点内，失败不污染后续统计查询）
+            async with db.begin_nested():
+                identities = await line_identities(db, project_id=project_id, year=year, rows=rows, strict=True)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("截止测试分录身份补全失败 project=%s err=%s", project_id, exc)
+            identities = {}
+        for r, entry in zip(rows, entries):
+            entry["voucher_key"], entry["line_fp"] = identities.get(str(r.id), (None, None))
 
         if truncated:
             # 超大总体：全量统计与前后分段计数走 DB 聚合（准确，不受展示截断影响）
@@ -210,8 +233,20 @@ class CutoffTestService:
                 "credit_total": str(credit_total),
                 "amount_total": str(amount_total),
                 "truncated": truncated,
+                **(exclusions.to_stats() if exclusions is not None else {}),
+                "closing_excluded": await self._closing_excluded(db, project_id, year, filters, total_count),
             },
         }
+
+    @staticmethod
+    async def _closing_excluded(db: AsyncSession, project_id: UUID, year: int,
+                                filters: LedgerQueryFilters, total_count: int) -> int | None:
+        """窗口内被排除的结转凭证笔数（没开排除为 None），口径同 voucher_extract。"""
+        if not filters.exclude_closing_codes:
+            return None
+        plain = await LedgerSamplingService.build_ledger_query(
+            db, project_id, year, filters.model_copy(update={"exclude_closing_codes": []}))
+        return (await LedgerSamplingService.execute_with_stats(db, plain, 1, 1))[1].total_count - total_count
 
 
 class AgingAnalysisService:

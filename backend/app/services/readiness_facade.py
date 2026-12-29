@@ -112,6 +112,12 @@ EXPORT_PACKAGE_CATEGORIES: tuple[CategoryDef, ...] = (
     CategoryDef("index_complete", "底稿按索引编号排列"),
 )
 
+# 提示类目：只在有提示时出现，不进 legacy checks（spec voucher-sampling-subject-rules ADR-9：
+# 抽凭样本缺原始凭证影像只提示、不阻断签字，提示 finding 的 severity 固定为 warning）。
+SIGN_OFF_HINT_CATEGORIES: tuple[CategoryDef, ...] = (
+    CategoryDef("voucher_evidence", "凭证影像（提示）"),
+)
+
 # 兜底类目：gate 规则 rule_code 不在映射表时归入此类，保证未来新增规则
 # 不会在 UI 上消失（需求 3 验收标准 3）。
 MISC_CATEGORY = CategoryDef("misc", "其他门禁规则")
@@ -294,6 +300,16 @@ def build_readiness_response(
                 "findings": findings,
             }
         )
+    hint_ids = {c.id for c in SIGN_OFF_HINT_CATEGORIES} if gate_type == "sign_off" else set()
+    for c in SIGN_OFF_HINT_CATEGORIES if gate_type == "sign_off" else ():
+        findings = buckets.get(c.id, [])
+        if findings:
+            groups.append({
+                "id": c.id,
+                "name": c.label,
+                "status": _worst_status(findings),
+                "findings": findings,
+            })
     misc_findings = buckets.get(MISC_CATEGORY.id, [])
     if misc_findings:
         groups.append(
@@ -327,7 +343,7 @@ def build_readiness_response(
             "detail": _render_detail(g["findings"]),
         }
         for g in groups
-        if g["id"] != MISC_CATEGORY.id  # legacy 前端 8/12 项不含 misc
+        if g["id"] != MISC_CATEGORY.id and g["id"] not in hint_ids  # legacy 前端 8/12 项不含 misc / 提示类目
     ]
     passed_count = sum(1 for c in checks if c["passed"])
 
@@ -367,6 +383,7 @@ __all__ = [
     "SIGN_OFF_CATEGORIES",
     "EXPORT_PACKAGE_CATEGORIES",
     "MISC_CATEGORY",
+    "SIGN_OFF_HINT_CATEGORIES",
     "build_readiness_response",
     "enum_text",
 ]

@@ -217,7 +217,10 @@
       :project-id="projectId"
       :account-code="G12_SAMPLING_ACCOUNT_CODE"
       cycle="g12"
+      :year="engineYear ?? undefined"
+      :persisted-config="persistedCutoff"
       fill-target-hint="样本将回填至 G12-6 凭证检查表"
+      @config-change="onCutoffConfig"
     />
 
     <div class="source-filter-bar" data-testid="g12-source-filter">
@@ -525,6 +528,7 @@ import { confirmNavigateToSheet, dispatchProcedureFocus } from '../../composable
 import { GCYCLE_CUTOFF_EVENT, type GCycleCutoffFilledDetail } from '../../composables/gCycleCutoffFill'
 import { useWorkpaperAuditYear } from '../../composables/workpaperAuditYear'
 import type { ChecklistResponse } from '../../composables/useF1FormData'
+import { readStoredPanelParams, toPanelParams, type CutoffConfig } from '../../composables/useCutoffAutoSampling'
 import GtVoucherSamplingEngine from '../../voucher-sampling/GtVoucherSamplingEngine.vue'
 import VoucherRowMetaCell from '../../voucher-sampling/VoucherRowMetaCell.vue'
 import { combineRowClass } from '../../composables/shared/voucherCheckFill'
@@ -559,6 +563,15 @@ const G12_SAMPLING_ACCOUNT_CODE = computed(() =>
 
 const auditYearRef = useWorkpaperAuditYear()
 const engineYear = computed<number | null>(() => auditYearRef.value ?? null)
+const CUTOFF_PARAMS_KEY = 'G12-cutoff-params'
+const persistedCutoff = computed(() => readStoredPanelParams(props.allResponses.get(CUTOFF_PARAMS_KEY)?.remark))
+
+function onCutoffConfig(config: CutoffConfig): void {
+  if (props.isReadonly) return
+  const remark = JSON.stringify(toPanelParams(config))
+  props.allResponses.set(CUTOFF_PARAMS_KEY, { item_id: CUTOFF_PARAMS_KEY, conclusion: null, remark })
+  props.debouncedSave(CUTOFF_PARAMS_KEY, { remark, conclusion: null })
+}
 const showSampling = ref(false)
 
 const vc = useG12VoucherCheck({

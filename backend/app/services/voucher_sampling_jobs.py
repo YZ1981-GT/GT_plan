@@ -36,7 +36,8 @@ async def _scope(db: AsyncSession, pid: UUID) -> dict:
 
 async def enqueue(db: AsyncSession, pid: UUID, user: User, key: str, targets: list[dict],
                   *, previous: PlatformJob | None = None, preview: bool = False,
-                  confirmed: PlatformJob | None = None) -> dict:
+                  confirmed: PlatformJob | None = None, replace_item: str | None = None) -> dict:
+    """``replace_item``：在 ``previous`` 预检上只重跑这一张表，其他表的结果原样带入新任务（ADR-11）。"""
     await assert_project_permission(db, user, pid, 'edit')
     scope = await _scope(db, pid)
     source = previous or confirmed
@@ -58,8 +59,9 @@ async def enqueue(db: AsyncSession, pid: UUID, user: User, key: str, targets: li
             if active:
                 raise jobs.PlatformJobConflict('项目已有抽凭任务运行中，请稍后再试')
             if previous is not None:
-                completed = [r for r in (previous.result_ref or {}).get('rows', []) if r['ok']]
-                if len(completed) == len(targets):
+                completed = [r for r in (previous.result_ref or {}).get('rows', [])
+                             if r['ok'] and r.get('item_id') != replace_item]
+                if replace_item is None and len(completed) == len(targets):
                     raise jobs.PlatformJobConflict('全部抽凭表已处理，无需重试')
                 job.result_ref = {'rows': completed}
                 job.progress_current = len(completed)

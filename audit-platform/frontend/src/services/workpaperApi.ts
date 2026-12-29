@@ -810,6 +810,10 @@ export interface WorkpaperReadinessCheck {
   check_name: string
   passed: boolean
   detail?: string
+  /** 提示项（如「凭证影像（提示）」）：按警告样式显示，不计入 all_passed */
+  severity?: 'warning'
+  hint_only?: boolean
+  failed_wp_ids?: string[]
 }
 
 export interface WorkpaperReadinessResponse {

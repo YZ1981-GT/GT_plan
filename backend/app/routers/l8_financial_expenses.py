@@ -16,9 +16,10 @@ Requirements: 4.5, 6.1, 8.8
 from __future__ import annotations
 
 import logging
-from datetime import date
-from typing import Any
+from datetime import date, datetime
+from typing import Any, Literal
 from urllib.parse import quote
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
@@ -27,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import sqlalchemy as sa
 
 from app.core.database import get_db
-from app.deps import get_current_user
+from app.deps import authorize_wp_read, get_current_user
 from app.models.core import User
 from app.services.l8_financial_expenses_service import (
     aggregate_interest_from_l_cycle,
@@ -37,6 +38,7 @@ from app.services.l8_financial_expenses_service import (
     import_data,
 )
 from app.services.project_audit_year import resolve_project_audit_year_for_request
+from app.services.voucher_sampling_cutoff_params import PENDING_DOCUMENT_DATE, CutoffParams
 
 logger = logging.getLogger(__name__)
 
@@ -204,40 +206,59 @@ async def l8_interest_summary(
 @router.get("/{wp_id}/cutoff-extract")
 async def l8_cutoff_extract(
     wp_id: str,
-    days: int = Query(default=5, ge=1, le=30, description="报告日±天数"),
+    days: int | None = Query(default=None, ge=1, le=60, description="旧参数：报告日前后同一天数"),
+    days_before: int | None = Query(default=None, ge=1, le=60, description="截止日前天数（默认 5）"),
+    days_after: int | None = Query(default=None, ge=1, le=60, description="截止日后天数（默认 5）"),
+    window_side: Literal["pre", "post", "both"] = Query(default="both", description="窗口取侧"),
+    exclude_closing: bool = Query(default=True, description="排除结转损益凭证"),
+    report_date: date | None = Query(default=None, description="截止日（缺省项目审计期末）"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """截止自动提取 — 序时账±N天
+    """截止自动提取 — 当前账套截止日窗口内的财务费用分录（R4.9）
 
-    从tb_ledger提取报告日前后±N天的6603财务费用序时账明细，
-    自动判定跨期费用。
+    要底稿只读权（读的是项目序时账；原先只校验登录）。窗口参数与一键抽凭同一套
+    （days_before / days_after / window_side / exclude_closing，兼容旧 days = 前后同天数）；
+    跨期判定与截止面板同一判定：序时账没有单据日期，分录一律「待补单据日期」、不判跨期。
 
     Returns:
-        { entries: list, total_count: int, cross_period_count: int, report_date: str }
+        { entries, total_count, cross_period_count, pending_document_count, report_date, days_window,
+          days_before, days_after, window_side }
 
     Requirements: 6.1
     """
+    try:
+        wp_uuid = UUID(wp_id)
+    except ValueError as exc:
+        raise HTTPException(404, f"底稿不存在: {wp_id}") from exc
+    await authorize_wp_read(db, current_user, wp_uuid)
     ctx = await _get_wp_context(wp_id, db)
     project_id = ctx["project_id"]
-    report_date = ctx["report_date"]
-
+    cut = report_date or ctx["report_date"]
     # report_date 可能是 date 或 datetime
-    if hasattr(report_date, "date"):
-        report_date = report_date.date()
-    elif not isinstance(report_date, date):
-        report_date = date(ctx["year"], 12, 31)
+    if isinstance(cut, datetime):
+        cut = cut.date()
+    elif not isinstance(cut, date):
+        cut = date(ctx["year"], 12, 31)
 
-    entries = await extract_cutoff_entries(
-        db, project_id, report_date, days=days, account_code="6603"
+    params = CutoffParams(
+        cutoff_date=cut,
+        days_before=days_before or days or 5,
+        days_after=days_after or days or 5,
+        exclude_closing=exclude_closing,
     )
-
-    cross_period_count = sum(1 for e in entries if e.get("is_cross_period"))
+    entries = await extract_cutoff_entries(
+        db, project_id, cut, year=ctx["year"], params=params, window_side=window_side,
+    )
 
     return {
         "entries": entries,
         "total_count": len(entries),
-        "cross_period_count": cross_period_count,
-        "report_date": report_date.isoformat(),
-        "days_window": days,
+        "cross_period_count": sum(1 for e in entries if e.get("is_cross_period")),
+        "pending_document_count": sum(1 for e in entries if e.get("cutoff_status") == PENDING_DOCUMENT_DATE),
+        "report_date": cut.isoformat(),
+        "days_window": params.days_before if params.days_before == params.days_after else None,
+        "days_before": params.days_before,
+        "days_after": params.days_after,
+        "window_side": window_side,
     }

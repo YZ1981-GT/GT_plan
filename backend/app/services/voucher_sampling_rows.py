@@ -14,7 +14,7 @@ def _num(value: Any) -> float:
         return 0.0
 
 def _meta(sample: dict, phase: str, batch_id: str | None, fp: str) -> dict:
-    return {
+    meta = {
         "vk": sample.get("voucher_key"),
         "lfp": fp or None,
         "ph": phase,
@@ -23,6 +23,10 @@ def _meta(sample: dict, phase: str, batch_id: str | None, fp: str) -> dict:
         "pr": None,
         "cp": None,
     }
+    why = str(sample.get("why") or "").strip()
+    if why:  # 选取原因（key / mus / random / cutoff / full / walkthrough）；没有就不写，旧行不变
+        meta["why"] = why
+    return meta
 
 def _base_amounts(sample: dict) -> tuple[float, float, float]:
     debit = _num(sample.get("debit_amount"))

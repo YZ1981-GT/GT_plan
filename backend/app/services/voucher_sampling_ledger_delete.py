@@ -5,6 +5,7 @@
 - 写入前核对位置上还是台账里那一行（读台账后页面可能删行、改行），对不上的不删、计入「已变化」。
 - 已核对过的行（有勾选 / 核对栏 / 结论）默认不删，返回 409，确认后带 ``force`` 重发。
 - 某张凭证在这张底稿里一行都不剩时，软删 ``sampled_vouchers`` 里这张底稿对这张凭证的登记（留痕，不物理删）。
+- 某笔分录在这张底稿里一行都不剩时，在原批次日志追加 ``released_line_fps``：这笔分录可以重新被抽。
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.voucher_identity import VoucherKey
+from app.services.voucher_sampling_exclusion import release_line_fps
 from app.services.voucher_sampling_ledger import ROW_MISSING, Place, collect
 from app.services.voucher_sampling_ledger_evidence import _codes, _writable
 from app.services.voucher_sampling_ledger_rows import iter_rows, parse_payload, row_facts, same_voucher_row
@@ -125,6 +127,7 @@ async def delete_rows(
     deleted = 0
     changed = missing
     touched: dict[str, set[str]] = {}
+    touched_fps: dict[str, set[str]] = {}
     for wp_id in writable:
         writer = await ChecklistResponseWriter.for_workpaper(
             db, UUID(wp_id), expected_project_id=project_id, updated_by=user.id,
@@ -155,20 +158,30 @@ async def delete_rows(
             if mirror:
                 await writer.upsert(entry_id, conclusion=new_text)
             touched.setdefault(wp_id, set()).update(p.key for p in group if p.key)
-    unregistered = 0
+            touched_fps.setdefault(wp_id, set()).update(p.facts.fp for p in group if p.facts.fp)
+    unregistered = released = 0
     if touched:
         after = await collect(db, project_id, user)
         remaining: dict[str, set[str]] = {}
+        remaining_fps: dict[str, set[str]] = {}
         for p in after.places:
-            if p.key and p.status != ROW_MISSING:
+            if p.status == ROW_MISSING:
+                continue
+            if p.key:
                 remaining.setdefault(p.wp_id, set()).add(p.key)
+            if p.facts.fp:
+                remaining_fps.setdefault(p.wp_id, set()).add(p.facts.fp)
         for wp_id, keys in touched.items():
             unregistered += await _unregister(db, project_id, c.year, wp_id, keys - remaining.get(wp_id, set()))
+            # 这张底稿里已没有这笔分录：在原批次日志记下释放，已抽排除与台账都不再算它（R9.1）
+            gone = touched_fps.get(wp_id, set()) - remaining_fps.get(wp_id, set())
+            released += await release_line_fps(db, UUID(wp_id), gone)
     await db.commit()
     return {
         "deleted": deleted,
         "changed": changed,
         "unregistered": unregistered,
+        "released_logs": released,
         "denied": _codes(picked, denied),
         "message": _message(deleted, changed, denied=len(denied)),
     }

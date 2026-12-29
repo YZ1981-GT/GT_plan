@@ -74,8 +74,9 @@ async def test_target_list_batches_interim_reads_per_project(factory, monkeypatc
             'D2': True, 'E1': True, 'K1': False}
         assert result['population_mode']['workpaper_count'] == 2
         queries = [str(call.args[0]).lower() for call in execute.await_args_list]
-        for table in ['projects', 'workpaper_extraction_log', 'sampled_vouchers']:
-            assert sum(f'from {table}' in query for query in queries) == 1
+        # 按项目各查一次；日志另有一次是上次参数（spec voucher-sampling-subject-rules ADR-5），同样按项目一次
+        for table, count in [('projects', 1), ('workpaper_extraction_log', 2), ('sampled_vouchers', 1)]:
+            assert sum(f'from {table}' in query for query in queries) == count
         execute.reset_mock()
         scope = await sampling._scope(db, pid)
         assert scope['year'] == 2025 and scope['audit_period_end'] == '2025-12-31'
@@ -328,3 +329,55 @@ async def test_cancel_before_commit_rolls_back_current_sheet(factory, monkeypatc
     async with factory() as db:
         assert not list(await db.scalars(sa.text('SELECT item FROM samples')))
         assert not (await db.get(PlatformJob, claim.job_id)).result_ref
+
+
+async def test_repreview_one_table_keeps_other_rows_and_confirm_uses_preview_fingerprints(factory, monkeypatch):
+    """改一张表的参数只重新预检这一张（ADR-11），其他表的结果原样保留；确认写入带预检指纹（ADR-10）。"""
+    user, claim = await setup_job(factory, monkeypatch, preview=True)
+    pid = claim.project_id
+    calls = []
+
+    async def process(pid, body, db, actor, *, preview):
+        calls.append((body.item_id, body.random_seed, body.plan and body.plan.sample_size))
+        fps = [f'{body.item_id}-{body.random_seed}-{n}' for n in range(2)]
+        return dict(ok=True, preview=True, sample_count=2, added=2, kept=0, replaced=0, population_count=9,
+                    line_fps=fps, line_reasons=['key', 'mus'], dataset_id='ds-1', seed=body.random_seed)
+
+    monkeypatch.setattr(batch, '_process_target', process)
+    first = await sampling.execute_batch(claim, AsyncMock(return_value=True))
+    async with factory() as db:
+        assert await jobs.finish_success(db, claim, result_ref=first.result_ref)
+        await db.commit()
+        before = {r['item_id']: r for r in first.result_ref['rows']}
+        changed = batch.BatchRunRequest(item_id=ITEMS[1], wp_id=uuid4(), random_seed=42,
+                                        plan=batch.SamplingPlan(sample_size=7))
+        with pytest.raises(HTTPException) as unknown:
+            await batch.repreview_target(pid, claim.job_id, batch.RepreviewRequest(
+                operation_id=uuid4(), target=batch.BatchRunRequest(item_id='K1-12-voucher-check', wp_id=uuid4(),
+                                                                   random_seed=1)), db, user)
+        assert unknown.value.status_code == 409
+        await batch.repreview_target(pid, claim.job_id, batch.RepreviewRequest(operation_id=uuid4(), target=changed),
+                                     db, user)
+        again = await jobs.claim_next(db, worker_id='repreview')
+        await db.commit()
+        assert again.operation == sampling.PREVIEW
+    calls.clear()
+    result = await sampling.execute_batch(again, AsyncMock(return_value=True))
+    assert calls == [(ITEMS[1], 42, 7)]  # 只跑改过的那张
+    rows = {r['item_id']: r for r in result.result_ref['rows']}
+    assert rows[ITEMS[0]] == before[ITEMS[0]]  # 其他表的预检结果一字不动
+    assert rows[ITEMS[1]]['line_fps'] == [f'{ITEMS[1]}-42-0', f'{ITEMS[1]}-42-1']
+    async with factory() as db:
+        assert await jobs.finish_success(db, again, result_ref=result.result_ref)
+        await db.commit()
+        await batch.confirm_batch(pid, again.job_id, db, user)
+        write = await jobs.claim_next(db, worker_id='write')
+        refs = {t['item_id']: t['preview_ref'] for t in write.payload_ref['targets']}
+        assert refs[ITEMS[1]]['line_fps'] == rows[ITEMS[1]]['line_fps']
+        assert refs[ITEMS[1]]['dataset_id'] == 'ds-1' and refs[ITEMS[1]]['line_reasons'] == ['key', 'mus']
+        assert refs[ITEMS[0]]['line_fps'] == before[ITEMS[0]]['line_fps']
+        # 客户端不能自己带预检指纹提交写入
+        forged = batch.BatchRunRequest(item_id=ITEMS[0], preview_ref=refs[ITEMS[0]])
+        with pytest.raises(HTTPException) as denied:
+            await batch.submit_batch(pid, batch.BatchJobRequest(operation_id=uuid4(), targets=[forged]), db, user)
+        assert denied.value.status_code == 400

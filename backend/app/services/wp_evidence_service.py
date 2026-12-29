@@ -319,11 +319,13 @@ class WpEvidenceService:
                     "type": "key_evidence_ocr_confirmation",
                     "message": "关键证据识别结果未人工确认",
                 })
-        # 建议项未满足：ready / not_ready 都透出为不阻断提示（其他状态的 readiness.warnings 为空）
+        # 建议项未满足 / 抽凭样本缺原始凭证影像：ready / not_ready 都透出为不阻断提示（其他状态的 readiness.warnings 为空）
+        from app.services.evidence_readiness import VOUCHER_SAMPLES_MISSING
+
         warnings.extend(
             {"type": row["evidence_type"], "message": row["message"], "blocking": False}
             for row in readiness.warnings
-            if row.get("error_code") == "EVIDENCE_RECOMMENDED_MISSING"
+            if row.get("error_code") in {"EVIDENCE_RECOMMENDED_MISSING", VOUCHER_SAMPLES_MISSING}
         )
         return {
             "wp_id": str(wp_id),

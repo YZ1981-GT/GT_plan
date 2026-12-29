@@ -14,6 +14,7 @@ import http from '@/utils/http'
 import { attachments as P_att } from '@/services/apiPaths'
 import AttachmentEyeButton from '@/components/attachment/AttachmentEyeButton.vue'
 import { rowVoucherKey } from '@/components/attachment/rowEvidence'
+import { metaOf, markAttachmentOpened } from '../composables/shared/voucherCheckFill'
 import {
   EVIDENCE_MAX_UPLOAD_BYTES,
   uploadWorkpaperEvidence,
@@ -109,6 +110,24 @@ async function retryEvidence(): Promise<void> {
   await Promise.allSettled([store.reload(), index.retry()])
 }
 
+async function onPreviewOpened(): Promise<void> {
+  const row = props.row as Record<string, unknown>
+  if (!row || typeof row !== 'object') return
+  markAttachmentOpened(row)
+  const meta = metaOf(row)
+  const rowId = String(row.rowId || row.id || '')
+  if (!wpId.value || (!meta?.lfp && !rowId)) return
+  try {
+    await http.post(`/api/projects/${props.projectId}/sampling/ledger/opened`, {
+      wp_id: wpId.value,
+      line_fp: meta?.lfp || '',
+      row_id: rowId,
+    }, { _silent: true } as any)
+  } catch {
+    // 预览不因记账失败中断。行上已记下 opened，保存底稿时仍在。
+  }
+}
+
 async function onRemove(group: VoucherEvidenceGroup): Promise<void> {
   try {
     await confirmDelete({
@@ -171,6 +190,7 @@ async function onRemove(group: VoucherEvidenceGroup): Promise<void> {
             :file-name="g.attachment.file_name"
             :file-type="g.attachment.file_type"
             :ocr-status="g.attachment.ocr_status"
+            @opened="onPreviewOpened"
           />
           <el-button
             v-if="canWrite"
@@ -200,7 +220,7 @@ async function onRemove(group: VoucherEvidenceGroup): Promise<void> {
             <li v-for="a in e.attachments" :key="`${e.working_paper_id}:${a.id}`" class="gt-voucher-evidence__item">
               <span class="gt-voucher-evidence__wp">{{ e.wp_code ?? '其他底稿' }}</span>
               <span class="gt-voucher-evidence__name" :title="a.file_name">{{ a.file_name }}</span>
-              <AttachmentEyeButton :attachment-id="a.id" :file-name="a.file_name" :file-type="a.file_type" :ocr-status="a.ocr_status" />
+              <AttachmentEyeButton :attachment-id="a.id" :file-name="a.file_name" :file-type="a.file_type" :ocr-status="a.ocr_status" @opened="onPreviewOpened" />
               <el-button
                 v-if="canWrite"
                 link

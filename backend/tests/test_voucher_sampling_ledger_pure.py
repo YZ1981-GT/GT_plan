@@ -181,3 +181,44 @@ def test_compare_and_verdict():
     assert Recognized.from_fields(rec.as_fields()).voucher_no == "记字第12号"
     assert Recognized.from_fields({"source": "sampling_ledger", "voucherNo": ""}) is None
     assert Recognized.from_fields({"voucherNo": "12", "date": "2025-03-05"}) is None  # 别的识别端点写的字段
+
+
+def test_rule_fallback_amount_is_reference_only():
+    """R9.2：规则回退收的是全文数字；单价碰巧等于账面金额、合计不等时不判一致（实测 R3）。"""
+    from app.services.voucher_sampling_ledger_match import from_text
+
+    text = "记账凭证 记-12 2025-03-05 摘要 采购钢材 数量 10 单价 12,345.67 合计 123,456.70"
+    rec = from_text(text)
+    assert rec.strict_amount is False and Decimal("12345.67") in rec.amounts
+    result = compare(rec, VK, [Decimal("12345.67")])  # 账面某行金额 = 单价
+    assert result["amount"] == UNDETERMINED
+    shown, _ = describe(rec, result)
+    assert "仅作参考" in shown and "12,345.67" not in shown
+    # 合计栏识别出的金额（大模型）照常判一致 / 不一致
+    strict = from_llm({"debitTotal": "123,456.70"})
+    assert compare(strict, VK, [Decimal("123456.70")])["amount"] == CONSISTENT
+    assert compare(strict, VK, [Decimal("12345.67")])["amount"] == INCONSISTENT
+
+
+async def test_recognition_goes_through_masked_trust_zone_entry():
+    """R9.3：识别调用走脱敏、按信任区选路由的 chat_completion_result；旧直连入口不再调用。"""
+    from unittest.mock import AsyncMock, patch
+
+    from app.services.llm_client import LLMInvocationResult, LLMInvocationStatus
+    from app.services.voucher_sampling_ledger_evidence import _recognize_text
+
+    ok = LLMInvocationResult(status=LLMInvocationStatus.success,
+                             text='```json\n{"voucherNo": "记-12", "voucherDate": "2025-03-05", "debitTotal": "1,200.50"}\n```')
+    with patch("app.services.ai_task_executor.chat_completion_result", new=AsyncMock(return_value=ok)) as masked, \
+            patch("app.services.llm_client.chat_completion", new=AsyncMock(side_effect=AssertionError)) as direct:
+        rec = await _recognize_text("凭证全文")
+    assert rec.method == "llm" and rec.voucher_no == "记-12" and rec.amounts == [Decimal("1200.50")]
+    kw = masked.await_args.kwargs
+    assert kw["client_data"] is True and kw["task_mask_policy"] == "strict"
+    assert kw["allowed_trust_zones"] == frozenset({"local_device", "firm_private"})
+    assert direct.await_count == 0
+
+    failed = LLMInvocationResult(status=LLMInvocationStatus.unavailable, error_code="no_route")
+    with patch("app.services.ai_task_executor.chat_completion_result", new=AsyncMock(return_value=failed)):
+        rec = await _recognize_text("记账凭证 记-12 2025-03-05 合计 1,200.50")
+    assert rec.method == "rule" and rec.strict_amount is False  # 不可用时退回规则解析，金额只作参考

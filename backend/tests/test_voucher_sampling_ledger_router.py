@@ -21,7 +21,14 @@ EXPECTED = {
     ("GET", "/api/projects/{project_id}/sampling/ledger/export"): "readonly",
     ("POST", "/api/projects/{project_id}/sampling/ledger/attachments/match"): "edit",
     ("POST", "/api/projects/{project_id}/sampling/ledger/attachments"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/attachments/stage"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/attachments/stage/confirm"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/attachments/stage/cleanup"): "edit",
     ("POST", "/api/projects/{project_id}/sampling/ledger/recognize"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/recognize-job"): "edit",
+    ("GET", "/api/projects/{project_id}/sampling/ledger/recognize-job"): "readonly",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/adopt"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/opened"): "edit",
     ("POST", "/api/projects/{project_id}/sampling/ledger/rows/delete"): "edit",
 }
 
@@ -88,6 +95,21 @@ def _client(monkeypatch, ledger):
 
     monkeypatch.setattr(mod, "build_ledger", fake_build)
     return TestClient(app), calls
+
+
+def test_stage_route_turns_a_rejected_zip_into_400(monkeypatch):
+    async def boom(*_a, **_k):
+        from app.services.voucher_evidence_staging import ZipRejected
+        raise ZipRejected("压缩包路径不合法")
+
+    monkeypatch.setattr(mod, "stage_uploads", boom)
+    client, _calls = _client(monkeypatch, {})
+    resp = client.post(
+        f"/api/projects/{uuid4()}/sampling/ledger/attachments/stage",
+        files={"files": ("evil.zip", b"PK", "application/zip")},
+    )
+    assert resp.status_code == 400
+    assert "路径" in resp.text
 
 
 def test_ledger_and_export_pass_batches_and_name_the_file(monkeypatch):

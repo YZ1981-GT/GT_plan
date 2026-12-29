@@ -30,6 +30,8 @@ import {
   sideTableOf,
   useVoucherCheckFill,
   withRowMeta,
+  adoptCheckSuggestion,
+  markAttachmentOpened,
   type FillSample,
   type PreparedItem,
   type SamplePairing,
@@ -240,7 +242,57 @@ describe('mergeVoucherCheckRows：追加去重 / 替换只动本阶段抽凭行 
     const src = row({}, { lfp: 'fp-1', sv: { status: 'unchanged' } })
     expect(metaOf(withRowMeta({ a: 1 }, src))).toMatchObject({ lfp: 'fp-1', sv: { status: 'unchanged' } })
     expect('_gt' in withRowMeta({ a: 1 }, { a: 1 })).toBe(false)
+    // 选取原因（一键抽凭写的 why）也透传；没有就不多出空键（R6.2）
+    expect(metaOf(withRowMeta({ a: 1 }, row({}, { why: 'key' })))?.why).toBe('key')
+    expect('why' in (metaOf(row({}, {})) as object)).toBe(false)
+    expect('why' in (metaOf(row({}, { why: '  ' } as Partial<VoucherRowMeta>)) as object)).toBe(false)
     expect(combineRowClass<{ row: Row }>(() => 'a', () => '', undefined, () => 'b')({ row: row() })).toBe('a b')
+  })
+
+  it('metaOf 往返保留 ai 与 ai_adopt，没有就不造空键', () => {
+    const ai = { check1: { v: 'yes' as const, why: '有发票且张数一致', at: '2026-01-01T00:00:00+00:00' } }
+    const aiAdopt = { check1: { by: '张三', at: '2026-01-02T00:00:00+00:00', opened: true } }
+    const saved = withRowMeta({ amount: 1 }, row({}, { ai, ai_adopt: aiAdopt }))
+    expect(metaOf(saved)?.ai).toEqual(ai)
+    expect(metaOf(saved)?.ai_adopt).toEqual(aiAdopt)
+    const plain = metaOf(row({}, {}))
+    expect(plain && 'ai' in plain).toBe(false)
+    expect(plain && 'ai_adopt' in plain).toBe(false)
+    const broken = metaOf(row({}, { ai: { check1: { v: 'maybe', why: 1 } }, ai_adopt: { check1: {} } } as never))
+    expect(broken && 'ai' in broken).toBe(false)
+    expect(broken && 'ai_adopt' in broken).toBe(false)
+  })
+
+  it('采纳后保存再读，ai_adopt 还在；未采纳的核对列不变', () => {
+    const at = '2026-02-01T00:00:00+00:00'
+    const rowData: Record<string, unknown> = {
+      approvalOk: '',
+      checks: [false, false, false, false, false],
+      conclusion: '待核实',
+      _gt: {
+        vk: 'vk',
+        ai: {
+          approvalOk: { v: 'yes', why: '有审批', at: '2026-01-01T00:00:00+00:00' },
+          'checks.0': { v: 'yes', why: '齐全', at: '2026-01-01T00:00:00+00:00' },
+          'checks.1': { v: 'no', why: '没有回单', at: '2026-01-01T00:00:00+00:00' },
+        },
+      },
+    }
+    expect(rowData.approvalOk).toBe('')
+    expect(rowData.checks).toEqual([false, false, false, false, false])
+    markAttachmentOpened(rowData)
+    expect(rowData.approvalOk).toBe('')
+    expect(rowData.checks).toEqual([false, false, false, false, false])
+    expect(rowData.conclusion).toBe('待核实')
+    expect(adoptCheckSuggestion(rowData, 'approvalOk', { by: '张三', at })).toBe(true)
+    expect(rowData.approvalOk).toBe('yes')
+    expect((rowData.checks as boolean[])[0]).toBe(false)
+    expect(rowData.conclusion).toBe('待核实')
+    expect('approvalOk' in ((rowData._gt as { ai_adopt: Record<string, unknown> }).ai_adopt)).toBe(true)
+    const saved = JSON.parse(JSON.stringify(rowData))
+    const readBack = metaOf(withRowMeta({ approvalOk: saved.approvalOk, checks: saved.checks }, saved))
+    expect(readBack?.ai_adopt?.approvalOk).toEqual({ by: '张三', at, opened: true })
+    expect(readBack?.ai?.['checks.1']?.v).toBe('no')
   })
 })
 

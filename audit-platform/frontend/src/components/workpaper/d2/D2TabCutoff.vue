@@ -13,7 +13,8 @@ import { useD2SaveInject } from '../composables/useD2SaveInject'
 import GtCutoffAutoSampling from '../cutoff/GtCutoffAutoSampling.vue'
 import GtReviewDot from '../GtReviewDot.vue'
 import GtReviewTrigger from '../GtReviewTrigger.vue'
-import type { ExtractedVoucher, FillMode } from '../composables/useCutoffAutoSampling'
+import type { ExtractedVoucher, FillMode, CutoffConfig } from '../composables/useCutoffAutoSampling'
+import { toPanelParams, readStoredPanelParams } from '../composables/useCutoffAutoSampling'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 
@@ -80,6 +81,16 @@ function saveConclusion(v: string): void {
   auditConclusion.value = v
   const item = { item_id: CONCLUSION_KEY, conclusion: null, remark: v }
   props.allResponses.set(CONCLUSION_KEY, item)
+  void saveItems([item])
+}
+
+const CUTOFF_PARAMS_KEY = 'D2-cutoff-params'
+const persistedCutoff = computed(() => readStoredPanelParams(props.allResponses.get(CUTOFF_PARAMS_KEY)?.remark))
+
+function onCutoffConfig(config: CutoffConfig): void {
+  if (props.isReadonly) return
+  const item = { item_id: CUTOFF_PARAMS_KEY, conclusion: null, remark: JSON.stringify(toPanelParams(config)) }
+  props.allResponses.set(CUTOFF_PARAMS_KEY, item)
   void saveItems([item])
 }
 
@@ -217,6 +228,8 @@ function handleReviewApplied(text: string): void {
             :workpaper-id="wpId"
             :project-id="projectId"
             :year="year"
+            :persisted-config="persistedCutoff"
+            @config-change="onCutoffConfig"
             @filled="handleAutoExtractFilled"
             @applied="handleReviewApplied"
           />

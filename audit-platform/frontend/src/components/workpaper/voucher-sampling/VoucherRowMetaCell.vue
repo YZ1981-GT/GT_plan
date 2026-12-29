@@ -11,7 +11,9 @@ import VoucherPairingCell from './VoucherPairingCell.vue'
 import VoucherEvidenceTag from './VoucherEvidenceTag.vue'
 import VoucherConclusionTag from './VoucherConclusionTag.vue'
 import VoucherDispositionButton from './VoucherDispositionButton.vue'
-import { metaOf, MULTI_ACCOUNT } from '../composables/shared/voucherCheckFill'
+import VoucherRowDrop from './VoucherRowDrop.vue'
+import { metaOf, MULTI_ACCOUNT, adoptCheckSuggestion } from '../composables/shared/voucherCheckFill'
+import { sampleReasonLabel } from './samplingReasons'
 
 const props = defineProps<{
   row: unknown
@@ -28,11 +30,75 @@ const multi = computed(() => {
   const pr = metaOf(props.row)?.pr
   return pr === 'multi' || pr === 'large'
 })
+
+/** 一键抽凭写入的选取原因（关键项目 / MUS 命中 / 随机 / 截止窗口 / 全查 / 穿行）；旧行没有就不显示 */
+const reason = computed(() => sampleReasonLabel(metaOf(props.row)?.why))
+
+const VERDICT_LABEL: Record<string, string> = { yes: '是', no: '否', unknown: '无法判断' }
+const VERDICT_TYPE: Record<string, 'success' | 'danger' | 'info'> = { yes: 'success', no: 'danger', unknown: 'info' }
+
+/** 识别写入的核对建议。只展示；点「采纳」才写入对应核对列 */
+const aiItems = computed(() => {
+  const meta = metaOf(props.row)
+  const ai = meta?.ai
+  if (!ai) return []
+  return Object.entries(ai).map(([key, item]) => ({
+    key,
+    label: VERDICT_LABEL[item.v] || '无法判断',
+    type: VERDICT_TYPE[item.v] || 'info',
+    why: item.why,
+    adopted: !!meta?.ai_adopt?.[key]?.by,
+  }))
+})
+
+const unopenedAdopt = computed(() => {
+  const adopt = metaOf(props.row)?.ai_adopt
+  if (!adopt) return false
+  const items = Object.values(adopt)
+  const adopted = items.some((item) => !!item.by)
+  const opened = items.some((item) => item.opened === true)
+  return adopted && !opened
+})
+
+function adopt(key: string): void {
+  if (props.locked) return
+  const row = props.row as Record<string, unknown>
+  let by = ''
+  try {
+    const cached = sessionStorage.getItem('user')
+    if (cached) {
+      const user = JSON.parse(cached) as { full_name?: string; username?: string }
+      by = (user.full_name || user.username || '').trim()
+    }
+  } catch { /* 没有登录缓存时下面留空，不记一笔没有人的采纳 */ }
+  if (!by) return
+  adoptCheckSuggestion(row, key, { by, at: new Date().toISOString() })
+}
 </script>
 
 <template>
   <span class="gt-voucher-row-meta-cell">
     <VoucherRowMetaTag :row="row" :locked="locked" />
+    <el-tag v-if="reason" size="small" effect="plain" type="success" title="选取原因" data-testid="voucher-row-reason">{{ reason }}</el-tag>
+    <span
+      v-for="item in aiItems"
+      :key="item.key"
+      class="gt-voucher-ai"
+      data-testid="voucher-row-ai"
+    >
+      <el-tag size="small" effect="plain" :type="item.type">AI建议：{{ item.label }}</el-tag>
+      <span class="gt-voucher-ai-why">{{ item.why }}</span>
+      <el-button
+        v-if="!item.adopted && !locked"
+        link
+        size="small"
+        type="primary"
+        data-testid="voucher-row-ai-adopt"
+        @click.stop="adopt(item.key)"
+      >采纳</el-button>
+      <span v-else-if="item.adopted" data-testid="voucher-row-ai-adopted">已采纳</span>
+    </span>
+    <span v-if="unopenedAdopt" class="gt-voucher-ai-why" data-testid="voucher-row-ai-unopened">未打开附件</span>
     <VoucherPairingCell
       v-if="multi"
       :row="row"
@@ -47,6 +113,7 @@ const multi = computed(() => {
     <VoucherConclusionTag :row="row" :project-id="projectId" />
     <!-- 异常行处置：记入未更正错报 / 去调整分录（R7） -->
     <VoucherDispositionButton :row="row" :project-id="projectId" :locked="locked" />
+    <VoucherRowDrop :row="row" :locked="locked" />
   </span>
 </template>
 
@@ -56,5 +123,15 @@ const multi = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+}
+.gt-voucher-ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.gt-voucher-ai-why {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
 }
 </style>

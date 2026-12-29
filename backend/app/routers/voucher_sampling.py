@@ -41,6 +41,7 @@ from app.services.ledger_sampling_service import (
     enrich_items_with_aux_party,
     enrich_voucher_context,
 )
+from app.services.ledger_scope_filters import population_stats
 from app.services.project_audit_phase import project_phase
 from app.services.sampling_final_population import resolve_final_population
 from app.services.sampling_phase_evaluation import with_combined
@@ -53,6 +54,7 @@ from app.services.sampling_registry_service import (
 )
 from app.services.voucher_identity import VoucherKey, parse_voucher_keys
 from app.services.voucher_sampling_exclusion import collect_exclusions, compare_identity, log_identity
+from app.services.voucher_sampling_plan import population_probe, probe_population, skip_sampling_snapshot
 from app.services.voucher_sampling_algorithms import (
     MAX_RESULT_ITEMS,
     SamplingMethod,
@@ -134,15 +136,16 @@ async def voucher_extract(
     phase = req.phase or await project_phase(db, pid)
 
     try:
-        # ── 版本链：抽凭前自动快照 ──
-        await VersionTrailService.create_snapshot_fire_and_forget(
-            db=db,
-            project_id=pid,
-            workpaper_id=req.workpaper_id,
-            user_id=current_user.id,
-            snapshot_type="auto_sampling",
-            description=f"抽凭执行: {req.sampling_method}, phase={phase}",
-        )
+        # ── 版本链：抽凭前自动快照（按规则两段抽取时表内只建一次，ADR-4） ──
+        if not skip_sampling_snapshot.get():
+            await VersionTrailService.create_snapshot_fire_and_forget(
+                db=db,
+                project_id=pid,
+                workpaper_id=req.workpaper_id,
+                user_id=current_user.id,
+                snapshot_type="auto_sampling",
+                description=f"抽凭执行: {req.sampling_method}, phase={phase}",
+            )
 
         # 1. 解析过滤条件
         filters = req.filters
@@ -219,12 +222,18 @@ async def voucher_extract(
             db, project_id=pid, year=req.year, workpaper_id=req.workpaper_id,
             extraction_type="voucher_sampling", sampling_unit=sampling_unit,
             exclude_extracted=exclude_extracted, phase=phase, exclude_scope=exclude_scope,
+            # 截止表（一键抽凭给 cutoff_item_id）另排除页面截止填充抽过的分录（ADR-13）
+            cutoff_item_ids=[filters["cutoff_item_id"]] if filters.get("cutoff_item_id") else None,
         )
 
         # 4. 科目映射反查：标准编码 → 企业原始编码（无映射退回标准编码）
         effective_codes, _mapping_used = await resolve_effective_codes(
             db, pid, account_codes
         )
+        # 4.1 结转损益凭证排除（R4.2，ADR-7）：同凭证有本年利润分录即整张排除；本年利润客户科目经映射取。
+        #     缺省不排除（旧调用方零变化）；include_voucher_keys 为锚点往来单位的凭证（None = 不限）。
+        exclude_closing = bool(filters.get("exclude_closing", False))
+        closing_codes = (await resolve_effective_codes(db, pid, ["4103"]))[0] if exclude_closing else []
 
         # 4.5 年审口径（需求 7.1~7.4，ADR-VK-10）：本底稿有预审工作时须选 a / b。
         #     a 把日期窗口收窄到预审截止日次日至期末；b 另扣预审手工挂凭在本次科目范围内的分录
@@ -251,18 +260,30 @@ async def voucher_extract(
             summary_keyword=summary_keyword,
             **exclusions.filter_kwargs(),
             amount_basis="magnitude",
+            exclude_closing_codes=closing_codes,
+            include_voucher_keys=filters.get("include_voucher_keys"),
         )
 
         # 6. 构建查询
         query = await LedgerSamplingService.build_ledger_query(
             db, pid, req.year, ledger_filters
         )
+        if (probe := population_probe.get()) is not None:  # run_plan 总体统计：同一条件与排除，不抽样
+            plain = await LedgerSamplingService.build_ledger_query(db, pid, req.year, ledger_filters.model_copy(
+                update={"exclude_closing_codes": []})) if closing_codes else None
+            return await probe_population(db, query, probe, plain=plain)
 
         # 7. 全量统计（不受截断影响）+ 内存样本框（≤ 上限）
         items, stats = await LedgerSamplingService.execute_with_stats(
             db, query, page=1, page_size=_SAMPLING_FRAME_LIMIT, max_total=_SAMPLING_FRAME_LIMIT,
             skip_truncated_rows=True,
         )
+        # 结转凭证排除笔数 = 同条件不排除的笔数 − 排除后笔数（只在开了排除时多查一次计数）
+        closing_excluded: Optional[int] = None
+        if closing_codes:
+            plain = await LedgerSamplingService.build_ledger_query(
+                db, pid, req.year, ledger_filters.model_copy(update={"exclude_closing_codes": []}))
+            closing_excluded = (await population_stats(db, plain)).count - stats.total_count
 
         # 6.5 抽样框数据集版本（可复算前提）：记录本次抽样所依据的 active 序时账版本。
         #     置于 build_ledger_query 之后 —— 该函数内的 get_active_filter 已用同一
@@ -495,6 +516,8 @@ async def voucher_extract(
                 "sampling_unit": sampling_unit,
                 # 已抽排除计数；legacy_exclusion = 有旧日志按凭证号整张排除（会连带同号别日凭证）
                 **exclusions.to_stats(),
+                # 结转损益凭证排除（R4.2）：只在 filters.exclude_closing 开启时出现
+                **({"closing_excluded": closing_excluded} if closing_excluded is not None else {}),
                 # 年审口径（只在年审且本底稿有预审工作时出现）：口径、截止日、排除清单规模
                 **({"final_population": final_population.to_trace()} if final_population else {}),
                 # 抽样框数据集版本（R1）：序时账重导后据此判定该批次已不可复算。

@@ -22,7 +22,7 @@ beforeEach(() => {
 })
 
 async function openDialog() {
-  const w = shallowMount(BatchVoucherSamplingDialog, { props: { modelValue: true, projectId: 'p' }, global: { directives: { loading: {} }, stubs: { ElDialog: true, ElTable: true, ElOption: true, ElSelect: true, ElInputNumber: true, ElRadio: true, ElRadioGroup: true, ElTableColumn: true, ElProgress: true, ElButton: true } } })
+  const w = shallowMount(BatchVoucherSamplingDialog, { props: { modelValue: true, projectId: 'p' }, global: { directives: { loading: {} }, stubs: { ElDialog: true, ElTable: true, ElOption: true, ElSelect: true, ElInputNumber: true, ElRadio: true, ElRadioGroup: true, ElTableColumn: true, ElProgress: true, ElButton: true, ElButtonGroup: true, ElCheckbox: true } } })
   await w.vm.$nextTick()
   const state = (w.vm as any).$.setupState
   state.selected = [{ wp_code: 'D2', item_id: 'a' }, { wp_code: 'K1', item_id: 'b' }]
@@ -208,5 +208,109 @@ it('只看可抽取筛选、可抽取计数与预检设置变更失效', async (
   await w.vm.$nextTick()
   expect(state.job).toBeNull()
   expect(state.receipt).toContain('重新预检')
+  w.unmount()
+})
+
+// ── spec voucher-sampling-subject-rules 任务 9：方式切换、参数组装、预检作废、上次参数回显 ──
+const ruleDefaults = { method: 'mus', risk: 'medium', key_ratio: 0.5, key_cap: 20, key_top_n: 5, scale: '1', sample_size: null }
+const planTargets = [
+  { wp_code: 'D2', item_id: 'D2-a', wp_id: 'w1', ready: true, rule: { kind: 'detail', label: '细节测试' },
+    defaults: ruleDefaults, last_plan: null, cutoff_params: null },
+  { wp_code: 'I2', item_id: 'I2-13-rows', wp_id: 'w2', ready: true, rule: { kind: 'cutoff', label: '截止测试' },
+    defaults: { ...ruleDefaults, cutoff: { days_before: 5, days_after: 5, exclude_closing: true, amount_min: 0, window_side: 'pre' } },
+    last_plan: null,
+    cutoff_params: { cutoff_date: '2025-12-31', days_before: 5, days_after: 5, window_side: 'pre', exclude_closing: true, amount_min: '0' } },
+  { wp_code: 'K1', item_id: 'K1-a', wp_id: 'w3', ready: true, rule: { kind: 'detail', label: '细节测试' },
+    defaults: ruleDefaults,
+    last_plan: { mode: 'rule', method: 'random', risk: 'high', sample_size: 12, key_ratio: '0.3', key_cap: null, key_top_n: null, cutoff: null, scale: '1' },
+    cutoff_params: null },
+]
+const previewOf = (ids: string[]) => ({ ...job, operation: 'voucher_sampling_preview', status: 'succeeded',
+  progress_current: ids.length, progress_total: ids.length,
+  result_ref: { rows: ids.map(item_id => ({ item_id, ok: true, preview: true, write_mode: 'append',
+    sample_count: 2, added: 2, kept: 0, replaced: 0, population_count: 50, seed: 7,
+    plan_resolved: { kind: 'detail', key_taken: 1, sample_size_used: 1, threshold_source: 'top_n', notes: [] },
+    samples: [{ voucher_date: '2025-12-30', voucher_no: '记-1' }, { voucher_date: '2025-12-30', voucher_no: '记-1' }] })) } })
+
+async function openWithPlans() {
+  const { w, state } = await openDialog()
+  get.mockResolvedValueOnce({ data: { targets: structuredClone(planTargets) } })
+  await state.load()
+  state.onSelect(state.targets)
+  return { w, state }
+}
+const bodyTargets = () => post.mock.calls[0][1].targets as any[]
+
+it('按科目规则：只带与默认不同的字段，截止参数没改不传，上次参数回显并沿用', async () => {
+  const { w, state } = await openWithPlans()
+  expect(state.samplingMode).toBe('rule')
+  expect(state.drafts['K1-a']).toMatchObject({ method: 'random', risk: 'high', sample_size: 12, key_ratio: 0.3, key_cap: 20 })
+  post.mockResolvedValueOnce({ data: previewOf(['D2-a', 'I2-13-rows', 'K1-a']) })
+  await state.run()
+  const [d2, i2, k1] = bodyTargets()
+  expect(d2.plan).toEqual({ mode: 'rule' })
+  expect(i2.plan).toEqual({ mode: 'rule' })
+  expect(k1.plan).toEqual({ mode: 'rule', method: 'random', risk: 'high', key_ratio: 0.3, sample_size: 12 })
+  expect(k1.sampling_method).toBe('random')
+  expect(Number.isInteger(d2.random_seed)).toBe(true)
+  expect(state.workloadInfo).toEqual({ lines: 6, vouchers: 1, partial: false })
+  expect(state.needsMateriality).toBe(true)
+  w.unmount()
+})
+
+it('截止日只在改过时才传；改天数时带其余窗口参数', async () => {
+  const { w, state } = await openWithPlans()
+  const base = state.drafts['I2-13-rows']
+  state.onPlanChange('I2-13-rows', { ...base, cutoff: { ...base.cutoff, days_after: 8 } })
+  post.mockResolvedValueOnce({ data: previewOf(['D2-a']) })
+  await state.run()
+  expect(bodyTargets()[1].plan.cutoff).toEqual({ days_before: 5, days_after: 8, window_side: 'pre', exclude_closing: true, amount_min: 0 })
+  post.mockReset()
+  const now = state.drafts['I2-13-rows']
+  state.onPlanChange('I2-13-rows', { ...now, cutoff: { ...now.cutoff, cutoff_date: '2025-12-25' } })
+  post.mockResolvedValueOnce({ data: previewOf(['D2-a']) })
+  await state.run()
+  expect(bodyTargets()[1].plan.cutoff.cutoff_date).toBe('2025-12-25')
+  w.unmount()
+})
+
+it('统一笔数不带 plan；逐表自定义显式带全部参数且不带 scale', async () => {
+  const { w, state } = await openWithPlans()
+  state.samplingMode = 'uniform'
+  state.method = 'mus'
+  state.sampleSize = 7
+  state.uniformSeed = 99
+  post.mockResolvedValueOnce({ data: previewOf(['D2-a']) })
+  await state.run()
+  expect(bodyTargets()[0]).toMatchObject({ sampling_method: 'mus', sample_size: 7, random_seed: 99 })
+  expect(bodyTargets().every(t => !('plan' in t))).toBe(true)
+  post.mockReset()
+  state.samplingMode = 'custom'
+  state.scale = '1.5'
+  post.mockResolvedValueOnce({ data: previewOf(['D2-a']) })
+  await state.run()
+  expect(bodyTargets()[0].plan).toEqual({ mode: 'custom', method: 'mus', risk: 'medium', key_ratio: 0.5, key_cap: 20, key_top_n: 5 })
+  w.unmount()
+})
+
+it('改勾选整批作废；改一张表参数只作废该表并可单独重新预检', async () => {
+  const { w, state } = await openWithPlans()
+  state.track(previewOf(['D2-a', 'I2-13-rows', 'K1-a']), false)
+  expect(state.canConfirm).toBe(true)
+  const d2 = state.drafts['D2-a']
+  state.onPlanChange('D2-a', { ...d2, sample_size: 9 })
+  expect(state.staleItems).toEqual(['D2-a'])
+  expect(state.job).not.toBeNull()
+  expect(state.progress).toHaveLength(3)
+  expect(state.canConfirm).toBe(false)
+  post.mockResolvedValueOnce({ data: { ...previewOf(['D2-a', 'I2-13-rows', 'K1-a']), job_id: 'j2' } })
+  await state.repreviewItem('D2-a')
+  expect(post.mock.calls[0][0]).toBe('/api/projects/p/sampling/batch-jobs/j/repreview')
+  expect(post.mock.calls[0][1].target).toMatchObject({ item_id: 'D2-a', write_mode: 'append', plan: { mode: 'rule', sample_size: 9 } })
+  expect(state.staleItems).toEqual([])
+  expect(state.canConfirm).toBe(true)
+  state.onSelect(state.targets.slice(0, 2))
+  expect(state.job).toBeNull()
+  expect(state.receipt).toContain('勾选已变更')
   w.unmount()
 })

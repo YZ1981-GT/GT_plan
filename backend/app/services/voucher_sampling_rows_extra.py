@@ -9,12 +9,15 @@ from app.services.voucher_sampling_rows import (
     _counterpart_text,
     _meta,
     _party_name,
+    _signed_amount,
     _text,
 )
 
+# 截止表（cutoff / k8_cutoff / l8_cutoff / d4_cutoff）金额按分录实际发生方取（贷方分录不写 0）；
+# 及时、跨期、结论类字段留空，由页面按单据日期判定（spec voucher-sampling-subject-rules R4.11、R4.12）。
 _STYLES = frozenset({
     "d5", "k5", "k8_amort", "k8_cutoff", "cutoff", "g1_deriv", "g7_sample", "e1_journal",
-    "k3_voucher", "l8_cutoff",
+    "k3_voucher", "l8_cutoff", "d4_cutoff",
 })
 
 
@@ -96,16 +99,24 @@ def build_extra_row(
     if style == "k8_cutoff":
         return {
             "rowKey": row_id, "index": index + 1, "voucherNo": no, "bookDate": date,
-            "summary": summary, "amount": _asset_amount(sample, "debit"),
+            "summary": summary, "amount": _signed_amount(sample),
             "sourceDate": "", "accountCode": account or "6601", "accountName": account_name,
             "sourceVoucherNo": "", "sourceAmount": 0, "businessContent": summary,
-            "offsetAccount": _counterpart_text(sample), "isCross": False, "crossAmount": 0,
-            "amountMismatch": False, "isTimely": True, "conclusion": "", "remark": "",
+            "offsetAccount": _counterpart_text(sample), "isCross": None, "crossAmount": 0,
+            "amountMismatch": False, "isTimely": None, "conclusion": "", "remark": "",
             "_gt": meta,
+        }
+    if style == "d4_cutoff":
+        # D4-17 / D4-18 两页行字段相同：凭证侧填，发货单侧留给审计师追查，isCutoff 由页面按两侧日期判定
+        return {
+            "id": row_id, "voucherDate": date[:10], "voucherNo": no, "voucherProduct": summary,
+            "voucherQty": "", "voucherAmount": _signed_amount(sample),
+            "deliveryDate": "", "deliveryNo": "", "deliveryProduct": "", "deliveryQty": "",
+            "deliveryAmount": 0, "isCutoff": None, "remark": "", "_gt": meta,
         }
     if style == "cutoff":
         return {
-            "recordDate": date, "voucherNo": no, "amount": _asset_amount(sample, "debit"),
+            "recordDate": date, "voucherNo": no, "amount": _signed_amount(sample),
             "description": summary, "documentNo": "", "documentDate": "", "documentAmount": 0,
             "recordPeriod": date[:7] if len(date) >= 7 else "", "belongPeriod": "",
             "_gt": meta,
@@ -139,7 +150,7 @@ def build_extra_row(
         return {
             "voucherDate": date[:10], "voucherNo": no, "voucherContent": summary,
             "counterAccount": _counterpart_text(sample) or code,
-            "voucherAmount": _asset_amount(sample, "debit"),
+            "voucherAmount": _signed_amount(sample),
             "paymentNo": "", "paymentDate": "", "paymentAmount": 0,
             "attributionPeriod": "",
             "bookingPeriod": date[:7] if len(date) >= 7 else "",

@@ -5,7 +5,7 @@
  * 抽凭引擎回填、「从序时账挂入导入」、撤销抽凭都经这里改宿主的凭证检查行：
  *
  * - 行元数据收在一个键 `_gt`：凭证键 vk、分录指纹 lfp、阶段 ph、批次 b、来源 src、配对状态 pr、
- *   展开时的对方科目 cp、存续核对 sv。宿主解析 / 保存时经 `withRowMeta` 透传，不认识也不丢。
+ *   展开时的对方科目 cp、存续核对 sv、选取原因 why。宿主解析 / 保存时经 `withRowMeta` 透传，不认识也不丢。
  * - 两种回填模式：「追加」按分录指纹去重（已在表里的分录保留原行全部内容，来源记为两者）；
  *   「替换本阶段抽凭行」只删同阶段、来源只有抽凭的行，其中已填内容的行先确认。旧的「合并」按追加。
  * - 没有 `_gt` 的旧行视为来源手工、阶段未标；凭证号 + 日期 + 金额都相同即视为同一分录：不再插入，
@@ -77,6 +77,24 @@ export interface VoucherRowMeta {
   cp?: string | null
   /** 预审样本存续核对（任务 17）：{ status, datasetId, ackBy?, ackAt? } */
   sv?: Record<string, unknown> | null
+  /** 选取原因代码（一键抽凭写入：key / mus / random / cutoff / full / walkthrough，spec voucher-sampling-subject-rules R3.2） */
+  why?: string
+  /** 核对建议（spec voucher-evidence-recognition-ai ADR-6）：核对列 → {v, why, at}。没有就不带这个键 */
+  ai?: Record<string, AiSuggestion>
+  /** 采纳记录。任务 6 才写入；这里只透传，没有就不带这个键 */
+  ai_adopt?: Record<string, AiAdopt>
+}
+
+export interface AiSuggestion {
+  v: 'yes' | 'no' | 'unknown'
+  why: string
+  at: string
+}
+
+export interface AiAdopt {
+  by?: string
+  at?: string
+  opened?: boolean
 }
 
 /**
@@ -128,6 +146,128 @@ const PHASES: ReadonlySet<string> = new Set(['preliminary', 'final'])
 const SOURCES: ReadonlySet<string> = new Set(['engine', 'attach', 'manual'])
 const STATUSES: ReadonlySet<string> = new Set(['paired', 'multi', 'large', 'unknown_side'])
 const SURVIVAL_STATUSES: ReadonlySet<string> = new Set(['unchanged', 'modified', 'renumbered', 'deleted'])
+const AI_VERDICTS: ReadonlySet<string> = new Set(['yes', 'no', 'unknown'])
+
+function readAi(raw: unknown): VoucherRowMeta['ai'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const out: NonNullable<VoucherRowMeta['ai']> = {}
+  for (const [key, item] of Object.entries(raw as Record<string, unknown>)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const row = item as Record<string, unknown>
+    if (!AI_VERDICTS.has(String(row.v)) || typeof row.why !== 'string' || typeof row.at !== 'string') continue
+    out[key] = { v: row.v as AiSuggestion['v'], why: row.why, at: row.at }
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function readAiAdopt(raw: unknown): VoucherRowMeta['ai_adopt'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const out: NonNullable<VoucherRowMeta['ai_adopt']> = {}
+  for (const [key, item] of Object.entries(raw as Record<string, unknown>)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const row = item as Record<string, unknown>
+    const adopt: AiAdopt = {}
+    if (typeof row.by === 'string' && row.by) adopt.by = row.by
+    if (typeof row.at === 'string' && row.at) adopt.at = row.at
+    if (typeof row.opened === 'boolean') adopt.opened = row.opened
+    if (adopt.by || adopt.at || adopt.opened !== undefined) out[key] = adopt
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+const OPENED_KEY = '_opened'
+
+function checkPathParts(path: string): Array<string | number> {
+  return path.split('.').filter(Boolean).map((part) => (/^\d+$/.test(part) ? Number(part) : part))
+}
+
+/** 文本格写入建议值 v；布尔格写成 true/false/null，避免「no」被勾选框当成已勾。 */
+export function cellForVerdict(verdict: 'yes' | 'no' | 'unknown', current: unknown): unknown {
+  if (typeof current === 'boolean') return verdict === 'yes' ? true : verdict === 'no' ? false : null
+  return verdict
+}
+
+/** 按字段路径写入核对列。`checks.0` 进数组，不把整段路径当顶层键。 */
+export function writeCheckCell(row: Record<string, unknown>, path: string, verdict: 'yes' | 'no' | 'unknown'): void {
+  const parts = checkPathParts(path)
+  if (!parts.length) return
+  let parent: any = row
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i]
+    const next = parts[i + 1]
+    const wantList = typeof next === 'number'
+    if (typeof part === 'number') {
+      if (!Array.isArray(parent)) return
+      while (parent.length <= part) parent.push(wantList ? [] : {})
+      if (wantList ? !Array.isArray(parent[part]) : !parent[part] || typeof parent[part] !== 'object') {
+        parent[part] = wantList ? [] : {}
+      }
+      parent = parent[part]
+      continue
+    }
+    const slot = parent[part]
+    if (wantList) {
+      if (!Array.isArray(slot)) parent[part] = []
+    } else if (!slot || typeof slot !== 'object' || Array.isArray(slot)) {
+      parent[part] = {}
+    }
+    parent = parent[part]
+  }
+  const leaf = parts[parts.length - 1]
+  if (typeof leaf === 'number') {
+    if (!Array.isArray(parent)) return
+    const current = leaf < parent.length ? parent[leaf] : false
+    while (parent.length <= leaf) parent.push(false)
+    parent[leaf] = cellForVerdict(verdict, current)
+  } else {
+    parent[leaf] = cellForVerdict(verdict, parent[leaf])
+  }
+  if (path.includes('.')) delete row[path]
+}
+
+function ensureAdopt(row: Record<string, unknown>): Record<string, AiAdopt> {
+  const meta = (row[META_KEY] && typeof row[META_KEY] === 'object' ? row[META_KEY] : {}) as Record<string, unknown>
+  row[META_KEY] = meta
+  const adopt = (meta.ai_adopt && typeof meta.ai_adopt === 'object' ? meta.ai_adopt : {}) as Record<string, AiAdopt>
+  meta.ai_adopt = adopt
+  return adopt
+}
+
+/** 打开附件预览：只记 opened，不改核对列。 */
+export function markAttachmentOpened(row: Record<string, unknown>): void {
+  const meta = (row[META_KEY] && typeof row[META_KEY] === 'object' ? row[META_KEY] : {}) as Record<string, unknown>
+  row[META_KEY] = meta
+  const ai = (meta.ai && typeof meta.ai === 'object' ? meta.ai : {}) as Record<string, unknown>
+  const adopt = ensureAdopt(row)
+  const keys = [...new Set([...Object.keys(ai), ...Object.keys(adopt)])].filter((key) => key !== OPENED_KEY)
+  for (const key of keys) {
+    const prev = adopt[key] ?? {}
+    if (prev.opened === true) continue
+    adopt[key] = { ...prev, opened: true }
+  }
+  if (adopt[OPENED_KEY]?.opened !== true) adopt[OPENED_KEY] = { ...(adopt[OPENED_KEY] ?? {}), opened: true }
+}
+
+/**
+ * 单行采纳：把建议值写入核对列，并记采纳人与时间。未点到的列不动，不写结论。
+ * 批量校验在服务端；这里只做页面上人点的那一列。
+ */
+export function adoptCheckSuggestion(
+  row: Record<string, unknown>,
+  key: string,
+  actor: { by: string; at: string },
+): boolean {
+  const meta = row[META_KEY] as Record<string, unknown> | undefined
+  const ai = meta?.ai as Record<string, AiSuggestion> | undefined
+  const suggestion = ai?.[key]
+  if (!suggestion || !AI_VERDICTS.has(suggestion.v) || !actor.by || !actor.at) return false
+  writeCheckCell(row, key, suggestion.v)
+  const adopt = ensureAdopt(row)
+  const prev = adopt[key] ?? {}
+  const opened = prev.opened === true || adopt[OPENED_KEY]?.opened === true
+  adopt[key] = { by: actor.by, at: actor.at, opened }
+  return true
+}
 
 /**
  * 预审行 → 存续核对请求。lfp 是身份真源，科目 / 借贷栏 / 金额从它解析再随请求发出；
@@ -179,6 +319,8 @@ export function metaOf(row: unknown): VoucherRowMeta | null {
   const raw = (row as Record<string, unknown> | null)?.[META_KEY] as Record<string, unknown> | undefined
   if (!raw || typeof raw !== 'object') return null
   const src = Array.isArray(raw.src) ? raw.src.filter((s): s is RowSource => SOURCES.has(String(s))) : []
+  const ai = readAi(raw.ai)
+  const aiAdopt = readAiAdopt(raw.ai_adopt)
   return {
     vk: typeof raw.vk === 'string' ? raw.vk : null,
     lfp: typeof raw.lfp === 'string' ? raw.lfp : null,
@@ -188,6 +330,10 @@ export function metaOf(row: unknown): VoucherRowMeta | null {
     pr: STATUSES.has(String(raw.pr)) ? (raw.pr as PairingStatus) : null,
     cp: typeof raw.cp === 'string' ? raw.cp : null,
     sv: raw.sv && typeof raw.sv === 'object' ? (raw.sv as Record<string, unknown>) : null,
+    // 只在有值时带上：没有选取原因或核对建议的行保存后 `_gt` 不多出空键
+    ...(typeof raw.why === 'string' && raw.why.trim() ? { why: raw.why.trim() } : {}),
+    ...(ai ? { ai } : {}),
+    ...(aiAdopt ? { ai_adopt: aiAdopt } : {}),
   }
 }
 

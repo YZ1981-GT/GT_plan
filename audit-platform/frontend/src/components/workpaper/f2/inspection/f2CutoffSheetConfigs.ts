@@ -56,7 +56,7 @@ export function getF2CutoffSamplingParams(config: F2CutoffSheetConfig): {
   directionFilter: 'debit' | 'credit'
 } {
   const directionFilter = config.direction === 'inbound' ? 'debit' : 'credit'
-  // 凭证→单据：侧重截止日后入账样本；单据→凭证：侧重截止日前单据对应入账
+  // 判定模式（历史参数，不再决定查询区间）。查询窗口见 f2SamplingDays：账→单取截止日前，单→账取截止日后。
   const cutoffDirection =
     config.trace === 'voucher_to_source' || config.testType === 'forward'
       ? 'post_cutoff'

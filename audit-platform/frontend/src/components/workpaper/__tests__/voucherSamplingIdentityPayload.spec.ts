@@ -141,8 +141,9 @@ describe('抽凭引擎回填留痕', () => {
 
 describe('截止测试回填留痕', () => {
   it('cutoff-fill 顶层带凭证键与分录指纹', async () => {
+    // 截止日默认改取项目审计期末（spec voucher-sampling-subject-rules R4.1），这里显式给期末
     const c = useCutoffAutoSampling({ projectId: ref('proj-1'), year: ref(2025), workpaperId: ref('wp-1'),
-      accountCode: '1122', cutoffDirection: 'post_cutoff' })
+      accountCode: '1122', cutoffDirection: 'post_cutoff', periodEnd: ref('2025-12-31') })
     mockHttp.post.mockResolvedValueOnce({ data: { items: [
       item(VK_FY, FP_FY, '2025-12-30', 'FY', '100.00'), item(VK_ZZ, FP_ZZ, '2026-01-03', 'ZZ', '50.00'),
     ], stats: { total_count: 2 } } })

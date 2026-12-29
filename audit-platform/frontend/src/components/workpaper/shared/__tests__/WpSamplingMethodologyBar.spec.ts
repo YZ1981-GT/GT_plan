@@ -163,6 +163,69 @@ describe('Property 17 金额格式化：走 displayPrefs.fmtAmount', () => {
   })
 })
 
+// ─── 一键抽凭写入的方法学（spec voucher-sampling-subject-rules R6.1）─────────────
+
+/** 与后端 voucher_sampling_batch_methodology.merge_methodology 的输出同形（服务端写进 checklist remark 的 JSON） */
+function batchRemark(tables: Array<Record<string, unknown>>, top: Record<string, unknown>): string {
+  return JSON.stringify({
+    source: 'batch', samplingInterval: null, suggestedSampleSize: null, tolerableMisstatement: null,
+    expectedMisstatement: null, confidenceLevel: null, accountCodes: ['2201'],
+    batchId: 'b9b9b9b9-0000', datasetId: 'ds-batch-0001', tables, ...top,
+  })
+}
+
+const TABLE_DEBIT = {
+  itemId: 'F3-7-debit-rows', sheetName: '借方凭证检查', samplingMethod: 'mus', kind: 'detail',
+  populationCount: 120, populationAmount: '800000', threshold: '50000.00', sampleSize: 12,
+  sampleAmount: '240000', coverageRate: 0.3, randomSeed: '4242', batchId: 'b1',
+}
+
+describe('一键抽凭写入的方法学：显示方法、总体、阈值、样本量、种子、覆盖率', () => {
+  it('单张表：顶层直接显示全部六项', async () => {
+    const { parseMethodology } = await import('../../composables/shared/samplingFillTarget')
+    const m = parseMethodology(batchRemark([TABLE_DEBIT], {
+      samplingMethod: 'mus', sampleSize: 12, populationCount: 120, populationAmount: '800000',
+      sampleAmount: '240000', coverageRate: 0.3, threshold: '50000.00', randomSeed: '4242',
+    }))
+    const text = mountBar(m).text()
+    for (const token of ['货币单元抽样', '总体', '120 笔', '800,000.00', '关键项目阈值', '50,000.00',
+      '样本量', '12', '种子', '4242', '金额覆盖率', '30.00%', '一键抽凭']) {
+      expect(text, `缺字段：${token}`).toContain(token)
+    }
+    expect(mountBar(m).find('[data-testid="msb-tables"]').exists()).toBe(false)
+  })
+
+  it('多张表：顶层合计，逐表列各自方法、阈值、种子与覆盖率', async () => {
+    const { parseMethodology } = await import('../../composables/shared/samplingFillTarget')
+    const credit = { ...TABLE_DEBIT, itemId: 'F3-7-credit-rows', sheetName: '贷方凭证检查', samplingMethod: 'random',
+      threshold: null, randomSeed: '77', coverageRate: null, populationAmount: null, sampleSize: 5 }
+    const m = parseMethodology(batchRemark([TABLE_DEBIT, credit], {
+      samplingMethod: 'mixed', sampleSize: 17, populationCount: 240, populationAmount: null,
+      sampleAmount: '300000', coverageRate: null, threshold: null, randomSeed: null,
+    }))
+    const wrapper = mountBar(m)
+    const text = wrapper.text()
+    expect(text).toContain('各表方法不同')
+    expect(text).toContain('240 笔')
+    const rows = wrapper.findAll('.msb-table-row').map(r => r.text())
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toContain('借方凭证检查')
+    expect(rows[0]).toContain('阈值 50,000.00')
+    expect(rows[0]).toContain('种子 4242')
+    expect(rows[0]).toContain('覆盖率 30.00%')
+    expect(rows[1]).toContain('随机抽样')
+    expect(rows[1]).toContain('样本 5 笔')
+    expect(rows[1]).not.toContain('覆盖率')  // 总体金额取不到就不写覆盖率
+  })
+
+  it('页面抽凭引擎写的方法学（没有一键抽凭字段）照旧显示，不多出空项', () => {
+    const text = mountBar(makeMethodology()).text()
+    expect(text).not.toContain('一键抽凭')
+    expect(text).not.toContain('总体')
+    expect(text).not.toContain('金额覆盖率')
+  })
+})
+
 // ─── 反向自检 ───────────────────────────────────────────────────────────────
 
 describe('反向自检', () => {

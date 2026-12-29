@@ -7,6 +7,9 @@
 
   形态遵循平台铁律：紧凑单行 bar（不用空洞 el-card）、13px、金额走 displayPrefs.fmtAmount。
   `methodology` 无内容时整条不渲染（Property 17）。
+
+  数据来源：底稿的 `{编码}-sampling-methodology` 条目。页面抽凭引擎回填时由页面写；
+  一键抽凭确认写入时由服务端写（带总体、阈值、覆盖率与逐表 `tables`，spec voucher-sampling-subject-rules R6.1）。
 -->
 <template>
   <div v-if="visible" class="wp-sampling-methodology-bar">
@@ -24,6 +27,20 @@
       <span class="msb-label">样本量</span>{{ sampleSize }}
       <span v-if="suggestedText" class="msb-sub">（系统建议 {{ suggestedText }}）</span>
     </span>
+
+    <span v-if="populationText" class="msb-item">
+      <span class="msb-label">总体</span>{{ populationText }}
+    </span>
+
+    <span v-if="thresholdText" class="msb-item">
+      <span class="msb-label">关键项目阈值</span>{{ thresholdText }}
+    </span>
+
+    <span v-if="coverageText" class="msb-item">
+      <span class="msb-label">金额覆盖率</span>{{ coverageText }}
+    </span>
+
+    <el-tag v-if="isBatch" size="small" type="success" effect="plain">一键抽凭</el-tag>
 
     <span v-if="intervalText" class="msb-item">
       <span class="msb-label">抽样间隔</span>{{ intervalText }}
@@ -66,12 +83,22 @@
     <el-tag v-else size="small" type="info" effect="plain" class="msb-warn">
       未绑定账套版本
     </el-tag>
+
+    <!-- 一键抽凭一张底稿写了几张抽凭表：逐表列方法、总体、阈值、样本量、种子、覆盖率 -->
+    <div v-if="tableRows.length > 1" class="msb-tables" data-testid="msb-tables">
+      <div v-for="t in tableRows" :key="t.key" class="msb-table-row">
+        <span class="msb-table-name">{{ t.name }}</span>
+        <span>{{ t.method }}</span>
+        <span v-for="part in t.parts" :key="part">{{ part }}</span>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import {
+  coverageRateText,
   hasMethodologyContent,
   samplingMethodLabel,
   type SamplingMethodologySnapshot,
@@ -107,6 +134,32 @@ function fmtMoney(v: unknown): string {
   if (!Number.isFinite(n)) return ''
   return displayPrefs.fmtAmount(n)
 }
+
+function populationOf(count: unknown, amount: unknown): string {
+  if (count === null || count === undefined || count === '') return ''
+  const money = fmtMoney(amount)
+  return money ? `${count} 笔 / ${money}` : `${count} 笔`
+}
+
+// 一键抽凭写入的方法学（服务端 voucher_sampling_batch_methodology）才有以下几项；页面抽凭引擎写的没有
+const isBatch = computed(() => props.methodology?.source === 'batch')
+const populationText = computed(() =>
+  populationOf(props.methodology?.populationCount, props.methodology?.populationAmount))
+const thresholdText = computed(() => fmtMoney(props.methodology?.threshold))
+const coverageText = computed(() => coverageRateText(props.methodology?.coverageRate))
+
+const tableRows = computed(() => (props.methodology?.tables ?? []).map((t, i) => ({
+  key: t.itemId || String(i),
+  name: t.sheetName || t.itemId,
+  method: samplingMethodLabel(t.samplingMethod),
+  parts: [
+    populationOf(t.populationCount, t.populationAmount) && `总体 ${populationOf(t.populationCount, t.populationAmount)}`,
+    fmtMoney(t.threshold) && `阈值 ${fmtMoney(t.threshold)}`,
+    `样本 ${Number(t.sampleSize) || 0} 笔`,
+    t.randomSeed ? `种子 ${t.randomSeed}` : '',
+    coverageRateText(t.coverageRate) && `覆盖率 ${coverageRateText(t.coverageRate)}`,
+  ].filter(Boolean) as string[],
+})))
 
 const intervalText = computed(() => fmtMoney(props.methodology?.samplingInterval))
 const tolerableText = computed(() => fmtMoney(props.methodology?.tolerableMisstatement))
@@ -177,5 +230,24 @@ const datasetText = computed(() => {
 
 .msb-warn {
   margin-left: auto;
+}
+
+.msb-tables {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.msb-table-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.msb-table-name {
+  font-weight: 600;
+  color: var(--el-text-color-primary);
 }
 </style>

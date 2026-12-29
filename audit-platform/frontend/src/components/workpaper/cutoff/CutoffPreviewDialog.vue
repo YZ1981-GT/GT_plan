@@ -21,11 +21,13 @@
 import { computed } from 'vue'
 import type { ExtractedVoucher, ExtractStats, FillMode } from '../composables/useCutoffAutoSampling'
 import { mapLegacyConclusion } from '../composables/cutoffCanonical'
+import { PENDING_DOCUMENT_DATE } from '../composables/cutoffJudgment'
 
 /** 预览"跨期判定"显示归一到统一 6 态词汇（可能跨期→跨期 / 待检查→待追查 / 正常）。
  *  仅统一显示文案，行高亮等逻辑仍基于原始 cutoffStatus，行为不变。 */
 function displayCutoffStatus(status: string): string {
-  return mapLegacyConclusion(status)
+  // 缺单据日期原样显示（R4.7），不并进「待追查」
+  return status === PENDING_DOCUMENT_DATE ? status : mapLegacyConclusion(status)
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────

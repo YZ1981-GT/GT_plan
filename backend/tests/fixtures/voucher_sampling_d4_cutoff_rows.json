@@ -1,0 +1,87 @@
+{
+  "_comment": "一键抽凭写 D4-17 / D4-18 的行（row_style=d4_cutoff）。后端 test_voucher_sampling_cutoff_rows.py 断言行构造器产出与 rows 相同；前端 d4CutoffBatchRowsRoundtrip.spec.ts 用页面读入再保存，断言字段不丢。",
+  "phase": "final",
+  "batch_id": "batch-d4",
+  "samples": [
+    {
+      "voucher_no": "记-0101",
+      "voucher_date": "2025-12-29",
+      "debit_amount": "0",
+      "credit_amount": "125000.50",
+      "summary": "销售甲产品",
+      "line_fp": "fp-d4-1",
+      "voucher_key": "2025|C1|2025-12-29|记|0101",
+      "account_code": "600101",
+      "account_name": "主营业务收入",
+      "why": "key"
+    },
+    {
+      "voucher_no": "记-0102",
+      "voucher_date": "2025-12-30",
+      "debit_amount": "-300",
+      "credit_amount": "0",
+      "summary": "销售退回红字",
+      "line_fp": "fp-d4-2",
+      "voucher_key": "2025|C1|2025-12-30|记|0102",
+      "account_code": "600101",
+      "account_name": "主营业务收入",
+      "why": "cutoff"
+    }
+  ],
+  "rows": [
+    {
+      "id": "batch-0-fp-d4-1",
+      "voucherDate": "2025-12-29",
+      "voucherNo": "记-0101",
+      "voucherProduct": "销售甲产品",
+      "voucherQty": "",
+      "voucherAmount": 125000.5,
+      "deliveryDate": "",
+      "deliveryNo": "",
+      "deliveryProduct": "",
+      "deliveryQty": "",
+      "deliveryAmount": 0,
+      "isCutoff": null,
+      "remark": "",
+      "_gt": {
+        "vk": "2025|C1|2025-12-29|记|0101",
+        "lfp": "fp-d4-1",
+        "ph": "final",
+        "b": "batch-d4",
+        "src": [
+          "engine"
+        ],
+        "pr": null,
+        "cp": null,
+        "why": "key"
+      }
+    },
+    {
+      "id": "batch-1-fp-d4-2",
+      "voucherDate": "2025-12-30",
+      "voucherNo": "记-0102",
+      "voucherProduct": "销售退回红字",
+      "voucherQty": "",
+      "voucherAmount": -300.0,
+      "deliveryDate": "",
+      "deliveryNo": "",
+      "deliveryProduct": "",
+      "deliveryQty": "",
+      "deliveryAmount": 0,
+      "isCutoff": null,
+      "remark": "",
+      "_gt": {
+        "vk": "2025|C1|2025-12-30|记|0102",
+        "lfp": "fp-d4-2",
+        "ph": "final",
+        "b": "batch-d4",
+        "src": [
+          "engine"
+        ],
+        "pr": null,
+        "cp": null,
+        "why": "cutoff"
+      }
+    }
+  ]
+}

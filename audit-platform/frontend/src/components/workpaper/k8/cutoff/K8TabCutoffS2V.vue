@@ -29,10 +29,17 @@
     <el-card shadow="never" class="section-card">
       <template #header><span class="card-title">二、样本选取标准与规模</span></template>
       <div class="criteria-row">
-        <span class="cr-label">选取资产负债表日后</span>
-        <el-input-number v-model="criteria.sampleDays" :controls="false" :min="1" :disabled="isReadonly" size="small" style="width:70px" @change="persistCriteria" />
-        <span class="cr-label">天的银行对账单/付款凭证/支出凭单等</span>
+        <span class="cr-label">选取资产负债表日前</span>
+        <el-input-number v-model="criteria.daysBefore" :controls="false" :min="1" :max="60" :disabled="isReadonly" size="small" style="width:70px" @change="persistCriteria" />
+        <span class="cr-label">天、后</span>
+        <el-input-number v-model="criteria.daysAfter" :controls="false" :min="1" :max="60" :disabled="isReadonly" size="small" style="width:70px" @change="persistCriteria" />
+        <span class="cr-label">天内（按下方取侧）的银行对账单/付款凭证/支出凭单等</span>
         <el-checkbox v-model="criteria.firstEngagement" :disabled="isReadonly" size="small" style="margin-left:16px" @change="persistCriteria">首次承接（同时执行前期期末截止测试）</el-checkbox>
+      </div>
+      <div class="criteria-row" style="margin-top:8px">
+        <CutoffWindowExtras v-model:window-side="criteria.windowSide" v-model:exclude-closing="criteria.excludeClosing"
+          :disabled="isReadonly" @update:window-side="persistCriteria" @update:exclude-closing="persistCriteria" />
+        <span class="cr-label">实际取数区间：{{ windowRangeText }}</span>
       </div>
       <el-alert type="warning" :closable="false" show-icon style="margin-top:8px;font-size:12px">
         <template #title>如存在跨期舞弊风险，或所检查样本中发现跨期，应扩大测试范围。</template>
@@ -64,15 +71,15 @@
     </el-alert>
 
     <!-- ═══ 资产负债表日前 段 ═══ -->
-    <div class="seg-title">资产负债表日<strong>前</strong>（截止日期 {{ periodEnd }} 之前，应记入本期）</div>
+    <div class="seg-title">资产负债表日<strong>前</strong>（截止日期 {{ periodEndText }} 之前，应记入本期）</div>
     <K8CutoffS2VTable :rows="preCutoffSamples" :is-readonly="isReadonly" :fmt-amt="fmtAmt" :is-row-locked="isVoucherRowLocked"
       :project-id="props.projectId" :year="currentYear" @update="onCellUpdate" @remove="onRemove" />
 
     <!-- ═══ 截止日期分隔线 ═══ -->
-    <div class="cutoff-divider">—————— 截止日期：{{ periodEnd }} ——————</div>
+    <div class="cutoff-divider">—————— 截止日期：{{ periodEndText }} ——————</div>
 
     <!-- ═══ 资产负债表日后 段 ═══ -->
-    <div class="seg-title">资产负债表日<strong>后</strong>（截止日期 {{ periodEnd }} 之后，应记入下期）</div>
+    <div class="seg-title">资产负债表日<strong>后</strong>（截止日期 {{ periodEndText }} 之后，应记入下期）</div>
     <K8CutoffS2VTable :rows="postCutoffSamples" :is-readonly="isReadonly" :fmt-amt="fmtAmt" :is-row-locked="isVoucherRowLocked"
       :project-id="props.projectId" :year="currentYear" @update="onCellUpdate" @remove="onRemove" />
 
@@ -81,10 +88,14 @@
       v-if="showCutoffPanel"
       :account-code="samplingAccountCode"
       cutoff-direction="pre_cutoff"
-      :default-conditions="{ daysBefore: criteria.sampleDays || 5, daysAfter: criteria.sampleDays || 5 }"
+      :default-conditions="cutoffPanelDefaults"
+      :persisted-config="cutoffPanelDefaults"
+      :item-id="'K8-7-rows'"
       :workpaper-id="props.wpId"
       :project-id="props.projectId"
       :year="currentYear"
+      :readonly="isReadonly"
+      @config-change="onCutoffPanelConfig"
       @filled="handleCutoffFilled"
     />
 
@@ -121,7 +132,7 @@
         <li>反向截止：从支出凭单/原始凭证出发，核对是否已及时完整入账（完整性认定）</li>
         <li>双组列：支出凭单[凭单编号/日期/金额] → 记账凭证[日期/凭证编号/业务内容/对方科目/金额]</li>
         <li>支出凭单金额应与记账凭证金额一致，不符标红需查明</li>
-        <li>"自动抽样/截止自动提取"从序时账期末±N天采样（6601 销售费用）</li>
+        <li>"自动抽样/截止自动提取"按样本选取标准的窗口从序时账采样（6601 销售费用；默认截止日次日起后 5 天，可改取侧与天数，默认排除结转损益凭证）</li>
         <li>跨期行红色高亮；发现跨期或存在舞弊风险应扩大测试范围</li>
         <li>样本按资产负债表日前/日后两段列示，验证费用截止是否恰当</li>
       </ul>
@@ -138,7 +149,12 @@
  *
  * Spec: .kiro/specs/k8-selling-expenses/ | Requirements: 5.1-5.6
  */
-import { ref, toRef, inject, computed, onMounted, defineAsyncComponent } from 'vue'
+import { ref, toRef, inject, computed, onMounted, watch, defineAsyncComponent } from 'vue'
+import CutoffWindowExtras from '../../cutoff/CutoffWindowExtras.vue'
+import {
+  DEFAULT_WINDOW_SIDE, directionFilterOf, loadProjectPeriodEnd, mergeK8Criteria, parseStored, readK8Criteria, type K8CutoffCriteria,
+} from '../../composables/cutoffParams'
+import { sideQueryRange } from '../../composables/cutoffJudgment'
 import { MagicStick } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { eventBus } from '@/utils/eventBus'
@@ -146,7 +162,7 @@ import { useK8Cutoff } from '@/components/workpaper/composables/useK8Cutoff'
 import type { EngineFilledPayload } from '@/components/workpaper/composables/shared/voucherCheckFill'
 import { useK8AiGenerate } from '@/components/workpaper/composables/useK8AiGenerate'
 import type { Ref } from 'vue'
-import type { ExtractedVoucher, FillMode } from '@/components/workpaper/composables/useCutoffAutoSampling'
+import type { CutoffConfig, ExtractedVoucher, FillMode } from '@/components/workpaper/composables/useCutoffAutoSampling'
 
 /**
  * 抽凭科目码取自单一真源 `k8AccountScope`（K8 销售费用）。原为模板内字面量；
@@ -177,11 +193,16 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'save', itemId: string, value: any): void }>()
 const openReviewDialog = inject<(section?: string) => void>('openReviewDialog', () => {})
 
-const currentYear = computed<number | null>(() => props.year ?? null)
-// 缺少年度时不生成虚假截止日，自动取数由 composable 直接跳过。
-const periodEnd = computed(() => `${currentYear.value}-12-31`)
 
-// ═══ 样本选取标准（组件层持久化 K8-7-criteria）═══
+const currentYear = computed<number | null>(() => props.year ?? null)
+// 截止日 = 项目审计期末（R4.1）；取不到时留空，不再按年度拼 12-31，自动取数由 composable 提示并跳过。
+const periodEnd = ref('')
+onMounted(async () => { periodEnd.value = await loadProjectPeriodEnd(props.projectId) })
+const periodEndText = computed(() => periodEnd.value || '（项目未设置审计期末）')
+
+// ═══ 样本选取标准（组件层持久化 K8-7-criteria；前后两个天数 + 取侧 + 结转排除，一键抽凭读写同一份）═══
+const CRITERIA_KEY = 'K8-7-criteria'
+const DEFAULT_SIDE = DEFAULT_WINDOW_SIDE['K8-7-rows']
 /**
  * @formula K8-2 审定合计 → 检查比例分母 bookDebitOccurrence
  * @name 从K8-2带入本期发生额
@@ -192,18 +213,55 @@ const periodEnd = computed(() => `${currentYear.value}-12-31`)
  * @source 检查比例分母（criteria）
  * @owner K8TabSellingCheck
  */
-const criteria = ref<{ sampleDays: number; firstEngagement: boolean }>({ sampleDays: 5, firstEngagement: false })
+const criteria = ref<K8CutoffCriteria>(readK8Criteria(null, DEFAULT_SIDE))
+watch(() => props.allResponses.get(CRITERIA_KEY)?.remark, (raw) => {
+  criteria.value = readK8Criteria(raw, DEFAULT_SIDE)
+}, { immediate: true })
 function persistCriteria(): void {
-  emit('save', 'K8-7-criteria', { remark: JSON.stringify(criteria.value) })
+  const merged = mergeK8Criteria(props.allResponses.get(CRITERIA_KEY)?.remark, criteria.value)
+  emit('save', CRITERIA_KEY, { remark: JSON.stringify(merged) })
 }
-onMounted(() => {
-  const raw = props.allResponses.get('K8-7-criteria')?.remark
-  if (raw) {
-    try {
-      const d = typeof raw === 'string' ? JSON.parse(raw) : raw
-      criteria.value = { sampleDays: Number(d.sampleDays) || 5, firstEngagement: !!d.firstEngagement }
-    } catch { /* ignore */ }
+function onCutoffPanelConfig(cfg: CutoffConfig): void {
+  if (props.isReadonly) return
+  criteria.value = {
+    ...criteria.value,
+    daysBefore: cfg.daysBefore,
+    daysAfter: cfg.daysAfter,
+    windowSide: cfg.windowSide,
+    excludeClosing: cfg.excludeClosing,
   }
+  const merged = {
+    ...mergeK8Criteria(props.allResponses.get(CRITERIA_KEY)?.remark, criteria.value),
+    amountMin: cfg.amountThreshold,
+    cutoffDate: cfg.cutoffDate,
+    directionFilter: cfg.directionFilter,
+    voucherTypeFilter: cfg.voucherTypeFilter,
+    summaryKeyword: cfg.summaryKeyword,
+    excludeExtracted: cfg.excludeExtracted,
+  }
+  emit('save', CRITERIA_KEY, { remark: JSON.stringify(merged) })
+}
+const cutoffPanelDefaults = computed(() => {
+  const extra = parseStored(props.allResponses.get(CRITERIA_KEY)?.remark) ?? {}
+  const date = typeof extra.cutoffDate === 'string' && extra.cutoffDate ? extra.cutoffDate : periodEnd.value
+  const directionFilter = directionFilterOf(extra.directionFilter)
+  return {
+    cutoffDate: date,
+    daysBefore: criteria.value.daysBefore,
+    daysAfter: criteria.value.daysAfter,
+    windowSide: criteria.value.windowSide,
+    excludeClosing: criteria.value.excludeClosing,
+    amountThreshold: Number(extra.amountMin) || 0,
+    ...(directionFilter ? { directionFilter } : {}),
+    ...(Array.isArray(extra.voucherTypeFilter) ? { voucherTypeFilter: extra.voucherTypeFilter.map((v) => String(v)) } : {}),
+    ...(typeof extra.summaryKeyword === 'string' && extra.summaryKeyword ? { summaryKeyword: extra.summaryKeyword } : {}),
+    ...(typeof extra.excludeExtracted === 'boolean' ? { excludeExtracted: extra.excludeExtracted } : {}),
+  }
+})
+const windowRangeText = computed(() => {
+  if (!periodEnd.value) return '（截止日未设置）'
+  const r = sideQueryRange(periodEnd.value, criteria.value.daysBefore, criteria.value.daysAfter, criteria.value.windowSide)
+  return `${r.start} 至 ${r.end}`
 })
 
 // ═══ Composable ═══
@@ -226,6 +284,7 @@ const {
   projectId: toRef(props, 'projectId'),
   wpId: toRef(props, 'wpId'),
   periodEnd,
+  criteria,
   isReadonly: toRef(props, 'isReadonly'),
   onSave: (itemId, value) => emit('save', itemId, typeof value === 'string' ? { remark: value } : { remark: JSON.stringify(value) }),
 })

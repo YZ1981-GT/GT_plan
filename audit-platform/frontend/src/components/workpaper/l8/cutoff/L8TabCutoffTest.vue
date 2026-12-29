@@ -5,7 +5,7 @@
       <div class="section-header-left">
         <el-button text size="small" @click="$emit('navigate', '底稿目录')">← 返回目录</el-button>
         <h3 class="section-title">L8-5 截止性测试</h3>
-        <el-tag type="danger" size="small">序时账±{{ cutoffDays }}天</el-tag>
+        <el-tag type="danger" size="small">截止日前 {{ cutoffWindow.daysBefore }} 天 / 后 {{ cutoffWindow.daysAfter }} 天</el-tag>
       </div>
       <div class="section-header-right">
         <el-button size="small" type="success" :disabled="isReadonly || !reportDate" :loading="isExtracting" @click="handleAutoExtract">
@@ -44,8 +44,8 @@
     <div class="methodology-context">
       <div class="methodology-text">
         <strong>截止测试（损益类关键程序）：</strong>
-        以报告日为基准，提取前后±N天的序时账分录，核查是否存在跨期入账的费用。
-        跨期判定：应归属期间 ≠ 实际入账期间。跨期条目红色高亮，需进一步核实是否构成错报。
+        以报告日为基准，期前测试提取截止日前 N 天、期后测试提取截止日后 M 天的序时账分录（默认各 5 天，默认排除结转损益凭证），核查是否存在跨期入账的费用。
+        跨期判定：应归属期间 ≠ 实际入账期间；提取出的分录应归属期间留空，查原始单据后补填。跨期条目红色高亮，需进一步核实是否构成错报。
         集成 useCutoffAutoSampling 自动提取 + GtVoucherSamplingEngine 行级抽凭。
       </div>
     </div>
@@ -62,19 +62,23 @@
           placeholder="选择截止日"
           :disabled="isReadonly"
           style="width: 160px"
+          @change="saveCutoffParams"
         />
       </div>
       <div class="param-item">
-        <span class="param-label">窗口天数：±</span>
-        <el-input-number
-          v-model="cutoffDays"
-          :min="1"
-          :max="30"
-          size="small"
-          style="width: 100px"
-          :disabled="isReadonly"
-        />
+        <span class="param-label">期前测试取截止日前</span>
+        <el-input-number v-model="cutoffWindow.daysBefore" :min="1" :max="60" size="small" style="width: 90px"
+          :disabled="isReadonly" @change="saveCutoffParams" />
+        <span class="param-label">天，期后测试取截止日后</span>
+        <el-input-number v-model="cutoffWindow.daysAfter" :min="1" :max="60" size="small" style="width: 90px"
+          :disabled="isReadonly" @change="saveCutoffParams" />
         <span class="param-label">天</span>
+      </div>
+      <div class="param-item">
+        <CutoffWindowExtras :window-side="sectionSide(activeSection)" fixed-side
+          v-model:exclude-closing="cutoffWindow.excludeClosing" :disabled="isReadonly"
+          @update:exclude-closing="saveCutoffParams" />
+        <span class="param-label">本区段取数区间：{{ currentRangeText }}</span>
       </div>
     </div>
 
@@ -103,6 +107,13 @@
       highlight-current-row
     >
       <el-table-column type="index" label="#" width="50" align="center" fixed />
+
+      <!-- 阶段 / 来源 / 选取原因 / 凭证证据（抽凭表共用「来源」列，R6.3） -->
+      <el-table-column label="来源" width="150">
+        <template #default="{ row }">
+          <VoucherRowMetaCell :row="row" :project-id="projectId" :year="reportYear" />
+        </template>
+      </el-table-column>
 
       <el-table-column label="凭证日期" width="120">
         <template #default="{ row, $index }">
@@ -205,7 +216,7 @@
       <summary>编制提示</summary>
       <ul>
         <li>截止测试是损益类科目关键审计程序，检查期末前后费用的归属期间正确性</li>
-        <li>默认窗口±5天（可调整），自动提取调用序时账API</li>
+        <li>默认期前取截止日前 5 天、期后取截止日后 5 天（可调整），自动提取调用序时账API</li>
         <li>跨期判定：应归属期间 ≠ 实际入账期间（红色高亮）</li>
         <li>期前测试：报告日之前N天内入账、但应归属本期的费用</li>
         <li>期后测试：报告日之后N天内入账、但应归属上期的费用</li>
@@ -233,11 +244,15 @@ import { useL8FormData } from '../../composables/useL8FormData'
 import {
   useL8CutoffTest,
   collectIndexedCutoffRows,
+  ledgerEntriesFromCutoffApi,
+  sectionSide,
   type L8CutoffTestRow,
   type L8CutoffSection,
 } from '../../composables/useL8CutoffTest'
 import { useL8ImportExport } from '../../composables/useL8ImportExport'
 import { api } from '@/services/apiProxy'
+import CutoffWindowExtras from '../../cutoff/CutoffWindowExtras.vue'
+import VoucherRowMetaCell from '../../voucher-sampling/VoucherRowMetaCell.vue'
 
 const props = defineProps<{
   wpId: string
@@ -264,8 +279,11 @@ const postPeriodRows = ref<L8CutoffTestRow[]>([])
 const {
   activeSection,
   reportDate,
-  cutoffDays,
+  cutoffWindow,
   switchSection,
+  restoreCutoffParams,
+  saveCutoffParams,
+  sectionRange,
   computedPreRows,
   computedPostRows,
   preSummary,
@@ -298,6 +316,17 @@ const currentRows = computed(() => {
   return activeSection.value === 'pre-period' ? computedPreRows.value : computedPostRows.value
 })
 
+const currentRangeText = computed(() => {
+  const r = sectionRange(activeSection.value)
+  return r ? `${r.start} 至 ${r.end}` : '（请先设置报告截止日）'
+})
+
+/** 来源列看整张凭证时兜底的年度：取报告截止日的年份（行上凭证键带年度时以键为准） */
+const reportYear = computed<number | null>(() => {
+  const y = Number(String(reportDate.value || '').slice(0, 4))
+  return Number.isInteger(y) && y > 1900 ? y : null
+})
+
 const currentSummary = computed(() => {
   return activeSection.value === 'pre-period' ? preSummary.value : postSummary.value
 })
@@ -317,15 +346,23 @@ async function handleAutoExtract() {
   }
   isExtracting.value = true
   try {
-    // 调用截止测试自动提取API
+    // 调用截止测试自动提取API：期前 / 期后按区段固定取侧，前后天数与结转排除用本页保存的参数（R4.9）
     const data = await api.get(
       `/api/l8-financial-expenses/${props.wpId}/cutoff-extract`,
-      { params: { report_date: reportDate.value, days: cutoffDays.value } },
+      {
+        params: {
+          report_date: reportDate.value,
+          days_before: cutoffWindow.value.daysBefore,
+          days_after: cutoffWindow.value.daysAfter,
+          window_side: sectionSide(activeSection.value),
+          exclude_closing: cutoffWindow.value.excludeClosing,
+        },
+      },
     )
-    const ledgerEntries = Array.isArray(data) ? data : (data?.data ?? [])
-    // 分配到当前区段
+    // 后端返回 { entries: [...] }（字段 voucher_date / debit_amount 等），原先读 data.data 一条都拿不到
+    const ledgerEntries = ledgerEntriesFromCutoffApi(data)
     autoExtractFromLedger(ledgerEntries, activeSection.value)
-    ElMessage.success(`已提取 ${currentRows.value.length} 条记录`)
+    ElMessage.success(`已提取 ${currentRows.value.length} 条记录，应归属期间待查原始单据后补填`)
   } catch {
     ElMessage.error('自动提取失败，请检查序时账数据')
   } finally {
@@ -384,12 +421,12 @@ function fmtAmount(val: number): string {
 
 onMounted(async () => {
   await formData.loadData()
-  _restoreData()
+  await _restoreData()
 })
 
-function _restoreData() {
-  const rd = formData.allResponses.value.get('L8-5-reportDate')
-  if (rd?.remark) reportDate.value = rd.remark
+async function _restoreData() {
+  // 截止日：存过的优先，否则项目审计期末；窗口参数读 L8-5-cutoff-window（一键抽凭读写同一份）
+  await restoreCutoffParams(props.projectId)
   const conc = formData.allResponses.value.get('L8-5-conclusion')
   if (conc?.remark) cutoffConclusion.value = conc.remark
   const pre = collectIndexedCutoffRows(formData.allResponses.value, 'L8-5-pre-period-row-')

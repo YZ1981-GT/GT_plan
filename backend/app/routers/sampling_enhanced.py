@@ -2,21 +2,23 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.deps import require_project_access
+from app.deps import authorize_wp_read, require_project_access
 from app.models.core import User
 from app.services.sampling_enhanced_service import (
     AgingAnalysisService,
     CutoffTestService,
     MonthlyDetailService,
 )
+from app.services.sampling_population_reconcile import resolve_effective_codes
+from app.services.voucher_sampling_exclusion import collect_exclusions, cutoff_tables_of
 
 router = APIRouter(prefix="/api/projects", tags=["sampling-enhanced"])
 
@@ -32,6 +34,14 @@ class CutoffTestRequest(BaseModel):
     # 显式截止基准日（YYYY-MM-DD）；缺省时服务端回退 year-12-31，
     # 支持期中/短期/非自然年度项目围绕正确日期抽样。
     cutoff_date: str | None = None
+    # 排除结转损益凭证（R4.2，默认排除）；给了底稿时按截止面板同口径排除已抽（R4.8 / ADR-13），
+    # item_id = 页面对应的一键抽凭截止表（不给按该底稿编码下全部截止表）
+    exclude_closing: bool = True
+    workpaper_id: UUID | None = None
+    exclude_extracted: bool = True
+    item_id: str | None = None
+    # 窗口取侧（ADR-8）：pre 截止日前 N 天~当天，post 次日~后 M 天，both 两侧
+    window_side: Literal["pre", "post", "both"] = "both"
 
 
 class AgingBracket(BaseModel):
@@ -65,12 +75,25 @@ async def cutoff_test(
 
     三个端点都读项目序时账：要求项目成员（原先只校验登录，任何登录用户都能读别的项目的分录，
     spec voucher-workflow-linkage-lineage-closure R9 随抽样增强页一并收口）。
+    给了 workpaper_id 时另要该底稿只读权且底稿属于本项目，排除该底稿截止已抽（与 cutoff-extract 同口径）。
     """
+    exclusions = None
+    if req.workpaper_id is not None:
+        owner = await authorize_wp_read(db, current_user, req.workpaper_id)
+        if str(owner) != str(project_id):
+            raise HTTPException(status_code=403, detail="底稿不属于该项目")
+        exclusions = await collect_exclusions(
+            db, project_id=project_id, year=req.year, workpaper_id=req.workpaper_id, extraction_type="cutoff",
+            sampling_unit="voucher", exclude_extracted=req.exclude_extracted,
+            cutoff_item_ids=await cutoff_tables_of(db, req.workpaper_id, req.item_id),
+        )
+    closing = (await resolve_effective_codes(db, project_id, ["4103"]))[0] if req.exclude_closing else []
     svc = CutoffTestService()
     return await svc.run_cutoff_test(
         db, project_id, req.year, req.account_codes,
         req.days_before, req.days_after, req.amount_threshold,
-        cutoff_date=req.cutoff_date,
+        cutoff_date=req.cutoff_date, exclude_closing_codes=closing, exclusions=exclusions,
+        window_side=req.window_side,
     )
 
 

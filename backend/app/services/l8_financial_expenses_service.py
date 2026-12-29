@@ -22,7 +22,7 @@ from app.services.checklist_response_writer import ChecklistResponseWriter
 import io
 import json
 import logging
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 from uuid import uuid4
 
@@ -293,74 +293,67 @@ async def aggregate_interest_from_l_cycle(
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
+CUTOFF_ENTRY_LIMIT = 500
+
+
 async def extract_cutoff_entries(
     db: Any,
     project_id: Any,
     report_date: date,
-    days: int = 5,
-    account_code: str = "6603",
+    *,
+    year: int,
+    params: Any,
+    window_side: str = "both",
+    standard_code: str = "6603",
 ) -> list[dict[str, Any]]:
-    """从 tb_ledger 提取报告日前后±N天的财务费用序时账明细.
+    """当前账套里截止日窗口内的财务费用分录（R4.9，spec voucher-sampling-subject-rules 任务 7）。
 
-    截止测试核心逻辑：期末前后费用归属期间正确性验证。
-
-    Requirements: 6.2-6.4
+    - 窗口：``params``（CutoffParams：前 N 天、后 M 天、排除结转凭证）+ ``window_side``（pre / post / both），
+      与一键抽凭同一个 ``cutoff_window``；
+    - 账套：``build_ledger_query(strict=True)`` 只读当前账套（旧实现只按 project_id + is_deleted，会读到已替换的账套）；
+    - 科目：标准码经科目映射取客户科目（旧实现写死 6603 前缀）；
+    - 判定：与截止面板同一判定 ``cutoff_status_of``。序时账没有单据日期 ⇒ 一律「待补单据日期」、不判跨期
+      （旧实现拿整数月 ``accounting_period`` 与年份字符串比，所有分录都被判跨期）。
+      ``booking_period`` = 凭证日期所在年月（页面 L8-5 的入账期间口径 YYYY-MM），``attribution_period`` 留空待补。
     """
-    import sqlalchemy as sa
+    from app.models.audit_platform_models import TbLedger
+    from app.services.ledger_sampling_service import LedgerQueryFilters, LedgerSamplingService
+    from app.services.sampling_population_reconcile import resolve_effective_codes
+    from app.services.voucher_identity import line_identities
+    from app.services.voucher_sampling_cutoff_params import cutoff_status_of
+    from app.services.voucher_sampling_plan import cutoff_window
 
-    date_start = report_date - timedelta(days=days)
-    date_end = report_date + timedelta(days=days)
+    start, end = cutoff_window(report_date, params, window_side)
+    codes = (await resolve_effective_codes(db, project_id, [standard_code]))[0]
+    closing = (await resolve_effective_codes(db, project_id, ["4103"]))[0] if params.exclude_closing else []
+    filters = LedgerQueryFilters(date_start=start, date_end=end, account_codes=codes,
+                                 exclude_closing_codes=closing, amount_threshold=params.amount_min)
+    stmt = (await LedgerSamplingService.build_ledger_query(db, project_id, year, filters, strict=True)) \
+        .order_by(TbLedger.voucher_date, TbLedger.voucher_no).limit(CUTOFF_ENTRY_LIMIT)
+    rows = list((await db.execute(stmt)).scalars().all())
+    identities = await line_identities(db, project_id=project_id, year=year, rows=rows, strict=True)
 
     entries: list[dict[str, Any]] = []
-    try:
-        result = await db.execute(
-            sa.text("""
-                SELECT
-                    voucher_no, voucher_date, summary,
-                    debit_amount, credit_amount, account_code,
-                    accounting_period
-                FROM tb_ledger
-                WHERE project_id = :pid
-                  AND account_code LIKE :code_prefix
-                  AND voucher_date BETWEEN :date_start AND :date_end
-                  AND is_deleted = false
-                ORDER BY voucher_date, voucher_no
-                LIMIT 500
-            """),
-            {
-                "pid": str(project_id),
-                "code_prefix": f"{account_code}%",
-                "date_start": date_start.isoformat(),
-                "date_end": date_end.isoformat(),
-            },
-        )
-
-        for row in result.fetchall():
-            voucher_date = row.voucher_date
-            # 判断是否跨期：入账期间 vs 归属期间
-            booking_period = str(row.accounting_period or "")
-            # 归属期间基于报告日判定
-            attribution_period = (
-                str(report_date.year)
-                if voucher_date and voucher_date <= report_date
-                else str(report_date.year + 1) if voucher_date else ""
-            )
-            is_cross_period = booking_period != "" and attribution_period != booking_period
-
-            entries.append({
-                "voucher_no": row.voucher_no or "",
-                "voucher_date": str(voucher_date) if voucher_date else "",
-                "summary": row.summary or "",
-                "debit_amount": float(row.debit_amount or 0),
-                "credit_amount": float(row.credit_amount or 0),
-                "account_code": row.account_code or "",
-                "booking_period": booking_period,
-                "attribution_period": attribution_period,
-                "is_cross_period": is_cross_period,
-            })
-    except Exception as e:  # noqa: BLE001
-        logger.warning("L8 service: 截止测试提取失败: %s", e)
-
+    for row in rows:
+        voucher_date = row.voucher_date
+        status, cross = cutoff_status_of(voucher_date, None, report_date)
+        voucher_key, line_fp = identities.get(str(row.id), (None, None))
+        entries.append({
+            "voucher_no": row.voucher_no or "",
+            "voucher_date": str(voucher_date) if voucher_date else "",
+            "voucher_type": row.voucher_type or "",
+            "summary": row.summary or "",
+            "debit_amount": float(row.debit_amount or 0),
+            "credit_amount": float(row.credit_amount or 0),
+            "account_code": row.account_code or "",
+            "booking_period": voucher_date.strftime("%Y-%m") if voucher_date else "",
+            "attribution_period": "",
+            "document_date": None,
+            "is_cross_period": cross,
+            "cutoff_status": status,
+            "voucher_key": voucher_key,
+            "line_fp": line_fp,
+        })
     return entries
 
 

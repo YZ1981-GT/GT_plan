@@ -31,6 +31,19 @@ def _available(items: Any) -> list[dict[str, Any]]:
     return [row for row in items or () if row.get("state", "available") == "available"]
 
 
+#: 抽凭样本逐笔缺原始凭证影像的提示（spec voucher-sampling-subject-rules R7.2 / ADR-9）：只提示，不进 missing_types
+VOUCHER_SAMPLES_MISSING = "EVIDENCE_VOUCHER_SAMPLES_MISSING"
+
+
+def voucher_sample_gap(req: dict[str, Any]) -> tuple[int, int] | None:
+    """凭证类要求的（登记样本数, 其中没有凭证级证据链接的笔数）；无缺口、已放行或没有登记样本 ⇒ None。"""
+    samples = req.get("samples") if req.get("type") == "voucher" else None
+    if not isinstance(samples, dict) or req.get("waiver") is not None:
+        return None
+    total, missing = int(samples.get("total") or 0), int(samples.get("missing") or 0)
+    return (total, missing) if missing > 0 else None
+
+
 @dataclass(frozen=True)
 class WorkpaperEvidenceReadiness:
     wp_id: UUID
@@ -70,6 +83,22 @@ class ProjectEvidenceReadiness:
     def blockers(self) -> tuple[WorkpaperEvidenceReadiness, ...]:
         return tuple(row for row in self.workpapers if row.status in {"not_ready", "unknown"})
 
+    def voucher_sample_gaps(self) -> tuple[int, int, list[WorkpaperEvidenceReadiness]]:
+        """全项目凭证类要求的抽凭样本（登记数, 缺原始凭证影像数, 有缺口的底稿）；已放行的要求不计。"""
+        total = missing = 0
+        rows: list[WorkpaperEvidenceReadiness] = []
+        for row in self.workpapers:
+            for req in row.requirements:
+                samples = req.get("samples") if req.get("type") == "voucher" else None
+                if not isinstance(samples, dict) or req.get("waiver") is not None:
+                    continue
+                total += int(samples.get("total") or 0)
+                gap = voucher_sample_gap(req)
+                if gap is not None:
+                    missing += gap[1]
+                    rows.append(row)
+        return total, missing, rows
+
     def as_dict(self) -> dict[str, Any]:
         return {
             "project_id": str(self.project_id),
@@ -90,6 +119,8 @@ class _EvidenceContext:
     waivers: dict[tuple[str, str], dict[str, Any]]
     #: 声明键 → 组内任一工作簿是否登记了函证；用到时才算，一次评估每个组只查一次
     group_confirmations: dict[str, bool] = field(default_factory=dict)
+    #: 项目评估预取的抽凭样本逐笔统计（底稿 → samples）；None = 未预取，逐张查（单张评估）
+    voucher_samples: dict[UUID, dict[str, Any]] | None = None
 
     def family(self, key: str) -> list[UUID]:
         return [wid for wid, k in self.key_of.items() if k == key]
@@ -227,7 +258,18 @@ class EvidenceReadinessService:
         if family_key is not None or any(key_of.values()):  # 没有已声明底稿就用不到放行
             year = await fetch_project_audit_year(self.db, project_id)
             waivers = await load_active_waivers(self.db, _uuid(project_id), year)
-        return _EvidenceContext(cfg=cfg, wp_codes=wp_codes, key_of=key_of, items=items, waivers=waivers)
+        voucher_samples = None
+        if family_key is None:  # 项目评估：凭证类声明的底稿一次取完样本统计（一键抽凭目录全部声明凭证影像）
+            from app.services.voucher_evidence import voucher_sample_breakdowns
+
+            with_voucher = [
+                wid for wid in wanted if any(d["type"] == "voucher" for d in cfg[key_of[wid]])
+            ]
+            voucher_samples = await voucher_sample_breakdowns(self.db, _uuid(project_id), with_voucher)
+        return _EvidenceContext(
+            cfg=cfg, wp_codes=wp_codes, key_of=key_of, items=items, waivers=waivers,
+            voucher_samples=voucher_samples,
+        )
 
     async def _evaluate_strict(
         self,
@@ -293,9 +335,14 @@ class EvidenceReadinessService:
         await _apply_confirmation_breakdown(
             self.db, wp_id, wp_meta, requirements, strict=True,
         )
-        await _apply_voucher_samples(
-            self.db, wp_id, wp_meta, requirements, strict=True,
-        )
+        if context.voucher_samples is None:
+            await _apply_voucher_samples(
+                self.db, wp_id, wp_meta, requirements, strict=True,
+            )
+        elif me in context.voucher_samples:  # 与 _apply_voucher_samples 同一结果，项目评估已批量取好
+            for req in requirements:
+                if req["type"] == "voucher":
+                    req["samples"] = context.voucher_samples[me]
 
         # 声明组内任一工作簿登记了函证 ⇒ 函证按逐笔回函 / 替代程序判定，不能放行、也不认已有的放行记录。
         # 与放行写路径同一判定；不能只看 breakdown：它按本底稿所在工作簿加，组可跨多个工作簿（如 E1 / E1A）
@@ -313,6 +360,16 @@ class EvidenceReadinessService:
                     "evidence_type": req["type"],
                     "error_code": "EVIDENCE_RECOMMENDED_MISSING",
                     "message": f"建议补充：{req['label']}",
+                    "blocking": False,
+                })
+            gap = voucher_sample_gap(req)
+            if gap is not None:
+                warnings.append({
+                    "evidence_type": req["type"],
+                    "error_code": VOUCHER_SAMPLES_MISSING,
+                    "message": f"抽凭 {gap[0]} 笔中 {gap[1]} 笔没有原始凭证影像",
+                    "total": gap[0],
+                    "missing": gap[1],
                     "blocking": False,
                 })
 

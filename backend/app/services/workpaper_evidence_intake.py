@@ -79,6 +79,10 @@ def default_evidence_type(
     if native_type and native_prefix and wp_code and matches_wp_code_prefix(wp_code, native_prefix):
         return native_type
     declared = {req["type"] for req in resolve_requirements_for_wp_code(wp_code)}
+    # 凭证影像是一键抽凭底稿的通用叠加声明（spec voucher-sampling-subject-rules R7.1），凭证原件按凭证键上传
+    # （voucher_keyed）；有其他声明时不让它把「恰好一类」变成「不猜」，整稿上传的缺省类型保持原样
+    if len(declared) > 1:
+        declared.discard("voucher")
     if len(declared) == 1:
         only = next(iter(declared))
         if only in EVIDENCE_TYPES:

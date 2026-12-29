@@ -356,6 +356,10 @@ class LedgerQueryFilters(BaseModel):
     exclude_line_ids: list[str] = Field(default_factory=list)
     exclude_voucher_nos: list[str] = Field(default_factory=list)
     exclude_unit_ids: list[str] = Field(default_factory=list)
+    # 范围过滤（ledger_scope_filters）：同凭证有这些科目（客户本年利润码）分录即整张排除；
+    # include_voucher_keys：None = 不限，[] = 空抽（锚点行没有往来单位）
+    exclude_closing_codes: list[str] = Field(default_factory=list)
+    include_voucher_keys: Optional[list[str]] = None
 
 
 class StatsResult(BaseModel):
@@ -397,7 +401,10 @@ class CutoffExtractRequest(BaseModel):
 
     cutoff_date: date
     days_before: int = Field(default=5, ge=0, le=60)
-    days_after: int = Field(default=10, ge=0, le=60)
+    days_after: int = Field(default=5, ge=0, le=60)  # 前后默认各 5 天（R4.4，原后 10 天）
+    window_side: Literal["pre", "post", "both"] = "both"  # 取侧（ADR-8）：pre 截止日前 N 天~当天，post 次日~后 M 天
+    exclude_closing: bool = True  # 排除结转损益凭证（R4.2）；item_id = 页面对应的一键抽凭截止表（ADR-13）
+    item_id: Optional[str] = None
     amount_threshold: Decimal = Decimal("0")
     account_codes: list[str]
     direction_filter: str = "all"
@@ -452,8 +459,9 @@ class LedgerSamplingService:
         project_id: UUID,
         year: int,
         filters: LedgerQueryFilters,
+        strict: bool = False,
     ) -> Select:
-        """构建带条件的 SQLAlchemy Select 对象
+        """构建带条件的 SQLAlchemy Select 对象（strict 交给 get_active_filter：查不到当前账套时报错不退化）
 
         内部调用 get_active_filter 确保只查询 active dataset。
         必须包含 project_id + year 安全隔离条件。
@@ -469,7 +477,7 @@ class LedgerSamplingService:
         """
         # 基础安全隔离：get_active_filter 内含 project_id + year + dataset 可见性
         active_filter = await get_active_filter(
-            db, TbLedger.__table__, project_id, year
+            db, TbLedger.__table__, project_id, year, strict=strict
         )
 
         # 起始查询：始终包含安全隔离条件
@@ -562,7 +570,8 @@ class LedgerSamplingService:
             if valid_ids:
                 stmt = stmt.where(TbLedger.id.notin_(valid_ids))
 
-        return stmt
+        from app.services.ledger_scope_filters import apply_scope_filters  # 伴生模块反向依赖本模块
+        return apply_scope_filters(stmt, TbLedger.__table__, filters, active_filter)
 
     @staticmethod
     async def execute_with_stats(

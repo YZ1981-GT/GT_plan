@@ -77,10 +77,12 @@ describe('cutoffJudgment', () => {
       expect(determineCutoffStatus('2024-12-30', '2025-01-01', 'pre_cutoff', 0)).toBe('正常')
     })
 
-    // 默认 daysBefore=5, daysAfter=10
+    // 默认 daysBefore=5, daysAfter=5（用户 2026-12-29 拍板默认由前 5 后 10 改为前后各 5，R4.4）
     it('window: 使用默认窗口参数', () => {
-      // cutoffDate=2024-12-31, window = [12-26, 01-10]
+      // cutoffDate=2024-12-31, window = [12-26, 01-05]
       expect(determineCutoffStatus('2024-12-31', '2024-12-31', 'window', 0)).toBe('待检查')
+      expect(determineCutoffStatus('2025-01-05', '2024-12-31', 'window', 0)).toBe('待检查')
+      expect(determineCutoffStatus('2025-01-06', '2024-12-31', 'window', 0)).toBe('正常')
     })
   })
 

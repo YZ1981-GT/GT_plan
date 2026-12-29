@@ -24,6 +24,7 @@ import { useE1ImportExport } from '../composables/useE1ImportExport'
 import type { UseE1BaseOptions } from '../composables/useE1Adjudication'
 import GtIndexChip from '../GtIndexChip.vue'
 import GtCutoffAutoSampling from '../cutoff/GtCutoffAutoSampling.vue'
+import { toPanelParams, readStoredPanelParams, type CutoffConfig } from '../composables/useCutoffAutoSampling'
 import RowEvidenceEye from '@/components/attachment/RowEvidenceEye.vue'
 import { useRowEvidence } from '@/components/attachment/rowEvidence'
 import { DisplayPrefs_Key } from '../composables/displayPrefsKey'
@@ -109,11 +110,20 @@ function getRowClass({ row }: { row: CutoffTestRow }): string {
 
 const cutoffSamplingVisible = ref(false)
 const cutoffAccountCode = computed(() => variant.value === 'other' ? '1012' : '1002')
+const cutoffParamsKey = computed(() => variant.value === 'other' ? 'E1-cutoff-params-other' : 'E1-cutoff-params-bank')
+const persistedCutoff = computed(() => readStoredPanelParams(props.allResponses.get(cutoffParamsKey.value)?.remark))
 const samplingYear = computed<number | null>(() => {
   const bs = props.bsDate || ''
   const match = bs.match(/^(\d{4})/)
   return match ? Number(match[1]) : null
 })
+
+function onCutoffConfig(config: CutoffConfig): void {
+  if (props.isReadonly) return
+  const item = { item_id: cutoffParamsKey.value, conclusion: null, remark: JSON.stringify(toPanelParams(config)) }
+  props.allResponses.set(cutoffParamsKey.value, item)
+  void props.saveImmediate([item])
+}
 
 function onCutoffFilled(payload: any): void {
   const samples = payload?.samples || payload
@@ -427,7 +437,9 @@ async function generateAuditConclusion(): Promise<void> {
         :year="samplingYear"
         cutoff-direction="window"
         :default-conditions="{ cutoffDate: balanceSheetDate || bsDate || '' }"
+        :persisted-config="persistedCutoff"
         :readonly="isReadonly"
+        @config-change="onCutoffConfig"
         @filled="onCutoffFilled"
         @applied="onCutoffApplied"
       />

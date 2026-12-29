@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     title="一键抽凭"
-    width="760px"
+    width="920px"
     class="batch-sampling-dialog"
     :close-on-click-modal="!running"
     :close-on-press-escape="!running"
@@ -11,6 +11,14 @@
   >
     <p class="batch-note">{{ note }}</p>
     <div class="batch-bar">
+      <span>抽凭方式</span>
+      <el-radio-group v-model="samplingMode" :disabled="running" data-testid="batch-sampling-mode">
+        <el-radio value="rule">按科目规则</el-radio>
+        <el-radio value="uniform">统一笔数</el-radio>
+        <el-radio value="custom">逐表自定义</el-radio>
+      </el-radio-group>
+    </div>
+    <div v-if="samplingMode === 'uniform'" class="batch-bar">
       <span>抽样方法</span>
       <el-select v-model="method" size="small" style="width: 160px" :disabled="running">
         <el-option label="随机" value="random" />
@@ -19,7 +27,15 @@
       <span>每个科目抽</span>
       <el-input-number v-model="sampleSize" :min="1" :max="30" size="small" :disabled="running" />
       <span>笔</span>
+      <span>随机种子</span>
+      <el-input-number v-model="uniformSeed" :min="0" :max="2147483646" :controls="false" size="small"
+        placeholder="留空随机" style="width: 120px" :disabled="running" />
     </div>
+    <p v-else class="batch-note" data-testid="batch-mode-hint">
+      {{ samplingMode === 'rule'
+        ? '每张表先抽关键项目（金额 ≥ 实际执行的重要性 × 阈值系数），再按样本量表抽代表性样本；可在下方逐表改参数。'
+        : '每张表的参数按下方填写的值显式提交，代表性样本笔数不随 ×0.5 / ×1.5 调整。' }}
+    </p>
     <div class="batch-bar">
       <span>写入方式</span>
       <el-radio-group v-model="writeMode" :disabled="running">
@@ -87,7 +103,31 @@
           >{{ action.label }}</el-button>
         </template>
       </el-table-column>
+      <el-table-column v-if="samplingMode !== 'uniform'" label="抽法" width="96">
+        <template #default="{ row }">{{ row.rule?.label || '—' }}</template>
+      </el-table-column>
     </el-table>
+    <section v-if="samplingMode !== 'uniform' && selected.length" class="batch-plans" data-testid="batch-plan-list">
+      <div class="batch-plans-head">每表参数（已选 {{ selected.length }} 张）</div>
+      <div v-for="t in selected" :key="t.item_id" class="batch-plan-item">
+        <div class="batch-plan-line">
+          <span class="batch-plan-name">{{ t.wp_code }} {{ t.sheet_name }}</span>
+          <span v-if="t.last_plan" class="batch-tag">沿用上次参数</span>
+          <span v-if="staleItems.includes(t.item_id)" class="batch-tag batch-tag-warn">参数已改，需重新预检</span>
+          <span class="batch-reason">{{ drafts[t.item_id] ? planSummary(t, drafts[t.item_id], samplingMode) : '' }}</span>
+          <el-button link type="primary" size="small" :disabled="running" @click="() => toggle(editing, t.item_id)">
+            {{ editorShown(t.item_id) ? '收起' : '改参数' }}
+          </el-button>
+          <el-button v-if="staleItems.includes(t.item_id)" link type="warning" size="small" :disabled="running"
+            data-testid="batch-repreview" @click="() => repreviewItem(t.item_id)">重新预检本表</el-button>
+        </div>
+        <BatchPlanEditor
+          v-if="drafts[t.item_id] && editorShown(t.item_id)"
+          :target="t" :model-value="drafts[t.item_id]" :disabled="running"
+          @update:model-value="(v: PlanDraft) => onPlanChange(t.item_id, v)"
+        />
+      </div>
+    </section>
     <div v-if="!loading && targets.length === 0" class="batch-empty">这个项目还没有可一键抽凭的底稿。</div>
     <div v-else-if="!loading && targets.length > 0 && readyCount === 0" class="batch-empty" data-testid="batch-no-ready">
       当前没有可预检的抽凭表，请先按上方提示处理未就绪原因（如导入明细账、补科目映射）。
@@ -98,19 +138,46 @@
     </p>
     <p v-if="receipt" class="batch-note" role="status">{{ receipt }}</p>
     <el-progress v-if="active && job" :percentage="Math.floor(100 * job.progress_current / Math.max(1, job.progress_total))" />
+    <p v-if="isPreviewJob && needsMateriality" class="batch-note batch-preview-time" data-testid="batch-no-materiality">
+      项目未录实际执行的重要性，关键项目改按金额最大的 N 笔选取（N 可在每表参数里改）。
+      <el-button link type="primary" size="small" @click="() => goFix({ kind: 'materiality', label: '去设置重要性', href: `/projects/${projectId}/materiality` })">
+        去设置重要性
+      </el-button>
+    </p>
+    <div v-if="isPreviewJob && !active && progress.length" class="batch-bar" data-testid="batch-workload">
+      <span>本次共 {{ workloadInfo.lines }} 笔分录、需调取{{ workloadInfo.partial ? '至少' : '' }} {{ workloadInfo.vouchers }} 张凭证</span>
+      <template v-if="samplingMode === 'rule'">
+        <span>代表性样本笔数</span>
+        <el-button-group>
+          <el-button v-for="s in SCALES" :key="s" size="small" :type="scale === s ? 'primary' : 'default'"
+            :disabled="running || !selected.length" @click="() => applyScale(s)">×{{ s }}</el-button>
+        </el-button-group>
+      </template>
+    </div>
     <ul v-if="progress.length" class="batch-log">
-      <li v-for="line in progress" :key="line.item_id">{{ line.wp_code }} {{ line.sheet_name }}：{{ line.message }}</li>
+      <li v-for="line in progress" :key="line.item_id">
+        {{ line.wp_code }} {{ line.sheet_name }}：{{ line.message }}
+        <span v-if="staleItems.includes(line.item_id)" class="batch-tag batch-tag-warn">参数已改，需重新预检</span>
+        <el-button v-if="isPreviewJob && line.ok && (line.samples || line.plan_resolved)" link type="primary" size="small"
+          @click="() => toggle(openSamples, line.item_id)">
+          {{ openSamples.includes(line.item_id) ? '收起样本' : `查看样本（${line.sample_count}）` }}
+        </el-button>
+        <BatchPreviewSamples v-if="openSamples.includes(line.item_id)" :row="line" />
+      </li>
     </ul>
     <el-button v-if="canConfirm" type="primary" :disabled="running" @click="confirmPreview">
       按以上预检结果{{ previewAction }}（{{ progress.filter(row => row.ok && row.sample_count > 0).length }} 张出样表）
     </el-button>
     <!-- 本次抽凭台账（spec voucher-sampling-ledger-evidence R1.2）：跑完自动打开 -->
-    <VoucherSamplingLedgerDialog v-model="ledgerOpen" :project-id="projectId" :batch-ids="runBatchIds" />
+    <VoucherSamplingLedgerDialog v-model="ledgerOpen" :project-id="projectId" :batch-ids="runBatchIds" :job-id="job?.job_id" />
     <template #footer>
       <el-button :disabled="busy" @click="emit('update:modelValue', false)">{{ active ? '后台运行并关闭' : '关闭' }}</el-button>
       <el-button v-if="active" :disabled="busy || job?.cancel_requested" @click="cancelJob">取消任务</el-button>
       <el-button v-if="canRetry" :disabled="running" @click="retryJob">重试未完成表</el-button>
-      <el-button :disabled="running || runBatchIds.length === 0" data-testid="batch-open-ledger" @click="ledgerOpen = true">
+            <el-button v-if="canUndo" type="danger" plain :disabled="running" data-testid="batch-undo" @click="undoThisBatch">
+        撤销本次一键抽凭
+      </el-button>
+<el-button :disabled="running || runBatchIds.length === 0" data-testid="batch-open-ledger" @click="ledgerOpen = true">
         查看本次抽凭台账
       </el-button>
       <el-button type="primary" :loading="running" :disabled="running || !selected.length" @click="run()">{{ writeMode === 'replace' ? '预检重抽' : '预检追加' }}（{{ selected.length }} 张表）</el-button>
@@ -128,13 +195,21 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/utils/http'
 import { handleApiError } from '@/utils/errorHandler'
 import VoucherSamplingLedgerDialog from './VoucherSamplingLedgerDialog.vue'
+import BatchPlanEditor from './BatchPlanEditor.vue'
+import BatchPreviewSamples from './BatchPreviewSamples.vue'
+import {
+  buildPlan, draftChanged, draftFromTarget, planSummary, randomSeed, resolvedBrief, usesTopN, workload,
+  type PlanDraft, type PlanTarget, type SamplingMode, type Scale,
+} from './batchPlanModel'
+
+const SCALES: Scale[] = ['0.5', '1', '1.5']
 
 interface PopulationAction {
   kind: string
   label: string
   href: string
 }
-interface Target {
+interface Target extends PlanTarget {
   wp_id: string
   wp_code: string
   item_id: string
@@ -172,6 +247,7 @@ const loading = ref(false)
 const busy = ref(false)
 const job = ref<PlatformJobSnapshot | null>(null)
 const active = computed(() => !!job.value && !isPlatformJobTerminal(job.value.status))
+const isPreviewJob = computed(() => job.value?.operation === 'voucher_sampling_preview')
 const running = computed(() => loading.value || busy.value || active.value)
 const canRetry = computed(() => job.value && isPlatformJobFailed(job.value.status)
   && resultRows(job.value).filter(r => r.ok).length < job.value.progress_total)
@@ -194,6 +270,23 @@ const previewAtText = computed(() => {
 })
 const method = ref<'random' | 'mus'>('random')
 const sampleSize = ref(5)
+const uniformSeed = ref<number | null>(null)
+const samplingMode = ref<SamplingMode>('rule')
+const scale = ref<Scale>('1')
+/** 每表参数草稿与打开时的基线（基线用于判断改没改，截止日改没改） */
+const drafts = ref<Record<string, PlanDraft>>({})
+let baselines: Record<string, PlanDraft> = {}
+/** 改了参数、预检结果已作废的表（R5.4 / R5.6） */
+const staleItems = ref<string[]>([])
+const editing = ref<string[]>([])
+const openSamples = ref<string[]>([])
+const editorShown = (id: string) => samplingMode.value === 'custom' ? !editing.value.includes(id) : editing.value.includes(id)
+/** 模板里传入的是已解包的响应式数组，原地增删 */
+function toggle(list: string[], id: string) {
+  const i = list.indexOf(id)
+  if (i >= 0) list.splice(i, 1)
+  else list.push(id)
+}
 const writeMode = ref<'append' | 'replace'>('append')
 const receipt = ref('')
 const population = ref<PopulationMode>({
@@ -204,6 +297,32 @@ const progress = ref<SampleResult[]>([])
 /** 本次跑出的批次号：抽凭台账「本次一键抽凭」按它筛 */
 const runBatchIds = ref<string[]>([])
 const ledgerOpen = ref(false)
+const canUndo = computed(() => job.value?.status === 'succeeded' && job.value.operation === 'voucher_sampling_batch' && runBatchIds.value.length > 0)
+async function undoThisBatch() {
+  const id = job.value?.job_id
+  if (!id || running.value) return
+  const accepted = await ElMessageBox.confirm(
+    '只撤销本次写入、还没核对的行。已核对的行会保留。',
+    '撤销本次一键抽凭',
+    { type: 'warning', confirmButtonText: '撤销', cancelButtonText: '取消' },
+  ).then(() => true, () => false)
+  if (!accepted) return
+  busy.value = true
+  try {
+    const { data } = await http.post(`/api/projects/${props.projectId}/sampling/batch-jobs/${id}/undo`)
+    const tables = (data?.tables ?? []) as Array<{ status: string; reason?: string; removed?: number; kept?: unknown[] }>
+    const undone = tables.filter(row => row.status === 'undone')
+    const skipped = tables.filter(row => row.status !== 'undone')
+    const kept = undone.reduce((n, row) => n + (row.kept?.length ?? 0), 0)
+    receipt.value = `已撤销 ${undone.length} 张表` + (kept ? `，保留已核对 ${kept} 行` : '') + (skipped.length ? `，跳过 ${skipped.length} 张` : '')
+    if (skipped.length) receipt.value += '：' + skipped.map(row => row.reason || '').filter(Boolean).join('；')
+    ElMessage.success(receipt.value)
+  } catch (e) {
+    handleApiError(e, '撤销失败')
+  } finally {
+    busy.value = false
+  }
+}
 const targetStatusCounts = computed(() => {
   const counts: Record<string, number> = {}
   for (const target of targets.value) {
@@ -250,20 +369,32 @@ async function selectAllReady() {
   for (const row of filteredTargets.value.filter(t => t.ready)) tableRef.value?.toggleRowSelection(row, true)
 }
 
-function invalidatePreview() {
+function invalidatePreview(message = '抽凭设置已变更，请重新预检') {
   if (job.value?.operation !== 'voucher_sampling_preview' || active.value) return
   subscription?.close()
   subscription = undefined
   job.value = null
   progress.value = []
+  staleItems.value = []
+  openSamples.value = []
   previewAt.value = ''
   previewFromLatest.value = false
-  receipt.value = '抽凭设置已变更，请重新预检'
+  receipt.value = message
 }
 
-watch([method, sampleSize, writeMode, populationMode], () => {
+watch([method, sampleSize, writeMode, populationMode, samplingMode, scale, uniformSeed], () => {
   if (props.modelValue) invalidatePreview()
 })
+
+/** 改一张表的参数：只作废这张表的预检结果，可单独重新预检（R5.4 / R5.6） */
+function onPlanChange(itemId: string, draft: PlanDraft) {
+  const before = drafts.value[itemId]
+  drafts.value = { ...drafts.value, [itemId]: draft }
+  if (!before || !draftChanged(before, draft) || !isPreviewJob.value || active.value) return
+  if (!resultRows(job.value!).some(r => r.item_id === itemId)) return
+  if (!staleItems.value.includes(itemId)) staleItems.value = [...staleItems.value, itemId]
+  receipt.value = '有表的参数已改，这些表需重新预检后才能确认写入'
+}
 
 function detach() {
   generation++
@@ -289,6 +420,8 @@ interface SampleResult {
   sampling_method?: string; sample_size?: number; final_population_mode?: string
   population_status?: string; population_status_label?: string; reason_code?: string
   population_reason?: string; actions?: PopulationAction[]
+  plan_resolved?: Record<string, any> | null; samples?: Array<Record<string, any>> | null
+  samples_truncated?: boolean; seed?: number | null
 }
 function resultRows(snapshot: PlatformJobSnapshot): SampleResult[] {
   return Array.isArray(snapshot.result_ref?.rows) ? snapshot.result_ref.rows : []
@@ -303,7 +436,8 @@ function display(snapshot: PlatformJobSnapshot, notify: boolean) {
     if (!r.ok) return r
     const coverage = r.amount_coverage_rate != null ? `，金额覆盖率 ${r.amount_coverage_rate}%` : ''
     const scope = r.final_population_mode === 'remaining' ? '剩余期间，' : r.final_population_mode === 'full_minus_interim' ? '全年扣除预审，' : ''
-    const plan = r.sample_size == null ? '' : `${scope}${r.sampling_method === 'mus' ? 'MUS' : '随机'} ${r.sample_size} 笔，`
+    const plan = r.plan_resolved ? `${scope}${resolvedBrief(r.plan_resolved)}`
+      : r.sample_size == null ? '' : `${scope}${r.sampling_method === 'mus' ? 'MUS' : '随机'} ${r.sample_size} 笔，`
     const emptyReason = r.sample_count === 0 ? (r.population_reason || r.message) : ''
     const detail = emptyReason
       ? emptyReason
@@ -370,8 +504,12 @@ function canSelect(row: Target) {
   return row.ready && !running.value
 }
 
+const keysOf = (rows: Target[]) => rows.map(r => r.item_id).sort().join('\n')
 function onSelect(rows: Target[]) {
+  const changed = keysOf(rows) !== keysOf(selected.value)
   selected.value = rows
+  // 改勾选使整批预检作废（R5.4）：单表重新预检只认本次预检里已有的表
+  if (changed && props.modelValue) invalidatePreview('勾选已变更，请整批重新预检')
 }
 
 async function load() {
@@ -384,6 +522,9 @@ async function load() {
   ledgerOpen.value = false
   progress.value = []
   selected.value = []
+  staleItems.value = []
+  editing.value = []
+  openSamples.value = []
   previewAt.value = ''
   previewFromLatest.value = false
   try {
@@ -393,6 +534,8 @@ async function load() {
     previewFromLatest.value = data.latest_job?.operation === 'voucher_sampling_preview'
     if (data.latest_job) track(data.latest_job, false)
     targets.value = data.targets || []
+    baselines = Object.fromEntries(targets.value.map(t => [t.item_id, draftFromTarget(t)]))
+    drafts.value = Object.fromEntries(targets.value.map(t => [t.item_id, draftFromTarget(t)]))
     population.value = data.population_mode || {
       required: false, default_mode: null, workpaper_count: 0, remaining_available: false,
     }
@@ -428,6 +571,7 @@ const previewAction = computed(() => {
 const canConfirm = computed(() => {
   const current = job.value
   if (current?.operation !== 'voucher_sampling_preview' || current.status !== 'succeeded') return false
+  if (staleItems.value.length) return false
   const rows = resultRows(current)
   return rows.some(r => r.sample_count > 0) && rows.length === current.progress_total && new Set(rows.map(r => r.item_id)).size === rows.length
     && rows.every(r => r.ok && r.preview && r.item_id && ['append', 'replace'].includes(r.write_mode ?? '')
@@ -457,23 +601,65 @@ async function confirmPreview() {
   }
 }
 
+/** 单表请求体：统一笔数不带 plan（行为不变）；按科目规则 / 逐表自定义带该表自己的 plan */
+function targetRequest(target: Target, mode: 'append' | 'replace') {
+  const draft = drafts.value[target.item_id] ?? draftFromTarget(target)
+  const plan = buildPlan(samplingMode.value, target, draft, baselines[target.item_id] ?? draft, scale.value)
+  const seed = plan ? draft.seed : uniformSeed.value
+  return {
+    write_mode: mode, wp_id: target.wp_id, item_id: target.item_id,
+    sampling_method: plan ? draft.method : method.value, sample_size: sampleSize.value,
+    random_seed: seed ?? randomSeed(),
+    ...(target.requires_final_population_mode ? { final_population_mode: populationMode.value } : {}),
+    ...(plan ? { plan } : {}),
+  }
+}
+
+const workloadInfo = computed(() => workload(progress.value))
+const needsMateriality = computed(() => progress.value.some(r => usesTopN(r.plan_resolved)))
+
+/** ×0.5 / ×1 / ×1.5：整体调代表性样本笔数后重新预检整批（R5.3） */
+async function applyScale(next: Scale) {
+  if (running.value || scale.value === next) return
+  scale.value = next
+  invalidatePreview()
+  if (selected.value.length) await run()
+}
+
+async function repreviewItem(itemId: string) {
+  const current = job.value
+  const target = targets.value.find(t => t.item_id === itemId)
+  if (running.value || !current || !isPreviewJob.value || !target) return
+  const previous = resultRows(current).find(r => r.item_id === itemId)
+  const token = generation
+  busy.value = true
+  try {
+    const { data } = await http.post(`/api/projects/${props.projectId}/sampling/batch-jobs/${current.job_id}/repreview`, {
+      operation_id: newUuid(), target: targetRequest(target, previous?.write_mode ?? writeMode.value),
+    })
+    if (token !== generation) return
+    staleItems.value = staleItems.value.filter(id => id !== itemId)
+    previewFromLatest.value = false
+    track(data)
+  } catch (e) {
+    if (token === generation) ElMessage.warning(`重新预检本表${failureText(e)}`)
+  } finally {
+    if (token === generation) busy.value = false
+  }
+}
+
 async function run() {
   if (running.value || !selected.value.length) return
   const projectId = props.projectId
   const mode = writeMode.value
-  const batch = selected.value.map(target => ({
-    write_mode: mode, wp_id: target.wp_id, item_id: target.item_id,
-    sampling_method: method.value, sample_size: sampleSize.value,
-    random_seed: Math.floor(Math.random() * 2147483647),
-    ...(target.requires_final_population_mode ? { final_population_mode: populationMode.value } : {}),
-  }))
+  const batch = selected.value.map(target => targetRequest(target, mode))
   const token = generation
   busy.value = true
   try {
     const { data } = await http.post(`/api/projects/${projectId}/sampling/batch-jobs`, {
       operation_id: newUuid(), preview: true, targets: batch,
     })
-    if (token === generation) { previewFromLatest.value = false; track(data) }
+    if (token === generation) { previewFromLatest.value = false; staleItems.value = []; track(data) }
   } catch (e) {
     if (token !== generation) return
     handleApiError(e, '提交后台抽凭任务，请核对最新任务状态')
@@ -532,11 +718,26 @@ async function run() {
   white-space: normal;
   word-break: break-all;
 }
+.batch-tag-warn {
+  color: var(--gt-color-warning-dark-2, #b88230);
+  background: var(--gt-color-warning-light-9, #fdf6ec);
+}
+.batch-plans {
+  margin-top: 10px;
+  max-height: 260px;
+  overflow: auto;
+  font-size: 13px;
+}
+.batch-plans-head { margin-bottom: 4px; font-weight: 600; }
+.batch-plan-item { padding: 4px 0; border-bottom: 1px solid var(--gt-color-border-lighter, #ebeef5); }
+.batch-plan-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.batch-plan-line .batch-reason { display: inline; margin: 0; }
+.batch-plan-name { font-weight: 500; }
 .batch-log {
   margin: 10px 0 0;
   padding-left: 18px;
   font-size: 13px;
-  max-height: 140px;
+  max-height: 320px;
   overflow: auto;
 }
 </style>

@@ -19,7 +19,6 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import {
   isCrossPeriod,
-  extractCutoffWindow,
   extractCrossPeriodEntries,
   calcCrossPeriodTotal,
   calcCrossPeriodRate,
@@ -27,6 +26,10 @@ import {
 } from './useL8CutoffEngine'
 import { calcSubtotal, parseNum } from './useL8FormulaEngine'
 import type { useL8FormData } from './useL8FormData'
+import { sideQueryRange, type CutoffWindowSide } from './cutoffJudgment'
+import {
+  isoDateOf, loadProjectPeriodEnd, mergeWindowParams, readWindowParams, type CutoffWindowParams,
+} from './cutoffParams'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -113,10 +116,42 @@ export interface L8CutoffSummary {
   crossRate: number
 }
 
-// ─── Constants ───────────────────────────────────────────────────────────────
+// ─── 截止参数键（一键抽凭读写同一份，spec voucher-sampling-subject-rules ADR-6）──
 
-/** 默认截止窗口天数（±5天） */
-const DEFAULT_CUTOFF_DAYS = 5
+export const L8_CUTOFF_WINDOW_KEY = 'L8-5-cutoff-window'
+export const L8_REPORT_DATE_KEY = 'L8-5-reportDate'
+
+/** 区段固定取侧：期前测试取截止日前，期后测试取截止日后（R4.5 / R4.13） */
+export function sectionSide(section: L8CutoffSection): CutoffWindowSide {
+  return section === 'pre-period' ? 'pre' : 'post'
+}
+
+/**
+ * L8 截止端点返回 → 序时账条目。后端（l8_financial_expenses.l8_cutoff_extract）返回
+ * `{ entries: [{ voucher_no, voucher_date, summary, debit_amount, credit_amount, account_code,
+ * booking_period, attribution_period, ... }] }`；页面原先读 `data.data` 与 `date` / `amount`，一条都拿不到。
+ * 金额按分录实际发生方（借方非 0 用借方，否则贷方，与一键抽凭行样式同口径 R4.12）；
+ * 应归属期间留空待补（序时账没有单据日期，不预判跨期）。
+ */
+export function ledgerEntriesFromCutoffApi(payload: unknown): LedgerEntry[] {
+  const body = payload as any
+  const list: any[] = Array.isArray(body) ? body
+    : Array.isArray(body?.entries) ? body.entries
+      : Array.isArray(body?.data?.entries) ? body.data.entries
+        : []
+  return list.map((e) => {
+    const date = isoDateOf(e?.voucher_date ?? e?.date)
+    return {
+      voucherNo: String(e?.voucher_no ?? e?.voucherNo ?? ''),
+      date,
+      summary: String(e?.summary ?? ''),
+      amount: parseNum(e?.debit_amount) || parseNum(e?.credit_amount) || parseNum(e?.amount),
+      attributionPeriod: String(e?.attribution_period ?? e?.attributionPeriod ?? ''),
+      bookingPeriod: String(e?.booking_period ?? e?.bookingPeriod ?? '') || date.slice(0, 7),
+      counterAccount: String(e?.counterpart_account_name ?? e?.counterpart_account ?? e?.account_code ?? ''),
+    }
+  })
+}
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
@@ -138,11 +173,33 @@ export function useL8CutoffTest(
 
   const activeSection = ref<L8CutoffSection>('pre-period')
 
-  /** 报告截止日（YYYY-MM-DD） */
+  /** 报告截止日（YYYY-MM-DD）：存过的 L8-5-reportDate 优先，否则项目审计期末 */
   const reportDate = ref('')
 
-  /** 窗口天数（默认±5天） */
-  const cutoffDays = ref(DEFAULT_CUTOFF_DAYS)
+  /** 截止窗口参数（L8-5-cutoff-window；默认前后各 5 天、排除结转凭证；取侧由区段固定） */
+  const cutoffWindow = ref<CutoffWindowParams>(readWindowParams(null, 'both'))
+
+  /** 读回截止日与窗口参数；截止日没存过时取项目审计期末（不落库，用户改了才存） */
+  async function restoreCutoffParams(projectId?: string): Promise<void> {
+    const responses = formData.allResponses.value
+    cutoffWindow.value = readWindowParams(responses.get(L8_CUTOFF_WINDOW_KEY), 'both')
+    const stored = isoDateOf(responses.get(L8_REPORT_DATE_KEY)?.remark)
+    reportDate.value = stored || reportDate.value || await loadProjectPeriodEnd(projectId)
+  }
+
+  /** 保存截止日与窗口参数（合并写回，保留一键抽凭写入的其他字段） */
+  function saveCutoffParams(): void {
+    const stored = formData.allResponses.value.get(L8_CUTOFF_WINDOW_KEY)?.remark
+    debouncedSave(L8_CUTOFF_WINDOW_KEY, { remark: JSON.stringify(mergeWindowParams(stored, cutoffWindow.value)) })
+    if (reportDate.value) debouncedSave(L8_REPORT_DATE_KEY, { remark: reportDate.value })
+  }
+
+  /** 区段实际取数区间（期前：截止日前 N 天~当天；期后：次日~后 M 天） */
+  function sectionRange(section: L8CutoffSection): { start: string; end: string } | null {
+    if (!reportDate.value) return null
+    const w = cutoffWindow.value
+    return sideQueryRange(reportDate.value, w.daysBefore, w.daysAfter, sectionSide(section))
+  }
 
   function switchSection(section: L8CutoffSection): void {
     activeSection.value = section
@@ -210,17 +267,11 @@ export function useL8CutoffTest(
    * @param section 放入哪个区段（期前/期后）
    */
   function autoExtractFromLedger(ledger: LedgerEntry[], section: L8CutoffSection): void {
-    if (!reportDate.value || !Array.isArray(ledger)) return
+    const range = sectionRange(section)
+    if (!range || !Array.isArray(ledger)) return
 
-    const windowEntries = extractCutoffWindow(ledger, reportDate.value, cutoffDays.value)
-
-    // 按日期区分期前/期后
-    const reportMs = new Date(reportDate.value).getTime()
-    const entries = windowEntries.filter(entry => {
-      const entryMs = new Date(entry.date).getTime()
-      if (section === 'pre-period') return entryMs <= reportMs
-      return entryMs > reportMs
-    })
+    // 只留本区段的取侧区间（后端已按取侧取窗口，这里兜底；期前含截止日当天，期后从次日起）
+    const entries = ledger.filter(entry => !!entry?.date && entry.date >= range.start && entry.date <= range.end)
 
     // 转换为测试行
     const testRows: L8CutoffTestRow[] = entries.map((entry, idx) => ({
@@ -335,8 +386,11 @@ export function useL8CutoffTest(
     // 区段状态
     activeSection,
     reportDate,
-    cutoffDays,
+    cutoffWindow,
     switchSection,
+    restoreCutoffParams,
+    saveCutoffParams,
+    sectionRange,
 
     // 计算行
     computedPreRows,

@@ -32,6 +32,35 @@ export interface SamplingMethodologySnapshot {
   batchId?: string | null
   /** 抽样框数据集版本（`ledger_datasets.id`）；序时账重导后据此判定不可复算 */
   datasetId?: string | null
+  /**
+   * 以下由一键抽凭确认写入时服务端写（`voucher_sampling_batch_methodology`，spec voucher-sampling-subject-rules R6.1）；
+   * 页面抽凭引擎写的方法学没有这些键。顶层是各表合计，`tables` 按抽凭表各留最近一次一键抽凭。
+   */
+  source?: 'batch' | null
+  populationCount?: number | null
+  populationAmount?: string | number | null
+  sampleAmount?: string | number | null
+  /** 金额覆盖率（0~1）：样本金额 / 总体金额；总体金额取不到时为空 */
+  coverageRate?: number | null
+  /** 关键项目阈值（只有一张表时在顶层，多表看各表） */
+  threshold?: string | number | null
+  tables?: BatchTableMethodology[] | null
+}
+
+/** 一键抽凭单张抽凭表的方法学 */
+export interface BatchTableMethodology {
+  itemId: string
+  sheetName?: string | null
+  samplingMethod: string
+  kind?: string | null
+  populationCount?: number | null
+  populationAmount?: string | number | null
+  threshold?: string | number | null
+  sampleSize: number
+  sampleAmount?: string | number | null
+  coverageRate?: number | null
+  randomSeed?: string | null
+  batchId?: string | null
 }
 
 /** 抽样方法中文名（与后端 `sampling_registry_service._METHOD_LABELS` 保持一致） */
@@ -58,7 +87,15 @@ export function samplingMethodologyItemKey(wpCode: string): string {
 /** 方法名 → 中文；未知方法原样返回（不吞掉未登记的新方法） */
 export function samplingMethodLabel(method: string | null | undefined): string {
   const key = String(method || '')
+  if (key === 'mixed') return '各表方法不同'  // 一键抽凭一张底稿几张表用了不同方法
   return SAMPLING_METHOD_LABELS[key] ?? (key || '未记录')
+}
+
+/** 覆盖率（0~1）→ 百分数文本；空值返回空串 */
+export function coverageRateText(v: number | null | undefined): string {
+  if (v === null || v === undefined) return ''
+  const n = Number(v)
+  return Number.isFinite(n) ? `${(n * 100).toFixed(2)}%` : ''
 }
 
 function hasValue(v: unknown): boolean {
@@ -78,6 +115,9 @@ export function buildMethodologySummary(
   const parts: string[] = [`方法=${samplingMethodLabel(m.samplingMethod)}`]
   if (m.accountCodes?.length) parts.push(`科目=${m.accountCodes.join('、')}`)
   parts.push(`样本量=${Number(m.sampleSize) || 0}`)
+  if (hasValue(m.populationCount)) parts.push(`总体=${m.populationCount}笔`)
+  if (hasValue(m.threshold)) parts.push(`关键项目阈值=${m.threshold}`)
+  if (hasValue(m.coverageRate)) parts.push(`金额覆盖率=${coverageRateText(m.coverageRate)}`)
   if (hasValue(m.suggestedSampleSize)) parts.push(`系统建议=${m.suggestedSampleSize}`)
   if (hasValue(m.samplingInterval)) parts.push(`抽样间隔=${m.samplingInterval}`)
   if (hasValue(m.tolerableMisstatement)) parts.push(`可容忍错报=${m.tolerableMisstatement}`)

@@ -202,11 +202,20 @@
           />
         </div>
       </div>
+      <el-alert
+        v-if="cutoff.windowRuleHint.value"
+        type="info"
+        show-icon
+        closable
+        title="主窗规则已按账到单据取期前、单据到账取期后调整"
+        class="window-rule-hint"
+        @close="cutoff.windowRuleHint.value = false"
+      />
       <p class="window-hint">
         当前提取窗口：前 {{ cutoff.samplingDays.value.daysBefore }} 天 /
         后 {{ cutoff.samplingDays.value.daysAfter }} 天
         <template v-if="(cutoff.meta.value.sampleWindowMode || 'primary') === 'primary'">
-          （{{ config.trace === 'voucher_to_source' ? '账→单主窗侧重截止日后' : '单→账主窗侧重截止日前' }}）
+          （{{ config.trace === 'voucher_to_source' ? '账→单主窗侧重截止日前' : '单→账主窗侧重截止日后' }}）
         </template>
       </p>
     </section>
@@ -244,19 +253,24 @@
           <!-- 折叠未展开时不挂载：避免首屏打 AI health / 拉起重型抽样面板 -->
           <GtCutoffAutoSampling
             v-if="autoExtractOpen.includes('auto-extract')"
-            :key="`${config.sheetCode}-${cutoff.meta.value.sampleWindowMode}-${cutoff.meta.value.amountThreshold}-${cutoff.samplingDays.value.daysBefore}-${cutoff.samplingDays.value.daysAfter}`"
+            :key="`${config.sheetCode}-${cutoff.meta.value.sampleWindowMode}-${cutoff.meta.value.invCategory}-${cutoff.meta.value.cutoffDate}-${cutoff.meta.value.amountThreshold}-${cutoff.samplingDays.value.daysBefore}-${cutoff.samplingDays.value.daysAfter}`"
             :account-code="samplingAccountCodes"
             :cutoff-direction="effectiveCutoffDirection"
             :workpaper-id="wpId"
             :project-id="projectId"
             :year="year"
+            :readonly="isReadonly"
             :default-conditions="{
               directionFilter: samplingParams.directionFilter,
               daysBefore: cutoff.samplingDays.value.daysBefore,
               daysAfter: cutoff.samplingDays.value.daysAfter,
               amountThreshold: Number(cutoff.meta.value.amountThreshold) || 0,
               cutoffDate: cutoff.meta.value.cutoffDate || bsDate || '',
+              windowSide: panelPersisted.windowSide,
+              excludeClosing: panelPersisted.excludeClosing,
             }"
+            :persisted-config="panelPersisted"
+            @config-change="onCutoffConfig"
             @filled="handleAutoExtractFilled"
           />
         </el-collapse-item>
@@ -443,7 +457,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, defineComponent, h, inject, onMounted, ref, toRef, watch, type PropType, type Ref, type VNode } from 'vue'
-import { ElButton, ElOption, ElPagination, ElTable, ElTableColumn, ElTooltip, ElTag, ElAlert } from 'element-plus'
+import { ElButton, ElOption, ElPagination, ElTable, ElTableColumn, ElTooltip, ElTag, ElAlert, ElMessage } from 'element-plus'
 import { ElDatePicker, ElInput, ElInputNumber, ElSelect, ElSwitch } from '@/components/grid/adapters'
 import { useF2CutoffSheet, type F2CutoffRow } from '../../composables/useF2CutoffSheet'
 import { useF2AiGenerate } from '../../composables/useF2AiGenerate'
@@ -460,7 +474,9 @@ import {
 import { f2InventoryQueryCodes } from '../../composables/f2InventoryAccountScope'
 import type { TbSourceCodes } from '../../composables/shared/tbSourceCodes'
 import type { ChecklistResponse } from '../../composables/useF2FormData'
-import type { ExtractedVoucher, FillMode } from '../../composables/useCutoffAutoSampling'
+import type { ExtractedVoucher, FillMode, CutoffConfig } from '../../composables/useCutoffAutoSampling'
+import { reverseF2Window } from '../../composables/f2CutoffWindow'
+import { directionFilterOf } from '../../composables/cutoffParams'
 import CycleImportExportDropdown from '../../shared/CycleImportExportDropdown.vue'
 import GtIndexChip from '../../GtIndexChip.vue'
 import F2ReviewChip from '../shared/F2ReviewChip.vue'
@@ -777,6 +793,54 @@ onMounted(() => {
 
 const configRef = computed(() => props.config)
 const samplingParams = computed(() => getF2CutoffSamplingParams(props.config))
+
+const panelPersisted = computed(() => {
+  const meta = cutoff.meta.value
+  const days = cutoff.samplingDays.value
+  const types = (meta.voucherTypeFilter || '').split(',').map((s) => s.trim()).filter(Boolean)
+  const side = meta.windowSide === 'pre' || meta.windowSide === 'post' || meta.windowSide === 'both'
+    ? meta.windowSide
+    : (props.config.trace === 'voucher_to_source' ? 'pre' : 'post')
+  return {
+    cutoffDate: meta.cutoffDate || props.bsDate || '',
+    daysBefore: days.daysBefore,
+    daysAfter: days.daysAfter,
+    amountThreshold: Number(meta.amountThreshold) || 0,
+    windowSide: side as 'pre' | 'post' | 'both',
+    excludeClosing: meta.excludeClosing == null || meta.excludeClosing === '' ? true : meta.excludeClosing !== 'false',
+    directionFilter: directionFilterOf(meta.directionFilter) ?? samplingParams.value.directionFilter,
+    ...(types.length ? { voucherTypeFilter: types } : {}),
+    ...(meta.summaryKeyword ? { summaryKeyword: meta.summaryKeyword } : {}),
+    ...(meta.excludeExtracted === 'false' ? { excludeExtracted: false } : {}),
+  }
+})
+
+function onCutoffConfig(config: CutoffConfig): void {
+  if (props.isReadonly) return
+  const rev = reverseF2Window(
+    { daysBefore: config.daysBefore, daysAfter: config.daysAfter },
+    cutoff.meta.value,
+    props.config.trace,
+  )
+  const patch: Record<string, string> = {
+    cutoffDate: config.cutoffDate,
+    amountThreshold: config.amountThreshold ? String(config.amountThreshold) : '',
+    windowSide: config.windowSide,
+    excludeClosing: config.excludeClosing ? 'true' : 'false',
+    directionFilter: config.directionFilter,
+    voucherTypeFilter: config.voucherTypeFilter.join(','),
+    summaryKeyword: config.summaryKeyword,
+    excludeExtracted: config.excludeExtracted ? 'true' : 'false',
+  }
+  if (rev.sampleDaysBefore != null) patch.sampleDaysBefore = rev.sampleDaysBefore
+  if (rev.sampleDaysAfter != null) patch.sampleDaysAfter = rev.sampleDaysAfter
+  if (rev.sampleWindowMode) patch.sampleWindowMode = rev.sampleWindowMode
+  const meta = cutoff.meta.value
+  const changed = Object.entries(patch).some(([k, v]) => (meta[k] || '') !== v)
+  if (!changed) return
+  cutoff.updateMeta(patch)
+  if (rev.switchedToSymmetric) ElMessage.info('已切到对称窗口')
+}
 
 const auditNote = ref('')
 const auditConclusion = ref('')

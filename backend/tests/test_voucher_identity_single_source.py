@@ -37,6 +37,7 @@ MODULES = (
     "services/voucher_sampling_exclusion.py",
     "services/sampling_final_population.py",
     "services/voucher_sampling_ledger.py",
+    "services/ledger_scope_filters.py",
 )
 
 #: 允许按凭证号比较、又不走 single_voucher_lines 的函数（理由必填）

@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
@@ -15,139 +14,10 @@ from typing import Any
 from app.services.voucher_sampling_ledger_rows import is_checked
 from app.services.voucher_sampling_rows import _line_side, build_sample_row
 
-# shape: occurrence = {occurrenceRows: [...]} ；array = JSON 数组 ；e1_pack = 借贷分行的大额检查包
-# row_style 决定行字段，和对应底稿的读入函数对齐。side 只把纯贷方分录送进贷方表，其余进借方表。
-# post_key 是同一份 JSON 里的期后数组（G5 为 postPeriodRows，K1/K3/K5 为 postCollectionRows）。
-# K2/K4/K7/K8-8/K9-8/M1/M2/N2 页面没有期后段，不写期后数组（写了页面看不到）。
-# 有资产负债表日才按日期拆开；没有就不拆，全部进本期。
-# J1 期后支付是另一条目，不写进主包。主包的 postCollectionRows 是借方发放，用 debit_key。
-# K3 抽凭明细挂到已有往来行；对不上就留空，页面标未对应，不新造往来行。
-# 截止测试的单据到账（I2-14 / I6-6 / K8-7）单据侧留空，和页面在那张表上抽凭一样。
-# L8-5 按行号拆开存。期前是资产负债表日及之前，期后是更晚的凭证。
-# 不接入：K10-5 应收补助检查没有凭证回填，页面只在 K10-6 把样本写成检查行。
-# D3 期后表只收凭证日期晚于资产负债表日的分录。I2 人员行不写认定结论，缺省「待核实」。
-@dataclass(frozen=True, slots=True)
-class BatchTarget:
-    wp_code: str
-    item_id: str
-    shape: str
-    row_style: str
-    sheet_name: str
-    mirror_conclusion: bool = False
-    side: str = ""
-    period: str = ""
-    post_key: str = ""
-    debit_key: str = ""
-    anchor_item: str = ""
-    index_prefix: str = ""
-
-
-BATCH_TARGETS: tuple[BatchTarget, ...] = (
-    BatchTarget("D1", "D1-sampling-vouching-rows", "array", "d1", "凭证核对"),
-    BatchTarget("D2", "D2-vc-current-rows", "array", "d2", "本期凭证检查", period="current"),
-    BatchTarget("D2", "D2-vc-post-rows", "array", "d2", "期后凭证检查", period="post"),
-    BatchTarget("D3", "D3-vc-current-rows", "array", "d3", "本期凭证检查", period="current"),
-    BatchTarget("D3", "D3-vc-post-rows", "array", "d3", "期后结转检查", period="post"),
-    BatchTarget("D4", "D4-14-transactions", "array", "d4_walk", "穿行测试"),
-    BatchTarget("D5", "D5-2-rows", "array", "d5", "应收票据明细"),
-    BatchTarget("D6", "D6-6-block1-rows", "array", "d6", "本期检查", period="current"),
-    BatchTarget("D6", "D6-6-block2-rows", "array", "d6", "期后检查", period="post"),
-    BatchTarget("E1", "E1-largecheck-pack", "e1_pack", "e1", "大额检查"),
-    BatchTarget("E1", "E1-bank-flow-pack", "e1_journal", "e1_journal", "银行日记账"),
-    BatchTarget("F1", "F1-vc-current-rows", "array", "f1_debit", "借方发生额检查", side="debit"),
-    BatchTarget("F1", "F1-vc-credit-rows", "array", "f1_credit", "贷方发生额检查", side="credit", period="current"),
-    BatchTarget("F1", "F1-vc-post-rows", "array", "f1_credit", "期后贷方检查", side="credit", period="post"),
-    BatchTarget("F2", "F2-33-rows", "array", "f2_purchase", "采购入库检查"),
-    BatchTarget("F2", "F2-34-rows", "array", "f2_material", "材料领用检查"),
-    BatchTarget("F2", "F2-56-rows", "sample_pack", "f2_56", "合同履约成本检查"),
-    BatchTarget("F5", "F5-8-rows", "array", "f5", "重大调整核查"),
-    BatchTarget("F3", "F3-7-debit-rows", "array", "f4", "借方凭证检查", side="debit", period="current"),
-    BatchTarget("F3", "F3-7-credit-rows", "array", "f4", "贷方凭证检查", side="credit"),
-    BatchTarget("F3", "F3-7-subsequent-rows", "array", "f4", "日后借方检查", side="debit", period="post"),
-    BatchTarget("F4", "F4-8-debit-rows", "array", "f4", "借方凭证检查", side="debit"),
-    BatchTarget("F4", "F4-8-credit-rows", "array", "f4", "贷方凭证检查", side="credit"),
-    BatchTarget("G1", "G1-13-rows", "array", "g1", "凭证检查", mirror_conclusion=True),
-    BatchTarget("G1", "G1-14-vouchers", "array", "g1_deriv", "衍生工具凭证"),
-    BatchTarget("G2", "G2-8-debit-check-rows", "array", "g2_debit", "借方凭证检查", side="debit"),
-    BatchTarget("G2", "G2-8-credit-check-rows", "array", "g2_credit", "贷方凭证检查", side="credit"),
-    BatchTarget("G3", "G3-4-subsequent-rows", "array", "g3_sub", "期后收回检查", period="post", mirror_conclusion=True),
-    BatchTarget("G4", "G4-13-rows", "array", "g4", "凭证检查", mirror_conclusion=True),
-    BatchTarget("G5", "G5-12-voucher-check", "occurrence", "k1", "凭证检查", post_key="postPeriodRows"),
-    BatchTarget("G6", "G6-15-rows", "g6_rows", "g6", "凭证检查"),
-    BatchTarget("G7", "G7-18-rows", "array", "g7", "凭证检查"),
-    BatchTarget("G7", "G7-10-voucher-samples", "array", "g7_sample", "后续计量抽查", mirror_conclusion=True),
-    BatchTarget("G7", "G7-11-voucher-samples", "array", "g7_sample", "处置抽查", mirror_conclusion=True),
-    BatchTarget("G7", "G7-12-voucher-samples", "array", "g7_sample", "一揽子处置抽查", mirror_conclusion=True),
-    BatchTarget("G8", "G8-voucher-rows", "array", "g8", "凭证检查"),
-    BatchTarget("G9", "G9-voucher-rows", "array", "g9", "凭证检查"),
-    BatchTarget("G10", "G10-voucher-rows", "g10_pack", "g10", "凭证检查"),
-    BatchTarget("G11", "G11-voucher-rows", "array", "g11", "凭证检查"),
-    BatchTarget("G12", "G12-voucher-rows", "array", "g12", "凭证检查"),
-    BatchTarget("H1", "H1-7-rows", "array", "h1", "增加检查"),
-    BatchTarget("H1", "H1-8-rows", "array", "h1_dec", "减少检查"),
-    BatchTarget("H2", "H2-8-rows", "array", "h2_add", "增加检查"),
-    BatchTarget("H2", "H2-9-rows", "array", "h2_dec", "减少检查"),
-    BatchTarget("H3", "H3-5-cost-rows", "array", "h3_cost", "成本模式增加检查"),
-    BatchTarget("H3", "H3-5-fair-rows", "array", "h3_fair", "公允价值模式增加检查"),
-    BatchTarget("H4", "H4-4-rows", "array", "h4_add", "增加检查"),
-    BatchTarget("H4", "H4-5-rows", "array", "h4_dec", "减少检查"),
-    BatchTarget("H5", "H5-7-rows", "array", "h5_add", "增加检查"),
-    BatchTarget("H5", "H5-8-rows", "array", "h5_dec", "减少检查"),
-    BatchTarget("H6", "H6-4-rows", "array", "h6", "清理检查"),
-    BatchTarget("H8", "H8-12-rows", "array", "h8", "减少检查"),
-    BatchTarget("H10", "H10-check-rows", "array", "h10", "处置检查"),
-    BatchTarget("I1", "I1-5-rows", "array", "i1", "增加检查"),
-    BatchTarget("I1", "I1-6-rows", "array", "i1_dec", "减少检查"),
-    BatchTarget("D7", "D7-7-period-rows", "array", "d7", "本期凭证检查", period="d7_period"),
-    BatchTarget("D7", "D7-7-post-rows", "array", "d7_post", "期后结转检查", side="debit", period="post"),
-    BatchTarget("I2", "I2-8-rows", "array", "i2_material", "材料投入检查"),
-    BatchTarget("I2", "I2-9-rows", "array", "i2_staff", "研发人员认定"),
-    BatchTarget("I2", "I2-10-rows", "array", "i2_hours", "研发工时检查"),
-    BatchTarget("I2", "I2-11-rows", "array", "i2_outsource", "委外研发检查"),
-    BatchTarget("I2", "I2-12-rows", "array", "i2_targeted", "针对性检查"),
-    BatchTarget("I2", "I2-13-rows", "array", "cutoff", "截止测试（账到单据）"),
-    BatchTarget("I2", "I2-14-rows", "array", "cutoff", "截止测试（单据到账）"),
-    BatchTarget("I3", "I3-5-rows", "array", "targeted", "针对性检查"),
-    BatchTarget("I4", "I4-5-rows", "array", "targeted", "针对性检查"),
-    BatchTarget("I5", "I5-4-rows", "array", "targeted", "针对性检查"),
-    BatchTarget("I6", "I6-4-rows", "array", "targeted", "针对性检查"),
-    BatchTarget("I6", "I6-5-rows", "array", "cutoff", "截止测试（账到单据）"),
-    BatchTarget("I6", "I6-6-rows", "array", "cutoff", "截止测试（单据到账）"),
-    BatchTarget(
-        "J1", "J1-8-voucher-check", "occurrence", "k1", "凭证检查",
-        period="current", debit_key="postCollectionRows",
-    ),
-    BatchTarget("J1", "J1-8-post-period", "array", "k1", "期后支付", period="post"),
-    BatchTarget("K1", "K1-12-voucher-check", "occurrence", "k1", "凭证检查", post_key="postCollectionRows"),
-    BatchTarget("K2", "K2-6-voucher-check", "occurrence", "k1", "凭证检查"),
-    BatchTarget("K3", "K3-7-voucher-check", "occurrence", "k1", "凭证检查", post_key="postCollectionRows"),
-    BatchTarget("K3", "K3-5-row-vouchers", "array", "k3_voucher", "长期挂账抽凭", anchor_item="K3-5-rows"),
-    BatchTarget("K3", "K3-6-row-vouchers", "array", "k3_voucher", "关联方抽凭", anchor_item="K3-6-rows"),
-    BatchTarget("K4", "K4-4-voucher-check", "occurrence", "k1", "凭证检查"),
-    BatchTarget("K5", "K5-7-voucher-check", "occurrence", "k1", "凭证检查", post_key="postCollectionRows"),
-    BatchTarget("K5", "K5-6-rows", "array", "k5", "未决诉讼"),
-    BatchTarget("K7", "K7-5-voucher-check", "occurrence", "k1", "凭证检查"),
-    BatchTarget("K8", "K8-8-voucher-check", "occurrence", "k1", "凭证检查"),
-    BatchTarget("K8", "K8-5-amort-rows", "array", "k8_amort", "合同摊销"),
-    BatchTarget("K8", "K8-6-rows", "array", "k8_cutoff", "截止测试（记账到原始）"),
-    BatchTarget("K8", "K8-7-rows", "array", "k8_cutoff", "截止测试（原始到记账）"),
-    BatchTarget("K9", "K9-8-voucher-check", "occurrence", "k1", "凭证检查"),
-    BatchTarget("K10", "K10-6-check-rows", "array", "k10", "其他收益检查"),
-    BatchTarget("K12", "K12-4-check-rows", "array", "k12", "营业外收入检查"),
-    BatchTarget("K13", "K13-4-check-rows", "array", "k13", "营业外支出检查"),
-    BatchTarget("L2", "L2-L2-4-voucher-rows", "array", "l2", "凭证检查"),
-    BatchTarget("L3", "L3-L3-9-voucher-rows", "array", "l2", "凭证检查"),
-    BatchTarget("M1", "M1-6-voucher-check", "occurrence", "k1", "凭证检查"),
-    BatchTarget("M2", "M2-5-voucher-check", "occurrence", "k1", "凭证检查"),
-    BatchTarget("N2", "N2-11-voucher-check", "occurrence", "k1", "凭证检查"),
-    BatchTarget(
-        "L8", "L8-5-pre-period", "indexed", "l8_cutoff", "截止测试（期前）",
-        period="current", index_prefix="L8-5-pre-period-row-",
-    ),
-    BatchTarget(
-        "L8", "L8-5-post-period", "indexed", "l8_cutoff", "截止测试（期后）",
-        period="post", index_prefix="L8-5-post-period-row-",
-    ),
+from app.services.voucher_sampling_batch_targets import (  # noqa: F401  目录在伴生模块，这里转出给旧调用方
+    BATCH_TARGETS,
+    BatchTarget,
+    target_by_item,
 )
 
 _MAPPING_PATH = Path(__file__).resolve().parents[2] / "data" / "wp_account_mapping.json"
@@ -162,13 +32,6 @@ def _mapping_by_code() -> dict[str, dict[str, Any]]:
         if code and code not in out:
             out[code] = row
     return out
-
-
-def target_by_item(item_id: str) -> BatchTarget | None:
-    for target in BATCH_TARGETS:
-        if target.item_id == item_id:
-            return target
-    return None
 
 
 def catalog_rows() -> list[dict[str, Any]]:
@@ -197,6 +60,8 @@ POPULATION_STATUS_LABELS: dict[str, str] = {
     "filtered_zero": "筛选后总体为零",
     "extractable": "可抽取",
     "pending_precheck": "待预检",
+    "no_post_ledger": "需导入期后序时账",
+    "no_anchor_party": "锚点行没有往来单位",
 }
 
 
@@ -269,6 +134,14 @@ def population_diagnosis(
                 "label": "打开抽凭表调整筛选",
                 "href": f"/projects/{pid}/workpapers/{wp_id}/edit",
             })
+    elif status == "no_post_ledger":
+        message = "需导入期后序时账：项目没有资产负债表日后的分录，这张表暂不能抽；原表未改动"
+        actions = [{"kind": "import_ledger", "label": "去导入期后序时账", "href": import_href}]
+    elif status == "no_anchor_party":
+        message = "锚点行没有往来单位：先在本表的往来行填写单位名称再抽；原表未改动"
+        if wp_id is not None:
+            actions = [{"kind": "workpaper_filter", "label": "打开底稿填写往来单位",
+                        "href": f"/projects/{pid}/workpapers/{wp_id}/edit"}]
     elif status == "extractable":
         message = f"可抽取：科目 {shown_codes or wp_code} 在当前筛选条件下存在可抽分录"
     else:  # pending_precheck
@@ -327,6 +200,8 @@ POST_WINDOW_DAYS = 90
 def extract_filters(target: BatchTarget, account_codes: list[str], period_end: date | None, *, post: bool = False) -> dict[str, Any]:
     """一次抽样的序时账条件。借贷表只抽本方分录；期后表只抽资产负债表日后的分录。"""
     filters: dict[str, Any] = {"account_codes": list(account_codes)}
+    if target.kind == "cutoff":  # 截止表另排除页面截止填充抽过的分录（ADR-13）
+        filters["cutoff_item_id"] = target.item_id
     if target.side in ("debit", "credit"):
         filters["direction_filter"] = target.side
     if (post or target.period == "post") and period_end is not None:
@@ -379,15 +254,18 @@ def _kept_by_user(row: dict) -> bool:
         "invoiceParty", "paymentTerm", "paymentTime", "startDate", "endDate", "contractIndex",
         "sourceVoucherNo", "sourceDate", "eclStage", "documentNo", "documentDate", "belongPeriod",
         "checkResult", "paymentNo", "paymentDate", "attributionPeriod",
+        "deliveryDate", "deliveryNo", "deliveryProduct", "deliveryQty", "voucherQty",
     )
     if any(str(row.get(key) or "").strip() for key in texts):
         return True
     amounts = (
         "estimatedLoss", "bookProvision", "contractAmount", "bookedPL", "sourceAmount",
         "documentAmount", "priorUnadjusted", "priorAje", "priorRje", "entityReclass",
-        "endAje", "endRje", "postRealized", "paymentAmount",
+        "endAje", "endRje", "postRealized", "paymentAmount", "deliveryAmount",
     )
     if any(row.get(key) not in (None, "", 0, 0.0, False) for key in amounts):
+        return True
+    if "deliveryNo" in row and str(row.get("remark") or "").strip():  # D4-17/18 抽凭行的备注只由用户写
         return True
     conclusion = str(row.get("conclusion") or "").strip()
     if conclusion and conclusion != "待核实":

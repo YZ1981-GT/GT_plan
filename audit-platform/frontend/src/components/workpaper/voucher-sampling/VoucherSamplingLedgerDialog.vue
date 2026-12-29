@@ -13,6 +13,9 @@
         <el-radio-button value="all" data-testid="ledger-scope-all">全部抽凭底稿</el-radio-button>
       </el-radio-group>
       <el-button size="small" :disabled="busy" data-testid="ledger-summarize" @click="summarizeAll">一键汇总</el-button>
+      <el-button v-if="jobId" size="small" type="danger" plain :disabled="busy" data-testid="ledger-undo" @click="undoBatch">
+        撤销本次一键抽凭
+      </el-button>
       <el-button size="small" :disabled="busy || !vouchers.length" data-testid="ledger-export" @click="exportLedger">导出 Excel</el-button>
       <el-button size="small" :disabled="busy || !vouchers.length" data-testid="ledger-upload" @click="pickFiles">上传电子凭证</el-button>
       <el-button size="small" type="primary" :disabled="busy || !recognizable.length" data-testid="ledger-recognize" @click="recognizeAll">
@@ -256,7 +259,7 @@ const VERDICT_TAG: Record<string, 'success' | 'danger' | 'info'> = {
   undetermined: 'info',
 }
 
-const props = defineProps<{ modelValue: boolean; projectId: string; batchIds?: string[] }>()
+const props = defineProps<{ modelValue: boolean; projectId: string; batchIds?: string[]; jobId?: string }>()
 const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void; (e: 'changed'): void }>()
 
 const scope = ref<'batches' | 'all'>('all')
@@ -344,6 +347,35 @@ async function load() {
 /** 底稿里还在的行才能删（「底稿中已无此行」只是日志记录）。 */
 function deletable(places: LedgerPlace[]): LedgerPlace[] {
   return places.filter((p) => p.entry_id && p.status !== 'row_missing')
+}
+
+
+async function undoBatch() {
+  if (!props.jobId || busy.value) return
+  const accepted = await ElMessageBox.confirm(
+    '只撤销本次写入、还没核对的行。已核对的行会保留。',
+    '撤销本次一键抽凭',
+    { type: 'warning', confirmButtonText: '撤销', cancelButtonText: '取消' },
+  ).then(() => true, () => false)
+  if (!accepted) return
+  deleting.value = true
+  try {
+    const { data } = await http.post(`/api/projects/${props.projectId}/sampling/batch-jobs/${props.jobId}/undo`)
+    const tables = (data?.tables ?? []) as Array<{ status: string; reason?: string; kept?: unknown[] }>
+    const undone = tables.filter(row => row.status === 'undone').length
+    const skipped = tables.filter(row => row.status !== 'undone')
+    const kept = tables.reduce((n, row) => n + (row.kept?.length ?? 0), 0)
+    let message = `已撤销 ${undone} 张表`
+    if (kept) message += `，保留已核对 ${kept} 行`
+    if (skipped.length) message += `，跳过 ${skipped.length} 张：` + skipped.map(row => row.reason || '').filter(Boolean).join('；')
+    ElMessage.success(message)
+    await load()
+    emit('changed')
+  } catch (e) {
+    handleApiError(e, '撤销失败')
+  } finally {
+    deleting.value = false
+  }
 }
 
 async function deleteSelected() {

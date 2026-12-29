@@ -1,0 +1,25 @@
+{
+  "_comment": "一键抽凭按科目规则抽时的默认值。数字是平台给的默认，不是事务所抽样方法论，须质控合伙人按致同审计抽样指引拍板；改这里不用改代码（按文件修改时间重读）。每张表的测试类型、方向、子科目、截止参数存哪个键写在 voucher_sampling_batch_targets.py。改数字要同时改 version，批次日志记的是 version。",
+  "version": "2026-12-29.1",
+  "defaults": {
+    "method": "mus",
+    "risk": "medium",
+    "key_ratio": 0.5,
+    "key_cap": 20,
+    "key_top_n": 5,
+    "full_check_max": 10,
+    "walkthrough_size": 2,
+    "cutoff": {
+      "days_before": 5,
+      "days_after": 5,
+      "exclude_closing": true,
+      "amount_min": 0
+    },
+    "size_table": [
+      {"max_rows": 50, "low": 5, "medium": 8, "high": 10},
+      {"max_rows": 250, "low": 8, "medium": 12, "high": 20},
+      {"max_rows": 1000, "low": 10, "medium": 20, "high": 30},
+      {"max_rows": null, "low": 15, "medium": 25, "high": 40}
+    ]
+  }
+}

@@ -194,6 +194,7 @@ class SignReadinessService:
 
         # 2) 计算 gate 未覆盖的"业务类目"信号，作为 extra_findings
         extra = await self._compute_sign_extra_findings(project_id, proj)
+        extra.update(await self._voucher_image_findings(project_id))
 
         # 3) 生成 gate_eval_id（5 分钟 TTL）
         # 门禁枚举取 .value 再比（str() 得到 'GateSeverity.blocking'，比较恒假，见 readiness_facade.enum_text）
@@ -229,6 +230,19 @@ class SignReadinessService:
             project_id,
         )
         return response
+
+    async def _voucher_image_findings(self, project_id: uuid.UUID) -> dict[str, list[dict[str, Any]]]:
+        """「凭证影像（提示）」类目的 warning finding；只提示，取不到就不显示（不影响 ready）。"""
+        from app.services.evidence_readiness import EvidenceReadinessService
+        from app.services.voucher_image_hint import CATEGORY_ID, sign_readiness_findings
+
+        try:
+            evidence = await EvidenceReadinessService(self.db).evaluate_project(project_id)
+            findings = sign_readiness_findings(evidence)
+        except Exception:
+            _logger.warning("[sign_readiness] 凭证影像提示统计失败 project=%s", project_id, exc_info=True)
+            return {}
+        return {CATEGORY_ID: findings} if findings else {}
 
     async def _compute_sign_extra_findings(
         self,
@@ -504,6 +518,11 @@ class SignReadinessService:
             evidence_detail = "全部已声明证据均就绪"
         checks.append({"check_name": "证据充分", "passed": p5, "detail": evidence_detail})
         if not p5: all_pass = False
+
+        # 6. 凭证影像（提示）：抽凭样本逐笔缺原始凭证影像，只提示、不计入 all_passed（ADR-9）
+        from app.services.voucher_image_hint import workpaper_readiness_check
+
+        checks.append(workpaper_readiness_check(evidence))
 
         elapsed = int((time.monotonic() - start) * 1000)
         return {

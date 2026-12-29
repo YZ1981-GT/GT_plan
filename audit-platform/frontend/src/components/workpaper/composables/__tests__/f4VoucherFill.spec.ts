@@ -97,6 +97,14 @@ describe('F4-8 抽凭 / 挂凭回填走共享函数', () => {
     expect(inst.api.creditRows.value.map(r => [r.voucherNo, r.amount])).toEqual([['记-C9', -120]])
   })
 
+  it('一键抽凭写的选取原因 `_gt.why` 读入、改格子保存后仍在（R6.2）', () => {
+    const gt = { vk: '["2025","001","2025-03-04","记","0012"]', lfp: 'fp-k', ph: 'final', b: 'b-9', src: ['engine'], pr: 'paired', why: 'key' }
+    const inst = make([{ rowId: 'k1', voucherNo: '0012', voucherDate: '2025-03-04', amount: 900, _gt: gt }])
+    expect(meta(inst.api.debitRows.value[0])?.why).toBe('key')
+    inst.api.updateCell('debit', 'k1', 'issueDesc', '已核对合同')
+    expect(meta(inst.stored()[0])).toMatchObject({ lfp: 'fp-k', b: 'b-9', why: 'key' })
+  })
+
   it('单据核对保存保留行上的 `_gt`', async () => {
     const inst = make()
     await inst.api.onEngineFilled({ samples: [sample('fp-1')], phase: 'final', batchId: 'b-1' })

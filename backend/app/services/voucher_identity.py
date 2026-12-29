@@ -404,9 +404,6 @@ async def resolve_line_fps(
     存指纹、用时解析。只按指纹涉及的 (主体, 日期, 凭证字, 号, 科目) 小范围取行，在 Python
     端分组编号后匹配；解析不了的指纹（格式错或当前账套里没有）不出现在结果里。
     """
-    from app.models.audit_platform_models import TbLedger
-    from app.services.dataset_query import get_active_filter
-
     wanted: dict[str, LineFingerprint] = {}
     for fp in fps:
         try:
@@ -416,18 +413,45 @@ async def resolve_line_fps(
     if not wanted:
         return {}
     probes = sorted({(*p.vk.sql_values(), p.account_code) for p in wanted.values()})
-    tbl = TbLedger.__table__
-    active = await get_active_filter(db, tbl, project_id, year, force_dataset_id=force_dataset_id)
-    probe_tuple = sa.tuple_(*voucher_key_sql(tbl), tbl.c.account_code)
     result: dict[str, UUID] = {}
-    for start in range(0, len(probes), _RESOLVE_CHUNK):
-        chunk = probes[start : start + _RESOLVE_CHUNK]
-        stmt = sa.select(
-            tbl.c.id, tbl.c.year, tbl.c.company_code, tbl.c.voucher_date, tbl.c.voucher_type,
-            tbl.c.voucher_no, tbl.c.account_code, tbl.c.debit_amount, tbl.c.credit_amount, tbl.c.summary,
-        ).where(active, probe_tuple.in_(chunk))
-        rows = (await db.execute(stmt)).mappings().all()
+    async for rows in _probe_line_chunks(db, project_id, year, probes, force_dataset_id=force_dataset_id):
         for fp, row in zip(fingerprint_lines(rows), rows):
             if fp in wanted:
                 result[fp] = row["id"]
     return result
+
+
+async def _probe_line_chunks(db: Any, project_id: UUID, year: int, probes: list[tuple], *,
+                             force_dataset_id: UUID | None = None, strict: bool = False):
+    """按 (主体, 日期, 凭证字, 号, 科目) 分块取当前账套分录行；每块里同凭证同科目的分录齐全（同组序号可编）。"""
+    from app.models.audit_platform_models import TbLedger
+    from app.services.dataset_query import get_active_filter
+
+    tbl = TbLedger.__table__
+    active = await get_active_filter(db, tbl, project_id, year, force_dataset_id=force_dataset_id, strict=strict)
+    probe_tuple = sa.tuple_(*voucher_key_sql(tbl), tbl.c.account_code)
+    for start in range(0, len(probes), _RESOLVE_CHUNK):
+        stmt = sa.select(
+            tbl.c.id, tbl.c.year, tbl.c.company_code, tbl.c.voucher_date, tbl.c.voucher_type,
+            tbl.c.voucher_no, tbl.c.account_code, tbl.c.debit_amount, tbl.c.credit_amount, tbl.c.summary,
+        ).where(active, probe_tuple.in_(probes[start : start + _RESOLVE_CHUNK]))
+        yield (await db.execute(stmt)).mappings().all()
+
+
+async def line_identities(
+    db: Any, *, project_id: UUID, year: int, rows: Sequence[Any], strict: bool = False,
+) -> dict[str, tuple[str, str]]:
+    """当前账套的一批分录行（ORM 或 dict，须带 id）→ {行 id: (凭证键串, 分录指纹)}。
+
+    截止测试等只取了窗口内部分分录的查询用它补身份：同组序号要同凭证同科目的分录齐全，
+    所以按行的凭证键 + 科目回查整组再编号（与 :func:`resolve_line_fps` 同一取法）。缺凭证号 / 日期的行不在结果里。
+    """
+    probes = sorted({
+        (*VoucherKey.from_row(r, year=year).sql_values(), _get(r, "account_code"))
+        for r in rows if norm_text(_get(r, "voucher_no")) and _get(r, "voucher_date")
+    })
+    out: dict[str, tuple[str, str]] = {}
+    async for lines in _probe_line_chunks(db, project_id, year, probes, strict=strict):
+        for fp, line in zip(fingerprint_lines(lines), lines):
+            out[str(line["id"])] = (VoucherKey.from_row(line, year=year).to_str(), fp)
+    return out

@@ -149,6 +149,9 @@ def _make_extract_request(
         "voucher_type_filter": [],
         "summary_keyword": "",
         "exclude_extracted": exclude_extracted,
+        # 结转凭证排除另有一次不排除的计数查询（voucher-sampling-subject-rules 任务 7）；本文件测分页 / 账套
+        # 可见性等，固定关掉以免多出的那次查询干扰调用断言。默认开启与计数见 test_cutoff_channel_unification.py
+        "exclude_closing": False,
         "workpaper_id": str(workpaper_id),
         "page": page,
         "page_size": page_size,

@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **873** = 活跃 **1** + 已归档 **872**；
+> **统计**：全部 spec **875** = 活跃 **3** + 已归档 **872**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -20,8 +20,8 @@
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 37 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 113 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 522 | `backend/app/services/auto_data_resolvers` | — |
-| **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 27 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 524 | `backend/app/services/auto_data_resolvers` | — |
+| **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 28 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 29 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
@@ -438,7 +438,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（522 个）
+## A~S 循环底稿业务（科目/程序/检查表）（524 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -598,6 +598,7 @@
 | 📦已归档 | [`confirmation-shared-model-extension`](_archive/05-business-features/confirmation-shared-model-extension/requirements.md) | 19/19 | Requirements Document |
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
 | 📦已归档 | [`custom-workpaper-template-ingestion-and-sync-closure`](_archive/17-2026-10-03-verified-batch/custom-workpaper-template-ingestion-and-sync-closure/requirements.md) ⧉writeback | 15/19 | Requirements Document |
+| 🟢活跃 | [`cutoff-panel-params-persistence`](cutoff-panel-params-persistence/requirements.md) | 7/7 | 需求：截止面板参数保存（D2、E1、F2、G 循环，及其余截止面板的面板内改动） |
 | 📦已归档 | [`cutoff-test-architecture-convergence`](_archive/05-business-features/cutoff-test-architecture-convergence/requirements.md) ⧉platform | 16/17 | Requirements Document |
 | 📦已归档 | [`cutoff-test-auto-sampling`](_archive/05-business-features/cutoff-test-auto-sampling/requirements.md) ⧉cycle+platform | 45/45 | Requirements Document: 通用截止测试自动提取组件 |
 | 📦已归档 | [`cycle-palette-single-source`](_archive/05-business-features/cycle-palette-single-source/requirements.md) | 11/11 | 审计循环色板单一真源 — Requirements |
@@ -899,6 +900,7 @@
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
+| 🟢活跃 | [`voucher-sampling-subject-rules`](voucher-sampling-subject-rules/requirements.md) ⧉cycle | 16/16 | 需求：抽凭按科目规则抽、参数由用户判断，截止性测试完善 |
 | 📦已归档 | [`workpaper-account-multifile-aggregation`](_archive/05-business-features/workpaper-account-multifile-aggregation/requirements.md) | 55/56 | 需求文档：科目底稿多文件聚合、联动与行业可扩展 |
 | 📦已归档 | [`workpaper-account-package-d1-d2-pilot`](_archive/05-business-features/workpaper-account-package-d1-d2-pilot/requirements.md) | 81/81 | 需求文档：D1/D2 科目工作包试点 |
 | 📦已归档 | [`workpaper-adjustment-centralization`](_archive/05-business-features/workpaper-adjustment-centralization/requirements.md) | 13/13 | Requirements Document |
@@ -968,7 +970,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-voucher"></a>
-## 凭证 / 序时账 / 抽样审计（27 个）
+## 凭证 / 序时账 / 抽样审计（28 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -999,6 +1001,7 @@
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
+| 🟢活跃 | [`voucher-sampling-subject-rules`](voucher-sampling-subject-rules/requirements.md) ⧉cycle | 16/16 | 需求：抽凭按科目规则抽、参数由用户判断，截止性测试完善 |
 
 [↑ 返回概览](#top)
 

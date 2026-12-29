@@ -27,6 +27,8 @@ import {
   type EngineFilledPayload, type FillOutcome, type PreparedItem, type UndoRequestPayload,
 } from './shared/voucherCheckFill'
 import { assetAmount, assetLegacyKey, sampleOf } from './assetVoucherFill'
+import type { CutoffWindowSide } from './cutoffJudgment'
+import { DEFAULT_WINDOW_SIDE, excludeClosingOf, loadProjectPeriodEnd, windowSideOf } from './cutoffParams'
 
 export type CutoffDirection = 'forward' | 'backward'
 
@@ -49,13 +51,22 @@ export interface CutoffRow {
   conclusion: string
 }
 
-/** 样本选取标准 */
+/** 样本选取标准（存于 `*-sample-criteria`，一键抽凭读写同一份，后端 cycle 存法） */
 export interface CutoffSampleCriteria {
   cutoffDate: string
   daysBefore: number
   daysAfter: number
   amountThreshold: number
   firstYearClient: boolean
+  /** 排除结转损益凭证（R4.2），默认排除；对向表默认同步 */
+  excludeClosing: boolean
+  /** 窗口取侧（R4.13）：没保存过时账到单据取截止日前、单据到账取截止日后；不与对向表同步 */
+  windowSide: CutoffWindowSide
+  /** 面板筛选项（只在面板改过才有；标准栏不写这些） */
+  directionFilter?: 'debit' | 'credit' | 'all'
+  voucherTypeFilter?: string[]
+  summaryKeyword?: string
+  excludeExtracted?: boolean
 }
 
 export interface CycleCutoffDraftDefaults {
@@ -80,12 +91,13 @@ export interface CycleCutoffConfig {
   defaultThresholdDays?: number
 }
 
-const DEFAULT_CRITERIA_BASE: CutoffSampleCriteria = {
+const DEFAULT_CRITERIA_BASE: Omit<CutoffSampleCriteria, 'windowSide'> = {
   cutoffDate: '',
   daysBefore: 5,
   daysAfter: 5,
   amountThreshold: 0,
   firstYearClient: false,
+  excludeClosing: true,
 }
 
 export function useCycleCutoff(params: {
@@ -104,6 +116,8 @@ export function useCycleCutoff(params: {
    * 跨期调整草稿和 A13 推送；没给或为空时用配置里的标准码。
    */
   accountCodes?: MaybeRefOrGetter<readonly string[] | null | undefined>
+  /** 本底稿 id：给了时自动提取按本表排除已抽，提取后经 cutoff-fill 留痕（带本表 item_id，ADR-13） */
+  workpaperId?: MaybeRefOrGetter<string | null | undefined>
 }): {
   forwardRows: Ref<CutoffRow[]>
   backwardRows: Ref<CutoffRow[]>
@@ -171,17 +185,25 @@ export function useCycleCutoff(params: {
     return y as number | string | undefined
   }
 
+  /** 没保存过参数时的取侧：与一键抽凭同一默认（账到单据 pre、单据到账 post，R4.13） */
+  function _defaultSide(direction: CutoffDirection): CutoffWindowSide {
+    const key = direction === 'forward' ? config.forwardRowsKey : config.backwardRowsKey
+    return DEFAULT_WINDOW_SIDE[key] ?? (direction === 'forward' ? 'pre' : 'post')
+  }
+
   const forwardRows = ref<CutoffRow[]>([])
   const backwardRows = ref<CutoffRow[]>([])
   const forwardCriteria = ref<CutoffSampleCriteria>({
     ...DEFAULT_CRITERIA_BASE,
     daysBefore: defaultDays,
     daysAfter: defaultDays,
+    windowSide: _defaultSide('forward'),
   })
   const backwardCriteria = ref<CutoffSampleCriteria>({
     ...DEFAULT_CRITERIA_BASE,
     daysBefore: defaultDays,
     daysAfter: defaultDays,
+    windowSide: _defaultSide('backward'),
   })
 
   let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
@@ -370,9 +392,25 @@ export function useCycleCutoff(params: {
     })
   }
 
-  function _deserializeCriteria(raw: any, fallbackDays: number): CutoffSampleCriteria {
+  function _panelFilters(raw: Record<string, unknown>): Partial<CutoffSampleCriteria> {
+    const out: Partial<CutoffSampleCriteria> = {}
+    if (raw.directionFilter === 'debit' || raw.directionFilter === 'credit' || raw.directionFilter === 'all') {
+      out.directionFilter = raw.directionFilter
+    }
+    if (Array.isArray(raw.voucherTypeFilter)) out.voucherTypeFilter = raw.voucherTypeFilter.map((v) => String(v))
+    if (typeof raw.summaryKeyword === 'string' && raw.summaryKeyword) out.summaryKeyword = raw.summaryKeyword
+    if (typeof raw.excludeExtracted === 'boolean') out.excludeExtracted = raw.excludeExtracted
+    return out
+  }
+
+  /**
+   * `own` = 本表 criteria 键；`shared` = 共享键（本表键读不到时回退，与后端同口径）。
+   * 取侧只认本表键：共享键由两张表共用，取侧两张表默认相反，不从共享键读。
+   */
+  function _deserializeCriteria(own: any, shared: any, fallbackDays: number, side: CutoffWindowSide): CutoffSampleCriteria {
+    const raw = own && typeof own === 'object' ? own : shared
     if (!raw || typeof raw !== 'object') {
-      return { ...DEFAULT_CRITERIA_BASE, daysBefore: fallbackDays, daysAfter: fallbackDays }
+      return { ...DEFAULT_CRITERIA_BASE, daysBefore: fallbackDays, daysAfter: fallbackDays, windowSide: side }
     }
     return {
       cutoffDate: String(raw.cutoffDate ?? ''),
@@ -380,7 +418,16 @@ export function useCycleCutoff(params: {
       daysAfter: Math.max(1, Number(raw.daysAfter) || fallbackDays),
       amountThreshold: Math.max(0, Number(raw.amountThreshold) || 0),
       firstYearClient: Boolean(raw.firstYearClient),
+      excludeClosing: excludeClosingOf(raw.excludeClosing),
+      windowSide: windowSideOf(own && typeof own === 'object' ? own.windowSide : undefined, side),
+      ..._panelFilters(raw),
     }
+  }
+
+  /** 共享键只放两表共用的字段（不含取侧） */
+  function _sharedShape(c: CutoffSampleCriteria): Omit<CutoffSampleCriteria, 'windowSide'> {
+    const { windowSide: _side, ...rest } = c
+    return rest
   }
 
   function _persistShape(row: CutoffRow) {
@@ -405,6 +452,7 @@ export function useCycleCutoff(params: {
       daysAfter: forwardCriteria.value.daysAfter,
       amountThreshold: forwardCriteria.value.amountThreshold,
       firstYearClient: forwardCriteria.value.firstYearClient,
+      excludeClosing: forwardCriteria.value.excludeClosing,
     }
     allResponses.value.set(config.sharedCriteriaKey, {
       item_id: config.sharedCriteriaKey,
@@ -415,8 +463,8 @@ export function useCycleCutoff(params: {
 
   function _loadFromResponses(): void {
     const sharedRaw = config.sharedCriteriaKey ? _getJson(config.sharedCriteriaKey) : null
-    const fc = _deserializeCriteria(_getJson(config.forwardCriteriaKey) ?? sharedRaw, defaultDays)
-    const bc = _deserializeCriteria(_getJson(config.backwardCriteriaKey) ?? sharedRaw, defaultDays)
+    const fc = _deserializeCriteria(_getJson(config.forwardCriteriaKey), sharedRaw, defaultDays, _defaultSide('forward'))
+    const bc = _deserializeCriteria(_getJson(config.backwardCriteriaKey), sharedRaw, defaultDays, _defaultSide('backward'))
     forwardCriteria.value = fc
     backwardCriteria.value = bc
 
@@ -624,6 +672,8 @@ export function useCycleCutoff(params: {
       daysAfter: src.daysAfter,
       amountThreshold: src.amountThreshold,
       firstYearClient: src.firstYearClient,
+      // 结转排除随对向同步；取侧两表默认相反，不同步（R4.3 / R4.13）
+      excludeClosing: src.excludeClosing,
     }
     if (source === 'forward') _applyCriteria('backward', patch, true)
     else _applyCriteria('forward', patch, true)
@@ -649,6 +699,8 @@ export function useCycleCutoff(params: {
       return
     }
 
+    const itemId = direction === 'forward' ? config.forwardRowsKey : config.backwardRowsKey
+    const wpId = String(toValue(params.workpaperId) ?? '') || ''
     try {
       // 真实端点：POST /sampling/cutoff-test（提取期末±N天序时账交易）。
       // 旧代码调 POST /ledger/cutoff-samples 为不存在端点，导致 I2/I6「自动提取」恒 404 失败。
@@ -659,10 +711,15 @@ export function useCycleCutoff(params: {
           year: yr,
           days_before: daysBefore,
           days_after: daysAfter,
+          // 取侧决定实际查询区间（pre 截止日前 N 天~当天，post 次日~后 M 天，R4.13）
+          window_side: criteria.windowSide,
+          exclude_closing: criteria.excludeClosing,
           amount_threshold: criteria.amountThreshold || 0,
           // 传显式截止基准日，后端据此取窗口（期中/短期/非自然年度项目）；
           // 缺省时后端回退 year-12-31。
           cutoff_date: criteria.cutoffDate || undefined,
+          // 给了底稿：按本表排除已抽（页面截止与一键抽凭互相排除，ADR-13）
+          ...(wpId ? { workpaper_id: wpId, exclude_extracted: true, item_id: itemId } : {}),
         },
       )
 
@@ -675,8 +732,9 @@ export function useCycleCutoff(params: {
             ? payload.items
             : []
 
+      const windowText = String(payload?.window ?? '') || `截止日${_sideText(criteria.windowSide, daysBefore, daysAfter)}`
       if (rawEntries.length === 0) {
-        ElMessage.info(`未找到截止日前后±${Math.max(daysBefore, daysAfter)}天内的序时账样本`)
+        ElMessage.info(`未找到窗口（${windowText}）内的序时账样本`)
         return
       }
 
@@ -686,11 +744,48 @@ export function useCycleCutoff(params: {
         amount: Number(e.amount ?? e.debit_amount ?? 0) || Number(e.credit_amount ?? 0) || 0,
       }))
 
+      const before = direction === 'forward' ? forwardRows.value : backwardRows.value
+      const beforeData = before.map(r => withRowMeta(_persistShape(r), r))
       importExtractedVouchers(direction, items, { fillDocumentDate: false })
       const dirLabel = direction === 'forward' ? '账→单据' : '单据→账'
-      ElMessage.success(`${dirLabel}：已导入 ${items.length} 笔样本（期末±${Math.max(daysBefore, daysAfter)}天，请补录单据日期后判定跨期）`)
+      ElMessage.success(`${dirLabel}：已导入 ${items.length} 笔样本（${windowText}，请补录单据日期后判定跨期）`)
+      if (wpId) await _logCutoffFill(wpId, itemId, criteria, items, rawEntries.length, beforeData)
     } catch (err: any) {
       ElMessage.error(err?.message || '自动提取样本失败，请降级手工输入')
+    }
+  }
+
+  function _sideText(side: CutoffWindowSide, before: number, after: number): string {
+    if (side === 'pre') return `前 ${before} 天`
+    if (side === 'post') return `后 ${after} 天`
+    return `前 ${before} 天、后 ${after} 天`
+  }
+
+  /**
+   * 自动提取留痕（R4.14 / ADR-13）：经 cutoff-fill 记一条 cutoff 类日志（带本表 item_id 与样本身份），
+   * 一键抽凭写本表时排除这些分录，凭证影像逐笔提示也算上它们。留痕失败不撤回已导入的行，只提示。
+   */
+  async function _logCutoffFill(
+    wpId: string, itemId: string, criteria: CutoffSampleCriteria, items: any[], total: number, beforeData: any[],
+  ): Promise<void> {
+    const keys = [...new Set(items.map(e => e.voucher_key).filter((x: unknown): x is string => !!x))]
+    const fps = items.every(e => e.line_fp) ? [...new Set(items.map(e => String(e.line_fp)))] : []
+    try {
+      await http.post(`/api/projects/${projectId.value}/sampling/cutoff-fill`, {
+        project_id: projectId.value,
+        workpaper_id: wpId,
+        extraction_type: 'cutoff',
+        extraction_criteria: { ...criteria, account_codes: _accountCodes(), item_id: itemId },
+        total_matched: total,
+        filled_count: items.length,
+        fill_mode: 'append',
+        before_data: beforeData,
+        filled_voucher_keys: keys,
+        filled_line_fps: fps,
+        filled_voucher_nos: items.map(e => String(e.voucher_no ?? '')).filter(Boolean),
+      })
+    } catch {
+      ElMessage.warning('样本已导入，但提取留痕失败：一键抽凭可能再次抽到这些分录')
     }
   }
 
@@ -733,26 +828,33 @@ export function useCycleCutoff(params: {
       await saveResponses(config.forwardSheetCode, {
         [config.forwardRowsKey]: voucherFill.guardPersist(forwardRows.value, 'forward').map(r => withRowMeta(_persistShape(r), r)),
         [config.forwardCriteriaKey]: { ...forwardCriteria.value },
-        ...(config.sharedCriteriaKey ? { [config.sharedCriteriaKey]: { ...forwardCriteria.value } } : {}),
+        ...(config.sharedCriteriaKey ? { [config.sharedCriteriaKey]: _sharedShape(forwardCriteria.value) } : {}),
       })
     }
     if (saveBackward) {
       await saveResponses(config.backwardSheetCode, {
         [config.backwardRowsKey]: voucherFill.guardPersist(backwardRows.value, 'backward').map(r => withRowMeta(_persistShape(r), r)),
         [config.backwardCriteriaKey]: { ...backwardCriteria.value },
-        ...(config.sharedCriteriaKey ? { [config.sharedCriteriaKey]: { ...backwardCriteria.value } } : {}),
+        ...(config.sharedCriteriaKey ? { [config.sharedCriteriaKey]: _sharedShape(backwardCriteria.value) } : {}),
       })
     }
   }
 
+  /** 项目审计期末（截止日默认值，R4.1：不再拼「年度-12-31」） */
+  const projectPeriodEnd = ref('')
+  void loadProjectPeriodEnd(projectId.value).then((d) => {
+    projectPeriodEnd.value = d
+    if (d && !forwardCriteria.value.cutoffDate && !backwardCriteria.value.cutoffDate) syncCutoffDateFromProject()
+  })
+
   function syncCutoffDateFromProject(): string {
-    const date = resolveDefaultCutoffDate({
-      year: _resolveYear(),
-      allResponses: allResponses.value,
-    })
+    // 页面已存的资产负债表日键优先，其次项目审计期末
+    const date = resolveDefaultCutoffDate({ allResponses: allResponses.value }) || projectPeriodEnd.value
     if (!forwardCriteria.value.cutoffDate && !backwardCriteria.value.cutoffDate) {
-      updateForwardCriteria({ cutoffDate: date })
-      updateBackwardCriteria({ cutoffDate: date })
+      if (date) {
+        updateForwardCriteria({ cutoffDate: date })
+        updateBackwardCriteria({ cutoffDate: date })
+      }
     } else if (forwardCriteria.value.cutoffDate && !backwardCriteria.value.cutoffDate) {
       updateBackwardCriteria({ cutoffDate: forwardCriteria.value.cutoffDate })
     } else if (backwardCriteria.value.cutoffDate && !forwardCriteria.value.cutoffDate) {

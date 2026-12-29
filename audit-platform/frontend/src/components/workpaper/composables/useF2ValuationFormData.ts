@@ -24,6 +24,8 @@ export interface ProjectContext {
 const VAL_SHEET_MIN = 33
 
 function isValuationItemId(itemId: string): boolean {
+  // 一键抽凭写的方法学条没有页签号，不过滤掉的话 F2-33 正文的抽样方法学条永远是空的
+  if (itemId === 'F2-sampling-methodology') return true
   if (!itemId.startsWith('F2-')) return false
   const m = itemId.match(/^F2-(\d+)/)
   if (!m) return false

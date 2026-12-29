@@ -278,10 +278,19 @@ def _missing_item(s: _Sample) -> dict:
 
 async def voucher_sample_breakdown(db: AsyncSession, project_id: UUID, wp_id: UUID) -> dict | None:
     """本底稿登记样本的凭证证据逐笔统计；没有登记样本 ⇒ None（调用方不附加）。只读。"""
-    samples = (await _registered_samples(db, project_id, [wp_id])).get(wp_id) or []
+    return (await voucher_sample_breakdowns(db, project_id, [wp_id])).get(wp_id)
+
+
+async def voucher_sample_breakdowns(db: AsyncSession, project_id: UUID, wp_ids: list[UUID]) -> dict[UUID, dict]:
+    """多张底稿一次查两条 SQL（项目级证据评估用）；没有登记样本的底稿不在结果里。只读。"""
+    samples = {wid: rows for wid, rows in (await _registered_samples(db, project_id, list(wp_ids))).items() if rows}
     if not samples:
-        return None
-    paired = _pair(samples, (await _wp_voucher_evidence(db, [wp_id])).get(wp_id) or [])
+        return {}
+    evidence = await _wp_voucher_evidence(db, list(samples))
+    return {wid: _breakdown(_pair(rows, evidence.get(wid) or [])) for wid, rows in samples.items()}
+
+
+def _breakdown(paired: list[tuple[_Sample, list[dict]]]) -> dict:
     missing = [s for s, files in paired if not files]
     return {
         "total": len(paired), "with_evidence": len(paired) - len(missing), "missing": len(missing),

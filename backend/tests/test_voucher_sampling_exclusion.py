@@ -241,6 +241,57 @@ class TestVoucherUnitAndPhase:
         assert left_prelim == ALL_1122
 
 
+class TestReleasedLines:
+    """台账删行后释放分录（spec voucher-sampling-subject-rules R9.1 / ADR-12）。"""
+
+    async def test_released_line_can_be_sampled_again(self, db):
+        from app.services.voucher_sampling_exclusion import release_line_fps
+
+        await _seed(db, uuid.uuid4())
+        await _new_log(db, ["FY-0003", "ZZ-0003"])
+        fy_fp, _ = await _sample_line(db, "FY-0003")
+        assert await release_line_fps(db, _WP, [fy_fp, fy_fp, "不在本日志的指纹"]) == 1
+        _, left = await _remaining(db)
+        assert left == ALL_1122 - {"ZZ-0003"}
+        _, left_voucher = await _remaining(db, unit="voucher")  # 名下分录全释放的凭证键也不再排除
+        assert left_voucher == ALL_1122 - {"ZZ-0003"}
+        crit = (await db.execute(sa.select(WorkpaperExtractionLog.extraction_criteria))).scalar_one()
+        assert crit["released_line_fps"] == [fy_fp] and len(crit["filled_line_fps"]) == 2  # 原字段不动
+        assert await release_line_fps(db, _WP, [fy_fp]) == 0  # 再释放不重复追加
+
+    async def test_later_batch_resampling_it_excludes_again(self, db):
+        from app.services.voucher_sampling_exclusion import release_line_fps
+
+        await _seed(db, uuid.uuid4())
+        await _new_log(db, ["FY-0003"])
+        fy_fp, _ = await _sample_line(db, "FY-0003")
+        await release_line_fps(db, _WP, [fy_fp])
+        await _new_log(db, ["FY-0003"])  # 之后又被抽中
+        _, left = await _remaining(db)
+        assert left == ALL_1122 - {"FY-0003"}
+
+    async def test_forward_ledger_no_longer_lists_released_line_as_missing(self, db):
+        from app.services.voucher_sampling_exclusion import release_line_fps
+        from app.services.voucher_sampling_ledger import ROW_MISSING, _batch_fps, select_batches
+
+        await _seed(db, uuid.uuid4())
+        batch = uuid.uuid4()
+        fy_fp, _ = await _sample_line(db, "FY-0003")
+        zz_fp, _ = await _sample_line(db, "ZZ-0003")
+        db.add(WorkpaperExtractionLog(
+            id=uuid.uuid4(), project_id=_PID, workpaper_id=_WP, user_id=uuid.uuid4(), batch_id=batch,
+            extraction_type="voucher_sampling", extraction_criteria={"filled_line_fps": [fy_fp, zz_fp]},
+            total_matched=2, filled_count=2, fill_mode="append",
+        ))
+        await db.flush()
+        await release_line_fps(db, _WP, [fy_fp])
+        fps = await _batch_fps(db, _PID, [batch])
+        assert fps == {str(_WP): [zz_fp]}
+        wps = {"D2": {"wp_id": str(_WP), "wp_name": "应收账款"}}
+        missing = [p.facts.fp for p in select_batches([], [str(batch)], fps, wps) if p.status == ROW_MISSING]
+        assert missing == [zz_fp]  # 删掉并释放的那笔不再显示「底稿中已无此行」
+
+
 def _registered(name: str | None, *, wp: uuid.UUID | None, no: str | None = None, batch: bool = True,
                 deleted: bool = False, account: str | None = None) -> SampledVoucher:
     """登记行：name 给出时按凭证键（V210 起的写法）；name=None 时是只有凭证号的旧行（日期等为空）。"""

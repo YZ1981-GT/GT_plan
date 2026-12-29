@@ -11,7 +11,6 @@ Validates: Requirements 2.1, 2.12, 5.2, 5.5, 5.6
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
 from typing import Optional
 from uuid import UUID
 
@@ -31,12 +30,15 @@ from app.services.ledger_sampling_service import (
     LedgerSamplingService,
     enrich_voucher_context,
 )
-from app.services.voucher_sampling_exclusion import collect_exclusions
+from app.services.sampling_population_reconcile import resolve_effective_codes
+from app.services.voucher_sampling_cutoff_params import side_window
+from app.services.voucher_sampling_exclusion import collect_exclusions, cutoff_tables_of
 from app.services.sampling_phase_evaluation import attach_combined
 from app.services.sampling_registry_service import (
     register_sampled_vouchers,
     register_sampling_batch,
     resolve_project_year,
+    undo_sampling_registration,
 )
 from app.services.version_trail_service import VersionTrailService
 
@@ -105,21 +107,23 @@ async def cutoff_extract(
 ):
     """按截止测试条件提取凭证
 
-    日期窗口计算：cutoff_date - days_before 至 cutoff_date + days_after
-    exclude_extracted=true 时排除已填充的凭证号
+    日期窗口计算：cutoff_date - days_before 至 cutoff_date + days_after（默认各 5 天）
+    exclude_extracted=true 时排除已填充的凭证（含一键抽凭写到本底稿截止表的，ADR-13）；
+    exclude_closing=true（默认）时排除结转损益凭证（R4.2）。
     """
     await _authorize_cutoff_wp(db, current_user, pid, req.workpaper_id, edit=True)
     try:
-        # 1. 计算日期窗口
-        date_start = req.cutoff_date - timedelta(days=req.days_before)
-        date_end = req.cutoff_date + timedelta(days=req.days_after)
+        # 1. 计算日期窗口（取侧 pre / post / both，ADR-8）
+        date_start, date_end = side_window(req.cutoff_date, req.days_before, req.days_after, req.window_side)
 
         # 2. 排除已提取（按凭证键整张排除；旧日志只有凭证号的按旧口径，见 voucher_sampling_exclusion）
         year = req.cutoff_date.year
         exclusions = await collect_exclusions(
             db, project_id=pid, year=year, workpaper_id=req.workpaper_id, extraction_type="cutoff",
             sampling_unit="voucher", exclude_extracted=req.exclude_extracted,
+            cutoff_item_ids=await cutoff_tables_of(db, req.workpaper_id, req.item_id),
         )
+        closing_codes = (await resolve_effective_codes(db, pid, ["4103"]))[0] if req.exclude_closing else []
 
         # 3. 构建过滤条件
         filters = LedgerQueryFilters(
@@ -131,6 +135,7 @@ async def cutoff_extract(
             voucher_type_filter=req.voucher_type_filter,
             summary_keyword=req.summary_keyword,
             **exclusions.filter_kwargs(),
+            exclude_closing_codes=closing_codes,
         )
 
         # 4. 构建查询（year 从 cutoff_date 推导）
@@ -143,10 +148,16 @@ async def cutoff_extract(
             db, query, req.page, req.page_size
         )
         items = await enrich_voucher_context(db, pid, year, items)
+        closing_excluded = None
+        if closing_codes:  # 窗口内结转凭证笔数 = 不排除时的笔数 − 排除后笔数（R4.2）
+            plain = await LedgerSamplingService.build_ledger_query(
+                db, pid, year, filters.model_copy(update={"exclude_closing_codes": []}))
+            closing_excluded = (await LedgerSamplingService.execute_with_stats(db, plain, 1, 1))[1].total_count \
+                - stats.total_count
 
         return {
             "items": items,
-            "stats": {**stats.model_dump(), **exclusions.to_stats()},
+            "stats": {**stats.model_dump(), **exclusions.to_stats(), "closing_excluded": closing_excluded},
             "page": req.page,
             "page_size": req.page_size,
         }
@@ -193,6 +204,12 @@ async def cutoff_undo(
         result = await LedgerSamplingService.undo_extraction(
             db, log_id, wp_id, extraction_type="cutoff"
         )
+        # 页面截止填充登记过 sampled_vouchers（ADR-13）：撤销时按批次软删，与抽凭撤销同口径
+        batch_id = (await db.execute(
+            select(WorkpaperExtractionLog.batch_id).where(WorkpaperExtractionLog.id == log_id)
+        )).scalar_one_or_none()
+        if isinstance(batch_id, UUID):
+            await undo_sampling_registration(db, batch_id=batch_id)
         await db.commit()
         return result
     except ValueError as e:
@@ -295,6 +312,13 @@ async def stage_cutoff_fill(pid: UUID, req: CutoffFillRequest, db: AsyncSession,
                         "项目审计年度无法反解，跳过已抽凭证登记（不猜年度）project=%s",
                         pid,
                     )
+        elif req.extraction_type == "cutoff":
+            # 页面截止填充也登记已抽凭证（ADR-13 / R4.14）：凭证影像逐笔提示读 sampled_vouchers。
+            # 截止取数不是统计抽样，不写 sampling_records（那张表按抽样方法学核总体 / 样本量 / 结论）
+            log_row = await _load_log_row(db, result)
+            year = await resolve_project_year(db, pid) if log_row is not None else None
+            if year is not None:
+                await register_sampled_vouchers(db, log=log_row, year=year)
 
         return result
 
