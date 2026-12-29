@@ -675,6 +675,21 @@ async def resolve_published_run(
     return resolved[1] if resolved is not None else None
 
 
+STALE_RUN_MESSAGE = "正式合并报表已过期（子企业审定数或集团架构已变化），请点「更新合并结果」重新生成"
+
+
+async def latest_run_is_stale(db: AsyncSession, project_id: UUID, year: int) -> bool:
+    """最近一次合并报表运行已被标过期（子企业试算变化 / 集团架构变化 / 运行后输入变化）。"""
+    status = (await db.execute(
+        sa.select(ReportGenerationRun.status).where(
+            ReportGenerationRun.project_id == project_id,
+            ReportGenerationRun.year == year,
+            ReportGenerationRun.operation_id.is_not(None),
+        ).order_by(ReportGenerationRun.started_at.desc(), ReportGenerationRun.id.desc()).limit(1)
+    )).scalar_one_or_none()
+    return status == "stale"
+
+
 async def published_report_payload(
     db: AsyncSession,
     project_id: UUID,
@@ -694,7 +709,8 @@ async def published_report_payload(
     if run is None:
         raise ReportRunError(
             "PUBLISHED_REPORT_NOT_FOUND",
-            "当前项目年度没有已发布的合并报表，请先完成“更新合并结果”",
+            STALE_RUN_MESSAGE if await latest_run_is_stale(db, project_id, year)
+            else "当前项目年度没有已发布的合并报表，请先完成“更新合并结果”",
             status_code=409,
         )
     rows = copy.deepcopy((run.rows_json or {}).get(report_type) or [])

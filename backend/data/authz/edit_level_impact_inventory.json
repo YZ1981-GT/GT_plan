@@ -3305,6 +3305,48 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/projects/{project_id}/consistency-check"
+      ],
+      "file": "app/routers/consistency.py",
+      "form": "require_project_access",
+      "function": "get_consistency",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
+        "POST /api/projects/{project_id}/consistency-check/run"
+      ],
+      "file": "app/routers/consistency.py",
+      "form": "require_project_access",
+      "function": "run_consistency",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "DELETE /api/cell-comments/{project_id}/{year}/{comment_id}"
       ],
       "file": "app/routers/consol_cell_comments.py",
@@ -16115,6 +16157,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/projects/{project_id}/trust-score"
+      ],
+      "file": "app/routers/trust_score.py",
+      "form": "require_project_access",
+      "function": "get_trust_score",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "POST /api/projects/{project_id}/ledger/sample-vouchers/batch"
       ],
       "file": "app/routers/voucher_links.py",
@@ -21373,9 +21436,9 @@
     },
     "system": {
       "direct_comparisons": 0,
-      "endpoints": 409,
-      "files": 78,
-      "gate_points": 415
+      "endpoints": 412,
+      "files": 80,
+      "gate_points": 418
     },
     "unregistered": {
       "direct_comparisons": 10,
@@ -21392,8 +21455,8 @@
   },
   "totals": {
     "direct_comparisons": 11,
-    "endpoints": 937,
-    "files": 269,
-    "gate_points": 1000
+    "endpoints": 940,
+    "files": 271,
+    "gate_points": 1003
   }
 }

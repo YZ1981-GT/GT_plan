@@ -207,10 +207,12 @@ async def _on_note_section_saved_mark_consol_stale(event: Any) -> None:
         async with async_session_factory() as db:
             note_section, section_title = await _resolve_saved_note_section(db, entity_project_id, year, saved)
             affected = await _affected_consol_sections(db, entity_project_id, note_section, section_title)
+            trees: dict = {}
             for section_id, consol_pids in affected.items():
+                # 前 N 名表不建映射绑定：合并项目已由该企业的其他绑定确认（_affected_consol_sections），照样标记
                 result = await on_note_section_saved(
                     db, entity_project_id=entity_project_id, section_id=section_id,
-                    year=year, consol_project_ids=consol_pids,
+                    year=year, consol_project_ids=consol_pids, allow_unbound=True, trees=trees,
                 )
                 for item in (result or {}).get("affected_projects", []):
                     pid = UUID(item["consol_project_id"])

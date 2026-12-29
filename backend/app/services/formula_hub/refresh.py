@@ -303,17 +303,35 @@ async def _notes_step(db: Any, project_id: uuid.UUID, year: int, ctx: dict[str, 
 StepFn = Callable[[Any, uuid.UUID, int, dict[str, Any]], Awaitable[dict[str, Any]]]
 
 
+async def _audited_digest(project_id: uuid.UUID, year: int, session_factory: Callable[[], Any]) -> str | None:
+    """本项目试算表审定数摘要；读失败返回 None（按「可能变了」照常通知，宁可多标不漏标）。"""
+    from app.services.consol_trial_stale_handler import audited_digest
+
+    try:
+        async with session_factory() as db:
+            return await audited_digest(db, project_id, year)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("统一刷新读取审定数摘要失败 project=%s year=%s：%s", project_id, year, exc)
+        return None
+
+
 async def _notify_consol_parents(
     project_id: uuid.UUID, year: int, summary: Any, session_factory: Callable[[], Any],
+    tb_before: str | None = None,
 ) -> Any:
     """试算表已重算并提交 ⇒ 上级合并项目标待更新（spec consol-standalone-linkage-gaps R1）。
 
     不发 ``TRIAL_BALANCE_UPDATED``：其公式推送订阅者会在后台再推一遍，与本任务的推送步骤争锁。
-    通知失败只写进摘要，不让重算步骤失败。
+    ``tb_before`` 是重算前的审定数摘要：重算后摘要相同 ⇒ 审定数没变，不通知（合并只读审定数，
+    原先每次刷新都把合并试算与正式报表整体标过期）。通知失败只写进摘要，不让重算步骤失败。
     """
     from app.services.consol_trial_stale_handler import notify_consol_parents_tb_changed
 
     out = dict(summary) if isinstance(summary, dict) else {}
+    if tb_before is not None and await _audited_digest(project_id, year, session_factory) == tb_before:
+        out["consol_parents_notified"] = 0
+        out["consol_notify_skipped"] = "审定数未变化，未通知上级合并项目"
+        return out
     try:
         parents = await notify_consol_parents_tb_changed(project_id, year, session_factory=session_factory)
         out["consol_parents_notified"] = len(parents)
@@ -434,6 +452,7 @@ async def run_refresh(
                 results[step].update(status="skipped", reason="底稿关联有冲突或失败，禁止传播旧值")
                 failed.add(step)
                 continue
+        tb_before = await _audited_digest(project_id, year, session_factory) if step == "recalc_tb" else None
         step_started = time.monotonic()
         results[step].update(status="running", started_at=datetime.now(timezone.utc).isoformat())
         try:
@@ -452,7 +471,7 @@ async def run_refresh(
             business_partial = (step == "link_workpapers" and isinstance(summary, dict)
                                 and summary.get("linkage_status") == "partially_failed")
             if step == "recalc_tb" and not skipped:
-                summary = await _notify_consol_parents(project_id, year, summary, session_factory)
+                summary = await _notify_consol_parents(project_id, year, summary, session_factory, tb_before)
                 summary = await _pl_carryforward_notice(project_id, year, summary, session_factory)
             results[step].update(status="partially_failed" if business_partial else "skipped" if skipped else "completed",
                                  summary=summary, reason=summary.get("reason") if skipped else None)

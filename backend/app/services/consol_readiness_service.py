@@ -49,7 +49,16 @@ def _tree(facts: dict[str, Any]) -> DomainReadiness:
         blockers.append("未构建企业树")
     elif facts.get("node_count", 0) < 2:
         blockers.append("企业树少于 2 个节点（至少需要一个子公司）")
-    return DomainReadiness("tree", _status(blockers), "企业树", dict(facts), blockers)
+    status = _status(blockers)
+    # 数据节点没有单体项目 / 没有本年度试算表：合并取数按 0 计入，原先没有任何提示。只提示不阻断。
+    zero = facts.get("zero_leaves") or []
+    if not blockers and zero:
+        status = "warning"
+        for item in zero[:5]:
+            blockers.append(f"「{item['name']}」{item['reason']}，合并时按 0 计入")
+        if len(zero) > 5:
+            blockers.append(f"另有 {len(zero) - 5} 个企业同样按 0 计入")
+    return DomainReadiness("tree", status, "企业树", dict(facts), blockers)
 
 
 def _worksheet(facts: dict[str, Any]) -> DomainReadiness:
@@ -95,10 +104,10 @@ def _calc(facts: dict[str, Any]) -> DomainReadiness:
 
 def _report(facts: dict[str, Any]) -> DomainReadiness:
     blockers: list[str] = []
-    if not facts.get("has_published_run"):
+    if facts.get("report_run_stale"):
+        blockers.append("正式报表已过期（子企业审定数或集团架构已变化），需重新更新合并结果")
+    elif not facts.get("has_published_run"):
         blockers.append("没有已发布的正式报表运行")
-    elif facts.get("report_run_stale"):
-        blockers.append("正式报表运行的输入已过期")
     return DomainReadiness("report", _status(blockers), "报表", dict(facts), blockers)
 
 
@@ -325,6 +334,28 @@ def build_role_views(
 # ─────────────────────────────── 装载层（连库） ───────────────────────────────
 
 
+async def _zero_leaves(db: AsyncSession, tree: Any, year: int) -> list[dict[str, str]]:
+    """合并取数会按 0 计入的数据节点：没有单体项目，或单体项目没有本年度试算表（与 load_tb_rows 同口径）。"""
+    from app.models.audit_platform_models import TrialBalance
+    from app.services.consol_calc_basis import data_leaves
+
+    leaves = data_leaves(tree)
+    ids = [n.project_id for n in leaves if n.project_id is not None]
+    with_tb = set((await db.execute(
+        sa.select(TrialBalance.project_id).where(
+            TrialBalance.project_id.in_(ids), TrialBalance.year == year, TrialBalance.is_deleted == sa.false(),
+        ).distinct()
+    )).scalars().all()) if ids else set()
+    out: list[dict[str, str]] = []
+    for node in leaves:
+        name = getattr(node, "display_name", "") or node.company_code or node.node_key
+        if node.project_id is None:
+            out.append({"node_key": node.node_key, "name": name, "reason": "本年度没有单体项目"})
+        elif node.project_id not in with_tb:
+            out.append({"node_key": node.node_key, "name": name, "reason": "本年度没有试算表"})
+    return out
+
+
 async def load_readiness_facts(
     db: AsyncSession, project_id: UUID, year: int,
 ) -> dict[str, dict[str, Any]]:
@@ -332,7 +363,7 @@ async def load_readiness_facts(
     from app.models.consol_note_data_models import ConsolNoteData
     from app.models.consol_worksheet_data_models import ConsolWorksheetData
     from app.models.consolidation_models import ConsolTrial, EliminationEntry
-    from app.services.consol_report_run_service import resolve_published_run
+    from app.services.consol_report_run_service import latest_run_is_stale, resolve_published_run
     from app.services.consol_tree_service import build_tree, iter_nodes
 
     # tree
@@ -341,6 +372,7 @@ async def load_readiness_facts(
     if tree is not None:
         tree_facts["node_count"] = sum(1 for _ in iter_nodes(tree))
         tree_facts["root_node_key"] = tree.node_key
+        tree_facts["zero_leaves"] = await _zero_leaves(db, tree, year)
 
     # worksheet
     ws_count = (await db.execute(
@@ -402,11 +434,12 @@ async def load_readiness_facts(
     published_run = await resolve_published_run(db, project_id, year)
     report_facts: dict[str, Any] = {
         "has_published_run": published_run is not None,
+        # 只读现有运行状态（子企业试算变化 / 集团架构变化 / 运行后输入变化时被标 stale），不重算版本向量
+        "report_run_stale": published_run is None and await latest_run_is_stale(db, project_id, year),
     }
     if published_run is not None:
         report_facts["report_run_id"] = str(published_run.id)
         report_facts["report_row_count"] = published_run.row_count
-        report_facts["report_run_stale"] = False  # 真正的 stale 判定需要 version vector 重算，这里只读现有 status
 
     # note
     note_rows = (await db.execute(

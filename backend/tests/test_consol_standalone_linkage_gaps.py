@@ -16,7 +16,11 @@ from sqlalchemy import select
 from sqlalchemy.dialects.sqlite.base import SQLiteTypeCompiler
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from decimal import Decimal
+
+from app.models.audit_platform_models import AccountCategory, TrialBalance
 from app.models.base import Base, ProjectStatus
+from app.models.report_generation_models import ReportGenerationRun
 from app.models.consol_note_data_models import ConsolNoteData
 from app.models.consolidation_models import ConsolTrial
 from app.models.core import Project
@@ -108,7 +112,30 @@ async def _note_reasons(db: AsyncSession) -> dict[tuple[uuid.UUID, str], str | N
 
 
 async def _recalc_ok(db, project_id, year, ctx):
+    """重算改了审定数（新写一行 1002 审定数）。"""
+    db.add(TrialBalance(project_id=project_id, year=year, company_code=A, standard_account_code="1002",
+                        account_name="银行存款", account_category=AccountCategory.asset,
+                        audited_amount=Decimal(str(100 + len(_writes)))))
+    _writes.append(project_id)
     return {"recalculated": True}
+
+
+_writes: list[uuid.UUID] = []
+
+
+async def _recalc_same(db, project_id, year, ctx):
+    """重算跑完但审定数一分未变（单体统一刷新最常见的情形）。"""
+    return {"recalculated": True}
+
+
+def _published_run(pid: uuid.UUID) -> ReportGenerationRun:
+    return ReportGenerationRun(project_id=pid, year=Y, trigger="refresh_all", status="succeeded",
+                               calc_version=1, operation_id=uuid.uuid4())
+
+
+async def _run_status(db: AsyncSession, run_id: uuid.UUID) -> str:
+    db.expire_all()
+    return (await db.get(ReportGenerationRun, run_id)).status
 
 
 async def _recalc_fail(db, project_id, year, ctx):
@@ -118,8 +145,10 @@ async def _recalc_fail(db, project_id, year, ctx):
 @pytest.mark.asyncio
 async def test_refresh_recalc_tb_notifies_every_consol_ancestor(db, sse):
     rows = await _seed_tree(db)
-    db.add_all([_trial(rows["p_c"].id), _trial(rows["g_c"].id), _trial(rows["b_c"].id)])
+    runs = {k: _published_run(rows[k].id) for k in ("p_c", "g_c", "b_c")}
+    db.add_all([_trial(rows["p_c"].id), _trial(rows["g_c"].id), _trial(rows["b_c"].id), *runs.values()])
     await db.commit()
+    run_ids = {k: r.id for k, r in runs.items()}
     sse.clear()
 
     result = await hub_refresh.run_refresh(
@@ -132,6 +161,67 @@ async def test_refresh_recalc_tb_notifies_every_consol_ancestor(db, sse):
     assert step["summary"] == {"recalculated": True, "consol_parents_notified": 2}
     assert await _stale_trials(db) == {rows["p_c"].id, rows["g_c"].id}, "中间层与顶层都标待更新，兄弟层不动"
     assert sse == [("push_stale", rows["p_c"].id), ("push_stale", rows["g_c"].id)]
+    # 正式合并报表运行同口径标过期（原先只标合并试算，报表仍显示「正式结果」）
+    assert await _run_status(db, run_ids["p_c"]) == "stale"
+    assert await _run_status(db, run_ids["g_c"]) == "stale"
+    assert await _run_status(db, run_ids["b_c"]) == "succeeded", "兄弟层的正式报表不动"
+    # 页面读正式结果时说明是「已过期」而不是「从没发布」
+    from app.services.consol_report_run_service import (
+        STALE_RUN_MESSAGE, ReportRunError, latest_run_is_stale, published_report_payload,
+    )
+
+    assert await latest_run_is_stale(db, rows["g_c"].id, Y) is True
+    assert await latest_run_is_stale(db, rows["b_c"].id, Y) is False
+    with pytest.raises(ReportRunError) as err:
+        await published_report_payload(db, rows["g_c"].id, Y, "balance_sheet")
+    assert err.value.message == STALE_RUN_MESSAGE
+
+
+@pytest.mark.asyncio
+async def test_refresh_without_audited_change_does_not_notify(db, sse):
+    """重算后审定数一分未变 ⇒ 不通知上级（真库 216 行合并试算假过期的根因）。"""
+    rows = await _seed_tree(db)
+    db.add(TrialBalance(project_id=rows["a"].id, year=Y, company_code=A, standard_account_code="1002",
+                        account_name="银行存款", account_category=AccountCategory.asset,
+                        audited_amount=Decimal("50.00")))
+    run = _published_run(rows["p_c"].id)
+    db.add_all([_trial(rows["p_c"].id), _trial(rows["g_c"].id), run])
+    await db.commit()
+    run_id = run.id
+    sse.clear()
+
+    result = await hub_refresh.run_refresh(
+        project_id=rows["a"].id, year=Y, actor_id=uuid.uuid4(), steps=["recalc_tb"],
+        step_fns={"recalc_tb": _recalc_same}, session_factory=_factory,
+    )
+    step = result["steps"]["recalc_tb"]
+    assert step["status"] == "completed"
+    assert step["summary"]["consol_parents_notified"] == 0
+    assert step["summary"]["consol_notify_skipped"] == "审定数未变化，未通知上级合并项目"
+    assert await _stale_trials(db) == set()
+    assert await _run_status(db, run_id) == "succeeded"
+    assert sse == []
+
+
+@pytest.mark.asyncio
+async def test_audited_digest_ignores_non_audited_noise(db):
+    """摘要只看审定数：金额写法不同（50 vs 50.00）视为同一数，审定数改一分即不同。"""
+    from app.services.consol_trial_stale_handler import audited_digest
+
+    rows = await _seed_tree(db)
+    tb = TrialBalance(project_id=rows["a"].id, year=Y, company_code=A, standard_account_code="1002",
+                      account_name="银行存款", account_category=AccountCategory.asset,
+                      audited_amount=Decimal("50"))
+    db.add(tb)
+    await db.commit()
+    before = await audited_digest(db, rows["a"].id, Y)
+    tb.audited_amount = Decimal("50.00")
+    tb.unadjusted_amount = Decimal("1")
+    await db.commit()
+    assert await audited_digest(db, rows["a"].id, Y) == before
+    tb.audited_amount = Decimal("50.01")
+    await db.commit()
+    assert await audited_digest(db, rows["a"].id, Y) != before
 
 
 @pytest.mark.asyncio

@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.redis import get_redis
-from app.deps import get_current_user
+from app.deps import require_project_access
 from app.models.core import User
 from app.services import trust_score_service as svc
 
@@ -33,7 +33,8 @@ async def get_trust_score(
     project_id: UUID,
     context: str = Query(..., description="上下文标识，如 workpaper:D2-1|cells.B5"),
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    # 读的是本项目的修改历史 / AI 痕迹 / 穿透链路：原先只校验登录，任何登录用户可读任意项目（2026-12-29 合并右键接入时补）
+    _user: User = Depends(require_project_access("readonly")),
 ) -> dict:
     """获取指定上下文的数据信任度聚合信息。
 

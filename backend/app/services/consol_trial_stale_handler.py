@@ -1,7 +1,7 @@
 """P1 — 子公司试算表更新 → 母公司合并 trial stale 标记.
 
 监听 TRIAL_BALANCE_UPDATED 事件：当某子公司 trial_balance 审定数变更时，
-反向查找其所有 parent 合并项目，把对应 consol_trial 行标记 is_stale=true，
+反向查找其所有 parent 合并项目，把对应 consol_trial 行标记 is_stale=true、正式合并报表运行标 stale，
 并广播 SSE ``consol.push_stale``（合并推送结果过期，spec consol-elimination-single-source-push 需求 8.3）。
 
 设计定位：stale 是**观测/提示**机制，不自动重算（用户决定何时重算）。
@@ -60,7 +60,7 @@ async def notify_consol_parents_tb_changed(
     *,
     session_factory: Any = None,
 ) -> list[UUID]:
-    """子企业试算表已变（且已提交）⇒ 全部上级合并项目的合并试算标待更新 + 推 ``consol.push_stale``。
+    """子企业试算表已变（且已提交）⇒ 全部上级合并项目的合并试算与正式报表运行标待更新 + 推 ``consol.push_stale``。
 
     事件 handler 与公式管理中心统一刷新共用（spec consol-standalone-linkage-gaps R1：统一刷新不发
     ``TRIAL_BALANCE_UPDATED``，否则公式推送订阅者会在后台再推一遍、与刷新任务的推送步骤争锁）。
@@ -78,6 +78,11 @@ async def notify_consol_parents_tb_changed(
         total = 0
         for parent_id in parents:
             total += await mark_consol_trial_stale(parent_id, year, db)
+        # 正式合并报表运行同样按这批子企业数取数：与集团架构变化同一口径标过期（运行状态 stale ⇒
+        # 页面与签字/导出不再把旧结果当正式结果，需重新「更新合并结果」）。
+        from app.services.group_links import _mark_consol_reports_stale
+
+        await _mark_consol_reports_stale(db, set(parents), year)
         await db.commit()
 
     # spec consol-elimination-single-source-push 需求 8.3：只标过期、不自动推送；
@@ -135,6 +140,36 @@ async def mark_consol_trial_stale(
     except Exception as err:
         logger.warning("mark_consol_trial_stale failed: %s", err)
         return 0
+
+
+async def audited_digest(db: Any, project_id: UUID, year: int) -> str:
+    """单体试算表审定数的摘要（合并个别数只读审定数，``consol_calc_basis_io.load_tb_rows`` 同口径）。
+
+    单体统一刷新用它判断重算前后审定数是否真的变了：没变就不通知上级合并项目，
+    否则每次刷新都会把合并试算与正式报表整体标过期（2026-12-29 真库 216 行假过期）。
+    """
+    import hashlib
+    import json
+    from decimal import Decimal
+
+    import sqlalchemy as sa
+
+    from app.models.audit_platform_models import TrialBalance
+
+    rows = (await db.execute(
+        sa.select(TrialBalance.standard_account_code, TrialBalance.company_code, TrialBalance.audited_amount)
+        .where(
+            TrialBalance.project_id == project_id,
+            TrialBalance.year == year,
+            TrialBalance.is_deleted == sa.false(),
+        )
+    )).all()
+    canonical = sorted(
+        (str(code or ""), str(company or ""),
+         None if amount is None else str(Decimal(str(amount)).quantize(Decimal("0.01"))))
+        for code, company, amount in rows
+    )
+    return hashlib.sha256(json.dumps(canonical, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def register_consol_trial_stale_handler(event_bus: Any) -> None:

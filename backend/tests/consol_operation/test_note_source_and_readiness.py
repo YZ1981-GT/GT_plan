@@ -101,6 +101,34 @@ class TestReadiness:
         domains = build_readiness(facts)
         report = next(d for d in domains if d.domain == "report")
         assert report.status == "not_ready"
+        assert report.blockers == ["没有已发布的正式报表运行"]
+
+    def test_zero_leaves_warn_on_tree_without_blocking(self):
+        """数据节点没有单体项目 / 没有试算表 ⇒ 企业树域告警（按 0 计入），不进阻断清单。"""
+        facts = {"tree": {"has_tree": True, "node_count": 10, "zero_leaves": [
+            {"node_key": "G:parent", "name": "集团（单体母公司户）", "reason": "本年度没有单体项目"},
+            {"node_key": "B:subsidiary", "name": "B子公司", "reason": "本年度没有试算表"},
+        ]}}
+        domains = build_readiness(facts)
+        tree = next(d for d in domains if d.domain == "tree")
+        assert tree.status == "warning"
+        assert tree.blockers == ["「集团（单体母公司户）」本年度没有单体项目，合并时按 0 计入",
+                                 "「B子公司」本年度没有试算表，合并时按 0 计入"]
+        overall = readiness_payload(domains)["blockers"]
+        assert not any("按 0 计入" in b for b in overall), "告警不计入阻断"
+
+    def test_zero_leaves_over_five_are_summarised(self):
+        zero = [{"node_key": f"C{i}:subsidiary", "name": f"C{i}", "reason": "本年度没有试算表"} for i in range(7)]
+        tree = next(d for d in build_readiness({"tree": {"has_tree": True, "node_count": 9, "zero_leaves": zero}})
+                    if d.domain == "tree")
+        assert len(tree.blockers) == 6 and tree.blockers[-1] == "另有 2 个企业同样按 0 计入"
+
+    def test_stale_published_report_says_why(self):
+        """最近一次正式运行被标过期（子企业试算变化）⇒ 阻断原因写明「已过期」，不是「没有发布」。"""
+        facts = {"report": {"has_published_run": False, "report_run_stale": True}}
+        report = next(d for d in build_readiness(facts) if d.domain == "report")
+        assert report.status == "not_ready"
+        assert report.blockers == ["正式报表已过期（子企业审定数或集团架构已变化），需重新更新合并结果"]
 
     def test_stale_notes_block(self):
         facts = {"note": {"total_sections": 5, "stale_count": 2, "pending_mappings": 0}}

@@ -2,11 +2,11 @@
 
 核心功能：
 - generate_consol_reports — 复用 Phase 1 Report_Engine，数据源切换为 consol_trial.consol_amount
-- generate_consol_workpaper — 生成合并底稿.xlsx
 - verify_balance — 合并资产负债表平衡校验
 
 合并附注不在本服务：个别数按已确认映射从单体附注拉取（``consol_note_subtree_reaggregate``），
-原 7 骨架章节生成器无调用方，已于 2026-10-22 删除（consol-note-header-library-and-node-reaggregate R6.1）。
+原四页签合并底稿生成器（generate_consol_workpaper）无调用方，2026-12-29 删除；合并工作底稿文件走
+``consol_artifact_service``（kind=consol_workpaper）。原 7 骨架章节生成器无调用方，已于 2026-10-22 删除（consol-note-header-library-and-node-reaggregate R6.1）。
 
 Validates: Requirements (Phase 2 合并报表)
 """
@@ -16,8 +16,6 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
-from io import BytesIO
-from pathlib import Path
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -25,7 +23,6 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 if TYPE_CHECKING:
-    import openpyxl
     from app.services.consol_calc_basis import CalcBasis
 
 from app.models.consolidation_models import (
@@ -47,7 +44,6 @@ from app.services.consol_tree_service import TreeNode
 from app.models.consolidation_schemas import (
     ConsolTrialRow,
     BalanceCheckResult,
-    ConsolWorkpaperResult,
     ConsolReportRow,
 )
 from app.services.goodwill_service import get_goodwill_list
@@ -350,9 +346,6 @@ class ConsolReportService:
         total_liabilities = Decimal("0")
         total_equity = Decimal("0")
 
-        # 商誉科目代码（常见代码，需与 account_chart 对应）
-        goodwill_code_patterns = ["商誉", "1604", "1n"]
-
         for row in consol_rows:
             amount = row.consol_amount or Decimal("0")
             category = row.account_category
@@ -364,367 +357,39 @@ class ConsolReportService:
             elif category == AccountCategory.equity:
                 total_equity += amount
 
-        # 获取少数股东权益
+        # 少数股东权益 / 商誉只作展示：合并试算的权益与资产已含抵销分录生成的少数股东权益与商誉科目，
+        # 与正式路径（按报表合计行判）同口径。原先把计算表里的两项再加一遍 ⇒ 同一批数据两条路径结论不同。
         mi_records = await get_mi_list(self.db, project_id, year)
-        mi_total = sum(
-            (r.minority_equity or Decimal("0")) for r in mi_records
-        )
-
-        equity_with_mi = total_equity + mi_total
-
-        # 获取商誉
+        mi_total = sum((r.minority_equity or Decimal("0")) for r in mi_records)
         gw_records = await get_goodwill_list(self.db, project_id, year)
-        gw_total = sum(
-            (r.carrying_amount or Decimal("0")) for r in gw_records
-        )
-
-        # 资产包含商誉
-        assets_with_goodwill = total_assets + gw_total
+        gw_total = sum((r.carrying_amount or Decimal("0")) for r in gw_records)
 
         # 校验：资产为 0 一律不算平（右侧也约为 0 ⇒ 合并试算未算出数，无法判断）
-        difference = assets_with_goodwill - (total_liabilities + equity_with_mi)
-        is_balanced = assets_with_goodwill != 0 and abs(difference) < BALANCE_TOLERANCE
+        difference = total_assets - (total_liabilities + total_equity)
+        is_balanced = total_assets != 0 and abs(difference) < BALANCE_TOLERANCE
         status = "balanced" if is_balanced else (
-            "unknown" if assets_with_goodwill == 0 and abs(difference) < BALANCE_TOLERANCE else "unbalanced")
+            "unknown" if total_assets == 0 and abs(difference) < BALANCE_TOLERANCE else "unbalanced")
 
         issues = []
         if status == "unknown":
             issues.append("合并试算表资产与负债、权益合计均约为 0，无法判断资产负债表是否平衡")
         elif not is_balanced:
             issues.append(
-                f"资产负债表不平衡（含商誉 {gw_total}）："
-                f"资产 {assets_with_goodwill} ≠ 负债 {total_liabilities} + 权益 {equity_with_mi}，"
+                f"资产负债表不平衡：资产 {total_assets} ≠ 负债 {total_liabilities} + 权益 {total_equity}，"
                 f"差额 {difference}"
             )
 
         return BalanceCheckResult(
             is_balanced=is_balanced,
             status=status,
-            total_assets=assets_with_goodwill,
+            total_assets=total_assets,
             total_liabilities=total_liabilities,
-            total_equity=equity_with_mi,
+            total_equity=total_equity,
             minority_interest=mi_total,
             goodwill=gw_total,
             difference=difference,
             issues=issues,
         )
-
-    # ------------------------------------------------------------------
-    # 生成合并底稿
-    # ------------------------------------------------------------------
-
-    async def generate_consol_workpaper(
-        self,
-        project_id: UUID,
-        year: int,
-    ) -> ConsolWorkpaperResult:
-        """
-        生成合并底稿.xlsx。
-
-        包含 4 个 Sheet：
-        1. 各公司审定数并列（列=公司，行=科目）
-        2. 抵消分录汇总（按类型分组）
-        3. 合并试算表（汇总数/调整/抵消/合并数）
-        4. 勾稽校验（资产=负债+权益、借贷平衡等）
-
-        Returns:
-            ConsolWorkpaperResult: 包含文件路径或 BytesIO
-        """
-        try:
-            import openpyxl
-            from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
-            from openpyxl.utils import get_column_letter
-        except ImportError:
-            raise ImportError("openpyxl 未安装，请执行: pip install openpyxl")
-
-        wb = openpyxl.Workbook()
-
-        # Sheet 1: 各公司审定数并列
-        await self._create_company_trial_sheet(wb, project_id, year)
-
-        # Sheet 2: 抵消分录汇总
-        await self._create_elimination_sheet(wb, project_id, year)
-
-        # Sheet 3: 合并试算表
-        await self._create_consol_trial_sheet(wb, project_id, year)
-
-        # Sheet 4: 勾稽校验
-        await self._create_verification_sheet(wb, project_id, year)
-
-        # 保存到 BytesIO
-        output = BytesIO()
-        wb.save(output)
-        output.seek(0)
-
-        return ConsolWorkpaperResult(
-            file_data=output.getvalue(),
-            file_name=f"合并底稿_{year}.xlsx",
-            sheet_count=4,
-            message="合并底稿生成成功",
-        )
-
-    async def _create_company_trial_sheet(
-        self,
-        wb: "openpyxl.Workbook",
-        project_id: UUID,
-        year: int,
-    ) -> None:
-        """Sheet 1: 各公司审定数并列"""
-        from openpyxl.utils import get_column_letter
-
-        ws = wb.active
-        ws.title = "各公司审定数"
-
-        # 获取合并范围内的公司
-        companies_result = await self.db.execute(
-            sa.select(Company)
-            .join(ConsolScope, sa.and_(
-                ConsolScope.company_code == Company.company_code,
-                ConsolScope.project_id == project_id,
-                ConsolScope.year == year,
-                ConsolScope.is_included.is_(True),
-            ))
-            .where(
-                Company.project_id == project_id,
-                Company.is_active.is_(True),
-                Company.is_deleted.is_(False),
-            )
-        )
-        companies = list(companies_result.scalars().all())
-
-        # 获取所有试算表科目
-        codes_result = await self.db.execute(
-            sa.select(TrialBalance.standard_account_code)
-            .where(
-                TrialBalance.project_id == project_id,
-                TrialBalance.year == year,
-                TrialBalance.is_deleted.is_(False),
-            )
-            .distinct()
-            .order_by(TrialBalance.standard_account_code)
-        )
-        all_codes = list(codes_result.all())
-
-        # 批量预加载 (company_code, account_code) → audited_amount，避免 N×M 查询
-        company_codes = [c.company_code for c in companies]
-        tb_result = await self.db.execute(
-            sa.select(
-                TrialBalance.company_code,
-                TrialBalance.standard_account_code,
-                TrialBalance.audited_amount,
-            ).where(
-                TrialBalance.project_id == project_id,
-                TrialBalance.year == year,
-                TrialBalance.company_code.in_(company_codes) if company_codes else sa.false(),
-                TrialBalance.is_deleted.is_(False),
-            )
-        )
-        tb_map: dict[tuple[str, str], Decimal] = {}
-        for cc, code, amount in tb_result.all():
-            tb_map[(cc, code)] = amount if amount is not None else Decimal("0")
-
-        # 表头：公司名称
-        ws.cell(row=1, column=1, value="科目代码")
-        ws.cell(row=1, column=2, value="科目名称")
-        for i, company in enumerate(companies, start=3):
-            ws.cell(row=1, column=i, value=company.company_name)
-
-        # 填充数据
-        for row_idx, (code,) in enumerate(all_codes, start=2):
-            ws.cell(row=row_idx, column=1, value=code)
-
-            # 获取该科目在每个公司的审定数
-            for col_idx, company in enumerate(companies, start=3):
-                amount = tb_map.get((company.company_code, code), Decimal("0"))
-                ws.cell(row=row_idx, column=col_idx, value=float(amount))
-
-            # 汇总数列
-            total_col = len(companies) + 3
-            if row_idx == 2:
-                ws.cell(row=1, column=total_col, value="合计（审定数）")
-
-            # 计算合计
-            formula = f"=SUM({get_column_letter(3)}{row_idx}:{get_column_letter(len(companies) + 2)}{row_idx})"
-            ws.cell(row=row_idx, column=total_col, value=formula)
-
-        # 设置列宽
-        ws.column_dimensions['A'].width = 15
-        ws.column_dimensions['B'].width = 25
-        for i in range(3, len(companies) + 4):
-            ws.column_dimensions[get_column_letter(i)].width = 15
-
-    async def _create_elimination_sheet(
-        self,
-        wb: "openpyxl.Workbook",
-        project_id: UUID,
-        year: int,
-    ) -> None:
-        """Sheet 2: 抵消分录汇总"""
-        ws = wb.create_sheet(title="抵消分录汇总")
-
-        # 表头
-        headers = ["分录号", "类型", "描述", "科目代码", "科目名称", "借方金额", "贷方金额", "状态", "是否连续编制"]
-        for col, header in enumerate(headers, start=1):
-            ws.cell(row=1, column=col, value=header)
-
-        # 获取抵消分录
-        entries_result = await self.db.execute(
-            sa.select(EliminationEntry)
-            .where(
-                EliminationEntry.project_id == project_id,
-                EliminationEntry.year == year,
-                EliminationEntry.is_deleted.is_(False),
-            )
-            .order_by(EliminationEntry.entry_no, EliminationEntry.id)
-        )
-        entries = list(entries_result.scalars().all())
-
-        for row_idx, entry in enumerate(entries, start=2):
-            ws.cell(row=row_idx, column=1, value=entry.entry_no or "")
-            ws.cell(row=row_idx, column=2, value=entry.entry_type.value if entry.entry_type else "")
-            ws.cell(row=row_idx, column=3, value=entry.description or "")
-            ws.cell(row=row_idx, column=4, value=entry.account_code or "")
-            ws.cell(row=row_idx, column=5, value=entry.account_name or "")
-            ws.cell(row=row_idx, column=6, value=float(entry.debit_amount or Decimal("0")))
-            ws.cell(row=row_idx, column=7, value=float(entry.credit_amount or Decimal("0")))
-            ws.cell(row=row_idx, column=8, value=entry.review_status.value if entry.review_status else "")
-            ws.cell(row=row_idx, column=9, value="是" if entry.is_continuous else "否")
-
-        # 汇总行
-        last_row = len(entries) + 2
-        ws.cell(row=last_row, column=1, value="合计")
-        ws.cell(row=last_row, column=6, value=f"=SUM(F2:F{last_row - 1})")
-        ws.cell(row=last_row, column=7, value=f"=SUM(G2:G{last_row - 1})")
-
-        # 设置列宽
-        ws.column_dimensions['A'].width = 12
-        ws.column_dimensions['B'].width = 18
-        ws.column_dimensions['C'].width = 40
-        ws.column_dimensions['D'].width = 12
-        ws.column_dimensions['E'].width = 25
-        ws.column_dimensions['F'].width = 15
-        ws.column_dimensions['G'].width = 15
-        ws.column_dimensions['H'].width = 12
-        ws.column_dimensions['I'].width = 15
-
-    async def _create_consol_trial_sheet(
-        self,
-        wb: "openpyxl.Workbook",
-        project_id: UUID,
-        year: int,
-    ) -> None:
-        """Sheet 3: 合并试算表"""
-        ws = wb.create_sheet(title="合并试算表")
-
-        # 表头
-        headers = ["科目代码", "科目名称", "类别", "个别报表合计", "合并调整", "合并抵消", "合并数"]
-        for col, header in enumerate(headers, start=1):
-            ws.cell(row=1, column=col, value=header)
-
-        # 获取合并试算表数据
-        consol_result = await self.db.execute(
-            sa.select(ConsolTrial)
-            .where(
-                ConsolTrial.project_id == project_id,
-                ConsolTrial.year == year,
-                ConsolTrial.is_deleted.is_(False),
-            )
-            .order_by(ConsolTrial.standard_account_code)
-        )
-        consol_rows = list(consol_result.scalars().all())
-
-        for row_idx, ct_row in enumerate(consol_rows, start=2):
-            ws.cell(row=row_idx, column=1, value=ct_row.standard_account_code)
-            ws.cell(row=row_idx, column=2, value=ct_row.account_name or "")
-            ws.cell(row=row_idx, column=3, value=ct_row.account_category.value if ct_row.account_category else "")
-            ws.cell(row=row_idx, column=4, value=float(ct_row.individual_sum or Decimal("0")))
-            ws.cell(row=row_idx, column=5, value=float(ct_row.consol_adjustment or Decimal("0")))
-            ws.cell(row=row_idx, column=6, value=float(ct_row.consol_elimination or Decimal("0")))
-            ws.cell(row=row_idx, column=7, value=float(ct_row.consol_amount or Decimal("0")))
-
-        # 设置列宽
-        ws.column_dimensions['A'].width = 15
-        ws.column_dimensions['B'].width = 25
-        ws.column_dimensions['C'].width = 12
-        ws.column_dimensions['D'].width = 18
-        ws.column_dimensions['E'].width = 15
-        ws.column_dimensions['F'].width = 15
-        ws.column_dimensions['G'].width = 18
-
-    async def _create_verification_sheet(
-        self,
-        wb: "openpyxl.Workbook",
-        project_id: UUID,
-        year: int,
-    ) -> None:
-        """Sheet 4: 勾稽校验"""
-        from openpyxl.styles import Font
-
-        ws = wb.create_sheet(title="勾稽校验")
-
-        # 获取平衡校验结果
-        balance_result = await self.verify_balance(project_id, year)
-
-        # 校验项目
-        ws.cell(row=1, column=1, value="合并报表勾稽校验")
-        ws.cell(row=1, column=1).font = Font(bold=True, size=14)
-
-        check_items = [
-            ("1. 资产负债表平衡校验", ""),
-            ("  资产总计", float(balance_result.total_assets)),
-            ("  负债总计", float(balance_result.total_liabilities)),
-            ("  所有者权益合计", float(balance_result.total_equity)),
-            ("  其中：少数股东权益", float(balance_result.minority_interest or Decimal("0"))),
-            ("  其中：商誉", float(balance_result.goodwill or Decimal("0"))),
-            ("  差额（资产-负债-权益）", float(balance_result.difference)),
-            ("  校验结果", "通过 ✓" if balance_result.is_balanced
-             else "无法判断" if balance_result.status == "unknown" else "不通过 ✗"),
-        ]
-
-        for row_idx, (label, value) in enumerate(check_items, start=3):
-            ws.cell(row=row_idx, column=1, value=label)
-            ws.cell(row=row_idx, column=2, value=value)
-
-        # 借贷平衡校验（抵消分录）
-        row_idx = len(check_items) + 5
-        ws.cell(row=row_idx, column=1, value="2. 抵消分录借贷平衡校验")
-        ws.cell(row=row_idx, column=1).font = Font(bold=True)
-
-        entries_result = await self.db.execute(
-            sa.select(EliminationEntry).where(
-                EliminationEntry.project_id == project_id,
-                EliminationEntry.year == year,
-                EliminationEntry.is_deleted.is_(False),
-            )
-        )
-        entries = list(entries_result.scalars().all())
-
-        total_debit = sum(e.debit_amount or Decimal("0") for e in entries)
-        total_credit = sum(e.credit_amount or Decimal("0") for e in entries)
-        debit_credit_diff = total_debit - total_credit
-
-        check_items2 = [
-            ("  抵消分录借方合计", float(total_debit)),
-            ("  抵消分录贷方合计", float(total_credit)),
-            ("  差额", float(debit_credit_diff)),
-            ("  校验结果", "通过 ✓" if abs(debit_credit_diff) < BALANCE_TOLERANCE else "不通过 ✗"),
-        ]
-
-        for i, (label, value) in enumerate(check_items2, start=1):
-            ws.cell(row=row_idx + i, column=1, value=label)
-            ws.cell(row=row_idx + i, column=2, value=value)
-
-        # 问题列表
-        if balance_result.issues:
-            issue_row = row_idx + len(check_items2) + 2
-            ws.cell(row=issue_row, column=1, value="发现问题：")
-            ws.cell(row=issue_row, column=1).font = Font(bold=True, color="FF0000")
-            for i, issue in enumerate(balance_result.issues, start=1):
-                ws.cell(row=issue_row + i, column=1, value=f"  • {issue}")
-
-        # 设置列宽
-        ws.column_dimensions['A'].width = 50
-        ws.column_dimensions['B'].width = 20
 
 
 # ============================================================================
@@ -763,13 +428,3 @@ async def verify_balance_sync(
     """资产负债表平衡校验（async）"""
     service = ConsolReportService(db)
     return await service.verify_balance(project_id, year)
-
-
-async def generate_consol_workpaper_sync(
-    db: AsyncSession,
-    project_id: UUID,
-    year: int,
-) -> ConsolWorkpaperResult:
-    """生成合并底稿（async）"""
-    service = ConsolReportService(db)
-    return await service.generate_consol_workpaper(project_id, year)

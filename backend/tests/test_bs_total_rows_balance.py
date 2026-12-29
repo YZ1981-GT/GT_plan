@@ -158,6 +158,33 @@ async def test_verify_balance_uses_exact_total_rows(template):
 
 
 @pytest.mark.asyncio
+async def test_fallback_from_consol_trial_does_not_add_minority_and_goodwill_twice():
+    """报表未生成时按合并试算配平：少数股东权益 / 商誉只展示、不再额外加进权益 / 资产（与正式路径同口径）。
+
+    合并试算的权益已含抵销分录生成的少数股东权益科目；原先再加一遍计算表 ⇒ 平的数据被判不平。
+    """
+    from app.models.consolidation_models import AccountCategory, ConsolTrial, GoodwillCalc, MinorityInterest
+    from app.services.consol_report_service import ConsolReportService
+    from tests.formula_settings._env import add_project, make_db
+
+    async with make_db(extra_models=(ConsolTrial, MinorityInterest, GoodwillCalc)) as factory:
+        async with factory() as db:
+            pid = await add_project(db, "合并配平回退", report_scope="consolidated")
+            for code, cat, amount in (("1001", AccountCategory.asset, "1000"), ("2202", AccountCategory.liability, "600"),
+                                      ("4001", AccountCategory.equity, "400")):
+                db.add(ConsolTrial(project_id=pid, year=2025, standard_account_code=code, account_name=code,
+                                   account_category=cat, consol_amount=D(amount)))
+            db.add(MinorityInterest(project_id=pid, year=2025, subsidiary_company_code="S", minority_equity=D("80")))
+            db.add(GoodwillCalc(project_id=pid, year=2025, subsidiary_company_code="S", carrying_amount=D("30")))
+            await db.commit()
+        async with factory() as db:
+            result = await ConsolReportService(db).verify_balance(pid, 2025)
+    assert (result.status, result.is_balanced) == ("balanced", True)
+    assert (result.total_assets, result.total_equity, result.difference) == (D("1000"), D("400"), D("0"))
+    assert (result.minority_interest, result.goodwill) == (D("80"), D("30")), "两项照常展示"
+
+
+@pytest.mark.asyncio
 async def test_verify_balance_zero_slot_is_unknown_not_balanced():
     from app.services.consol_report_service import ConsolReportService
     from tests.formula_settings._env import make_db

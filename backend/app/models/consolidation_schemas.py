@@ -659,12 +659,6 @@ class ConsolReportRow(BaseModel):
     is_stale: bool = False
 
 
-class ConsolWorkpaperResult(BaseModel):
-    """合并底稿生成结果"""
-    file_name: str
-    file_data: bytes | None = None
-
-
 class BalanceCheckResult(BaseModel):
     """资产负债表平衡校验结果"""
     is_balanced: bool

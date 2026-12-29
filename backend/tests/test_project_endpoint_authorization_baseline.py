@@ -467,7 +467,9 @@ def _scan_identity_only() -> list[tuple[str, str]]:
 #: 底稿序时账分析一端点补项目只读门，降 6；远端头那 2 个新增的仅登录端点不在本 spec 范围，仍计在 148 里。
 #: 2026-11-12 现算 146（本 spec R2.6 向导保存与确认改挂项目级 edit 门，减少 2）。
 #: 2026-12-28 现算 145：高级查询死代码清退删除只挂登录校验的 ``GET /api/custom-query/index-health``（v1.0.703）。
-_IDENTITY_ONLY_BASELINE = 145
+#: 2026-12-29 现算 142（HEAD 143）：数字信任度 ``GET /api/projects/{pid}/trust-score`` 改挂项目 readonly 门
+#: （合并右键接入时发现任何登录用户都能读任意项目的修改历史 / AI 痕迹）；下调锁住成果。
+_IDENTITY_ONLY_BASELINE = 142
 
 
 def test_identity_only_endpoints_do_not_grow():
