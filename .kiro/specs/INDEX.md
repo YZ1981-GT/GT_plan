@@ -550,6 +550,8 @@
 
 | spec | 进度 | 一句话 |
 |------|------|--------|
+| [`voucher-sampling-subject-rules`](voucher-sampling-subject-rules/tasks.md) | ✅ 16/16（2026-12-29 收口；陕西华氏浏览器测完已还原；目录不归档） | **抽凭按科目规则抽、参数由用户判断，截止性测试完善**：一键抽凭按测试类型两段抽取；截止窗口排除结转损益；确认写入沿用预检指纹；凭证影像只提示不阻断签字 |
+| [`cutoff-panel-params-persistence`](cutoff-panel-params-persistence/tasks.md) | ✅ 7/7（2026-12-29；陕西华氏 D2 无截止测试页签未实测） | **截止面板参数保存**：用户改动才写回、只读不写。D2 / E1 / G11 / G12 分键；F2 主窗按账到单据取期前、单据到账取期后 |
 | [`dashboard-consistency-gate-source`](dashboard-consistency-gate-source/tasks.md) | ✅ 7/7（2026-12-28 实施，待推送归档） | **项目看板「数据一致性」改用一致性门禁结果**：旧接口 6 项只有调整额一项真比数（其余有数据就通过 / 写死通过 / 出错也算通过），改为返回门禁五态结果 + 调整额一项、出错显示未执行、端点补 readonly 鉴权 |
 ### 一.1 已完成 / 已归档的历史行（append-only，不回填改写）
 
