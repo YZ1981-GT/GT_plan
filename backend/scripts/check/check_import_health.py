@@ -87,6 +87,9 @@ _DYNAMIC_REEXPORT_PACKAGES: set[str] = {
 _GETATTR_MODULES: set[str] = {
     "app.services.guidance_inventory",
     "app.services.guidance_source_refs",
+    # spec 合并模块改进批 #5b：伴生模块用 __getattr__ 从宿主懒取纯函数/类型，
+    # 宿主尾部 re-export 伴生的连库函数（双向环由此消除）——静态扫描判不出懒解析。
+    "app.services.consol_calc_basis_io",
 }
 
 # 已知的未创建模块（条件开关=False 的预留接口）
