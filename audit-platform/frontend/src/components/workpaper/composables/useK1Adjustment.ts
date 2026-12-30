@@ -65,9 +65,6 @@ const LEGACY_RJE_TOTAL = 'K1-1-rje-total'
 const WP_CODE = 'K1'
 const BALANCE_TOLERANCE = 0.01
 
-/** 中央模块同步：含这些科目前缀即视为其他应收款相关 */
-const K1_RELATED_PREFIXES = ['1221', '1231', '6702', '6603', '1002', '1122', '1123', '2241']
-
 export const K1_CATEGORY_OPTIONS: readonly K1AdjCategory[] = ['账项调整', '报表调整', '其他']
 
 export const K1_ADJ_ACCOUNT_OPTIONS = [
@@ -127,11 +124,6 @@ function categoryFromEntryType(et: 'AJE' | 'RJE'): K1AdjCategory {
   return et === 'RJE' ? '报表调整' : '账项调整'
 }
 
-function isK1RelatedAccount(code: string): boolean {
-  const c = String(code || '')
-  return K1_RELATED_PREFIXES.some((p) => c === p || c.startsWith(p))
-}
-
 function isReceivableAccount(code: string): boolean {
   const c = String(code || '')
   return c === '1221' || c.startsWith('1221')
@@ -140,6 +132,18 @@ function isReceivableAccount(code: string): boolean {
 function isBadDebtAccount(code: string): boolean {
   const c = String(code || '')
   return c === '1231' || c.startsWith('1231') || /坏账/.test(c)
+}
+
+/** 应收票据 / 应收账款 / 预付 / 长期应收款等的坏账准备子目（1231-01/02/04/05），不属于其他应收款 */
+const OTHER_BAD_DEBT_SUBCODE = /^1231[-.]?0[1245]/
+
+/**
+ * 计入 K1 坏账净额的科目：手工行用 1231、调整分录模块用 1231-03（其他应收款坏账准备）。
+ * 与试算表口径一致（后端 K1 附注只扣 1231-03），同一分录组里的 1231-02 行不算进来。
+ */
+export function isK1BadDebtAccount(code: string): boolean {
+  const c = String(code || '')
+  return !OTHER_BAD_DEBT_SUBCODE.test(c) && isBadDebtAccount(c)
 }
 
 function entryTypeFromModule(t: string | undefined): 'AJE' | 'RJE' {
@@ -229,7 +233,7 @@ export function readK14AdjustmentNets(allResponses: Map<string, any>): K14Adjust
         if (isRje) receivableRjeNet += net
         else receivableAjeNet += net
       }
-      if (isBadDebtAccount(r.accountCode)) {
+      if (isK1BadDebtAccount(r.accountCode)) {
         if (isRje) badDebtRjeNet += net
         else badDebtAjeNet += net
       }
@@ -723,8 +727,9 @@ export function useK1Adjustment(params: {
         lastSyncMsg.value = '未设置审计年度，无法读取调整分录'
         return 0
       }
+      // 只取已审批的分录组：试算表与 K1 附注都只计已审批调整（与后端 recalc_adjustments 同口径）
       const res: any = await api.get(adjPaths.list(projectId), {
-        params: { year, page: 1, page_size: 200 },
+        params: { year, page: 1, page_size: 200, review_status: 'approved' },
         _silent: true,
       } as any)
       const items = res?.data?.data?.items ?? res?.data?.items ?? res?.items ?? []
@@ -735,15 +740,14 @@ export function useK1Adjustment(params: {
 
       const imported: K1AdjustmentRow[] = []
       for (const item of items) {
+        if (item.review_status && String(item.review_status) !== 'approved') continue
         const lines = item.line_items || item.lines || []
-        const hasRelated = lines.some((li: any) =>
-          isK1RelatedAccount(li.standard_account_code || li.account_code),
-        )
-        if (!hasRelated) continue
-        const has1221 = lines.some((li: any) =>
-          isReceivableAccount(li.standard_account_code || li.account_code),
-        )
-        if (!has1221) continue
+        // 有 1221 行或 1231-03 行的分录组才同步（只调坏账准备的分录组原先被漏掉）
+        const touchesK1 = lines.some((li: any) => {
+          const code = String(li.standard_account_code || li.account_code || '')
+          return isReceivableAccount(code) || isK1BadDebtAccount(code)
+        })
+        if (!touchesK1) continue
 
         const groupId = String(item.entry_group_id || item.id || '')
         const et = entryTypeFromModule(item.adjustment_type || item.type)
@@ -779,7 +783,7 @@ export function useK1Adjustment(params: {
       _persist([...manual, ...imported])
       lastSyncMsg.value = imported.length
         ? `已同步 ${imported.length} 行`
-        : '调整分录模块中无含 1221 的相关分录'
+        : '调整分录模块中没有已审批的 1221 / 1231-03 分录'
       return imported.length
     } catch {
       lastSyncMsg.value = '同步失败，请稍后重试'
