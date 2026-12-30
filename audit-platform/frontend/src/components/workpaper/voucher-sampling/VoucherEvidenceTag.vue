@@ -15,6 +15,7 @@ import { attachments as P_att } from '@/services/apiPaths'
 import AttachmentEyeButton from '@/components/attachment/AttachmentEyeButton.vue'
 import { rowVoucherKey } from '@/components/attachment/rowEvidence'
 import { metaOf, markAttachmentOpened } from '../composables/shared/voucherCheckFill'
+import { rebaseChecklistVersions, type ChecklistVersionChange } from '@/composables/workpaper/checklistCas'
 import {
   EVIDENCE_MAX_UPLOAD_BYTES,
   uploadWorkpaperEvidence,
@@ -118,11 +119,13 @@ async function onPreviewOpened(): Promise<void> {
   const rowId = String(row.rowId || row.id || '')
   if (!wpId.value || (!meta?.lfp && !rowId)) return
   try {
-    await http.post(`/api/projects/${props.projectId}/sampling/ledger/opened`, {
+    const res = await http.post(`/api/projects/${props.projectId}/sampling/ledger/opened`, {
       wp_id: wpId.value,
       line_fp: meta?.lfp || '',
       row_id: rowId,
     }, { _silent: true } as any)
+    // 服务端改写了本页的条目：保存基线前移，否则下一次保存 409
+    rebaseChecklistVersions((res?.data as { versions?: ChecklistVersionChange[] } | undefined)?.versions)
   } catch {
     // 预览不因记账失败中断。行上已记下 opened，保存底稿时仍在。
   }

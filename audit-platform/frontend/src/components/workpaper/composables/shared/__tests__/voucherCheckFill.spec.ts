@@ -284,8 +284,11 @@ describe('mergeVoucherCheckRows：追加去重 / 替换只动本阶段抽凭行 
     expect(rowData.approvalOk).toBe('')
     expect(rowData.checks).toEqual([false, false, false, false, false])
     expect(rowData.conclusion).toBe('待核实')
-    expect(adoptCheckSuggestion(rowData, 'approvalOk', { by: '张三', at })).toBe(true)
-    expect(rowData.approvalOk).toBe('yes')
+    // 没有服务端写入值时不改行（换算只在后端 values 里做）
+    expect(adoptCheckSuggestion(rowData, 'approvalOk', { by: '张三', at, value: undefined })).toBe(false)
+    expect(rowData.approvalOk).toBe('')
+    expect(adoptCheckSuggestion(rowData, 'approvalOk', { by: '张三', at, value: 'Y' })).toBe(true)
+    expect(rowData.approvalOk).toBe('Y')
     expect((rowData.checks as boolean[])[0]).toBe(false)
     expect(rowData.conclusion).toBe('待核实')
     expect('approvalOk' in ((rowData._gt as { ai_adopt: Record<string, unknown> }).ai_adopt)).toBe(true)

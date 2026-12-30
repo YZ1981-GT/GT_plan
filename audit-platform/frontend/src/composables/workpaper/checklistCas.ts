@@ -119,12 +119,48 @@ export function isNonRetryableChecklistSaveError(error: unknown): boolean {
  * 版本只取服务端 GET/PUT 回执，不自行生成。严格请求更新既有行却没有版本时，后端会
  * 返回 428；这里不偷偷补一次 GET，因为那会把“本地是基于哪一版编辑的”改写成当前版。
  */
+/** 页面外的服务端写入（抽凭台账采纳 / 填入 / AI 草稿）回执里的版本变化 */
+export interface ChecklistVersionChange {
+  item_id: string
+  /** 写之前的版本；页面手里正是这个版本时才换 */
+  previous?: string | null
+  version?: string | null
+}
+
+const liveVersionMaps = new Set<WeakRef<Map<string, string>>>()
+
+/**
+ * 服务端在页面之外改写了已打开底稿的条目（行上「采纳」「填入」「生成检查记录」走台账接口）：
+ * 把各编辑器的保存基线从 previous 换成 version，否则下一次保存被判「已被其他客户端修改」（409）。
+ *
+ * 只换「本地版本 === previous」的条目：本地基线已是别的版本（他处又改过、或本页已保存过）就不动，
+ * 由原有冲突处理接手。返回换了几处。
+ */
+export function rebaseChecklistVersions(changes: readonly ChecklistVersionChange[] | null | undefined): number {
+  let count = 0
+  for (const ref of [...liveVersionMaps]) {
+    const map = ref.deref()
+    if (!map) {
+      liveVersionMaps.delete(ref)
+      continue
+    }
+    for (const change of changes ?? []) {
+      if (!change?.item_id || !change.previous || !change.version) continue
+      if (map.get(change.item_id) !== change.previous) continue
+      map.set(change.item_id, change.version)
+      count += 1
+    }
+  }
+  return count
+}
+
 export function createChecklistCasClient(put: ChecklistPut = api.put): {
   remember(source: unknown): void
   version(itemId: string): string | undefined
   save(input: ChecklistCasSaveInput): Promise<unknown>
 } {
   const versions = new Map<string, string>()
+  liveVersionMaps.add(new WeakRef(versions))
 
   function remember(source: unknown): void {
     for (const item of sourceItems(source)) {

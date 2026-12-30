@@ -4,7 +4,8 @@
     <!-- 阶段 / 来源 / 配对（共享回填函数写的行元数据） -->
     <el-table-column label="来源" width="150">
       <template #default="{ row }">
-        <VoucherRowMetaCell :row="row" :locked="isRowLocked?.(row) ?? false" :project-id="projectId" :year="year" />
+        <VoucherRowMetaCell :row="row" :locked="isRowLocked?.(row) ?? false" :project-id="projectId" :year="year"
+          @filled="(field: string, value: unknown) => emit('update', row.rowKey, field, value)" />
       </template>
     </el-table-column>
 

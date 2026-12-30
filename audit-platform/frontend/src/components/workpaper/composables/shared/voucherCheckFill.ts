@@ -86,9 +86,11 @@ export interface VoucherRowMeta {
 }
 
 export interface AiSuggestion {
-  v: 'yes' | 'no' | 'unknown'
+  /** fill = 截止表单据侧「填入」建议（spec voucher-evidence-recognition-ai R8.4），带 value */
+  v: 'yes' | 'no' | 'unknown' | 'fill'
   why: string
   at: string
+  value?: string
 }
 
 export interface AiAdopt {
@@ -146,7 +148,7 @@ const PHASES: ReadonlySet<string> = new Set(['preliminary', 'final'])
 const SOURCES: ReadonlySet<string> = new Set(['engine', 'attach', 'manual'])
 const STATUSES: ReadonlySet<string> = new Set(['paired', 'multi', 'large', 'unknown_side'])
 const SURVIVAL_STATUSES: ReadonlySet<string> = new Set(['unchanged', 'modified', 'renumbered', 'deleted'])
-const AI_VERDICTS: ReadonlySet<string> = new Set(['yes', 'no', 'unknown'])
+const AI_VERDICTS: ReadonlySet<string> = new Set(['yes', 'no', 'unknown', 'fill'])
 
 function readAi(raw: unknown): VoucherRowMeta['ai'] {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
@@ -155,6 +157,12 @@ function readAi(raw: unknown): VoucherRowMeta['ai'] {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue
     const row = item as Record<string, unknown>
     if (!AI_VERDICTS.has(String(row.v)) || typeof row.why !== 'string' || typeof row.at !== 'string') continue
+    if (row.v === 'fill') {
+      // 「填入」建议没有值就没有意义，丢掉；页面保存时原样带回 value
+      if (typeof row.value !== 'string' || !row.value) continue
+      out[key] = { v: 'fill', why: row.why, at: row.at, value: row.value }
+      continue
+    }
     out[key] = { v: row.v as AiSuggestion['v'], why: row.why, at: row.at }
   }
   return Object.keys(out).length ? out : undefined
@@ -181,14 +189,12 @@ function checkPathParts(path: string): Array<string | number> {
   return path.split('.').filter(Boolean).map((part) => (/^\d+$/.test(part) ? Number(part) : part))
 }
 
-/** 文本格写入建议值 v；布尔格写成 true/false/null，避免「no」被勾选框当成已勾。 */
-export function cellForVerdict(verdict: 'yes' | 'no' | 'unknown', current: unknown): unknown {
-  if (typeof current === 'boolean') return verdict === 'yes' ? true : verdict === 'no' ? false : null
-  return verdict
-}
-
-/** 按字段路径写入核对列。`checks.0` 进数组，不把整段路径当顶层键。 */
-export function writeCheckCell(row: Record<string, unknown>, path: string, verdict: 'yes' | 'no' | 'unknown'): void {
+/**
+ * 按字段路径写入核对列。`checks.0` 进数组，不把整段路径当顶层键。
+ * `value` 是服务端换好的页面选项（如「不恰当」「√」、true / null），这里不再自己换算：
+ * 换算规则只在 backend/data/voucher_check_criteria.json 的 values 里维护一份。
+ */
+export function writeCheckCell(row: Record<string, unknown>, path: string, value: unknown): void {
   const parts = checkPathParts(path)
   if (!parts.length) return
   let parent: any = row
@@ -216,11 +222,10 @@ export function writeCheckCell(row: Record<string, unknown>, path: string, verdi
   const leaf = parts[parts.length - 1]
   if (typeof leaf === 'number') {
     if (!Array.isArray(parent)) return
-    const current = leaf < parent.length ? parent[leaf] : false
     while (parent.length <= leaf) parent.push(false)
-    parent[leaf] = cellForVerdict(verdict, current)
+    parent[leaf] = value
   } else {
-    parent[leaf] = cellForVerdict(verdict, parent[leaf])
+    parent[leaf] = value
   }
   if (path.includes('.')) delete row[path]
 }
@@ -249,19 +254,19 @@ export function markAttachmentOpened(row: Record<string, unknown>): void {
 }
 
 /**
- * 单行采纳：把建议值写入核对列，并记采纳人与时间。未点到的列不动，不写结论。
- * 批量校验在服务端；这里只做页面上人点的那一列。
+ * 单行采纳后同步本地行：写入服务端已存的值，并记采纳人与时间。未点到的列不动，不写结论。
+ * 采纳本身由服务端做（换成页面选项、写库）；这里只让页面与库一致，之后页面保存不会把它冲掉。
  */
 export function adoptCheckSuggestion(
   row: Record<string, unknown>,
   key: string,
-  actor: { by: string; at: string },
+  actor: { by: string; at: string; value: unknown },
 ): boolean {
   const meta = row[META_KEY] as Record<string, unknown> | undefined
   const ai = meta?.ai as Record<string, AiSuggestion> | undefined
   const suggestion = ai?.[key]
-  if (!suggestion || !AI_VERDICTS.has(suggestion.v) || !actor.by || !actor.at) return false
-  writeCheckCell(row, key, suggestion.v)
+  if (!suggestion || !AI_VERDICTS.has(suggestion.v) || !actor.by || !actor.at || actor.value === undefined) return false
+  writeCheckCell(row, key, actor.value)
   const adopt = ensureAdopt(row)
   const prev = adopt[key] ?? {}
   const opened = prev.opened === true || adopt[OPENED_KEY]?.opened === true

@@ -28,6 +28,7 @@ import { Plus } from '@element-plus/icons-vue'
 import type { CutoffConfig, ExtractedVoucher, FillMode } from '../../composables/useCutoffAutoSampling'
 import { D4_MAIN_REVENUE_STANDARD } from '../../composables/d4AccountScope'
 import RowEvidenceEye from '@/components/attachment/RowEvidenceEye.vue'
+import VoucherRowMetaCell from '../../voucher-sampling/VoucherRowMetaCell.vue'
 import { rowEvidenceCell, useRowEvidence } from '@/components/attachment/rowEvidence'
 
 const GtCutoffAutoSampling = defineAsyncComponent(() => import('../../cutoff/GtCutoffAutoSampling.vue'))
@@ -159,6 +160,8 @@ function addRow() {
 }
 function removeRow(id: string) { if (props.isReadonly) return; rows.value = rows.value.filter(r => r.id !== id); persistAll() }
 function onCellChange(row: CutoffForwardRow) { row.isCutoff = checkCutoff(row); persistAll() }
+/** 「来源」列「填入」写库成功后：本地行同步该字段，再按两侧日期重算跨期并保存（spec voucher-evidence-recognition-ai R8.4） */
+function onFilled(row: CutoffForwardRow, field: string, value: unknown) { (row as unknown as Record<string, unknown>)[field] = value; onCellChange(row) }
 
 // ─── OCR handlers ────────────────────────────────────────────────────
 async function handleOcrUpload(rowId: string, file: File) {
@@ -499,6 +502,14 @@ defineExpose({ handleExportTemplate, handleExportData, handleImportClick })
       <el-table :data="rows" border stripe class="cutoff-table" :row-class-name="rowClassName">
         <el-table-column label="序号" width="55" align="center" fixed>
           <template #default="{ $index }">{{ $index + 1 }}</template>
+        </el-table-column>
+
+        <!-- 来源 / 选取原因 / AI 识别（共用「来源」列组件） -->
+        <el-table-column label="来源" width="170">
+          <template #default="{ row }">
+            <VoucherRowMetaCell :row="row" :locked="isReadonly" :project-id="projectId" :year="samplingYear"
+              @filled="(field: string, value: unknown) => onFilled(row, field, value)" />
+          </template>
         </el-table-column>
 
         <!-- 记账凭证 -->

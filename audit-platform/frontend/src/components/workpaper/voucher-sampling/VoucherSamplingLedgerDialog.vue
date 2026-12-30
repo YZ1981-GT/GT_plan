@@ -117,9 +117,13 @@
                 </el-table-column>
                 <el-table-column prop="source_label" label="来源" width="80" />
                 <el-table-column prop="phase_label" label="阶段" width="56" />
-                <el-table-column label="操作" width="88">
+                <el-table-column label="操作" width="176">
                   <template #default="{ row: p }">
                     <el-button link type="primary" size="small" data-testid="ledger-open-wp" @click="openWorkpaper(p)">打开底稿</el-button>
+                    <el-button
+                      link type="primary" size="small" :disabled="busy || !deletable([p]).length"
+                      data-testid="ledger-draft-note" @click="draftNote(p)"
+                    >生成检查记录</el-button>
                   </template>
                 </el-table-column>
                 <el-table-column label="核对" width="64">
@@ -207,6 +211,9 @@
           </el-table-column>
         </el-table>
       </el-tab-pane>
+      <el-tab-pane :label="`抽凭小结（${summarySheets.length}）`" name="summary" lazy>
+        <VoucherSampleSummaryPanel :project-id="projectId" :sheets="summarySheets" :batch-ids="activeBatchIds" />
+      </el-tab-pane>
     </el-tabs>
 
     <ul v-if="log.length" class="ledger-log" data-testid="ledger-log">
@@ -226,6 +233,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PlatformAiChatPanel from '@/components/ai/PlatformAiChatPanel.vue'
+import VoucherSampleSummaryPanel from './VoucherSampleSummaryPanel.vue'
 import { buildVoucherHost } from '@/composables/useAiHostContext'
 import { voucherViewRoute, workpaperSheetRoute } from './ledgerNavigation'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -245,6 +253,7 @@ import {
 
 interface LedgerPlace {
   wp_id: string
+  item_id: string
   entry_id: string
   container: string
   index: number
@@ -367,11 +376,13 @@ const voucherOptions = ref<VoucherOption[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
 const deleting = ref(false)
 const adopting = ref(false)
+const drafting = ref(false)
 const selectedVouchers = ref<LedgerVoucher[]>([])
 const selectedLines = ref<LedgerPlace[]>([])
 
 const base = computed(() => `/api/projects/${props.projectId}/sampling/ledger`)
-const busy = computed(() => loading.value || uploading.value || recognizing.value || matching.value || deleting.value || adopting.value)
+const busy = computed(() => loading.value || uploading.value || recognizing.value || matching.value || deleting.value
+  || adopting.value || drafting.value)
 /** 当前页签勾选的抽凭表行（凭证清单页勾凭证 = 该凭证的全部行）。 */
 const selectedPlaces = computed(() => deletable(
   tab.value === 'vouchers' ? selectedVouchers.value.flatMap((v) => v.places) : selectedLines.value,
@@ -388,6 +399,37 @@ const filteredVouchers = computed(() => {
 const lines = computed(() => filteredVouchers.value.flatMap((v) =>
   v.places.map((p) => ({ ...p, voucher_date: v.voucher_date, voucher_label: v.voucher_type ? `${v.voucher_type}-${v.voucher_no}` : v.voucher_no }))))
 const recognizable = computed(() => vouchers.value.filter((v) => v.key && v.attachments.length))
+/** 台账里出现过的抽凭表（底稿 + 条目），抽凭小结按表生成 */
+const summarySheets = computed(() => {
+  const seen = new Map<string, { wp_id: string; wp_code: string; sheet_name: string; item_id: string }>()
+  for (const p of vouchers.value.flatMap((v) => v.places)) {
+    if (!p.item_id || p.status === 'row_missing') continue
+    const key = `${p.wp_id}:${p.item_id}`
+    if (!seen.has(key)) seen.set(key, { wp_id: p.wp_id, wp_code: p.wp_code, sheet_name: p.sheet_name, item_id: p.item_id })
+  }
+  return [...seen.values()].sort((a, b) => a.wp_code.localeCompare(b.wp_code) || a.sheet_name.localeCompare(b.sheet_name))
+})
+
+/** 台账行上生成检查记录草稿：按精确位置定位，服务端校验通过才写进底稿行。 */
+async function draftNote(place: LedgerPlace) {
+  if (busy.value) return
+  drafting.value = true
+  try {
+    const res = await http.post(`${base.value}/drafts/check-note`, {
+      wp_id: place.wp_id, entry_id: place.entry_id, container: place.container, index: place.index,
+      line_fp: place.line_fp || '', row_id: place.row_id || '',
+    }, { _silent: true, timeout: 180000 } as any)
+    const data = res.data || {}
+    if (!data.written) ElMessage.warning(data.reason || '检查记录未写入')
+    else if (data.disposition?.available) {
+      ElMessage.warning(`已写入 ${place.wp_code} 检查记录草稿，发现异常：打开底稿后可用本行「异常处置」记入未更正错报或去调整分录`)
+    } else ElMessage.success(`已写入 ${place.wp_code} 检查记录草稿（带「【AI 草稿】」前缀），请打开底稿核对后确认`)
+  } catch (e) {
+    handleApiError(e, '生成检查记录')
+  } finally {
+    drafting.value = false
+  }
+}
 const filesText = computed(() => matchSummary(fileRows.value))
 const summaryText = computed(() => {
   const s = ledger.value?.summary

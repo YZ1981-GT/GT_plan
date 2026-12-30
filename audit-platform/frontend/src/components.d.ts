@@ -2422,6 +2422,7 @@ declare module 'vue' {
     VoucherRowDrop: typeof import('./components/workpaper/voucher-sampling/VoucherRowDrop.vue')['default']
     VoucherRowMetaCell: typeof import('./components/workpaper/voucher-sampling/VoucherRowMetaCell.vue')['default']
     VoucherRowMetaTag: typeof import('./components/workpaper/voucher-sampling/VoucherRowMetaTag.vue')['default']
+    VoucherSampleSummaryPanel: typeof import('./components/workpaper/voucher-sampling/VoucherSampleSummaryPanel.vue')['default']
     VoucherSamplingLedgerDialog: typeof import('./components/workpaper/voucher-sampling/VoucherSamplingLedgerDialog.vue')['default']
     VoucherSurvivalBanner: typeof import('./components/workpaper/voucher-sampling/VoucherSurvivalBanner.vue')['default']
     VRCoverageTab: typeof import('./components/qc/VRCoverageTab.vue')['default']

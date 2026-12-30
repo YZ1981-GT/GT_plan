@@ -121,3 +121,27 @@ describe('checklistCas', () => {
     })
   })
 })
+
+
+describe('rebaseChecklistVersions（页面外的服务端写入后前移保存基线）', () => {
+  it('本地版本等于写前版本时换成写后版本，下一次保存带新版本', async () => {
+    const { createChecklistCasClient, rebaseChecklistVersions } = await import('./checklistCas')
+    const put = vi.fn().mockResolvedValue([{ item_id: 'K8-6-rows', version: 'v3' }])
+    const cas = createChecklistCasClient(put)
+    cas.remember([{ item_id: 'K8-6-rows', version: 'v1' }])
+    expect(rebaseChecklistVersions([{ item_id: 'K8-6-rows', previous: 'v1', version: 'v2' }])).toBeGreaterThanOrEqual(1)
+    expect(cas.version('K8-6-rows')).toBe('v2')
+    await cas.save({ wpId: 'wp-1', items: [{ item_id: 'K8-6-rows', remark: '[]' }] })
+    expect((put.mock.calls[0][1] as any).items[0].if_match).toBe('v2')
+  })
+
+  it('本地已是别的版本时不动（交给原有冲突处理）', async () => {
+    const { createChecklistCasClient, rebaseChecklistVersions } = await import('./checklistCas')
+    const cas = createChecklistCasClient(vi.fn())
+    cas.remember([{ item_id: 'D4-17-rows', version: 'v5' }])
+    rebaseChecklistVersions([{ item_id: 'D4-17-rows', previous: 'v1', version: 'v2' }])
+    expect(cas.version('D4-17-rows')).toBe('v5')
+    rebaseChecklistVersions([{ item_id: 'D4-17-rows', previous: null, version: 'v9' }, null as any])
+    expect(cas.version('D4-17-rows')).toBe('v5')
+  })
+})

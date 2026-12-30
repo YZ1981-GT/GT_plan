@@ -4,9 +4,15 @@
  * 两个组件各有行为用例（VoucherConclusionTag.spec / VoucherDispositionButton.spec）；这里钉住来源列把它们挂上、
  * 传对行与项目（处置另传锁定：年审阶段锁定的预审行不出处置）。78 个凭证检查宿主都经这一列拿到这两项。
  */
-import { describe, expect, it } from 'vitest'
-import { shallowMount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, shallowMount } from '@vue/test-utils'
+import { ref } from 'vue'
 
+vi.mock('@/utils/http', () => ({ default: { post: vi.fn(), get: vi.fn() } }))
+vi.mock('@/utils/errorHandler', () => ({ handleApiError: vi.fn() }))
+
+import http from '@/utils/http'
+import { WorkpaperRuntimeContextKey } from '../../composables/useWorkpaperScaffold'
 import VoucherRowMetaCell from '../VoucherRowMetaCell.vue'
 
 const ROW = { voucherNo: '0003', voucherDate: '2025-01-07', _gt: { vk: JSON.stringify(['2025', '001', '2025-01-07', 'FY', '0003']) } }
@@ -49,25 +55,59 @@ describe('来源列', () => {
     expect(plain.find('[data-testid="voucher-row-ai"]').exists()).toBe(false)
   })
 
-  it('有建议时给出采纳，采纳后显示已采纳', async () => {
+  describe('采纳先由服务端写库（2026-12-29 浏览器实测：只改本地行不落库）', () => {
     const stubs = {
       'el-tag': { template: '<span class="stub-tag" v-bind="$attrs"><slot /></span>' },
       'el-button': { template: '<button v-bind="$attrs"><slot /></button>' },
     }
-    const row = {
+    const aiRow = () => ({
       ...ROW,
-      _gt: {
-        ...ROW._gt,
-        ai: { check1: { v: 'yes', why: '有审批', at: '2026-01-01T00:00:00+00:00' } },
-      },
-    }
-    sessionStorage.setItem('user', JSON.stringify({ full_name: '张三', username: 'zhang' }))
-    const w = shallowMount(VoucherRowMetaCell, { props: { row, projectId: 'p1' }, global: { stubs } })
-    await w.get('[data-testid="voucher-row-ai-adopt"]').trigger('click')
-    expect((row as { approvalOk?: string }).approvalOk).toBeUndefined()
-    expect((row as { check1?: string }).check1).toBe('yes')
-    expect(w.find('[data-testid="voucher-row-ai-adopted"]').exists()).toBe(true)
-    sessionStorage.removeItem('user')
+      rowId: 'r-1',
+      _gt: { ...ROW._gt, lfp: 'fp-1', ai: { check1: { v: 'yes', why: '有审批', at: '2026-01-01T00:00:00+00:00' } } },
+    })
+    const runtime = { wpId: ref('wp-1'), projectId: ref('p1') }
+    const mountWith = (row: Record<string, unknown>, provide: Record<symbol, unknown> = { [WorkpaperRuntimeContextKey as symbol]: runtime }) =>
+      shallowMount(VoucherRowMetaCell, { props: { row, projectId: 'p1' }, global: { stubs, provide } })
+
+    beforeEach(() => {
+      vi.mocked(http.post).mockReset()
+    })
+
+    it('服务端返回采纳人后才改本地行，请求带底稿与分录指纹', async () => {
+      vi.mocked(http.post).mockResolvedValue({
+        data: { adopted: 1, by: '张三', at: '2026-02-01T00:00:00+00:00', written: { check1: '√' } },
+      } as never)
+      const row = aiRow()
+      const w = mountWith(row)
+      await w.get('[data-testid="voucher-row-ai-adopt"]').trigger('click')
+      await flushPromises()
+      expect(http.post).toHaveBeenCalledWith('/api/projects/p1/sampling/ledger/adopt', {
+        mode: 'one', rows: [{ wp_id: 'wp-1', line_fp: 'fp-1', row_id: 'r-1', keys: ['check1'] }],
+      }, expect.anything())
+      // 写的是服务端给的页面选项，不是建议的英文 v
+      expect((row as { check1?: string }).check1).toBe('√')
+      expect((row as any)._gt.ai_adopt.check1.by).toBe('张三')
+      expect(w.find('[data-testid="voucher-row-ai-adopted"]').exists()).toBe(true)
+    })
+
+    it('服务端没采纳时本地核对列不动', async () => {
+      vi.mocked(http.post).mockResolvedValue({ data: { adopted: 0, skipped: [{ reason: '底稿里这一行已变化' }] } } as never)
+      const row = aiRow()
+      const w = mountWith(row)
+      await w.get('[data-testid="voucher-row-ai-adopt"]').trigger('click')
+      await flushPromises()
+      expect((row as { check1?: string }).check1).toBeUndefined()
+      expect((row as any)._gt.ai_adopt).toBeUndefined()
+    })
+
+    it('没有底稿上下文时不发请求、不改行', async () => {
+      const row = aiRow()
+      const w = mountWith(row, {})
+      await w.get('[data-testid="voucher-row-ai-adopt"]').trigger('click')
+      await flushPromises()
+      expect(http.post).not.toHaveBeenCalled()
+      expect((row as { check1?: string }).check1).toBeUndefined()
+    })
   })
 
   it('挂异常处置：传行、项目与锁定', () => {
