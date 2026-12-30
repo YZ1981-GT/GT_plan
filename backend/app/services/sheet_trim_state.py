@@ -18,8 +18,9 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.procedure_models import ProcedureInstance, WorkpaperSheetTrim
+from app.models.workpaper_models import WorkpaperSheetClassification
 from app.services.c_class_trim_profile import (
-    Profile, is_sheet_code, load_profile, program_row_key, sheet_trim_key,
+    INDEX_KEY, Profile, is_sheet_code, load_profile, program_row_key, sheet_trim_key,
 )
 from app.services.procedure_row_trim_service import normalize_program_no
 from app.services.procedure_scope_retention import TrimmedScope
@@ -185,30 +186,161 @@ def project_program_trims(state: SheetTrimState, programs: list[dict], table_cod
 
 
 # ---------------------------------------------------------------------------
+# 整张底稿是否已裁（spec trim-refresh-sampling-defect-closure R1）
+# ---------------------------------------------------------------------------
+#
+# 表级裁剪键是模板页签编码，底稿索引编码来自 wp_account_mapping，两套同号不同义：页签 D2-6 是
+# 「关联方及交易检查表」，底稿 D2-6 是「D2-6至D2-13」整册（打开后 12 张页签）。所以整张底稿只在两种
+# 情况下算已裁：程序行粗裁裁掉了它；或它打开后显示的页签（与 render-config 同源的模板级分类表，按
+# 编码候选取第一个有记录的编码）全部已裁。含审定表、附注等锁定页签的整册永远不会被判为已裁。
+
+#: 分类表的进程内缓存：(行数, 最大更新时间) → 编码 → 页签键
+_WORKBOOK_CACHE: dict[str, object] = {"sig": None, "map": {}}
+WORKPAPER_JUDGE_CACHE_KEY = "workpaper_trim_judge"
+
+
+async def load_workbook_sheet_keys(db: AsyncSession) -> Mapping[str, frozenset[str]]:
+    """底稿编码 → 打开后显示的页签键（去掉底稿目录与旧页签）。分类表有记录但没有可判定页签的编码映射到空集。"""
+    cls = WorkpaperSheetClassification
+    sig = tuple((await db.execute(sa.select(sa.func.count(cls.id), sa.func.max(cls.updated_at)))).one())
+    if _WORKBOOK_CACHE["sig"] == sig:
+        return _WORKBOOK_CACHE["map"]  # type: ignore[return-value]
+    keys: dict[str, set[str]] = {}
+    for code, name in (await db.execute(sa.select(cls.wp_code, cls.sheet_name))).all():
+        norm = str(code or "").strip().upper()
+        if not norm:
+            continue
+        bucket = keys.setdefault(norm, set())
+        key = sheet_trim_key(name)
+        if key and key != INDEX_KEY:
+            bucket.add(key)
+    frozen = {code: frozenset(v) for code, v in keys.items()}
+    _WORKBOOK_CACHE.update(sig=sig, map=frozen)
+    return frozen
+
+
+@dataclass(frozen=True)
+class WorkpaperTrimJudge:
+    """一个项目的整张底稿裁剪判定（看板、逾期、经理看板、列表、委派、QC、归档、导出包共用）。"""
+
+    state: SheetTrimState
+    workbooks: Mapping[str, frozenset[str]]
+
+    def sheet_keys(self, wp_code: str | None) -> frozenset[str]:
+        from app.services.wp_classification_service import WpClassificationService
+
+        code = str(wp_code or "").strip().upper()
+        for candidate in WpClassificationService._build_wp_code_candidates(code) if code else ():
+            if candidate in self.workbooks:
+                return self.workbooks[candidate]
+        return frozenset()
+
+    def reason(self, wp_code: str | None) -> str | None:
+        """已整张裁掉 ⇒ 理由；否则 None。"""
+        code = str(wp_code or "").strip().upper()
+        if not code:
+            return None
+        verdict = self.state.scope.decided_by(code)
+        if verdict is not None and verdict[1]:
+            return f"随程序行 {verdict[0]} 裁剪：{self.state.row_reasons.get(verdict[0]) or '未填写理由'}"
+        keys = sorted(self.sheet_keys(code))
+        if not keys:
+            return None
+        reasons = [self.state.reason(k) for k in keys]
+        if not all(reasons):
+            return None
+        return reasons[0] if len(keys) == 1 else f"所含 {len(keys)} 张表均已裁剪：{reasons[0]}"
+
+    def is_trimmed(self, wp_code: str | None) -> bool:
+        return self.reason(wp_code) is not None
+
+
+async def load_workpaper_trim_judge(db: AsyncSession, project_id: UUID) -> WorkpaperTrimJudge:
+    """读整张底稿裁剪判定；读取失败抛错（委派等 fail-closed 入口直接用，显示类入口用 :func:`try_load_workpaper_trim_judge`）。"""
+    pid = project_id if isinstance(project_id, UUID) else UUID(str(project_id))
+    cache = db.info.setdefault(WORKPAPER_JUDGE_CACHE_KEY, {})
+    if pid not in cache:
+        async with db.begin_nested():
+            cache[pid] = WorkpaperTrimJudge(await load_sheet_trim_state(db, pid), await load_workbook_sheet_keys(db))
+    return cache[pid]
+
+
+async def try_load_workpaper_trim_judge(db: AsyncSession | None, project_id) -> WorkpaperTrimJudge | None:
+    """显示类入口：读取失败只记 warning 返回 None（按未裁剪显示）。"""
+    if db is None or not project_id:
+        return None
+    try:
+        return await load_workpaper_trim_judge(db, project_id)
+    except Exception as exc:  # noqa: BLE001 — 显示增强，失败按「不标记」降级
+        logger.warning("整张底稿裁剪判定读取失败，按未裁剪显示 project=%s: %s", project_id, exc)
+        return None
+
+
+async def trimmed_workpaper_ids(db: AsyncSession, project_id, wp_ids=None, *, strict: bool = False) -> dict[str, str]:
+    """本项目整张已裁剪的底稿：``working_paper.id``（字符串）→ 理由；``wp_ids`` 给定时只看这些。
+
+    QC 汇总、归档完整性、导出包共用（spec trim-refresh-sampling-defect-closure R8）。
+    ``strict=False`` 读不到判定返回空（按未裁剪处理，不少报未签字 / 不少导出）；``strict=True`` 抛错。
+    """
+    from app.models.workpaper_models import WorkingPaper, WpIndex
+
+    judge = await (load_workpaper_trim_judge if strict else try_load_workpaper_trim_judge)(db, project_id)
+    if judge is None:
+        return {}
+    pid = project_id if isinstance(project_id, UUID) else UUID(str(project_id))
+    stmt = sa.select(WorkingPaper.id, WpIndex.wp_code).join(WpIndex, WorkingPaper.wp_index_id == WpIndex.id).where(
+        WorkingPaper.project_id == pid, WorkingPaper.is_deleted == sa.false(), WpIndex.is_deleted == sa.false())
+    if wp_ids is not None:
+        ids = []
+        for raw in wp_ids:
+            try:
+                ids.append(UUID(str(raw)))
+            except ValueError:
+                continue
+        if not ids:
+            return {}
+        stmt = stmt.where(WorkingPaper.id.in_(ids))
+    out: dict[str, str] = {}
+    for wp_id, code in (await db.execute(stmt)).all():
+        if reason := judge.reason(code):
+            out[str(wp_id)] = reason
+    return out
+
+
+def reset_workbook_cache() -> None:
+    """测试用：换库后清掉分类表缓存。"""
+    _WORKBOOK_CACHE.update(sig=None, map={})
+
+
+def clear_trim_caches(db: AsyncSession) -> None:
+    """写裁剪记录 / 程序行状态的一方调用：同一会话里之后的判定按新记录。"""
+    db.info.pop(STATE_CACHE_KEY, None)
+    db.info.pop(WORKPAPER_JUDGE_CACHE_KEY, None)
+
+
+# ---------------------------------------------------------------------------
 # 底稿工作台列表用：按 wp_code 给行打已裁标记（看板 _trimmed_predicate 同一口径的行级版）
 # ---------------------------------------------------------------------------
 
 async def annotate_wp_code_rows(db: AsyncSession, project_id, rows: list[dict],
                                 code_field: str = "wp_code") -> int:
-    """原地给 ``rows`` 里每个 dict 加 ``trimmed`` / ``trim_reason``（整张底稿编码已被裁掉的）。
+    """原地给 ``rows`` 里每个 dict 加 ``trimmed`` / ``trim_reason``（整张底稿已被裁掉的）。
 
-    判定与看板统计（``wp_progress_service._trimmed_predicate``）同一来源：表级裁剪记录
-    （``workpaper_sheet_trims``，键即整张底稿编码）∪ 粗裁（``TrimmedScope``）。读取失败
-    返回 False 不打标（fail-open，列表不因统计增强整体 500）。返回打标行数。
+    判定与看板统计（``wp_progress_service._trimmed_predicate``）同一实现 :class:`WorkpaperTrimJudge`。
+    读取失败不打标（fail-open，列表不因统计增强整体 500）。返回打标行数。
     """
     try:
-        state = await try_load_sheet_trim_state(db, project_id)
+        judge = await try_load_workpaper_trim_judge(db, project_id)
     except Exception:  # noqa: BLE001 — 统计增强不拖垮列表
         return 0
-    if state is None:
+    if judge is None:
         return 0
     marked = 0
     for row in rows:
         code = str(row.get(code_field) or "").strip().upper()
         if not code:
             continue
-        reason = state.reason(code) or (
-            state.reason(sheet_trim_key(code)) if not is_sheet_code(code) else None)
+        reason = judge.reason(code)
         if reason:
             row["trimmed"] = True
             row["trim_reason"] = reason

@@ -866,7 +866,8 @@ async def _note_delivery_warnings(
             out.append(f"以下章节最近一次校验存在错误：{head}{more}——建议先处理校验错误。")
         if not data.get("summary", {}).get("validation_ran"):
             out.append("本项目尚未执行过附注校验，建议先在附注模块点「✅ 校验」确认无误后再出具。")
-        return out
+        from app.services.note_export_freshness import freshness_warnings  # R6；过期章节已在导出确认框列出
+        return out + await freshness_warnings(db, project_id, year, selected_sections, include_stale=False)
     except Exception as err:  # pragma: no cover — 纯提示，失败不影响导出
         logger.warning("note delivery warnings skipped: %s", err)
         return []

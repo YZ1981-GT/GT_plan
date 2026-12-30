@@ -17491,6 +17491,54 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
+        "GET /api/workpapers/{wp_id}/account-host"
+      ],
+      "file": "app/routers/wp_account_host.py",
+      "form": "authorize_wp_read",
+      "function": "get_account_host",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/workpapers/{wp_id}/account-host"
+      ],
+      "file": "app/routers/wp_account_host.py",
+      "form": "authorize_wp_read",
+      "function": "get_account_host",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 2,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
         "POST /api/workpapers/{wp_id}/ai/tsj-review"
       ],
       "file": "app/routers/wp_ai.py",
@@ -21873,15 +21921,15 @@
     },
     "workpaper": {
       "direct_comparisons": 0,
-      "endpoints": 241,
-      "files": 72,
-      "gate_points": 247
+      "endpoints": 242,
+      "files": 73,
+      "gate_points": 249
     }
   },
   "totals": {
     "direct_comparisons": 11,
-    "endpoints": 956,
-    "files": 274,
-    "gate_points": 1023
+    "endpoints": 957,
+    "files": 275,
+    "gate_points": 1025
   }
 }

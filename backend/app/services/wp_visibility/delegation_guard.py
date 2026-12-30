@@ -109,6 +109,20 @@ class DelegationGuardMixin:
                 DelegationRejectReason.trimmed,
                 f"底稿 {wp_code} 已在程序裁剪中标为不执行{follow}，不能委派；如需编制请先在程序裁剪中恢复执行",
             )
+        # 所含页签全部已裁（C 类一键裁剪等表级裁剪）同样不委派（spec trim-refresh-sampling-defect-closure R8）
+        from app.services.sheet_trim_state import load_workpaper_trim_judge
+
+        try:
+            reason = (await load_workpaper_trim_judge(self.db, project_id)).reason(wp_code)  # type: ignore[arg-type]
+        except Exception as exc:  # noqa: BLE001 — 读不到判定不放行
+            raise DelegationError(
+                DelegationRejectReason.trim_scope_unavailable, "无法读取底稿裁剪结果，暂不能委派，请稍后重试"
+            ) from exc
+        if reason:
+            raise DelegationError(
+                DelegationRejectReason.trimmed,
+                f"底稿 {wp_code} 已整张裁剪（{reason}），不能委派；如需编制请先恢复相关页签",
+            )
 
     async def _enforce_scope(
         self,

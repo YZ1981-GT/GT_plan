@@ -352,21 +352,28 @@ async def test_audit_flow_graph_projects_on_copy(db):
 
 @pytest.mark.asyncio
 async def test_annotate_wp_code_rows_marks_whole_workpaper_codes(db):
-    """整张底稿编码：表级记录命中带理由；未裁的打 False；粗裁（TrimmedScope）也认；空编码跳过。"""
+    """整张底稿：打开后显示的页签全部已裁才打标（spec trim-refresh-sampling-defect-closure R1）；
+    表级键与底稿编码同号不算（E1-11 整册含审定表）；粗裁（TrimmedScope）照认；空编码跳过。"""
+    from app.models.workpaper_models import WorkpaperSheetClassification as Cls
+
+    sts.reset_workbook_cache()
     project = Project(id=uuid.uuid4(), name="【测试】工作台行标记", client_name="【测试】工作台行标记",
                       status=ProjectStatus.execution, template_type="soe", report_scope="standalone", audit_year=2025)
     db.add(project)
     await db.flush()
     db.add_all([
         WorkpaperSheetTrim(project_id=project.id, trim_key="E1-11", kind="sheet", account_code="E1", reason=REASON),
+        WorkpaperSheetTrim(project_id=project.id, trim_key="F1-6", kind="sheet", account_code="F1", reason=REASON),
         ProcedureInstance(project_id=project.id, audit_cycle="D", procedure_code="D2-6至D2-13", wp_code="D2-6至D2-13",
                           procedure_name="检查", status="not_applicable", skip_reason="无业务"),
+        Cls(wp_code="E1-11", sheet_name="货币资金审定表E1-1"), Cls(wp_code="E1-11", sheet_name="银行账户情况承诺E1-11"),
+        Cls(wp_code="F1-6", sheet_name="关联方及交易检查表F1-6"), Cls(wp_code="F1-6", sheet_name="底稿目录"),
     ])
     await db.flush()
-    rows = [{"wp_code": "E1-11"}, {"wp_code": "E1-1"}, {"wp_code": "D2-7"}, {"wp_code": ""}, {"wp_code": None}]
+    rows = [{"wp_code": "E1-11"}, {"wp_code": "F1-6"}, {"wp_code": "D2-7"}, {"wp_code": ""}, {"wp_code": None}]
     assert await sts.annotate_wp_code_rows(db, project.id, rows) == 2
-    assert rows[0]["trimmed"] is True and rows[0]["trim_reason"] == REASON
-    assert rows[1]["trimmed"] is False and "trim_reason" not in rows[1]
+    assert rows[0]["trimmed"] is False and "trim_reason" not in rows[0]
+    assert rows[1]["trimmed"] is True and rows[1]["trim_reason"] == REASON
     assert rows[2]["trimmed"] is True and rows[2]["trim_reason"].startswith("随程序行 D2-6至D2-13 裁剪")
 
 
@@ -381,7 +388,7 @@ async def test_annotate_wp_code_rows_fail_open_on_read_error(db, monkeypatch):
     async def _boom(*a, **k):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(sts, "try_load_sheet_trim_state", _boom)
+    monkeypatch.setattr(sts, "load_sheet_trim_state", _boom)
     rows = [{"wp_code": "E1-11"}]
     assert await sts.annotate_wp_code_rows(db, project.id, rows) == 0
     assert "trimmed" not in rows[0]

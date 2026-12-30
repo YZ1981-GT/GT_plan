@@ -29,7 +29,7 @@ KIND_LABELS = {
 }
 METHODS = ("random", "mus")
 RISKS = ("low", "medium", "high")
-CUTOFF_FORMATS = ("cycle", "k8", "window")
+CUTOFF_FORMATS = ("cycle", "k8", "window", "panel")
 CUTOFF_SIDES = ("pre", "post", "both")
 SIDES = ("", "debit", "credit")
 

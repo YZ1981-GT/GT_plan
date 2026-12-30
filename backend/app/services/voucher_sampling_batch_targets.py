@@ -7,6 +7,7 @@ voucher-sampling-subject-rules ADR-1）。
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 # shape: occurrence = {occurrenceRows: [...]} ；array = JSON 数组 ；e1_pack = 借贷分行的大额检查包
@@ -32,7 +33,10 @@ from dataclasses import dataclass
 #   `*-sample-criteria`（页面读不到时回退 `I2-cutoff-shared-criteria` / `I6-cutoff-shared-criteria`），
 #   K8 用 K8 页签已有的 `K8-6-criteria` / `K8-7-criteria`，L8-5 与 D4-17/18 是新键 `*-cutoff-window`。
 # criteria_format：cycle = I2 / I6 的 {cutoffDate, daysBefore, daysAfter, amountThreshold, ...}；
-#   k8 = K8 页签的 {sampleDays, ...}；window（缺省）= 新键 {daysBefore, daysAfter, excludeClosing, amountMin}。
+#   k8 = K8 页签的 {sampleDays, ...}；window（缺省）= 新键 {daysBefore, daysAfter, excludeClosing, amountMin}；
+#   panel = 截止取数面板存的参数（E1-21 / E1-22），与 window 相同但金额下限是 amountThreshold。
+# D2 截止测试页（D2-cutoff-samples）不登记：D2 模板与 render-config 都没有截止测试页签，页面打不开，
+#   写进去没人看得到（2026-12-30 华氏 render-config 现扫 24 个页签无「截止」）。
 # cutoff_date_key：截止日单独存的键（L8-5-reportDate、D4-17/18-cutoff-date）；不写时取 criteria 里的
 #   cutoffDate，再没有用项目审计期末。
 # cutoff_side：窗口默认取哪一侧。账到单据 pre（截止日前 N 天到截止日当天），单据到账 post（截止日次日到
@@ -93,6 +97,15 @@ BATCH_TARGETS: tuple[BatchTarget, ...] = (
     BatchTarget("D6", "D6-6-block2-rows", "array", "d6", "期后检查", period="post"),
     BatchTarget("E1", "E1-largecheck-pack", "e1_pack", "e1", "大额检查", kind="large"),
     BatchTarget("E1", "E1-bank-flow-pack", "e1_journal", "e1_journal", "银行日记账"),
+    # E1-21 / E1-22 参数存在页面截止取数面板的键里（panel），页面面板科目同样只取 1002 / 1012
+    _cutoff(
+        "E1", "E1-cutoff-bank-rows", "e1_cutoff", "银行存款截止测试",
+        criteria_key="E1-cutoff-params-bank", criteria_format="panel", cutoff_side="both", sub_accounts=("1002",),
+    ),
+    _cutoff(
+        "E1", "E1-cutoff-other-rows", "e1_cutoff", "其他货币资金截止测试",
+        criteria_key="E1-cutoff-params-other", criteria_format="panel", cutoff_side="both", sub_accounts=("1012",),
+    ),
     BatchTarget("F1", "F1-vc-current-rows", "array", "f1_debit", "借方发生额检查", side="debit"),
     BatchTarget("F1", "F1-vc-credit-rows", "array", "f1_credit", "贷方发生额检查", side="credit", period="current"),
     BatchTarget("F1", "F1-vc-post-rows", "array", "f1_credit", "期后贷方检查", side="credit", period="post"),
@@ -221,3 +234,37 @@ def target_by_item(item_id: str) -> BatchTarget | None:
         if target.item_id == item_id:
             return target
     return None
+
+
+# 抽凭表所在的模板页签（与 C 类裁剪清单同一套页签编码），页签被裁剪时一键抽凭不再默认选它
+# （spec trim-refresh-sampling-defect-closure R2.1）。条目编号带页签号的按编号推（L2-L2-4 吃掉重复前缀），
+# 推不出的逐个登记，依据是各页签组件 / 目录组件里的 progressKeys 与持久化键。
+_TRIM_KEY_RE = re.compile(r"^([A-N]\d{1,2})-(?:\1-)?(\d{1,2})(?=-|$)")
+_TRIM_KEY_OVERRIDES: dict[str, str] = {
+    "D1-sampling-vouching-rows": "D1-13",      # D1TabIndex：抽凭检查 D1-13
+    "D2-vc-current-rows": "D2-7",              # useD2VoucherCheckEnhanced：应收账款检查表 D2-7
+    "D2-vc-post-rows": "D2-7",
+    "D3-vc-current-rows": "D3-7",              # D3TabIndex：D3-7
+    "D3-vc-post-rows": "D3-7",
+    "E1-largecheck-pack": "E1-23",             # E1TabDirectory：收支检查情况表 E1-23
+    "E1-bank-flow-pack": "E1-31",              # useE1KeyPersonFlow：银行流水双向核对表 E1-31
+    "E1-cutoff-bank-rows": "E1-21",            # useE1CutoffTest：银行存款截止测试表 E1-21
+    "E1-cutoff-other-rows": "E1-22",           # 其他货币资金截止测试表 E1-22
+    "F1-vc-current-rows": "F1-7",              # useF1ComprehensiveCheck：原 F1-7 导入条目
+    "F1-vc-credit-rows": "F1-7",
+    "F1-vc-post-rows": "F1-7",
+    "G8-voucher-rows": "G8-6",                 # g8SheetLabels：G8-6
+    "G9-voucher-rows": "G9-6",
+    "G10-voucher-rows": "G10-7",               # g10SheetLabels：G10-7
+    "G11-voucher-rows": "G11-5",
+    "G12-voucher-rows": "G12-6",
+    "H10-check-rows": "H10-4",                 # h10SheetLabels：H10-4
+}
+
+
+def trim_key_of(target: BatchTarget) -> str:
+    """抽凭表所在页签的裁剪清单键；推不出返回空串。"""
+    if target.item_id in _TRIM_KEY_OVERRIDES:
+        return _TRIM_KEY_OVERRIDES[target.item_id]
+    m = _TRIM_KEY_RE.match(target.item_id)
+    return f"{m.group(1)}-{m.group(2)}" if m else ""

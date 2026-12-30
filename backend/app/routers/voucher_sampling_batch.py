@@ -279,6 +279,9 @@ async def list_batch_targets(
     rules = load_rules()
     previous_plans = await batch_plan.last_plans(db, pid)
     post_cache: dict = {}
+    from app.services.sheet_trim_state import try_load_sheet_trim_state
+
+    trim_state = await try_load_sheet_trim_state(db, pid)  # 读不到按未裁剪（只影响默认可选）
     targets = []
     for spec in catalog_rows():
         found = by_code.get(spec["wp_code"])
@@ -319,13 +322,17 @@ async def list_batch_targets(
             status, project_id=pid, year=year, wp_code=spec["wp_code"],
             wp_id=wp_id, account_codes=codes,
         )
+        # 页签已裁剪（C 类一键裁剪或程序行粗裁）⇒ 不可勾选，显示原因（spec trim-refresh-sampling-defect-closure R2.1）
+        trim_reason = trim_state.reason(spec["trim_key"]) if trim_state is not None and spec["trim_key"] else None
         targets.append({
             **spec,
             "account_codes": codes,
             "sheet_name": spec["sheet_name"],
             "wp_id": wp_id,
             "wp_name": found["wp_name"] or spec["wp_name"],
-            "ready": status == "pending_precheck",
+            "trimmed": bool(trim_reason),
+            "trim_reason": trim_reason,
+            "ready": status == "pending_precheck" and not trim_reason,
             **diagnosis,
             **batch_plan.target_rule_fields(target, rules),
             "last_plan": previous_plans.get((str(wp_id), spec["item_id"])),
@@ -339,8 +346,13 @@ async def list_batch_targets(
     for row in targets:
         ctx = contexts.get(UUID(row['wp_id']))
         row["requires_final_population_mode"] = bool(ctx and ctx.requires_mode)
+    # 打开弹窗即提示有没有实际执行的重要性（关键项目阈值），不必等预检（spec trim-refresh-sampling-defect-closure R7）
+    from app.services.voucher_sampling_plan import performance_materiality
+
+    pm = await performance_materiality(db, pid, int(year)) if year is not None else None
     return {
         "targets": targets,
+        "materiality": {"performance": float(pm) if pm is not None else None},
         "latest_job": jobs.job_snapshot(latest_job) if latest_job else None,
         "population_mode": population_mode_summary(list(contexts.values())),
         "rules": {"version": rules["version"], "size_table": rules["defaults"]["size_table"],
@@ -508,6 +520,14 @@ async def _process_target(pid: UUID, body: BatchRunRequest, db: AsyncSession, cu
     if body.wp_id is not None and body.wp_id != wp_id:
         raise HTTPException(409, '抽凭底稿已变更，请重新选择并预检')
     await authorize_wp_edit(db, current_user, wp_id)
+    from app.services.sheet_trim_state import try_load_sheet_trim_state
+    from app.services.voucher_sampling_batch import trim_key_of
+
+    trim_state = await try_load_sheet_trim_state(db, pid)
+    trim_reason = trim_state.reason(trim_key_of(spec)) if trim_state is not None and trim_key_of(spec) else None
+    if trim_reason:
+        raise HTTPException(409, f'{spec.sheet_name}所在页签 {trim_key_of(spec)} 已裁剪（{trim_reason}），'
+                                 '要抽凭请先在 C 类裁剪或程序裁剪中恢复该表')
     account_codes = list(meta["account_codes"]) or await _project_codes(db, pid, int(year), wp_code)
     if not account_codes:
         diagnosis = population_diagnosis(

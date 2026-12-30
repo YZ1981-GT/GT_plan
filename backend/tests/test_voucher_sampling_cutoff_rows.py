@@ -19,8 +19,10 @@ from app.services.voucher_sampling_batch_targets import target_by_item
 from app.services.voucher_sampling_rows import build_sample_row
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "voucher_sampling_d4_cutoff_rows.json"
-CUTOFF_STYLES = ("cutoff", "k8_cutoff", "l8_cutoff", "d4_cutoff")
-AMOUNT_FIELD = {"cutoff": "amount", "k8_cutoff": "amount", "l8_cutoff": "voucherAmount", "d4_cutoff": "voucherAmount"}
+E1_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "voucher_sampling_e1_cutoff_rows.json"
+CUTOFF_STYLES = ("cutoff", "k8_cutoff", "l8_cutoff", "d4_cutoff", "e1_cutoff")
+AMOUNT_FIELD = {"cutoff": "amount", "k8_cutoff": "amount", "l8_cutoff": "voucherAmount", "d4_cutoff": "voucherAmount",
+                "e1_cutoff": "amount"}
 
 
 def _line(debit, credit, **extra) -> dict:
@@ -101,3 +103,50 @@ def test_d4_resample_keeps_rows_the_auditor_traced():
         phase="final", batch_id="b2", write_mode="replace",
     )
     assert stats["replaced"] == 1 and [r["_gt"]["lfp"] for r in json.loads(untouched)] == ["fp-new"]
+
+
+# ── E1-21 / E1-22 截止测试（spec trim-refresh-sampling-defect-closure R9.2 / D11）──────────────
+
+def test_e1_rows_match_the_shared_fixture():
+    data = json.loads(E1_FIXTURE.read_text(encoding="utf-8"))
+    built = [build_sample_row(dict(s), style="e1_cutoff", phase=data["phase"], batch_id=data["batch_id"], index=i)
+             for i, s in enumerate(data["samples"])]
+    assert built == data["rows"]
+    # 对方科目取不到时用摘要；日期只留年月日（页面日期选择器按 YYYY-MM-DD 显示）
+    assert built[1]["counterparty"] == "收到货款" and built[1]["date"] == "2026-01-03"
+    assert "isCrossover" not in built[0]  # 是否跨期页面现算，不落库
+
+
+def test_e1_targets_follow_the_page():
+    from app.services.voucher_sampling_batch_targets import trim_key_of
+    from app.services.voucher_sampling_rules import target_problems
+
+    for item_id, params_key, code, trim_key in (
+        ("E1-cutoff-bank-rows", "E1-cutoff-params-bank", "1002", "E1-21"),
+        ("E1-cutoff-other-rows", "E1-cutoff-params-other", "1012", "E1-22"),
+    ):
+        target = target_by_item(item_id)
+        assert (target.wp_code, target.shape, target.row_style, target.kind) == ("E1", "array", "e1_cutoff", "cutoff")
+        assert (target.criteria_key, target.criteria_format, target.cutoff_side) == (params_key, "panel", "both")
+        assert target.sub_accounts == (code,) and target.cutoff_date_key == ""
+        assert trim_key_of(target) == trim_key
+        assert target_problems(target) == []
+    # D2 截止测试页在 render-config 里没有页签，写进去没人看得到 ⇒ 不进目录
+    assert target_by_item("D2-cutoff-samples") is None
+
+
+def test_e1_merge_drops_the_page_blank_row_and_keeps_manual_rows():
+    data = json.loads(E1_FIXTURE.read_text(encoding="utf-8"))
+    empty = {"voucherNo": "", "date": "", "amount": 0, "counterparty": "", "note": ""}
+    blank = {"id": "cutoff-b-1", **empty}
+    # 只填了一项的手工行都要留下（凭证号 / 只填金额 / 只填对方账户）
+    only_no = {"id": "cutoff-b-2", **empty, "voucherNo": "记-9"}
+    only_amount = {"id": "cutoff-b-3", **empty, "amount": 10}
+    only_party = {"id": "cutoff-b-4", **empty, "counterparty": "工行"}
+    text, stats = merge_sheet_rows(
+        json.dumps([blank, only_no, only_amount, only_party]), [dict(data["samples"][0])], shape="array",
+        row_style="e1_cutoff", phase="final", batch_id="batch-e1c", write_mode="append",
+    )
+    rows = json.loads(text)
+    assert [r["id"] for r in rows] == ["cutoff-b-2", "cutoff-b-3", "cutoff-b-4", "batch-3-fp-e1c-1"]
+    assert stats == {"added": 1, "kept": 3, "replaced": 0}

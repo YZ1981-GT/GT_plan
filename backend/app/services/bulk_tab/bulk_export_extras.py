@@ -42,6 +42,7 @@ SKIP_REASON_LABELS: dict[str, str] = {
     "unchanged": "与上次导出相同",
     "export_failed": "导出失败",
     "no_adapter": "该表格暂未接入导入导出",
+    "trimmed": "已裁剪",
     "unknown": "原因未知",
 }
 
@@ -61,6 +62,7 @@ SKIP_REASON_ADVICE: dict[str, str] = {
     ),
     "export_failed": "有 {n} 张表格导出时出错，请稍后重试或联系技术支持",
     "no_adapter": "有 {n} 张表格所属类型暂未接入批量导入导出",
+    "trimmed": "有 {n} 张表格所在页签已裁剪（C 类一键裁剪或程序裁剪），要导出请先恢复",
     "unknown": "有 {n} 张表格因未知原因未能导出",
 }
 
@@ -416,3 +418,25 @@ async def _write_project_data_files(
     except Exception as exc:
         logger.warning("bulk_export: skip trial_balance — %s", exc)
     return ProjectDataFiles(written, note_failure)
+
+
+async def split_trimmed_entries(db: AsyncSession, project_id: UUID, entries: list, manifest: BulkManifest) -> list:
+    """去掉页签已裁剪的条目，在 ``manifest.skipped`` 记 ``trimmed``；读不到裁剪状态 ⇒ 原样返回（不少导出）。"""
+    from app.services.bulk_tab.manifest_builder import ManifestSkippedEntry
+    from app.services.c_class_trim_profile import sheet_trim_key
+    from app.services.sheet_trim_state import try_load_sheet_trim_state
+
+    state = await try_load_sheet_trim_state(db, project_id)
+    if state is None:
+        return entries
+    kept = []
+    for entry in entries:
+        key = sheet_trim_key(entry.sheet_name or "") or entry.sheet_code
+        if key and state.is_trimmed(key):
+            manifest.skipped.append(ManifestSkippedEntry(
+                addr_id=entry.addr_id, sheet_code=entry.sheet_code, sheet_name=entry.sheet_name,
+                parent_wp_code=entry.parent_wp_code, skip_reason="trimmed"))
+            # 只从本轮导出里去掉；Step 4 按 sha256 为空把它从 manifest.files 移除
+            continue
+        kept.append(entry)
+    return kept

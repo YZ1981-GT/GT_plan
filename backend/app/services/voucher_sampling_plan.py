@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_platform_models import Materiality, TbLedger
 from app.services.dataset_query import get_active_filter
-from app.services.ledger_scope_filters import anchor_voucher_keys, kth_amount, population_stats
+from app.services.ledger_scope_filters import anchor_voucher_keys, count_at_least, population_stats, top_amounts
 from app.services.voucher_sampling_cutoff_params import CutoffParams, resolve_cutoff_params, side_window, window_side_of
 from app.services.voucher_sampling_rules import declared_kind, load_rules, resolve_kind, size_from_table
 
@@ -109,13 +109,39 @@ class PlanResult:
 
 
 async def probe_population(db: AsyncSession, query: Any, probe: dict, *, plain: Any = None) -> dict:
-    """voucher_extract 在 population_probe 设置时调用：只统计不抽样。"""
+    """voucher_extract 在 population_probe 设置时调用：只统计不抽样。
+
+    多个第 k 大金额一次查询取（前 max(k) 笔）；``kth_hits`` = 金额 ≥ 各第 k 大金额的笔数（含并列），
+    没有重要性时关键项目笔数直接用它，不再做第二次总体统计（spec trim-refresh-sampling-defect-closure R9）。
+    """
     threshold = probe.get("threshold")
     stats = await population_stats(db, query, threshold=threshold)
-    kth = {k: await kth_amount(db, query, k) for k in probe.get("ks") or () if k}
+    ks = sorted({k for k in probe.get("ks") or () if k})
+    tops = await top_amounts(db, query, ks[-1]) if ks else []
+    kth = {k: tops[k - 1] if len(tops) >= k else None for k in ks}
+    hits = {} if threshold is not None else await count_at_least(
+        db, query, [v for v in kth.values() if v is not None and v > 0])
     closing = (await population_stats(db, plain)).count - stats.count if plain is not None else None
     return {"probe": {"count": stats.count, "amount": stats.amount, "key_count": stats.key_count,
-                      "key_amount": stats.key_amount, "kth": kth, "closing_excluded": closing}}
+                      "key_amount": stats.key_amount, "kth": kth, "closing_excluded": closing,
+                      "kth_hits": {k: hits[v] for k, v in kth.items() if v in hits}}}
+
+
+RECONCILE_CACHE_KEY = "voucher_sampling_population_reconcile"
+
+
+async def reconcile_once(db: Any, resolve: Callable[..., Awaitable[Any]], project_id: UUID, year: int,
+                         account_codes: list[str], dataset_id: Any) -> Any:
+    """总体完整性核对（序时账 vs 余额表）只依赖项目 / 年度 / 科目 / 账套版本：按规则两段抽取的第 2 次起
+    （``skip_sampling_snapshot``）同一会话里复用第一次的结果（spec trim-refresh-sampling-defect-closure R9）。"""
+    cache = db.info.setdefault(RECONCILE_CACHE_KEY, {}) if skip_sampling_snapshot.get() and isinstance(
+        getattr(db, "info", None), dict) else None
+    if cache is None:
+        return await resolve(db, project_id, year, account_codes, dataset_id)
+    key = (str(project_id), year, tuple(sorted(account_codes or ())), str(dataset_id))
+    if key not in cache:
+        cache[key] = await resolve(db, project_id, year, account_codes, dataset_id)
+    return cache[key]
 
 
 async def performance_materiality(db: AsyncSession, project_id: UUID, year: int) -> Optional[Decimal]:
@@ -345,7 +371,9 @@ async def run_plan(
         threshold = probe["kth"].get(key_top_n) or Decimal("0")  # 总体不足 N 笔：全部算关键项目
         resolved["threshold_source"] = "top_n"
         notes.append(f"项目未录实际执行的重要性，关键项目取金额最大的 {key_top_n} 笔，请去设置重要性")
-        key_hits = (await calls.probe(filters, threshold=threshold))["key_count"] if threshold > 0 else count
+        cached = (probe.get("kth_hits") or {}).get(key_top_n)  # 总体统计时已算（注入的 extract 没给就再统计一次）
+        key_hits = count if threshold <= 0 else cached if cached is not None else (
+            await calls.probe(filters, threshold=threshold))["key_count"]
     if threshold is not None and key_hits > key_cap:
         resolved["threshold_raised_from"] = str(threshold)
         threshold = probe["kth"][key_cap]

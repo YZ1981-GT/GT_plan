@@ -194,6 +194,34 @@ async def test_write_back_only_given_fields_keeps_saved_date_side_and_days(db, w
         date(2025, 11, 30), 3, 9, "post")
 
 
+E1_BANK = target_by_item("E1-cutoff-bank-rows")
+# E1-21 页面截止取数面板保存的参数（toPanelParams：六项截止参数 + 四个筛选项）
+PANEL_SAVED = {"cutoffDate": "2025-12-31", "daysBefore": 3, "daysAfter": 7, "windowSide": "post",
+               "excludeClosing": False, "amountThreshold": 8000, "directionFilter": "credit",
+               "voucherTypeFilter": ["记"], "summaryKeyword": "货款", "excludeExtracted": True}
+
+
+@pytest.mark.asyncio
+async def test_panel_reads_amount_threshold_and_cutoff_date_from_the_panel_key(db, wp):
+    assert (await _read(db, wp, E1_BANK)).window_side == "both"  # 没保存：默认两侧，截止日项目期末
+    await _put(db, wp, "E1-cutoff-params-bank", PANEL_SAVED)
+    p = await _read(db, wp, E1_BANK)
+    assert (p.cutoff_date, p.days_before, p.days_after, p.window_side) == (date(2025, 12, 31), 3, 7, "post")
+    assert (p.exclude_closing, p.amount_min) == (False, Decimal("8000"))
+
+
+@pytest.mark.asyncio
+async def test_panel_write_back_uses_amount_threshold_and_keeps_panel_filters(db, wp):
+    await _put(db, wp, "E1-cutoff-params-bank", PANEL_SAVED)
+    params = cp.CutoffParams(days_before=5, amount_min=Decimal("12000.5"))
+    merged = await cp.write_cutoff_params(db, E1_BANK, params, wp_id=wp[0], project_id=wp[1])
+    stored = json.loads(await _get(db, wp, "E1-cutoff-params-bank"))
+    assert stored == merged == {**PANEL_SAVED, "daysBefore": 5, "amountThreshold": 12000.5}
+    assert "amountMin" not in stored  # 页面面板只认 amountThreshold
+    back = await _read(db, wp, E1_BANK)
+    assert (back.days_before, back.amount_min, back.cutoff_date) == (5, Decimal("12000.5"), date(2025, 12, 31))
+
+
 def test_params_range_is_validated():
     with pytest.raises(ValueError):
         cp.CutoffParams(days_before=0)

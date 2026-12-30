@@ -18,6 +18,7 @@ from app.services.voucher_sampling_batch_targets import (  # noqa: F401  目录�
     BATCH_TARGETS,
     BatchTarget,
     target_by_item,
+    trim_key_of,
 )
 
 _MAPPING_PATH = Path(__file__).resolve().parents[2] / "data" / "wp_account_mapping.json"
@@ -48,6 +49,7 @@ def catalog_rows() -> list[dict[str, Any]]:
             "wp_name": meta.get("wp_name") or target.wp_code,
             "account_name": meta.get("account_name") or "",
             "account_codes": codes,
+            "trim_key": trim_key_of(target),
         })
     return rows
 
@@ -287,6 +289,15 @@ def _blank_derivative(row: dict) -> bool:
     return not row.get("debitAmount") and not row.get("creditAmount")
 
 
+def _blank_e1_cutoff(row: dict) -> bool:
+    """E1-21 / E1-22 页面新建时自带的空行（页面一保存就落库）。先去掉，避免抽凭后表里多一行空白。"""
+    if _touched(row) or row.get("_gt"):
+        return False
+    if any(str(row.get(key) or "").strip() for key in ("voucherNo", "date", "counterparty", "note")):
+        return False
+    return not row.get("amount")
+
+
 def _engine_row(row: dict) -> bool:
     meta = row.get("_gt")
     return isinstance(meta, dict) and meta.get("src") == ["engine"]
@@ -492,6 +503,8 @@ def merge_sheet_rows(
         payload = [row for row in payload if not (isinstance(row, dict) and _blank_f5(row))]
     if row_style == "g1_deriv":
         payload = [row for row in payload if not (isinstance(row, dict) and _blank_derivative(row))]
+    if row_style == "e1_cutoff":
+        payload = [row for row in payload if not (isinstance(row, dict) and _blank_e1_cutoff(row))]
     if row_style == "k3_voucher":
         from app.services.voucher_sampling_rows_extra import attach_k3_anchors
         chosen = [attach_k3_anchors(sample, anchors or []) for sample in chosen]

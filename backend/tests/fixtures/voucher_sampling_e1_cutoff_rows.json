@@ -1,0 +1,74 @@
+{
+  "_comment": "一键抽凭写 E1-21 / E1-22 的行（row_style=e1_cutoff）。后端 test_voucher_sampling_cutoff_rows.py 断言行构造器产出与 rows 相同；前端 e1CutoffBatchRowsRoundtrip.spec.ts 用页面读入再保存，断言字段与 _gt 不丢。",
+  "phase": "final",
+  "batch_id": "batch-e1c",
+  "samples": [
+    {
+      "voucher_no": "记-0201",
+      "voucher_date": "2025-12-30",
+      "debit_amount": "0",
+      "credit_amount": "56000",
+      "summary": "支付货款",
+      "counterpart_account": "2202",
+      "counterpart_account_name": "应付账款",
+      "line_fp": "fp-e1c-1",
+      "voucher_key": "2025|C1|2025-12-30|记|0201",
+      "account_code": "100201",
+      "account_name": "银行存款-工行",
+      "why": "cutoff"
+    },
+    {
+      "voucher_no": "记-0005",
+      "voucher_date": "2026-01-03 00:00:00",
+      "debit_amount": "1200.5",
+      "credit_amount": "0",
+      "summary": "收到货款",
+      "counterpart_account": "",
+      "line_fp": "fp-e1c-2",
+      "voucher_key": "2025|C1|2026-01-03|记|0005",
+      "account_code": "100201",
+      "account_name": "银行存款-工行"
+    }
+  ],
+  "rows": [
+    {
+      "id": "batch-0-fp-e1c-1",
+      "voucherNo": "记-0201",
+      "date": "2025-12-30",
+      "amount": 56000.0,
+      "counterparty": "2202 应付账款",
+      "note": "",
+      "_gt": {
+        "vk": "2025|C1|2025-12-30|记|0201",
+        "lfp": "fp-e1c-1",
+        "ph": "final",
+        "b": "batch-e1c",
+        "src": [
+          "engine"
+        ],
+        "pr": null,
+        "cp": null,
+        "why": "cutoff"
+      }
+    },
+    {
+      "id": "batch-1-fp-e1c-2",
+      "voucherNo": "记-0005",
+      "date": "2026-01-03",
+      "amount": 1200.5,
+      "counterparty": "收到货款",
+      "note": "",
+      "_gt": {
+        "vk": "2025|C1|2026-01-03|记|0005",
+        "lfp": "fp-e1c-2",
+        "ph": "final",
+        "b": "batch-e1c",
+        "src": [
+          "engine"
+        ],
+        "pr": null,
+        "cp": null
+      }
+    }
+  ]
+}

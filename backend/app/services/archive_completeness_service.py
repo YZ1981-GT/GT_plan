@@ -193,6 +193,14 @@ async def get_archive_completeness_report(
     # --- 4. Stale 底稿 ---
     stale_items = await _check_stale(db, project_id)
 
+    # 整张已裁剪的底稿不编制、不签字：不算缺失 / 未签字 / 过期（spec trim-refresh-sampling-defect-closure R8）。
+    # 未解决的复核意见仍要处理，不过滤。读不到裁剪判定 ⇒ 不过滤（宁可多报）。
+    from app.services.sheet_trim_state import try_load_workpaper_trim_judge
+
+    if (judge := await try_load_workpaper_trim_judge(db, project_id)) is not None:
+        missing_items, unsigned_items, stale_items = (
+            [i for i in items if not judge.is_trimmed(i.wp_code)] for items in (missing_items, unsigned_items, stale_items))
+
     # --- 5. 抽样记录不完整（sampling-evaluation-and-governance-closure R8.4）---
     sampling_items = await _check_sampling_records(db, project_id)
 

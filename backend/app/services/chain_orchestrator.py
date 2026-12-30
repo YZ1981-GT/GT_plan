@@ -814,6 +814,9 @@ class ChainOrchestrator:
             "skip_review": skip_review,
             "warnings": summary["warnings"][:5],
             "detail_seed": detail_seed,
+            # 写进已裁剪页签的格（照常写入，只如实列出；spec trim-refresh-sampling-defect-closure R2.2）
+            "trimmed_write_count": summary.get("trimmed_write_count", 0),
+            "trimmed_writes": (summary.get("trimmed_writes") or [])[:5],
         }
 
     # ------------------------------------------------------------------

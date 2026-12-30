@@ -54,7 +54,9 @@ from app.services.sampling_registry_service import (
 )
 from app.services.voucher_identity import VoucherKey, parse_voucher_keys
 from app.services.voucher_sampling_exclusion import collect_exclusions, compare_identity, log_identity
-from app.services.voucher_sampling_plan import population_probe, probe_population, skip_sampling_snapshot
+from app.services.voucher_sampling_plan import (
+    population_probe, probe_population, reconcile_once, skip_sampling_snapshot,
+)
 from app.services.voucher_sampling_algorithms import (
     MAX_RESULT_ITEMS,
     SamplingMethod,
@@ -278,9 +280,10 @@ async def voucher_extract(
             db, query, page=1, page_size=_SAMPLING_FRAME_LIMIT, max_total=_SAMPLING_FRAME_LIMIT,
             skip_truncated_rows=True,
         )
-        # 结转凭证排除笔数 = 同条件不排除的笔数 − 排除后笔数（只在开了排除时多查一次计数）
+        # 结转凭证排除笔数 = 同条件不排除的笔数 − 排除后笔数（只在开了排除时多查一次计数）。
+        # 按规则两段抽取的第 2 次起（skip_sampling_snapshot）不再算：总体统计时已算过（spec trim-refresh-sampling-defect-closure R9）
         closing_excluded: Optional[int] = None
-        if closing_codes:
+        if closing_codes and not skip_sampling_snapshot.get():
             plain = await LedgerSamplingService.build_ledger_query(
                 db, pid, req.year, ledger_filters.model_copy(update={"exclude_closing_codes": []}))
             closing_excluded = (await population_stats(db, plain)).count - stats.total_count
@@ -429,8 +432,8 @@ async def voucher_extract(
 
         # 总体完整性核对：序时账 vs 科目余额表发生额（voucher-sampling-reconcile-balance-source）。
         # 取不到 → 未执行核对（不阻断抽样）；不再使用 trial_balance 审定数。
-        reconcile_facts = await resolve_population_reconcile(
-            db, pid, req.year, account_codes, sampling_dataset_id
+        reconcile_facts = await reconcile_once(  # 按规则两段抽取时同一会话只核对一次（R9）
+            db, resolve_population_reconcile, pid, req.year, account_codes, sampling_dataset_id
         )
 
         # 样本借贷合计 + 代表金额（GREATEST 求和；样本集合小，Python 端计算）

@@ -872,38 +872,29 @@ class QCEngine:
 
         Validates: Requirements 9.1
         """
-        # Total workpapers
-        total_result = await db.execute(
-            sa.select(sa.func.count())
-            .select_from(WpIndex)
-            .where(
-                WpIndex.project_id == project_id,
-                WpIndex.is_deleted == sa.false(),
-            )
-        )
-        total_workpapers = total_result.scalar() or 0
+        # 整张已裁剪的底稿不编制、不参与 QC，不计入各项（spec trim-refresh-sampling-defect-closure R8；读不到判定按未裁剪）
+        from app.services.sheet_trim_state import try_load_workpaper_trim_judge
 
-        # Not started
-        not_started_result = await db.execute(
-            sa.select(sa.func.count())
-            .select_from(WpIndex)
-            .where(
-                WpIndex.project_id == project_id,
-                WpIndex.is_deleted == sa.false(),
-                WpIndex.status == WpStatus.not_started,
-            )
-        )
-        not_started = not_started_result.scalar() or 0
+        judge = await try_load_workpaper_trim_judge(db, project_id)
+        index_rows = (await db.execute(
+            sa.select(WpIndex.wp_code, WpIndex.status)
+            .where(WpIndex.project_id == project_id, WpIndex.is_deleted == sa.false())
+        )).all()
+        kept = [status for code, status in index_rows if judge is None or not judge.is_trimmed(code)]
+        trimmed = len(index_rows) - len(kept)
+        total_workpapers = len(kept)
+        not_started = sum(1 for status in kept if status == WpStatus.not_started)
 
         # 获取项目所有底稿 ID（一次查询）
         wp_result = await db.execute(
-            sa.select(WorkingPaper.id)
+            sa.select(WorkingPaper.id, WpIndex.wp_code)
+            .join(WpIndex, WorkingPaper.wp_index_id == WpIndex.id)
             .where(
                 WorkingPaper.project_id == project_id,
                 WorkingPaper.is_deleted == sa.false(),
             )
         )
-        wp_ids = [row[0] for row in wp_result.all()]
+        wp_ids = [row[0] for row in wp_result.all() if judge is None or not judge.is_trimmed(row[1])]
 
         passed_qc = 0
         has_blocking = 0
@@ -958,4 +949,5 @@ class QCEngine:
             "not_started": not_started,
             "not_checked": not_checked,
             "pass_rate": pass_rate,
+            "trimmed": trimmed,
         }

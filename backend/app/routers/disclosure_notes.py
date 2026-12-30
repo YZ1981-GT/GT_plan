@@ -1292,6 +1292,8 @@ async def export_word(
     except Exception as e:
         logger.exception("附注 Word 导出失败: project=%s year=%s", project_id, year)
         raise HTTPException(status_code=500, detail="附注导出失败，请稍后重试或联系管理员") from e
+    from app.services.note_export_freshness import freshness_warnings  # 刷新未完成 / 过期 / 随裁剪未导出（R6）
+    meta.delivery_warnings[:0] = await freshness_warnings(db, project_id, year, body.sections)  # 头超长从末尾丢
     return StreamingResponse(
         output,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",

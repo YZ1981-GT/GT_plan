@@ -71,6 +71,8 @@ class BatchExportAsyncResponse(BaseModel):
     task_id: str
     total: int
     status: str
+    #: 因整张已裁剪而没有放进导出包的底稿数
+    skipped_trimmed: int = 0
 
 
 class ExportTaskStatus(BaseModel):
@@ -204,6 +206,13 @@ async def batch_export_async(
     if not visible_wp_ids:
         # 同 legacy route 一样不点名哪一项不可见，避免资源枚举。
         raise HTTPException(status_code=404, detail="没有可导出的底稿")
+    # 整张已裁剪的底稿不编制，不进导出包（spec trim-refresh-sampling-defect-closure R8；读不到判定按未裁剪）
+    from app.services.sheet_trim_state import trimmed_workpaper_ids
+
+    trimmed = await trimmed_workpaper_ids(db, project_id, visible_wp_ids)
+    visible_wp_ids = [wp_id for wp_id in visible_wp_ids if wp_id not in trimmed]
+    if not visible_wp_ids:
+        raise HTTPException(status_code=409, detail=f"所选 {len(trimmed)} 份底稿均已整张裁剪，没有可导出的底稿")
 
     try:
         job, _created = await jobs.create_or_get_job(
@@ -223,6 +232,7 @@ async def batch_export_async(
         task_id=str(job.id),
         total=int(job.progress_total or len(visible_wp_ids)),
         status=_DURABLE_TO_LEGACY_STATUS.get(job.status, "pending"),
+        skipped_trimmed=len(trimmed),
     )
 
 

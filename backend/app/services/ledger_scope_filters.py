@@ -172,6 +172,32 @@ async def kth_amount(
     return None if value is None else _dec(value)
 
 
+async def top_amounts(
+    db: AsyncSession, query: Select, n: int, *, amount_basis: Literal["signed", "magnitude"] = "magnitude",
+) -> list[Decimal]:
+    """总体里金额最大的 ``n`` 笔（降序）；第 k 大 = 结果第 k 个（与 :func:`kth_amount` 同一排序），一次查询取多个 k。"""
+    if n < 1:
+        return []
+    sub = query.order_by(None).limit(None).offset(None).subquery()
+    amt = _amount_expr(sub, amount_basis)
+    return [_dec(v) for v in (await db.execute(sa.select(amt).order_by(amt.desc()).limit(n))).scalars()]
+
+
+async def count_at_least(
+    db: AsyncSession, query: Select, thresholds: list[Decimal], *,
+    amount_basis: Literal["signed", "magnitude"] = "magnitude",
+) -> dict[Decimal, int]:
+    """每个阈值下金额 ≥ 阈值的笔数（与 :func:`population_stats` 的 key_count 同一比较），一次查询。"""
+    values = sorted(set(thresholds))
+    if not values:
+        return {}
+    sub = query.order_by(None).limit(None).offset(None).subquery()
+    amt = _amount_expr(sub, amount_basis)
+    row = (await db.execute(sa.select(*[sa.func.sum(sa.case((amt >= v, 1), else_=0)) for v in values])
+                            .select_from(sub))).one()
+    return {v: int(row[i] or 0) for i, v in enumerate(values)}
+
+
 async def population_stats(
     db: AsyncSession,
     query: Select,

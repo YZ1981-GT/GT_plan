@@ -29,8 +29,8 @@ from app.services.c_class_trim_profile import CYCLES, Profile, account_of_table,
 from app.services.procedure_scope_retention import TrimmedScope, lock_project_procedure_scope, normalize_code
 from app.services.procedure_task_transition_service import SCOPE_TRIMMED_STATUSES
 from app.services.procedure_trim_engine import TrimReasonCode
-from app.services.project_classification import ProjectClassification, load_project_classification
-from app.services.sheet_trim_state import C_CLASS_SOURCE, STATE_CACHE_KEY, load_active_sheet_trims
+from app.services.project_classification import SCENARIO_LABELS, ProjectClassification, load_project_classification
+from app.services.sheet_trim_state import C_CLASS_SOURCE, clear_trim_caches, load_active_sheet_trims
 
 C_CLASS_REASON_CODE = TrimReasonCode.C_CLASS_SIMPLIFIED.value
 SOURCE = C_CLASS_SOURCE
@@ -78,15 +78,40 @@ class _Context:
 
     @property
     def eligible(self) -> bool:
-        return self.classification.category_group == "C" and not self.classification.is_capital_market
+        """未填分类的项目不能按 C 类裁剪（R5）：未填时 ``resolve`` 按 C 组判定，只用于其他模块的默认取值。"""
+        c = self.classification
+        return not c.defaulted and c.category_group == "C" and not c.is_capital_market
 
     def eligibility_message(self) -> str:
         c = self.classification
+        if c.defaulted:
+            return "项目未填写质控业务分类，请先在项目信息里填写 A / B / C 分类，再执行 C 类一键裁剪（撤销不受影响）"
         if c.category_group != "C":
             return f"项目质控业务分类为 {c.category_code or c.category_group} 类，不适用 C 类一键裁剪"
         if c.is_capital_market:
             return "项目属上市 / IPO 等资本市场场景，不适用 C 类一键裁剪"
-        return "项目未填写 A / B / C 业务分类，按 C 类处理" if c.defaulted else "项目为 C 类（一般审计业务）"
+        return "项目为 C 类（一般审计业务）"
+
+
+async def _parent_warning(db: AsyncSession, project_id: UUID) -> str | None:
+    """上级合并项目为 A 类或资本市场场景 ⇒ 提醒按集团审计指令确认能否简化（不阻断，R5）。"""
+    from app.models.core import Project
+
+    parent_id = (await db.execute(
+        sa.select(Project.parent_project_id).where(Project.id == project_id))).scalar_one_or_none()
+    if parent_id is None:
+        return None
+    name = (await db.execute(sa.select(Project.name).where(Project.id == parent_id))).scalar_one_or_none()
+    parent = await load_project_classification(db, parent_id)
+    a_group = not parent.defaulted and parent.category_group == "A"
+    if not (a_group or parent.is_capital_market):
+        return None
+    labels = ([f"{parent.category_code} 类"] if a_group else []) + (
+        [SCENARIO_LABELS[parent.scenario]] if parent.scenario in SCENARIO_LABELS and parent.scenario != "normal"
+        else ["资本市场场景"] if parent.is_capital_market else [])
+    text = "、".join(labels)
+    return (f"上级合并项目「{name or parent_id}」为{' ' if text[:1].isascii() else ''}{text}：本企业作为组成部分时，"
+            "按 C 类简化前请确认集团审计指令的要求（重要组成部分通常不能简化）")
 
 
 def _profile() -> Profile:
@@ -266,7 +291,7 @@ async def apply(
     except IntegrityError as exc:
         raise HTTPException(status_code=409, detail={
             "error": PLAN_CHANGED, "message": "其他人同时修改了 C 类裁剪，请重新预览"}) from exc
-    db.info.pop(STATE_CACHE_KEY, None)  # 同一会话里之后的渲染按新记录判定
+    clear_trim_caches(db)  # 同一会话里之后的渲染与整张底稿判定按新记录
     if not plan.unchanged:
         await _log_apply(project_id, actor_user_id, ctx.profile, plan, request_id)
     return _apply_result(ctx, plan, coarse)
@@ -333,8 +358,11 @@ async def status_view(db: AsyncSession, project_id: UUID) -> dict:
 
 async def plan_view(db: AsyncSession, project_id: UUID) -> dict:
     """弹窗数据：分类与资格、默认理由、已执行情况、按循环 / 科目的表与程序行及当前状态（含科目是否已生成底稿）。"""
+    from app.services.c_class_trim_hints import load_trim_hints
+
     ctx = await _load_context(db, project_id)
     generated = await _generated_accounts(db, project_id)
+    hints = await load_trim_hints(db, project_id)
     by_cycle: dict[str, list[dict]] = {}
     for account in ctx.profile.accounts:
         sheets = []
@@ -344,10 +372,13 @@ async def plan_view(db: AsyncSession, project_id: UUID) -> dict:
             active = key in ctx.trims
             coarse = item is not None and ctx.actual.is_trimmed(ctx.probe(key))
             lock = _lock_reason(ctx, key)
+            # 按项目数据建议保留的表（R4）默认不裁；锁定的表不受建议影响
+            keep_hint = hints.keep.get(key) if hints is not None and lock is None else None
             sheets.append({
                 "key": key, "names": sheet.get("names") or [], "category": sheet["category"],
                 "category_label": ctx.profile.category_label(sheet["category"]), "note": sheet.get("note") or "",
-                "default_trim": bool(item and item.trim), "trimmed": active or coarse, "recorded": active,
+                "default_trim": bool(item and item.trim) and keep_hint is None, "keep_hint": keep_hint,
+                "trimmed": active or coarse, "recorded": active,
                 "locked": lock is not None, "lock_reason": lock, "owner_row": ctx.owner.get(key),
                 "group": list(item.group) if item else [],
             })
@@ -357,6 +388,7 @@ async def plan_view(db: AsyncSession, project_id: UUID) -> dict:
                 for r in account.get("program_rows") or []]
         by_cycle.setdefault(account["cycle"], []).append(
             {"code": account["code"], "name": account["name"], "generated": account["code"] in generated,
+             "all_zero": hints.all_zero.get(account["code"]) if hints is not None else None,
              "sheets": sheets, "program_rows": rows})
     created = [t.created_at for t in ctx.trims.values() if t.created_at is not None]
     return {
@@ -364,7 +396,9 @@ async def plan_view(db: AsyncSession, project_id: UUID) -> dict:
             "category": ctx.classification.category_group, "category_code": ctx.classification.category_code,
             "defaulted": ctx.classification.defaulted, "eligible": ctx.eligible,
             "message": ctx.eligibility_message(),
+            "parent_warning": await _parent_warning(db, project_id),
         },
+        "hints": {"available": hints is not None, "notes": list(hints.notes) if hints is not None else []},
         "profile_version": ctx.profile.version,
         "default_reason": ctx.profile.default_reason,
         "categories": ctx.profile.raw.get("categories") or {},

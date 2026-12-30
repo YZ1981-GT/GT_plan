@@ -305,3 +305,65 @@ async def test_a_class_cannot_trim_but_can_revert():
         assert (await _state(w))["active"] == set()
     finally:
         await engine.dispose()
+
+
+async def test_unclassified_project_cannot_trim_but_can_revert():
+    """R5：未填质控业务分类不能执行 C 类裁剪（以前按 C 类放行）；撤销照常。"""
+    engine, w = await _make_world(None)
+    try:
+        async with w["factory"]() as s:
+            plan = await svc.plan_view(s, w["pid"])
+        assert plan["classification"]["eligible"] is False and plan["classification"]["defaulted"] is True
+        assert "未填写质控业务分类" in plan["classification"]["message"]
+        with pytest.raises(HTTPException) as ei:
+            await _preview(w, _defaults())
+        assert ei.value.status_code == 409 and ei.value.detail["error"] == svc.NOT_ELIGIBLE
+        assert "未填写质控业务分类" in ei.value.detail["message"]
+        async with w["factory"]() as s:
+            s.add(WorkpaperSheetTrim(project_id=w["pid"], trim_key="D1-6", kind="sheet", account_code="D1",
+                                     reason=REASON))
+            await s.commit()
+        pv = await _preview(w, [], reason="")
+        await _apply(w, [], pv, reason="")
+        assert (await _state(w))["active"] == set()
+    finally:
+        await engine.dispose()
+
+
+async def _set_parent(w, category, scenario="normal", name="【测试】上级合并项目"):
+    parent = Project(id=uuid.uuid4(), name=name, client_name=name, status=ProjectStatus.execution,
+                     template_type="soe", report_scope="consolidated", audit_year=2025,
+                     business_category=category, scenario=scenario)
+    async with w["factory"]() as s:
+        s.add(parent)
+        await s.flush()
+        await s.execute(sa.update(Project).where(Project.id == w["pid"]).values(parent_project_id=parent.id))
+        await s.commit()
+
+
+async def _parent_warning(w):
+    async with w["factory"]() as s:
+        return (await svc.plan_view(s, w["pid"]))["classification"]["parent_warning"]
+
+
+@pytest.mark.parametrize("category, scenario, expect", [
+    ("A", "listed", ["A 类", "上市公司年审", "集团审计指令"]),
+    ("A1", "normal", ["A1 类"]),
+    ("B", "ipo", ["IPO 申报"]),
+])
+async def test_parent_a_class_or_capital_market_warns(world, category, scenario, expect):
+    await _set_parent(world, category, scenario)
+    warning = await _parent_warning(world)
+    assert warning and all(text in warning for text in expect) and "【测试】上级合并项目" in warning
+    async with world["factory"]() as s:  # 只提醒不阻断
+        assert (await svc.plan_view(s, world["pid"]))["classification"]["eligible"] is True
+
+
+@pytest.mark.parametrize("category", ["C", "B2", None])
+async def test_parent_without_a_class_or_capital_market_no_warning(world, category):
+    await _set_parent(world, category)
+    assert await _parent_warning(world) is None
+
+
+async def test_no_parent_no_warning(world):
+    assert await _parent_warning(world) is None

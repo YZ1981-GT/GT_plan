@@ -1099,24 +1099,10 @@ async def run_and_commit(
     提交后对写入的附注章节执行一次附注公式（R20，在 ``persistence.execute_and_commit`` 里，调用方不要再调）；
     ``skip_note_followup=True`` 跳过这一步 —— 只给附注刷新链路用：它在回填之后自己最后执行公式。
     """
-    async def rebuild_e1_after_commit(result: RunResult) -> None:
-        touches_e1 = any(
-            str(item.get("wp_code") or "").split("-")[0].upper() == "E1"
-            and item.get("status") == "pushed"
-            for item in getattr(result, "workpapers", ()) if isinstance(item, dict)
-        )
-        if not touches_e1:
-            return
-        try:
-            from app.services.formula_hub.linkage_e1 import rebuild_e1_sources
+    # 提交后：E1 值来源重建 + 写进已裁剪页签的格列入回执（伴生模块 after_commit）
+    from app.services.formula_push.after_commit import make_after_commit
 
-            outcome = await rebuild_e1_sources(project_id, year, triggered_by)
-            if outcome.get("status") == "failed":
-                result.add_warning(f"E1 值来源刷新失败：{outcome.get('reason') or '未知原因'}")
-        except Exception as exc:  # noqa: BLE001 — 主推送已经提交，来源失败只告警并由 health 暴露
-            logger.exception("公式推送后重建 E1 值来源失败 project=%s year=%s", project_id, year)
-            result.add_warning(f"E1 值来源刷新失败：{type(exc).__name__}")
-
+    rebuild_e1_after_commit = make_after_commit(db, project_id=project_id, year=year, triggered_by=triggered_by)
     return await _execute_and_commit(
         run, PushActionError, db, project_id=project_id, year=year, trigger=trigger,
         triggered_by=triggered_by, wp_id=wp_id, codes=codes,

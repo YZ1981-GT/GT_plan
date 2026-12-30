@@ -128,8 +128,9 @@ def test_every_batch_row_style_has_a_place_for_evidence_or_is_reported():
         if result == NO_COLUMN:
             no_column.add(style)
     # 这些表的页面没有支持性文件说明、备注或附件索引栏；行内附件仍按凭证键挂着
-    assert no_column == {"cutoff", "d4_walk", "e1_journal", "f2_56", "f5", "g1_deriv", "h4_add", "h4_dec", "h6",
-                         "l8_cutoff"}
+    # （E1-21 / E1-22 的 note 字段页面表格不显示，写进去看不到，按没有栏位报）
+    assert no_column == {"cutoff", "d4_walk", "e1_cutoff", "e1_journal", "f2_56", "f5", "g1_deriv", "h4_add",
+                         "h4_dec", "h6", "l8_cutoff"}
 
 
 def test_same_voucher_row_guards_against_shifted_rows():

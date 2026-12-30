@@ -94,6 +94,9 @@ class RunResult:
     blocked_writes: list[dict[str, Any]] = field(default_factory=list)
     #: 结构化勾稽结果 ``[{wp_code, check_id, ok, diff, message[, warn]}]``（只进运行记录 detail，不进 SSE / 接口摘要）
     checks: list[dict[str, Any]] = field(default_factory=list)
+    #: 写进已裁剪页签的格（提交后由 after_commit 标注，前 50 条；总数见 trimmed_write_count）
+    trimmed_writes: list[dict[str, Any]] = field(default_factory=list)
+    trimmed_write_count: int = 0
 
     def count(self, *actions: str) -> int:
         return sum(1 for i in self.items if i.action in actions)
@@ -175,6 +178,8 @@ class RunResult:
             "note_sections": list(self.note_sections),
             "warnings": list(self.warnings),
             "blocked_writes": self.blocked_payload(),
+            "trimmed_write_count": self.trimmed_write_count,
+            "trimmed_writes": [dict(t) for t in self.trimmed_writes],
         }
 
     def detail(self) -> dict[str, Any]:

@@ -1,0 +1,194 @@
+"""子编码底稿 → 科目主底稿判定（spec trim-refresh-sampling-defect-closure R3 / T4）。"""
+from __future__ import annotations
+
+import uuid
+
+import pytest
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+
+from app.services import wp_account_host as mod
+from app.services.wp_account_host import (
+    DIFFERS,
+    MISSING_IN_HOST,
+    HostInfo,
+    compare_items,
+    resolve_account_host,
+    same_account_component,
+)
+
+OVERRIDES = {
+    "D2": "d2-accounts-receivable",
+    "D2-6": "d2-accounts-receivable",
+    "F2": "f2-inventory-main",
+    "F2-22": "f2-stocktake-bundle",
+    "B1": "audit-sheet",
+    "B1-2": "audit-sheet",
+}
+
+
+class TestSameAccountComponent:
+    def test_same_account_component_redirects(self):
+        assert same_account_component("D2-6", "D2", OVERRIDES) is True
+
+    def test_other_component_of_same_account_not_redirected(self):
+        assert same_account_component("F2-22", "F2", OVERRIDES) is False
+
+    def test_generic_component_not_redirected(self):
+        # 通用组件各册按自己的数据渲染：组件名不以科目编码开头
+        assert same_account_component("B1-2", "B1", OVERRIDES) is False
+
+    def test_no_override_not_redirected(self):
+        assert same_account_component("D3-4", "D3", OVERRIDES) is False
+
+
+class TestCompareItems:
+    def test_blank_items_ignored(self):
+        sub = {"a": (None, None), "b": ("  ", ""), "c": ("", None)}
+        assert compare_items(sub, {}) == []
+
+    def test_missing_and_differs(self):
+        sub = {"x": ("1", None), "y": ("2", None), "z": ("3", "ok")}
+        host = {"y": ("2", None), "z": ("3", "no")}
+        out = compare_items(sub, host)
+        assert [(d["item_id"], d["state"]) for d in out] == [("x", MISSING_IN_HOST), ("z", DIFFERS)]
+        assert out[0]["label"] == "主底稿没有"
+        assert out[1]["label"] == "与主底稿不同"
+
+    def test_identical_not_listed(self):
+        assert compare_items({"a": ("1", "2")}, {"a": ("1", "2")}) == []
+
+    def test_conclusion_only_counts(self):
+        assert [d["item_id"] for d in compare_items({"a": (None, "是")}, {})] == ["a"]
+
+
+class _Result:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def first(self):
+        return self._rows[0] if self._rows else None
+
+    def all(self):
+        return list(self._rows)
+
+
+class _FakeDb:
+    """按 SQL 特征分派（不按调用序号）。"""
+
+    def __init__(self, *, code, project_id, host_id=None, items=None):
+        self.code, self.project_id, self.host_id = code, project_id, host_id
+        self.items = items or {}
+        self.item_queries: list[dict] = []
+
+    async def execute(self, stmt, params=None):
+        sql = str(stmt)
+        params = params or {}
+        if "checklist_responses" in sql:
+            self.item_queries.append(dict(params))
+            rows = self.items.get(params["wp"], {})
+            if "items" in params:
+                rows = {k: v for k, v in rows.items() if k in params["items"]}
+            return _Result([(k, *v) for k, v in rows.items()])
+        if "wi.wp_code = :code" in sql:
+            assert params["code"] == "D2"
+            return _Result([(self.host_id,)] if self.host_id else [])
+        if "WHERE wp.id = :wp" in sql:
+            return _Result([(self.project_id, self.code)] if self.code else [])
+        raise AssertionError(f"未预期的 SQL: {sql}")
+
+
+@pytest.fixture
+def overrides(monkeypatch):
+    import app.services.wp_code_override_loader as loader
+
+    monkeypatch.setattr(loader, "load_wp_code_overrides", lambda: OVERRIDES)
+
+    async def fake_first_sheet(db, project_id, wp_code):
+        return f"页签{wp_code}"
+
+    monkeypatch.setattr(mod, "_first_sheet", fake_first_sheet)
+
+
+@pytest.mark.asyncio
+class TestResolveAccountHost:
+    async def test_missing_workpaper_returns_none(self, overrides):
+        assert await resolve_account_host(_FakeDb(code=None, project_id=None), uuid.uuid4()) is None
+
+    async def test_account_main_workpaper_has_no_host(self, overrides):
+        info = await resolve_account_host(_FakeDb(code="D2", project_id=uuid.uuid4()), uuid.uuid4())
+        assert info.host_wp_id is None and info.blocked is False
+
+    async def test_sub_redirects_when_no_divergence(self, overrides):
+        sub_id, host_id = str(uuid.uuid4()), str(uuid.uuid4())
+        db = _FakeDb(code="d2-6", project_id=uuid.uuid4(), host_id=host_id,
+                     items={sub_id: {"D2-x": ("1", None)}, host_id: {"D2-x": ("1", None)}})
+        info = await resolve_account_host(db, uuid.UUID(sub_id))
+        assert (info.wp_code, info.host_wp_id, info.host_wp_code) == ("D2-6", host_id, "D2")
+        assert info.blocked is False and info.sheet == "页签D2-6" and info.divergent == []
+        # 主底稿只取子底稿存过的条目
+        assert db.item_queries[1]["items"] == ["D2-x"]
+
+    async def test_sub_blocked_when_divergent(self, overrides):
+        sub_id, host_id = str(uuid.uuid4()), str(uuid.uuid4())
+        db = _FakeDb(code="D2-6", project_id=uuid.uuid4(), host_id=host_id,
+                     items={sub_id: {"D2-a": ("1", None), "D2-b": ("2", None)}, host_id: {"D2-a": ("9", None)}})
+        info = await resolve_account_host(db, uuid.UUID(sub_id))
+        assert info.blocked is True and info.sheet is None
+        assert [(d["item_id"], d["state"]) for d in info.divergent] == [("D2-a", DIFFERS), ("D2-b", MISSING_IN_HOST)]
+        assert "2 个条目" in info.message and "D2" in info.message
+
+    async def test_no_host_workpaper(self, overrides):
+        info = await resolve_account_host(_FakeDb(code="D2-6", project_id=uuid.uuid4()), uuid.uuid4())
+        assert info.host_wp_id is None and info.blocked is False
+
+    async def test_other_component_not_resolved(self, overrides):
+        db = _FakeDb(code="F2-22", project_id=uuid.uuid4())
+        info = await resolve_account_host(db, uuid.uuid4())
+        assert info.host_wp_id is None and db.item_queries == []
+
+
+def _client(monkeypatch, info: HostInfo | None, *, deny: set[str] = frozenset()):
+    from app.core.database import get_db
+    from app.deps import get_current_user
+    from app.routers import wp_account_host as router_mod
+
+    async def fake_authorize(db, user, wp_id):
+        if str(wp_id) in deny:
+            raise HTTPException(status_code=404, detail="底稿不存在")
+
+    async def fake_resolve(db, wp_id):
+        return info
+
+    monkeypatch.setattr(router_mod, "authorize_wp_read", fake_authorize)
+    monkeypatch.setattr(router_mod, "resolve_account_host", fake_resolve)
+    app = FastAPI()
+    app.include_router(router_mod.router)
+    app.dependency_overrides[get_db] = lambda: None
+    app.dependency_overrides[get_current_user] = lambda: object()
+    return TestClient(app)
+
+
+class TestEndpoint:
+    def test_not_found(self, monkeypatch):
+        resp = _client(monkeypatch, None).get(f"/api/workpapers/{uuid.uuid4()}/account-host")
+        assert resp.status_code == 404
+
+    def test_sub_not_readable_is_rejected(self, monkeypatch):
+        wp = str(uuid.uuid4())
+        resp = _client(monkeypatch, HostInfo(wp_id=wp, wp_code="D2-6"), deny={wp}).get(
+            f"/api/workpapers/{wp}/account-host")
+        assert resp.status_code == 404
+
+    def test_redirect_returned(self, monkeypatch):
+        wp, host = str(uuid.uuid4()), str(uuid.uuid4())
+        info = HostInfo(wp_id=wp, wp_code="D2-6", host_wp_id=host, host_wp_code="D2", sheet="页签")
+        body = _client(monkeypatch, info).get(f"/api/workpapers/{wp}/account-host").json()
+        assert body["host_wp_id"] == host and body["sheet"] == "页签"
+
+    def test_host_not_readable_drops_redirect(self, monkeypatch):
+        wp, host = str(uuid.uuid4()), str(uuid.uuid4())
+        info = HostInfo(wp_id=wp, wp_code="D2-6", host_wp_id=host, host_wp_code="D2", sheet="页签")
+        body = _client(monkeypatch, info, deny={host}).get(f"/api/workpapers/{wp}/account-host").json()
+        assert body["host_wp_id"] is None and body["sheet"] is None
+        assert "没有科目主底稿 D2 的查看权限" in body["message"]

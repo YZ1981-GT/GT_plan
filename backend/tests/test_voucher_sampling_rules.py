@@ -28,6 +28,9 @@ EXPECTED_CUTOFF = {
     "L8-5-post-period": ("L8-5-cutoff-window", "window", "post"),
     "D4-17-rows": ("D4-17-cutoff-window", "window", "pre"),
     "D4-18-rows": ("D4-18-cutoff-window", "window", "post"),
+    # E1-21 / E1-22 读写页面截止取数面板的参数键，页面面板默认两侧
+    "E1-cutoff-bank-rows": ("E1-cutoff-params-bank", "panel", "both"),
+    "E1-cutoff-other-rows": ("E1-cutoff-params-other", "panel", "both"),
 }
 
 

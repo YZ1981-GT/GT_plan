@@ -100,34 +100,23 @@ class WpProgressService:
     async def _trimmed_predicate(self, project_id: UUID):
         """返回 (底稿编码是否已被整张裁掉, 裁剪结果是否读取失败)。
 
-        粗裁（程序裁剪页）与 C 类一键裁剪（表级记录里编码恰为整张底稿的那些）两路取并集；
-        只裁掉底稿内部分页签的，底稿仍要做，照常计入。读取失败时按未裁剪统计并如实标出。
+        判定见 ``sheet_trim_state.WorkpaperTrimJudge``：程序行粗裁裁掉了它，或它打开后显示的页签全部已裁。
+        表级裁剪键是模板页签编码，不拿来直接比底稿编码（页签 D2-6 ≠ 底稿 D2-6 整册，spec
+        trim-refresh-sampling-defect-closure R1）。只裁掉部分页签的底稿仍要做，照常计入。
+        读取失败时按未裁剪统计并如实标出。
         """
-        from app.services.procedure_scope_retention import load_trimmed_scope
-        from app.services.sheet_trim_state import load_active_sheet_trims
+        from app.services.sheet_trim_state import load_workpaper_trim_judge
 
-        unavailable = False
         try:
-            async with self.db.begin_nested():
-                scope = await load_trimmed_scope(self.db, project_id)
+            judge = await load_workpaper_trim_judge(self.db, project_id)
         except Exception:  # noqa: BLE001 —— 统计不因裁剪读取失败整体 500
-            logger.warning("load_trimmed_scope failed for %s", project_id, exc_info=True)
-            scope, unavailable = None, True
-        try:
-            async with self.db.begin_nested():
-                sheet_keys = {k.upper() for k in await load_active_sheet_trims(self.db, project_id)}
-        except Exception:  # noqa: BLE001
-            logger.warning("load_active_sheet_trims failed for %s", project_id, exc_info=True)
-            sheet_keys, unavailable = set(), True
+            logger.warning("整张底稿裁剪判定读取失败 project=%s", project_id, exc_info=True)
+            return (lambda _code: False), True
 
         def is_trimmed(code: str | None) -> bool:
-            if not code:
-                return False
-            if code.upper() in sheet_keys:
-                return True
-            return bool(scope is not None and scope.is_trimmed(code))
+            return judge.is_trimmed(code)
 
-        return is_trimmed, unavailable
+        return is_trimmed, False
 
     async def _get_a_procedure_progress(self, project_id: UUID) -> dict:
         """从 FieldOverrideService 读取 A 类程序表各项的完成状态，返回汇总进度。

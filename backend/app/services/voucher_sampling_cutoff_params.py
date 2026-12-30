@@ -1,11 +1,13 @@
 """截止表参数读写（spec voucher-sampling-subject-rules ADR-6 / ADR-8、设计 §4.3）。
 
 每张截止表的窗口参数存在 `BatchTarget.criteria_key` 指的 checklist 条目里（值在 remark 列，JSON），
-页面与一键抽凭读写同一份。三种存法：
+页面与一键抽凭读写同一份。四种存法：
 - cycle（I2 / I6 页面）：{cutoffDate, daysBefore, daysAfter, amountThreshold, firstYearClient, ...}；
   本表键读不到时页面回退 `{wp_code}-cutoff-shared-criteria`，这里同样回退。
 - k8（K8-6 / K8-7 页签）：{sampleDays, sampleCount, firstEngagement}；只有 sampleDays 时前后都取它。
 - window（缺省，L8-5 / D4-17/18 新键）：{daysBefore, daysAfter, windowSide, excludeClosing, amountMin}。
+- panel（E1-21 / E1-22 页面截止取数面板存的参数）：与 window 相同，但金额下限是 amountThreshold，截止日是
+  cutoffDate；面板另存的方向 / 凭证字 / 摘要 / 排除已抽四个筛选项一键抽凭不用，写回时原样保留。
 截止日：`cutoff_date_key`（如 L8-5-reportDate，remark 是纯日期）优先，其次 criteria 里的 cutoffDate，
 都没有用项目审计期末 projects.audit_period_end。写回只改窗口字段，其他字段原样保留。
 """
@@ -69,6 +71,11 @@ def _amount(value: Any) -> Decimal:
     return number if number.is_finite() and number > 0 else Decimal("0")
 
 
+def _amount_key(fmt: str) -> str:
+    """金额下限存在哪个字段：I2 / I6 与截止取数面板用 amountThreshold，其余用 amountMin。"""
+    return "amountThreshold" if fmt in ("cycle", "panel") else "amountMin"
+
+
 def _json_number(value: Decimal) -> int | float:
     return int(value) if value == value.to_integral_value() else float(value)
 
@@ -125,7 +132,7 @@ def parse_cutoff_params(
     before_raw, after_raw = stored.get("daysBefore"), stored.get("daysAfter")
     if fmt == "k8" and before_raw is None and after_raw is None:
         before_raw = after_raw = stored.get("sampleDays")
-    amount_raw = stored.get("amountThreshold") if fmt == "cycle" else stored.get("amountMin")
+    amount_raw = stored.get(_amount_key(fmt))
     closing = stored.get("excludeClosing")
     side = stored.get("windowSide")
     params = CutoffParams(
@@ -146,10 +153,7 @@ def merge_cutoff_criteria(target: Any, stored: Any, params: CutoffParams) -> dic
     merged["daysBefore"] = params.days_before
     merged["daysAfter"] = params.days_after
     merged["excludeClosing"] = params.exclude_closing
-    if fmt == "cycle":
-        merged["amountThreshold"] = _json_number(params.amount_min)
-    else:
-        merged["amountMin"] = _json_number(params.amount_min)
+    merged[_amount_key(fmt)] = _json_number(params.amount_min)
     if fmt == "k8" and params.days_before == params.days_after:
         # 页签现在只认 sampleDays；前后不等时保留原值，等页签改为读前后两个天数（任务 8）
         merged["sampleDays"] = params.days_before

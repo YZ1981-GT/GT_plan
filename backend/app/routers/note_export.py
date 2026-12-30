@@ -73,6 +73,8 @@ async def export_word(
     except Exception as e:
         logger.exception("Word export failed for project %s", project_id)
         raise HTTPException(status_code=500, detail="附注导出失败，请稍后重试或联系管理员") from e
+    from app.services.note_export_freshness import freshness_warnings  # 刷新未完成 / 过期 / 随裁剪未导出（R6）
+    meta.delivery_warnings[:0] = await freshness_warnings(db, project_id, body.year, body.sections)  # 头超长从末尾丢
 
     company_short = _get_company_short_name(project)
     filename = sanitize_export_filename(f"{company_short}_{body.year}年度财务报表附注.docx")

@@ -1,0 +1,152 @@
+"""子编码底稿 → 科目主底稿（spec trim-refresh-sampling-defect-closure R3）。
+
+子编码底稿（如 D2-6 = 「D2-6至D2-13」整册）与科目主底稿（D2）用同一个整册组件时，页面打开子底稿也渲染整个
+科目组件，但读写用子底稿自己的 id；一键刷新、一键抽凭、抽凭台账只写主底稿 ⇒ 同一条目存两份、内容分叉。
+这里判定打开子底稿时应否转到主底稿，以及子底稿自己存过的数据是否会因此看不到（有就不转，交给用户处理）。
+只读。
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Any
+from uuid import UUID
+
+import sqlalchemy as sa
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.services.c_class_trim_profile import INDEX_KEY, account_of_table, is_sheet_code, sheet_trim_key
+
+#: 子底稿条目与主底稿同名条目比对后的状态
+MISSING_IN_HOST = "missing_in_host"
+DIFFERS = "differs"
+STATE_LABELS = {MISSING_IN_HOST: "主底稿没有", DIFFERS: "与主底稿不同"}
+
+
+@dataclass
+class HostInfo:
+    wp_id: str
+    wp_code: str
+    host_wp_id: str | None = None
+    host_wp_code: str | None = None
+    #: 转到主底稿后定位的页签名（子底稿第一张未裁剪的表）
+    sheet: str | None = None
+    #: 子底稿存过主底稿没有 / 不同的数据 ⇒ 不转
+    blocked: bool = False
+    divergent: list[dict[str, Any]] = field(default_factory=list)
+    message: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def same_account_component(code: str, account: str, overrides: dict[str, str]) -> bool:
+    """子编码与科目主编码映射到同一个本科目组件（组件名以科目编码开头：d2-accounts-receivable / h1-fixed-assets）。
+
+    通用组件（audit-sheet / d-form-table …）各册按自己的数据渲染，不转；同科目的另一个组件
+    （F2-21~F2-26 监盘册 f2-stocktake-bundle ≠ F2 的 f2-inventory-main）也不转。
+    """
+    comp = str(overrides.get(code) or "")
+    return bool(comp) and comp == overrides.get(account) and comp.lower().startswith(account.lower() + "-")
+
+
+def _blank(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def compare_items(sub: dict[str, tuple[Any, Any]], host: dict[str, tuple[Any, Any]]) -> list[dict[str, Any]]:
+    """子底稿条目对比主底稿：空条目不算；主底稿没有的、内容不同的列出。"""
+    out: list[dict[str, Any]] = []
+    for item_id in sorted(sub):
+        remark, conclusion = sub[item_id]
+        if _blank(remark) and _blank(conclusion):
+            continue
+        if item_id not in host:
+            state = MISSING_IN_HOST
+        elif host[item_id] != (remark, conclusion):
+            state = DIFFERS
+        else:
+            continue
+        out.append({"item_id": item_id, "state": state, "label": STATE_LABELS[state]})
+    return out
+
+
+async def _items(db: AsyncSession, wp_id: str, only: list[str] | None = None) -> dict[str, tuple[Any, Any]]:
+    sql = "SELECT item_id, remark, conclusion FROM checklist_responses WHERE wp_id = CAST(:wp AS uuid)"
+    params: dict[str, Any] = {"wp": wp_id}
+    if only is not None:
+        if not only:
+            return {}
+        sql += " AND item_id = ANY(:items)"
+        params["items"] = only
+    return {r[0]: (r[1], r[2]) for r in (await db.execute(sa.text(sql), params)).all()}
+
+
+async def _first_sheet(db: AsyncSession, project_id: UUID, wp_code: str) -> str | None:
+    """子底稿打开后的第一张可编制页签名：先取与子底稿同编码的表，没有或已裁剪再按页签编码顺序取第一张未裁剪的表。"""
+    from app.models.workpaper_models import WorkpaperSheetClassification as Cls
+    from app.services.sheet_trim_state import try_load_sheet_trim_state
+    from app.services.wp_classification_service import WpClassificationService
+
+    names: list[str] = []
+    for candidate in WpClassificationService._build_wp_code_candidates(wp_code):
+        names = list((await db.execute(
+            sa.select(Cls.sheet_name).where(Cls.wp_code == candidate).order_by(Cls.created_at))).scalars())
+        if names:
+            break
+    keyed = [(sheet_trim_key(n), n) for n in names]
+    keyed = [(k, n) for k, n in keyed if k and k != INDEX_KEY and is_sheet_code(k)]
+    state = await try_load_sheet_trim_state(db, project_id)
+
+    def usable(key: str) -> bool:
+        return state is None or not state.is_trimmed(key)
+
+    own = next((n for k, n in keyed if k == wp_code and usable(k)), None)
+    if own:
+        return own
+
+    def order(pair: tuple[str, str]) -> tuple:
+        parts = pair[0].split("-")
+        return tuple(int(p) if p.isdigit() else 0 for p in parts[1:]) or (0,)
+
+    first = next((n for k, n in sorted(keyed, key=order) if usable(k)), None)
+    # 全部已裁（整张底稿已裁剪）：仍定位到子底稿自己的表，渲染器跳到已裁页签会自动显示它
+    return first or next((n for k, n in keyed if k == wp_code), None) or (keyed[0][1] if keyed else None)
+
+
+async def resolve_account_host(db: AsyncSession, wp_id: UUID) -> HostInfo | None:
+    """None = 底稿不存在。主底稿取同项目、同科目编码、未删除、最近更新的那张（与一键抽凭同一口径）。"""
+    from app.services.wp_code_override_loader import load_wp_code_overrides
+
+    row = (await db.execute(sa.text("""
+        SELECT wp.project_id, wi.wp_code FROM working_paper wp JOIN wp_index wi ON wi.id = wp.wp_index_id
+        WHERE wp.id = :wp AND COALESCE(wp.is_deleted, false) = false AND COALESCE(wi.is_deleted, false) = false
+    """), {"wp": str(wp_id)})).first()
+    if row is None:
+        return None
+    project_id, raw_code = row
+    code = str(raw_code or "").strip().upper()
+    info = HostInfo(wp_id=str(wp_id), wp_code=code)
+    account = account_of_table(code)
+    if not account or account == code:
+        return info
+    if not same_account_component(code, account, load_wp_code_overrides()):
+        return info
+    host = (await db.execute(sa.text("""
+        SELECT wp.id::text FROM working_paper wp JOIN wp_index wi ON wi.id = wp.wp_index_id
+        WHERE wp.project_id = :pid AND wi.wp_code = :code
+          AND COALESCE(wp.is_deleted, false) = false AND COALESCE(wi.is_deleted, false) = false
+        ORDER BY wp.updated_at DESC NULLS LAST LIMIT 1
+    """), {"pid": str(project_id), "code": account})).first()
+    if host is None:
+        return info
+    info.host_wp_id, info.host_wp_code = host[0], account
+    sub_items = await _items(db, str(wp_id))
+    info.divergent = compare_items(sub_items, await _items(db, host[0], sorted(sub_items)))
+    if info.divergent:
+        info.blocked = True
+        info.message = (f"本底稿有 {len(info.divergent)} 个条目与科目主底稿 {account} 不一致（主底稿没有或内容不同），"
+                        f"暂不转到主底稿；一键刷新、一键抽凭只读写主底稿 {account}，请处理后再打开")
+        return info
+    info.sheet = await _first_sheet(db, project_id, code)
+    info.message = f"已打开科目主底稿 {account}（同一套页签与数据）"
+    return info

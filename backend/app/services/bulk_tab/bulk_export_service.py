@@ -330,6 +330,11 @@ async def export_with_baseline(
                 _visible.append(_e)
         exportable_entries = _visible
 
+    # 已裁剪的页签（C 类一键裁剪 / 程序行粗裁）不导出，manifest 记跳过原因（spec trim-refresh-sampling-defect-closure R8）
+    from app.services.bulk_tab.bulk_export_extras import split_trimmed_entries
+
+    exportable_entries = await split_trimmed_entries(db, project_id, exportable_entries, manifest)
+
     # ─── Progress total tracking (Improvement #12) ────────────────────
     # +3 = 报表 / 附注 / 试算表，只有数据模式才写这三项（Req 8.3 模板包不附带项目数据）
     total_items = len(exportable_entries) + (3 if mode == "data" else 0)

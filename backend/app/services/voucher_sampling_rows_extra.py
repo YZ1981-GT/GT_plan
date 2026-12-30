@@ -13,11 +13,11 @@ from app.services.voucher_sampling_rows import (
     _text,
 )
 
-# 截止表（cutoff / k8_cutoff / l8_cutoff / d4_cutoff）金额按分录实际发生方取（贷方分录不写 0）；
+# 截止表（cutoff / k8_cutoff / l8_cutoff / d4_cutoff / e1_cutoff）金额按分录实际发生方取（贷方分录不写 0）；
 # 及时、跨期、结论类字段留空，由页面按单据日期判定（spec voucher-sampling-subject-rules R4.11、R4.12）。
 _STYLES = frozenset({
     "d5", "k5", "k8_amort", "k8_cutoff", "cutoff", "g1_deriv", "g7_sample", "e1_journal",
-    "k3_voucher", "l8_cutoff", "d4_cutoff",
+    "k3_voucher", "l8_cutoff", "d4_cutoff", "e1_cutoff",
 })
 
 
@@ -113,6 +113,13 @@ def build_extra_row(
             "voucherQty": "", "voucherAmount": _signed_amount(sample),
             "deliveryDate": "", "deliveryNo": "", "deliveryProduct": "", "deliveryQty": "",
             "deliveryAmount": 0, "isCutoff": None, "remark": "", "_gt": meta,
+        }
+    if style == "e1_cutoff":
+        # E1-21 / E1-22 页面字段（useE1CutoffTest）。「是否跨期」页面按日期与资产负债表日现算、不落库；
+        # 对方账户照页面截止取数面板取对方科目，取不到用摘要
+        return {
+            "id": row_id, "voucherNo": no, "date": date[:10], "amount": _signed_amount(sample),
+            "counterparty": _counterpart_text(sample) or summary, "note": "", "_gt": meta,
         }
     if style == "cutoff":
         return {
