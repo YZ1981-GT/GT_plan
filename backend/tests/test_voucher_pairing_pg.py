@@ -7,7 +7,6 @@
 
 from __future__ import annotations
 
-import uuid
 from collections import Counter
 from decimal import Decimal
 
@@ -22,10 +21,12 @@ from app.services.dataset_query import get_active_filter
 from app.services.ledger_penetration_service import LedgerPenetrationService
 from app.services.voucher_identity import annotate_lines, group_by_voucher_key
 from app.services.voucher_pairing import pair_voucher
+from app.services.dataset_service import DatasetService
+from tests._voucher_real_projects import project_by_name, skip_if_voucher_type_lost
 
 pytestmark = pytest.mark.pg_only
 
-SICHUAN = uuid.UUID("f4b778ad-23b3-49ab-b3c8-ee62a5f82226")
+SICHUAN_NAME = "四川物流"  # 项目会删除重建，按名字找
 YEAR = 2025
 PAYROLL = "2211.01.99.04"
 
@@ -39,10 +40,12 @@ async def pg():
         trans = await conn.begin()
         session = AsyncSession(bind=conn, expire_on_commit=False)
         try:
+            pid = await project_by_name(session, SICHUAN_NAME)
             n = (await session.execute(sa.text("SELECT count(*) FROM tb_ledger WHERE project_id = :p AND year = :y "
-                                               "AND NOT is_deleted"), {"p": SICHUAN, "y": YEAR})).scalar()
+                                               "AND NOT is_deleted"), {"p": pid, "y": YEAR})).scalar()
             if not n:
                 pytest.skip("四川物流 2025 序时账不可用（数据依赖）")
+            session.info["sichuan"] = pid
             yield session
         finally:
             await session.close()
@@ -51,8 +54,10 @@ async def pg():
 
 
 async def test_fy0012_pairs_on_real_penetration(pg):
+    sichuan = pg.info["sichuan"]
+    await skip_if_voucher_type_lost(pg, await DatasetService.get_active_dataset_id(pg, sichuan, YEAR), SICHUAN_NAME)
     rows = await LedgerPenetrationService(pg).get_voucher_entries(
-        SICHUAN, YEAR, "0012", voucher_date="2025-01-20", voucher_type="FY")
+        sichuan, YEAR, "0012", voucher_date="2025-01-20", voucher_type="FY")
     view = {}
     for r in rows:
         amount = r["debit_amount"] if r["side"] == "D" else r["credit_amount"]
@@ -70,7 +75,7 @@ async def test_whole_ledger_pairing_never_breaks_invariants(pg):
     stmt = sa.select(
         tbl.c.id, tbl.c.year, tbl.c.company_code, tbl.c.voucher_date, tbl.c.voucher_type, tbl.c.voucher_no,
         tbl.c.account_code, tbl.c.account_name, tbl.c.debit_amount, tbl.c.credit_amount, tbl.c.summary,
-    ).where(await get_active_filter(pg, tbl, SICHUAN, YEAR))
+    ).where(await get_active_filter(pg, tbl, pg.info["sichuan"], YEAR))
     rows = [dict(r) for r in (await pg.execute(stmt)).mappings()]
     status, basis, broken = Counter(), Counter(), []
     for vk, lines in group_by_voucher_key(rows, year=YEAR).items():

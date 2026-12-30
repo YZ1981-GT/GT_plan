@@ -20,7 +20,8 @@ import random
 from datetime import date
 from decimal import Decimal
 
-from hypothesis import given, settings
+import pytest
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from app.services.voucher_sampling_algorithms import (
@@ -392,6 +393,17 @@ class TestProperty5MUSCoverage:
         sample_size=st.integers(min_value=1, max_value=50),
         seed=st.integers(min_value=0, max_value=2**31),
     )
+    # 回归：0.03 那笔跨 3 个间隔点（I=0.014）只计一次，M=5 只抽到 3 笔
+    @example(
+        population=[
+            {"voucher_no": str(i), "voucher_date": "2025-01-01", "debit_amount": Decimal("0.01"),
+             "credit_amount": Decimal("0")}
+            for i in range(4)
+        ] + [{"voucher_no": "9", "voucher_date": "2025-01-01", "debit_amount": Decimal("0"),
+              "credit_amount": Decimal("0.03")}],
+        sample_size=5,
+        seed=2,
+    )
     def test_mus_sampling_count_within_tolerance(
         self, population, sample_size, seed
     ):
@@ -408,30 +420,51 @@ class TestProperty5MUSCoverage:
                 f"MUS result item not found in population: {item}"
             )
 
-        # Sample count within ±1 tolerance (boundary effects)
-        # Note: when population is small relative to sample_size, fewer items
-        # may be selected, so we also allow result <= len(population)
+        # 间隔 I = 总额 / M，共 M 个间隔点；一笔金额 a 的累积区间至多含 floor(a/I)+1 个点、
+        # 至少含 floor(a/I) 个点，同一笔只计一次。所以：
+        # - 样本数 ≥ M − Σ floor(a/I)，≤ M；金额 ≥ I 的笔必然入选（高值项目）；没有金额 ≥ I 的笔时恰为 M。
+        #   （随机起点恰为 0 时会多一个点，概率约 2^-53，这里不放宽；起点固定的精确用例见下一个类。）
+        # 原断言「M±1」在有一笔金额 ≥ I 时不成立（如 4×0.01 + 0.03、M=5 只抽到 3 笔），属性写错，不是算法错。
         total_amount = sum(abs(_greatest(item)) for item in population)
         if total_amount > 0:
-            # The tolerance is ±1 because boundary effects make exact count
-            # hard to guarantee. Also can't exceed population size.
-            max_expected = min(sample_size + 1, len(population))
-            min_expected = max(sample_size - 1, 1)
-            # For very small populations or very large sample_size relative to
-            # population, the actual count could be much less
-            if sample_size <= len(population):
-                assert min_expected <= len(result) <= max_expected, (
-                    f"MUS sample count {len(result)} not within "
-                    f"[{min_expected}, {max_expected}]. "
-                    f"sample_size={sample_size}, pop_size={len(population)}, "
-                    f"total_amount={total_amount}"
-                )
-            else:
-                # When sample_size > population size, we just check it's bounded
-                assert len(result) <= len(population), (
-                    f"MUS sample count {len(result)} exceeds population "
-                    f"size {len(population)}"
-                )
+            interval = total_amount / Decimal(sample_size)
+            amounts = [abs(_greatest(item)) for item in population]
+            extra = sum(int(a // interval) for a in amounts)
+            result_ids = {id(item) for item in result}
+            assert len(result_ids) == len(result)
+            assert max(sample_size - extra, 0) <= len(result) <= sample_size, (
+                f"MUS sample count {len(result)} not within [{sample_size - extra}, {sample_size}], "
+                f"interval={interval}, pop_size={len(population)}"
+            )
+            for item, a in zip(population, amounts):
+                if a >= interval:
+                    assert id(item) in result_ids, f"金额 {a} ≥ 间隔 {interval} 的凭证未入选"
+            if extra == 0:
+                assert len(result) == sample_size
+
+
+class TestMUSFixedStart:
+    """起点固定时逐笔核对选中结果：大额笔跨多个间隔点只选一次，后面的小额笔不会因此被补选。"""
+
+    @staticmethod
+    def _pop(amounts):
+        return [{"voucher_no": str(i), "voucher_date": "2025-01-01", "debit_amount": Decimal(a),
+                 "credit_amount": Decimal("0")} for i, a in enumerate(amounts)]
+
+    @pytest.mark.parametrize("amounts,size,start,expected", [
+        # 总额 0.07、I=0.014，点 0.010/0.024/0.038/0.052/0.066：0.03 那笔（累积 0.01~0.04）含 0.024、0.038
+        (["0.01", "0.03", "0.01", "0.01", "0.01"], 5, 0.010, [0, 1, 3, 4]),
+        # 总额 0.10、I=0.02，点 0.005/0.025/0.045/0.065/0.085：0.06 那笔（累积 0~0.06）含前 3 个点，
+        # 第 2 笔（累积 0.07）含 0.065，第 4 笔（累积 0.09）含 0.085
+        (["0.06", "0.01", "0.01", "0.01", "0.01"], 5, 0.005, [0, 1, 3]),
+        # 起点为 0：点 0/0.02/0.04/0.06/0.08 共 5 个，但每笔恰在点上，仍是 4 笔各一次
+        (["0.02", "0.02", "0.02", "0.02"], 4, 0.0, [0, 1, 2, 3]),
+    ])
+    def test_selection_by_cumulative_amount(self, monkeypatch, amounts, size, start, expected):
+        monkeypatch.setattr(random.Random, "uniform", lambda self, low, high: start)
+        pop = self._pop(amounts)
+        result = _mus_sampling(pop, size, random.Random(0))
+        assert [pop.index(item) for item in result] == expected
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

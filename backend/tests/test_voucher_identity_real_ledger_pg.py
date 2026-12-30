@@ -1,9 +1,10 @@
 """凭证身份 × 真实账套（spec voucher-identity-writeback-and-audit-phase 任务 2，pg_only）。
 
-只读 6 套真实账（2025 年度 active 数据集）；写入只在回滚事务里做。
+只读 7 套真实账（2025 年度 active 数据集，按项目名找）；写入只在回滚事务里做。
 
 1. SQL 凭证键（``voucher_key_sql``）与 Python 凭证键（``VoucherKey``）计数逐套相等，且每个凭证键各自借贷平衡
-   （键不会把一张凭证拆开）；混凭证字的三套账按 (日期, 号) 计数少于按凭证键 —— 只按日期和号会把不同凭证并成一张。
+   （键不会把一张凭证拆开）；混凭证字的账套（四川物流、宜宾临港、医疗器械、华氏、安徽）按 (日期, 号) 计数少于按凭证键 —— 只按日期和号
+   会把不同凭证并成一张。现行账套的凭证字在导入时被「账簿类型」列顶掉的，依赖凭证字的断言跳过（见 2026-12-29 修复）。
 2. 四川物流 2025-01-07「0003」是 FY 与 ZZ 两张各自平衡的凭证。
 3. 账套重导：回滚事务里新建数据集、把 FY-0012 复制过去（新行 id、改过摘要）并激活，``resolve_line_fps``
    解析到新行；指定旧数据集时解析到旧行。
@@ -35,20 +36,23 @@ from app.services.voucher_identity import (
     to_decimal,
     voucher_key_sql,
 )
+from tests._voucher_real_projects import project_by_name, skip_if_voucher_type_lost
 
 pytestmark = pytest.mark.pg_only
 
 YEAR = 2025
+#: 用例名 → 项目名片段（项目会删除重建，按名字找；辽宁卫生项目 2026-12 已不存在）
 PROJECTS = {
-    "四川物流": "f4b778ad-23b3-49ab-b3c8-ee62a5f82226",
-    "辽宁卫生": "37814426-a29e-4fc2-9313-a59d229bf7b0",
-    "医疗器械": "5e193c68-f53c-4e95-8d03-5d9c996c402d",
-    "华氏": "005a6f2d-cecd-4e30-bcbd-9fb01236c194",
-    "和平药房": "5942c12e-65fb-4187-ace3-79d45a90cb53",
-    "宜宾临港": "05ef8dd7-9c34-4ae4-b96b-5ba485be2e17",
+    "四川物流": "四川物流",
+    "医疗器械": "医疗器械",
+    "华氏": "陕西华氏",
+    "和平药房": "和平药房",
+    "宜宾临港": "临港店",
+    "和平物流": "和平物流",
+    "安徽": "重药控股安徽",
 }
 #: 同日同号混了多种凭证字的账套（requirements F1）
-MIXED_TYPES = {"四川物流", "辽宁卫生", "宜宾临港"}
+MIXED_TYPES = {"四川物流", "宜宾临港", "医疗器械", "华氏", "安徽"}
 TBL = TbLedger.__table__
 
 
@@ -66,11 +70,13 @@ async def pg():
     await engine.dispose()
 
 
-async def _active(db: AsyncSession, name: str):
-    pid = uuid.UUID(PROJECTS[name])
+async def _active(db: AsyncSession, name: str, *, needs_voucher_type: bool = False):
+    pid = await project_by_name(db, PROJECTS[name])
     ds = await DatasetService.get_active_dataset_id(db, pid, YEAR)
     if ds is None:
         pytest.skip(f"{name} 没有 {YEAR} 年 active 数据集")
+    if needs_voucher_type:
+        await skip_if_voucher_type_lost(db, ds, name)
     return pid, ds, await get_active_filter(db, TBL, pid, YEAR, strict=True)
 
 
@@ -81,7 +87,7 @@ async def _count_distinct(db: AsyncSession, cols, where) -> int:
 
 @pytest.mark.parametrize("name", sorted(PROJECTS))
 async def test_sql_key_matches_python_key(pg, name):
-    _, _, active = await _active(pg, name)
+    _, _, active = await _active(pg, name, needs_voucher_type=name in MIXED_TYPES)
     n_key = await _count_distinct(pg, voucher_key_sql(TBL), active)
     raw = (await pg.execute(
         sa.select(TBL.c.company_code, TBL.c.voucher_date, TBL.c.voucher_type, TBL.c.voucher_no).where(active).distinct()
@@ -89,6 +95,18 @@ async def test_sql_key_matches_python_key(pg, name):
     keys = {VoucherKey.of(year=YEAR, company_code=c, voucher_date=d, voucher_type=t, voucher_no=n) for c, d, t, n in raw}
     assert n_key == len(keys) > 0
 
+    n_date_no = await _count_distinct(pg, (TBL.c.company_code, TBL.c.voucher_date, TBL.c.voucher_no), active)
+    n_no = await _count_distinct(pg, (TBL.c.voucher_no,), active)
+    assert n_key >= n_date_no >= n_no
+    if name in MIXED_TYPES:
+        assert n_key > n_date_no, f"{name}：按 (日期, 号) 应少于按凭证键"
+
+    # 整套账借贷合计就不平时，源数据本身缺分录，「每个凭证键各自平衡」的前提不成立
+    total_diff = (await pg.execute(sa.select(
+        sa.func.sum(sa.func.coalesce(TBL.c.debit_amount, 0)) - sa.func.sum(sa.func.coalesce(TBL.c.credit_amount, 0))
+    ).where(active))).scalar_one()
+    if total_diff:
+        pytest.skip(f"{name} 整套序时账借贷合计差 {total_diff}，源数据本身不平，逐凭证平衡无从核对（数据依赖）")
     unbalanced = (await pg.execute(
         sa.select(sa.func.count()).select_from(
             sa.select(*voucher_key_sql(TBL))
@@ -101,15 +119,9 @@ async def test_sql_key_matches_python_key(pg, name):
     )).scalar_one()
     assert unbalanced == 0, f"{name} 有 {unbalanced} 个凭证键借贷不平"
 
-    n_date_no = await _count_distinct(pg, (TBL.c.company_code, TBL.c.voucher_date, TBL.c.voucher_no), active)
-    n_no = await _count_distinct(pg, (TBL.c.voucher_no,), active)
-    assert n_key >= n_date_no >= n_no
-    if name in MIXED_TYPES:
-        assert n_key > n_date_no, f"{name}：按 (日期, 号) 应少于按凭证键"
-
 
 async def test_fy_zz_0003_are_two_balanced_vouchers(pg):
-    _, _, active = await _active(pg, "四川物流")
+    _, _, active = await _active(pg, "四川物流", needs_voucher_type=True)
     rows = (await pg.execute(
         sa.select(TBL).where(active, TBL.c.voucher_date == date(2025, 1, 7), TBL.c.voucher_no == "0003")
     )).mappings().all()
@@ -126,7 +138,7 @@ async def test_fy_zz_0003_are_two_balanced_vouchers(pg):
 
 
 async def test_resolve_line_fps_survives_reimport(pg):
-    pid, old_ds, active = await _active(pg, "四川物流")
+    pid, old_ds, active = await _active(pg, "四川物流", needs_voucher_type=True)
     rows = (await pg.execute(
         sa.select(TBL).where(
             active, TBL.c.voucher_date == date(2025, 1, 20), TBL.c.voucher_type == "FY", TBL.c.voucher_no == "0012"
