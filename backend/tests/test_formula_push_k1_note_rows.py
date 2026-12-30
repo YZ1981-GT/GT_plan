@@ -124,7 +124,8 @@ class TestK1NoteRows:
         assert expected_net == 260.0
 
         binding = K1Binding()
-        binding._last_tb_data = _make_tb_snapshot().tb_data
+        # 试算表与 K1-1 审定合计一致（原值 315 / 坏账 55）⇒ 取审定净值
+        binding._last_tb_data = _make_tb_snapshot(code_1221_end="315", code_1231_end="55").tb_data
         rows = binding.note_rows(entries, "listed", _make_rule())
         assert rows[0]["ending"] == expected_net
         assert rows[0]["ending_resolved"] is True
@@ -193,7 +194,7 @@ class TestK1NoteRows:
     def test_any_stored_row_makes_missing_items_count_as_zero(self):
         """已有明细时缺项仍按 0 算（原口径）：只存了一格，其余缺项为 0，期末已取到。"""
         binding = K1Binding()
-        binding._last_tb_data = _make_tb_snapshot().tb_data
+        binding._last_tb_data = _make_tb_snapshot(code_1221_end="100", code_1231_end="0").tb_data
         rows = binding.note_rows({"K1-1-receivable-r0-unadj": "100"}, "listed", _make_rule())
         assert rows[0]["ending"] == 100.0 and rows[0]["ending_resolved"] is True
         assert k1_calc.has_audited_inputs({"K1-1-baddebt-r3-rje": "0"}) is True, "0 是存过的值，不是缺失"
@@ -209,6 +210,58 @@ class TestK1NoteRows:
             "ending", "opening", "ending_resolved", "opening_resolved",
         }
         assert set(rows[0].keys()) == expected_keys
+
+
+class TestK1NoteFollowsTrialBalance:
+    """K1-1 审定合计与试算表对不上 ⇒ 附注主表按试算表列示并点名原因（spec trim-review-followup-closure R2）。"""
+
+    def _collect(self, binding, entries):
+        from app.services.formula_inputs import collect
+
+        with collect() as inputs:
+            rows = binding.note_rows(entries, "listed", _make_rule())
+        return rows, list(inputs)
+
+    def test_approved_adjustment_in_tb_but_not_in_k1_1_follows_tb(self):
+        """批准 AJE 借 1221 10 万后试算表审定 = 未审 + 10 万；K1-1 没带入 ⇒ 附注期末 = 试算表净值。"""
+        binding = K1Binding()
+        binding._last_tb_data = _make_tb_snapshot(code_1221_end="600000", code_1231_end="50000").tb_data
+        entries = _make_k1_entries(recv_r0_unadj="500000", bad_r0_unadj="50000")
+        rows, inputs = self._collect(binding, entries)
+        assert rows[0]["ending"] == 550000.0 and rows[0]["ending_resolved"] is True
+        hints = [a for a in inputs if getattr(a, "kind", None) == "HINT" or (isinstance(a, dict) and a.get("kind") == "HINT")]
+        assert hints, inputs
+        text = str(hints[0])
+        assert "附注取试算表" in text and "原值审定合计 500,000.00" in text and "差 -100,000.00" in text
+
+    def test_bad_debt_unadj_missing_follows_tb(self):
+        """坏账准备未审数没填（真库 5 个项目的情形）⇒ 坏账一侧对不上，附注按试算表净值。"""
+        binding = K1Binding()
+        binding._last_tb_data = _make_tb_snapshot(code_1221_end="500000", code_1231_end="256991.24").tb_data
+        rows, _ = self._collect(binding, _make_k1_entries(recv_r0_unadj="500000"))
+        assert rows[0]["ending"] == pytest.approx(243008.76)
+
+    def test_within_one_cent_keeps_model(self):
+        binding = K1Binding()
+        binding._last_tb_data = _make_tb_snapshot(code_1221_end="500000.004", code_1231_end="50000").tb_data
+        rows, inputs = self._collect(binding, _make_k1_entries(recv_r0_unadj="500000", bad_r0_unadj="50000"))
+        assert rows[0]["ending"] == 450000.0
+        assert not [a for a in inputs if "附注取试算表" in str(a)]
+
+    def test_warning_names_the_gap(self):
+        binding = K1Binding()
+        binding._last_tb_data = _make_tb_snapshot(code_1221_end="600000", code_1231_end="50000").tb_data
+        warns = binding.entry_warnings(_make_k1_entries(recv_r0_unadj="500000", bad_r0_unadj="50000"))
+        assert len(warns) == 1
+        assert warns[0].startswith("K1：K1-1 原值审定合计 500,000.00 与试算表 1221 600,000.00 差 -100,000.00")
+        assert warns[0].endswith("附注主表按试算表列示")
+
+    def test_no_warning_when_consistent_or_tb_missing(self):
+        binding = K1Binding()
+        entries = _make_k1_entries(recv_r0_unadj="500000", bad_r0_unadj="50000")
+        assert binding.entry_warnings(entries) == []  # 试算表没取到
+        binding._last_tb_data = _make_tb_snapshot(code_1221_end="500000", code_1231_end="50000").tb_data
+        assert binding.entry_warnings(entries) == []
 
 
 class TestK1SourcesTemplateType:

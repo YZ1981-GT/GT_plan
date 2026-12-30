@@ -49,8 +49,16 @@ def same_account_component(code: str, account: str, overrides: dict[str, str]) -
     return bool(comp) and comp == overrides.get(account) and comp.lower().startswith(account.lower() + "-")
 
 
+#: 等同于没填的条目值：空串、空数组、空对象、JSON null（页面打开时自动保存的空明细常是 ``[]``）
+_BLANK_TEXT = frozenset({"", "[]", "{}", "null"})
+#: 子底稿在线编辑内容（OnlyOffice / Univer 版本）算一项分叉：内容是整份文件，不能自动并入主底稿
+ONLINE_CONTENT_ITEM = "在线编辑内容"
+ONLINE_CONTENT = "online_content"
+STATE_LABELS[ONLINE_CONTENT] = "留在本底稿"
+
+
 def _blank(value: Any) -> bool:
-    return value is None or (isinstance(value, str) and not value.strip())
+    return value is None or (isinstance(value, str) and value.strip() in _BLANK_TEXT)
 
 
 def compare_items(sub: dict[str, tuple[Any, Any]], host: dict[str, tuple[Any, Any]]) -> list[dict[str, Any]]:
@@ -113,8 +121,8 @@ async def _first_sheet(db: AsyncSession, project_id: UUID, wp_code: str) -> str 
     return first or next((n for k, n in keyed if k == wp_code), None) or (keyed[0][1] if keyed else None)
 
 
-async def resolve_account_host(db: AsyncSession, wp_id: UUID) -> HostInfo | None:
-    """None = 底稿不存在。主底稿取同项目、同科目编码、未删除、最近更新的那张（与一键抽凭同一口径）。"""
+async def _locate_host(db: AsyncSession, wp_id: Any) -> tuple[Any, str, str | None, str | None] | None:
+    """``(项目, 底稿编码, 科目编码, 主底稿 id)``；底稿不存在返回 None，不是同组件子底稿时后两项为 None。"""
     from app.services.wp_code_override_loader import load_wp_code_overrides
 
     row = (await db.execute(sa.text("""
@@ -125,27 +133,56 @@ async def resolve_account_host(db: AsyncSession, wp_id: UUID) -> HostInfo | None
         return None
     project_id, raw_code = row
     code = str(raw_code or "").strip().upper()
-    info = HostInfo(wp_id=str(wp_id), wp_code=code)
     account = account_of_table(code)
-    if not account or account == code:
-        return info
-    if not same_account_component(code, account, load_wp_code_overrides()):
-        return info
+    if not account or account == code or not same_account_component(code, account, load_wp_code_overrides()):
+        return project_id, code, None, None
     host = (await db.execute(sa.text("""
         SELECT wp.id::text FROM working_paper wp JOIN wp_index wi ON wi.id = wp.wp_index_id
         WHERE wp.project_id = :pid AND wi.wp_code = :code
           AND COALESCE(wp.is_deleted, false) = false AND COALESCE(wi.is_deleted, false) = false
         ORDER BY wp.updated_at DESC NULLS LAST LIMIT 1
     """), {"pid": str(project_id), "code": account})).first()
-    if host is None:
+    return project_id, code, account, (host[0] if host else None)
+
+
+async def host_workpaper_id(db: AsyncSession, wp_id: Any) -> UUID | None:
+    """写入方用：同组件子底稿返回科目主底稿 id，其余（主底稿 / 不同组件 / 没有主底稿）原样返回；底稿不存在返回 None。
+
+    不做分叉判定 —— 关联、值来源等自动写入一律落到主底稿（子底稿打开即转主底稿，写在子底稿上的没人看得到）。
+    """
+    located = await _locate_host(db, wp_id)
+    if located is None:
+        return None
+    host_id = located[3]
+    return UUID(str(host_id)) if host_id else (wp_id if isinstance(wp_id, UUID) else UUID(str(wp_id)))
+
+
+async def _online_content_versions(db: AsyncSession, wp_id: str) -> int:
+    return int((await db.execute(sa.text(
+        "SELECT count(*) FROM working_paper_content_version WHERE wp_id = CAST(:wp AS uuid)"),
+        {"wp": wp_id})).scalar() or 0)
+
+
+async def resolve_account_host(db: AsyncSession, wp_id: UUID) -> HostInfo | None:
+    """None = 底稿不存在。主底稿取同项目、同科目编码、未删除、最近更新的那张（与一键抽凭同一口径）。"""
+    located = await _locate_host(db, wp_id)
+    if located is None:
+        return None
+    project_id, code, account, host_id = located
+    info = HostInfo(wp_id=str(wp_id), wp_code=code)
+    if account is None or host_id is None:
         return info
-    info.host_wp_id, info.host_wp_code = host[0], account
+    info.host_wp_id, info.host_wp_code = host_id, account
     sub_items = await _items(db, str(wp_id))
-    info.divergent = compare_items(sub_items, await _items(db, host[0], sorted(sub_items)))
+    info.divergent = compare_items(sub_items, await _items(db, host_id, sorted(sub_items)))
+    versions = await _online_content_versions(db, str(wp_id))
+    if versions:
+        info.divergent.append({"item_id": ONLINE_CONTENT_ITEM, "state": ONLINE_CONTENT,
+                               "label": f"{STATE_LABELS[ONLINE_CONTENT]}，共 {versions} 个版本"})
     if info.divergent:
         info.blocked = True
-        info.message = (f"本底稿有 {len(info.divergent)} 个条目与科目主底稿 {account} 不一致（主底稿没有或内容不同），"
-                        f"暂不转到主底稿；一键刷新、一键抽凭只读写主底稿 {account}，请处理后再打开")
+        info.message = (f"本底稿有 {len(info.divergent)} 项数据与科目主底稿 {account} 不一致（主底稿没有、内容不同或"
+                        f"有在线编辑内容），暂不转到主底稿；一键刷新、一键抽凭只读写主底稿 {account}，请处理后再打开")
         return info
     info.sheet = await _first_sheet(db, project_id, code)
     info.message = f"已打开科目主底稿 {account}（同一套页签与数据）"

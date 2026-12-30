@@ -444,12 +444,34 @@ async def run_linkage(
     return {"linked_codes": len(results), "counts": dict(counts), "results": results}
 
 
+async def _host_wp_id(wp_code: str, wp_id: Any) -> Any:
+    """子编码底稿（D2-6、H1-3 …）保存后的关联与值来源一律落到科目主底稿（spec trim-review-followup-closure R4.1）。
+
+    原先 ``code`` 取了科目编码、``wp_id`` 却用子底稿自己的 ⇒ 明细种子、审定表关联、值来源写进子底稿（安徽 H1-3、
+    华氏 D2-6 的分叉数据即此来源），而页面打开子底稿已转到主底稿，这些数据没人看得到。编码不带「-」不查库。
+    """
+    if "-" not in wp_code or not wp_id:
+        return wp_id
+    from app.core.database import async_session
+    from app.services.wp_account_host import host_workpaper_id
+
+    try:
+        async with async_session() as db:
+            host = await host_workpaper_id(db, wp_id)
+    except Exception:  # noqa: BLE001 —— 查不到按原底稿关联（旧行为），只记日志
+        logger.exception("子底稿解析科目主底稿失败 wp=%s", wp_id)
+        return wp_id
+    if host is None:
+        return wp_id
+    return host if isinstance(wp_id, uuid.UUID) else str(host)
+
+
 async def on_workpaper_saved(payload: Any) -> None:
     """明细表保存后关联本底稿（R5.3）；只处理已登记的码，失败只记日志。"""
     extra = getattr(payload, "extra", None) or {}
     project_id, year = getattr(payload, "project_id", None), getattr(payload, "year", None)
     code = str(extra.get("wp_code") or "").split("-")[0].strip().upper()
-    wp_id = extra.get("wp_id")
+    wp_id = await _host_wp_id(str(extra.get("wp_code") or "").strip().upper(), extra.get("wp_id"))
     if code == "E1" and project_id and year and wp_id:
         # checklist 保存端已同步成功时不重复生成；失败 / 旧调用方仍由事件兜底。
         if extra.get("e1_sources_synced"):

@@ -8,7 +8,7 @@ K1-2 明细表保存的 JSON 可在同一张 K1 工作纸内聚合到 K1-1 组�
 K1-2 组合原值 / 坏账准备 = editable（明细汇总可跟随，用户手工值保留）。
 账龄 / 性质分布仍由前端同步，不由本 binding 推送。
 
-附注推送：``note_rows()`` 从 ``k1_calc`` 取审定净值（receivable − baddebt）推期末，
+附注推送：``note_rows()`` 期末取审定净值（receivable − baddebt），与试算表对不上时按试算表净值（``k1_note_main``），
 从试算表 ``年初余额`` 推期初（同口径净值：其他应收款原值 − 其他应收款坏账准备）；输出单行 label="其他应收款"。
 
 spec: formula-push-all-subjects-rollout · design §八 · 需求 1.1~1.3
@@ -270,7 +270,7 @@ class K1Binding:
     def note_rows(self, entries: Mapping[str, Any], template_type: str, rule: PushRule) -> list[dict]:
         """K1 附注主表推送：单行"其他应收款"。
 
-        期末 = ``k1_calc.audited_net(entries)``（原值 − 坏账 = 审定净值，从条目计算）；
+        期末 = ``k1_note_main.note_ending``：K1-1 审定净值与试算表对得上时取审定净值，对不上按试算表净值；
         期初 = TB ``年初余额``：原值（1221）− 坏账准备（1231-03），试算表口径的上期净值。
         """
         tb_data = self._last_tb_data
@@ -280,14 +280,11 @@ class K1Binding:
             return _round2(float(tb_data.get(K1_GROSS_CODE, {}).get(column, Decimal("0")))
                            - sum(float(tb_data.get(c, {}).get(column, Decimal("0"))) for c in K1_PROVISION_CODES))
 
-        # ending：K1-1 审定表有明细 ⇒ 取审定净值（缺项按 0）；一个条目都没存过（底稿还没建立明细）⇒ 退回试算表
-        # 审定净值（与期初同口径）；试算表也取不到 ⇒ 未取到，引擎跳过，不写 0
-        if k1_calc.has_audited_inputs(entries):
-            ending, ending_resolved = k1_calc.audited_net(entries), True
-        elif tb_data is not None:
-            ending, ending_resolved = _tb_net("期末余额"), True
-        else:
-            ending, ending_resolved = 0.0, False
+        # ending：K1-1 审定表与试算表对得上 ⇒ 取审定净值；对不上 ⇒ 按试算表净值列示并记原因（与 D2 / D3 / D7 同，
+        # spec trim-review-followup-closure R2）；一个条目都没存过 ⇒ 试算表净值；试算表也取不到 ⇒ 未取到，不写 0
+        from app.services.formula_hub import k1_note_main
+
+        ending, ending_resolved = k1_note_main.note_ending(entries, tb_data)
 
         # opening 从 TB 年初余额取（load_sources 时已缓存）
         if tb_data is not None:
@@ -310,10 +307,11 @@ class K1Binding:
         }]
 
     def entry_warnings(self, entries: Mapping[str, Any]) -> list[str]:
+        from app.services.formula_hub import k1_note_main
+
         aggregation = _detail_rows(entries)
-        if aggregation is None or not aggregation.warning:
-            return []
-        return [aggregation.warning]
+        out = [aggregation.warning] if aggregation is not None and aggregation.warning else []
+        return out + k1_note_main.warnings(entries, self._last_tb_data)
 
     def entry_checks(self, entries: Mapping[str, Any]) -> list[dict]:
         """结构化勾稽结果（进运行记录 ``detail.checks``）：按 ``SUBJECTS[wp_code].check_producer`` 产出，每项补 ``wp_code``。

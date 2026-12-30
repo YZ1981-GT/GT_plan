@@ -61,6 +61,11 @@ class TestCompareItems:
     def test_conclusion_only_counts(self):
         assert [d["item_id"] for d in compare_items({"a": (None, "是")}, {})] == ["a"]
 
+    def test_empty_json_values_are_blank(self):
+        """页面打开时自动保存的空明细（``[]`` / ``{}`` / ``null``）不算分叉（和平药房 F1-det-rows 即 ``[]``）。"""
+        sub = {"a": ("[]", None), "b": (" {} ", None), "c": ("null", ""), "d": ("[1]", None)}
+        assert [d["item_id"] for d in compare_items(sub, {})] == ["d"]
+
 
 class _Result:
     def __init__(self, rows):
@@ -72,18 +77,24 @@ class _Result:
     def all(self):
         return list(self._rows)
 
+    def scalar(self):
+        return self._rows[0][0] if self._rows else None
+
 
 class _FakeDb:
     """按 SQL 特征分派（不按调用序号）。"""
 
-    def __init__(self, *, code, project_id, host_id=None, items=None):
+    def __init__(self, *, code, project_id, host_id=None, items=None, versions=None):
         self.code, self.project_id, self.host_id = code, project_id, host_id
         self.items = items or {}
+        self.versions = versions or {}
         self.item_queries: list[dict] = []
 
     async def execute(self, stmt, params=None):
         sql = str(stmt)
         params = params or {}
+        if "working_paper_content_version" in sql:
+            return _Result([(self.versions.get(params["wp"], 0),)])
         if "checklist_responses" in sql:
             self.item_queries.append(dict(params))
             rows = self.items.get(params["wp"], {})
@@ -136,7 +147,26 @@ class TestResolveAccountHost:
         info = await resolve_account_host(db, uuid.UUID(sub_id))
         assert info.blocked is True and info.sheet is None
         assert [(d["item_id"], d["state"]) for d in info.divergent] == [("D2-a", DIFFERS), ("D2-b", MISSING_IN_HOST)]
-        assert "2 个条目" in info.message and "D2" in info.message
+        assert "2 项数据" in info.message and "D2" in info.message
+
+    async def test_online_content_blocks_redirect(self, overrides):
+        """子底稿有在线编辑内容版本（安徽 B60-1、四川 D3-1/D3-2）⇒ 算一项分叉，不转主底稿，内容留在本底稿。"""
+        sub_id, host_id = str(uuid.uuid4()), str(uuid.uuid4())
+        db = _FakeDb(code="D2-6", project_id=uuid.uuid4(), host_id=host_id, versions={sub_id: 7})
+        info = await resolve_account_host(db, uuid.UUID(sub_id))
+        assert info.blocked is True and info.sheet is None
+        assert info.divergent == [{"item_id": mod.ONLINE_CONTENT_ITEM, "state": mod.ONLINE_CONTENT,
+                                   "label": "留在本底稿，共 7 个版本"}]
+
+    async def test_host_workpaper_id_resolves_sub_to_host(self, overrides):
+        sub_id, host_id = uuid.uuid4(), uuid.uuid4()
+        assert await mod.host_workpaper_id(_FakeDb(code="D2-6", project_id=uuid.uuid4(), host_id=str(host_id)),
+                                           sub_id) == host_id
+        # 主底稿 / 不同组件 / 没有主底稿：原样返回；底稿不存在：None
+        assert await mod.host_workpaper_id(_FakeDb(code="D2", project_id=uuid.uuid4()), sub_id) == sub_id
+        assert await mod.host_workpaper_id(_FakeDb(code="F2-22", project_id=uuid.uuid4()), sub_id) == sub_id
+        assert await mod.host_workpaper_id(_FakeDb(code="D2-6", project_id=uuid.uuid4()), sub_id) == sub_id
+        assert await mod.host_workpaper_id(_FakeDb(code=None, project_id=None), sub_id) is None
 
     async def test_no_host_workpaper(self, overrides):
         info = await resolve_account_host(_FakeDb(code="D2-6", project_id=uuid.uuid4()), uuid.uuid4())

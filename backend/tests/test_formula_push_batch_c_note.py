@@ -212,7 +212,9 @@ def _main_rows(note: DisclosureNote, table_name: str) -> dict[str, dict]:
 async def test_k1_note_push_writes_end_and_prior_amount(env):
     """K1 推送后附注"其他应收款"行的 end_amount / prior_amount 等于 TB 取数。
 
-    ending = audited_net(entries) = receivable − baddebt = (100+10) − 30 = 80
+    K1-1 审定合计（原值 110 / 坏账 30）与试算表期末（500000 / 50000）对不上 ⇒ 期末按试算表净值
+    500000 − 50000 = 450000 列示，推送告警点名差额（spec trim-review-followup-closure R2；模型净值 80 的取法见
+    ``test_formula_push_k1_note_rows``）。
     opening = TB 年初余额净值 = 原值 300000 − 其他应收款坏账准备 30000 = 270000
     """
     # 种 K1 条目
@@ -237,13 +239,15 @@ async def test_k1_note_push_writes_end_and_prior_amount(env):
     note = await env.note("五、8")
     rows = _main_rows(note, "其他应收款")
 
-    # ending = audited_net = (100+10+0) − (30+0+0) = 80
-    assert rows["其他应收款"]["end_amount"] == 80
+    # ending：审定表与试算表对不上 ⇒ 试算表净值 500000 − 50000 = 450000（不是模型净值 80）
+    assert rows["其他应收款"]["end_amount"] == 450000
     # opening = TB 年初余额(1221) − TB 年初余额(1231-03) = 300000 − 30000 = 270000
     assert rows["其他应收款"]["prior_amount"] == 270000
+    assert any(w.startswith("K1：K1-1 原值审定合计 110.00 与试算表 1221 500,000.00") for w in result.warnings), \
+        result.warnings
 
     # 合计行应该被引擎重算
-    assert rows["合计"]["end_amount"] == 80
+    assert rows["合计"]["end_amount"] == 450000
     assert rows["合计"]["prior_amount"] == 270000
 
     # 推送来源记 ORM 列；表格里的同步指纹推送不写（只表示底稿披露同步过，spec note-pull-followup-closure R3.2）

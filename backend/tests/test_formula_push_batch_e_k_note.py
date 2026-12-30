@@ -240,11 +240,12 @@ def test_k1_binding_note_rows_from_entries():
     """K1 note_rows 从 entries 取审定净值（receivable − baddebt）。"""
     binding = K1Binding()
     binding._last_tb_data = {
-        "1221": {"年初余额": Decimal("500000")},
+        # 期末与 K1-1 审定合计一致（原值 120 / 坏账 30）⇒ 期末取审定净值（对不上按试算表，见 k1_note_rows 用例）
+        "1221": {"年初余额": Decimal("500000"), "期末余额": Decimal("120")},
         # 其他应收款坏账准备（试算表正数口径；原替身写负数、键用前缀 1231，R1.4）
-        "1231-03": {"年初余额": Decimal("50000")},
+        "1231-03": {"年初余额": Decimal("50000"), "期末余额": Decimal("30")},
         # 别的应收款项的坏账准备不进 K1
-        "1231-02": {"年初余额": Decimal("70000")},
+        "1231-02": {"年初余额": Decimal("70000"), "期末余额": Decimal("999")},
     }
 
     entries = {

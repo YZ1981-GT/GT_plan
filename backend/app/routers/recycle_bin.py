@@ -506,9 +506,14 @@ async def restore_item(
     return {"message": f"{label}已恢复", "id": str(item_id)}
 
 
-async def _purge_adjustment_group(db: AsyncSession, anchor) -> tuple[UUID, int]:
-    """永久删除完整调整分录组；明细先删，避免留下孤儿或撞 FK。"""
+async def _purge_adjustment_group(db: AsyncSession, anchor, user=None) -> tuple[UUID, int]:
+    """永久删除完整调整分录组；明细先删，避免留下孤儿或撞 FK。
+
+    同一事务连带删组级工作流数据（复核任务 / 处理事件 / 客户入账 / 协作 / 编辑锁 / 涉及的组都已不存在的通知，
+    ``adjustment_group_purge``），并写一条审计日志（spec trim-review-followup-closure R3）。
+    """
     from app.models.audit_platform_models import Adjustment, AdjustmentEntry
+    from app.services.adjustment_group_purge import misstatement_refs, purge_group_records
 
     active = (await db.execute(select(func.count()).select_from(Adjustment).where(
         Adjustment.project_id == anchor.project_id,
@@ -517,6 +522,9 @@ async def _purge_adjustment_group(db: AsyncSession, anchor) -> tuple[UUID, int]:
     ))).scalar() or 0
     if active:
         raise HTTPException(status_code=409, detail="该分录组已有活跃行，永久删除已取消")
+    if await misstatement_refs(db, anchor.project_id, anchor.entry_group_id):
+        raise HTTPException(status_code=409, detail="该分录组已转为未更正错报，请先处理错报记录再永久删除")
+    adjustment_no = getattr(anchor, "adjustment_no", None)
     await db.execute(delete(AdjustmentEntry).where(
         AdjustmentEntry.entry_group_id == anchor.entry_group_id,
         AdjustmentEntry.is_deleted == True,  # noqa: E712
@@ -526,7 +534,18 @@ async def _purge_adjustment_group(db: AsyncSession, anchor) -> tuple[UUID, int]:
         Adjustment.entry_group_id == anchor.entry_group_id,
         Adjustment.is_deleted == True,  # noqa: E712
     ))
-    return anchor.entry_group_id, int(result.rowcount or 0)
+    deleted_rows = int(result.rowcount or 0)
+    cleared = await purge_group_records(db, anchor.project_id, anchor.entry_group_id)
+    from app.services.audit_log_helper import append_audit_log
+
+    await append_audit_log(db, {
+        "user_id": getattr(user, "id", None), "project_id": anchor.project_id,
+        "action": "adjustment_group_purged", "resource_type": "adjustment_group",
+        "resource_id": str(anchor.entry_group_id),
+        "details": {"adjustment_no": adjustment_no, "adjustment_rows": deleted_rows,
+                    "cleared": {k: v for k, v in cleared.items() if v}},
+    })
+    return anchor.entry_group_id, deleted_rows
 
 
 @router.delete("/{item_type}/{item_id}")
@@ -583,7 +602,7 @@ async def permanently_delete(
         #    同文件 `_purge_project_in_current_transaction`（已在批量删除路径上使用）。
         await _purge_project_in_current_transaction(db, user, item_id)
     elif item_type == "adjustment":
-        group_id, deleted_rows = await _purge_adjustment_group(db, row)
+        group_id, deleted_rows = await _purge_adjustment_group(db, row, user)
         await db.commit()
         return {
             "message": "调整分录组已永久删除",
@@ -655,7 +674,7 @@ async def batch_permanently_delete(
         for group_id, anchor in representatives.items():
             try:
                 async with db.begin_nested():
-                    await _purge_adjustment_group(db, anchor)
+                    await _purge_adjustment_group(db, anchor, user)
                 succeeded.append(str(group_id))
             except HTTPException as exc:
                 failed.append({"id": str(group_id), "error": str(exc.detail)})
@@ -715,7 +734,7 @@ async def empty_recycle_bin(
             representatives.setdefault((row.project_id, row.entry_group_id), row)
         deleted_groups = 0
         for anchor in representatives.values():
-            await _purge_adjustment_group(db, anchor)
+            await _purge_adjustment_group(db, anchor, user)
             deleted_groups += 1
         await db.commit()
         return {"message": f"已永久删除 {deleted_groups} 笔调整分录", "deleted_count": deleted_groups}
@@ -772,7 +791,7 @@ async def empty_recycle_bin(
             for row in rows:
                 representatives.setdefault((row.project_id, row.entry_group_id), row)
             for anchor in representatives.values():
-                await _purge_adjustment_group(db, anchor)
+                await _purge_adjustment_group(db, anchor, user)
                 deleted_count += 1
             continue
         # 🔴 原写直接用 `savepoint` 却从未 `begin_nested()` ⇒ NameError。

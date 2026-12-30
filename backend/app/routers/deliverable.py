@@ -1767,7 +1767,7 @@ async def onlyoffice_health(
         return OnlyOfficeHealthResponse(
             available=False,
             enabled=False,
-            message="OnlyOffice JWT 未配置，在线编辑已降级为只读预览",
+            message="OnlyOffice 服务地址未配置，在线编辑已降级为只读预览",
         )
     ok = await oos.health_check()
     return OnlyOfficeHealthResponse(
