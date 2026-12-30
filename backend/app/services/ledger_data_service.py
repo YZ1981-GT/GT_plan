@@ -257,6 +257,15 @@ _DEDUP_EXCLUDE_COLS: frozenset[str] = frozenset({
 })
 
 
+#: 分录表只有带分录序号的行才能判重复：真实凭证里常有科目、金额、摘要都相同的几行（辅助维度不同，或同一客户
+#: 分几笔收款），tb_ledger 不存辅助维度、tb_aux_ledger 没有序号列，整行比较会把它们当重复删掉
+#: （2026-06 和平药房被删 80,739 行，整套账借贷差 5,017,671.95）。值为 None 的表不参与去重。
+_LINE_IDENTITY_FILTER: dict[str, str | None] = {
+    "tb_ledger": "AND t.entry_seq IS NOT NULL",
+    "tb_aux_ledger": None,
+}
+
+
 async def _table_business_columns(db: AsyncSession, table: str) -> list[str]:
     """取表的业务列（用于去重分组），排除主键/审计列。"""
     cols = (await db.execute(sa.text(
@@ -281,6 +290,8 @@ async def dedup_ledger_data(
 
     安全策略（审计场景，避免误删真实分录）：
     - 分组键 = 全部业务列（含 summary/raw_extra/辅助维度等），**整行字节级完全相同**才算重复
+    - 分录表另需行身份：序时账只看带分录序号（entry_seq）的行，辅助明细账没有序号列不去重
+      （见 ``_LINE_IDENTITY_FILTER``）
     - 任何一列有差异即视为不同行，保留
     - 只处理当前 active 数据集的行（不动 superseded 历史版本）
     - JSONB 列 raw_extra 用 ::text 参与比较
@@ -307,8 +318,14 @@ async def dedup_ledger_data(
     total = 0
     # 收集被删 id 样例（审计轨迹，每表最多存 50 个，避免 payload 过大）
     deleted_id_samples: dict[str, list[str]] = {}
+    skipped: dict[str, str] = {}
 
     for table in tables:
+        identity_filter = _LINE_IDENTITY_FILTER.get(table, "")
+        if identity_filter is None:
+            result[table] = 0
+            skipped[table] = "辅助明细账没有分录序号，相同的几行无法区分是重复还是真实分录，不做去重"
+            continue
         biz_cols = await _table_business_columns(db, table)
         # raw_extra 用 ::text 比较（JSONB 不能直接 group by 也避免等值问题）
         partition_exprs = ", ".join(
@@ -330,6 +347,7 @@ async def dedup_ledger_data(
                 FROM {table} t
                 WHERE t.project_id = :pid AND t.year = :yr
                   {deleted_filter}
+                  {identity_filter}
                   AND EXISTS (
                     SELECT 1 FROM ledger_datasets d
                     WHERE d.id = t.dataset_id AND d.status = 'active'
@@ -374,6 +392,9 @@ async def dedup_ledger_data(
     mode = "dry_run" if dry_run else ("hard" if hard_delete else "soft")
     result["mode"] = mode
     result["total_deleted"] = total
+    if "tb_ledger" in tables:
+        skipped["tb_ledger"] = "序时账只对带分录序号的行去重；没有序号的行一律保留"
+    result["skipped"] = skipped
 
     if not dry_run:
         await db.commit()

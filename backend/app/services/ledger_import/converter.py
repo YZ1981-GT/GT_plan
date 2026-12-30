@@ -126,6 +126,14 @@ def parse_period_str(val) -> Optional[int]:
     return None
 
 
+def parse_entry_seq(val) -> Optional[int]:
+    """分录序号（源文件「序号 / 分录号」列）转整数；非整数（如「1-2」）返回 None。"""
+    d = safe_decimal(val)
+    if d is None or d != d.to_integral_value() or not (-2**31 <= d < 2**31):
+        return None
+    return int(d)
+
+
 def infer_level(code: str) -> int:
     """根据科目编码长度推断级次。"""
     code = code.replace(".", "").replace("-", "")
@@ -681,6 +689,9 @@ def convert_ledger_rows(
             "voucher_type": str(row.get("voucher_type", "")).strip() or None,
             "accounting_period": parse_period_str(row.get("accounting_period"))
                 or (voucher_date.month if voucher_date else None),
+            # 序号映射了却不落库时，同一凭证里科目、金额、摘要都相同的几行（辅助维度不同）在 tb_ledger
+            # 上无从区分，整行去重会把它们当重复删掉（2026-06 和平药房 80,739 行即此）
+            "entry_seq": parse_entry_seq(row.get("entry_seq")),
             "debit_amount": debit_amount,
             "credit_amount": credit_amount,
             "summary": str(row.get("summary", "")).strip() or None,

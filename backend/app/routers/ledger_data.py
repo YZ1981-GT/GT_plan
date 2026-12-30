@@ -170,7 +170,8 @@ async def dedup_ledger(
     """对 active 数据集做整行去重（保留每组最小 id，软删字节级完全相同的重复行）。
 
     安全：只删整行业务列完全相同的重复（含 summary/raw_extra/辅助维度），
-    任一列有差异即保留；不动 superseded 历史版本；默认软删可经回收站恢复；
+    任一列有差异即保留；序时账只看带分录序号的行，辅助明细账不去重（相同的几行可能是真实分录）；
+    不动 superseded 历史版本；默认软删可经回收站恢复；
     写 app_audit_log 留痕。dry_run=true 可先预览将删除的重复行数。
     """
     if current_user.role not in ("admin", "partner", "manager"):

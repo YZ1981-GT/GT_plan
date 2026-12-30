@@ -597,6 +597,26 @@ def _keep_leftmost_for_single_source_fields(
     return result
 
 
+#: 本就允许多列拼成一个值的字段（核算维度 + 主表项目），不做下面的降级
+_MULTI_SOURCE_FIELDS: frozenset[str] = frozenset({"aux_dimensions"})
+
+
+def _drop_fuzzy_when_exact_exists(
+    mappings: list[tuple[str, Optional[str], int, str]],
+) -> list[tuple[str, Optional[str], int, str]]:
+    """同一字段已有列名精确命中时，其余只是模糊命中的列置为未映射（原值进 raw_extra，不丢）。
+
+    入库按列序取第一个非空值：「账簿类型」（值「主账簿」，与「凭证类型」编辑距离 2）排在「凭证类型」左边时，
+    会顶掉真正的凭证字，同日同号的不同凭证被并成一张（2026-12-29 真实账套 6 套全中）。
+    """
+    exact_fields = {std for _h, std, _c, src in mappings if std and src == "header_exact"}
+    return [
+        (h, None, 0, src) if std in exact_fields and std not in _MULTI_SOURCE_FIELDS and src == "header_fuzzy"
+        else (h, std, conf, src)
+        for h, std, conf, src in mappings
+    ]
+
+
 def _detect_by_headers(
     header_cells: list[str],
     data_rows: list[list[str]] | None = None,
@@ -625,6 +645,7 @@ def _detect_by_headers(
     # 单值字段只认最左一列：右侧同名字段列（如「SAP科目编码」「原始科目编码」「原始科目名称」）
     # 是备选/对照列，不参与识别匹配，也不会被入库时「首列为空就用后列」补值。
     first_pass = _keep_leftmost_for_single_source_fields(first_pass)
+    first_pass = _drop_fuzzy_when_exact_exists(first_pass)
 
     already_mapped: set[str] = {std for (_h, std, _c, _s) in first_pass if std}
 

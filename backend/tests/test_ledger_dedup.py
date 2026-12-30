@@ -1,8 +1,10 @@
 """导入数据去重 dedup_ledger_data 回归测试（2026-06-08）。
 
 核心不变量：
-1. 整行字节级完全相同的重复 → 只保留每组首条（最小 id），其余被删
-2. 任一业务列有差异（如金额/摘要/raw_extra）→ 不算重复，全部保留
+1. 整行字节级完全相同（含分录序号）的重复 → 只保留每组首条（最小 id），其余被删
+2. 任一业务列有差异（如金额/摘要/raw_extra/分录序号）→ 不算重复，全部保留
+2a. 序时账没有分录序号的行不参与去重：真实凭证里科目、金额、摘要都相同的几行（辅助维度不同或同一客户分几笔）
+    在 tb_ledger 上与重复无法区分（2026-06 和平药房被误删 80,739 行）；辅助明细账没有序号列，整表不去重
 3. 默认软删（is_deleted=true），不物理删，可恢复
 4. 只作用 active dataset，superseded 历史版本不动
 5. dry_run 只统计不删
@@ -84,8 +86,8 @@ async def setup():
     await engine.dispose()
 
 
-def _row(dataset_id, *, vno, acct, debit=None, credit=None, summary="结转", raw_extra=None):
-    return TbLedger(
+def _row(dataset_id, *, vno, acct, debit=None, credit=None, summary="结转", raw_extra=None, seq=1):
+    return TbLedger(entry_seq=seq,
         id=uuid.uuid4(), project_id=_TEST_PROJECT_ID, year=_TEST_YEAR,
         company_code="C1", voucher_date=date(2098, 1, 31), voucher_no=vno, account_code=acct,
         account_name="测试科目", debit_amount=debit, credit_amount=credit,
@@ -104,6 +106,11 @@ async def test_dedup_removes_exact_duplicates_keeps_distinct(setup):
         db.add(_row(active_ds, vno="0001", acct="6001", credit=Decimal("9.99")))
         # 1 行 raw_extra 不同（保留）
         db.add(_row(active_ds, vno="0001", acct="6001", credit=Decimal("0.01"), raw_extra={"x": 1}))
+        # 1 行只有分录序号不同（同一凭证的另一笔，保留）
+        db.add(_row(active_ds, vno="0001", acct="6001", credit=Decimal("0.01"), seq=2))
+        # 2 行完全相同但没有分录序号（无从判断是不是重复，保留）
+        for _ in range(2):
+            db.add(_row(active_ds, vno="0001", acct="6001", credit=Decimal("0.01"), seq=None))
         await db.commit()
 
     # dry_run 预览
@@ -117,7 +124,8 @@ async def test_dedup_removes_exact_duplicates_keeps_distinct(setup):
     assert result["tb_ledger"] == 2
     assert result["mode"] == "soft"
 
-    # 校验：可见行 = 3（1 个去重后保留 + 金额不同 + raw_extra 不同），软删 2 行
+    assert "tb_aux_ledger" in result["skipped"] and result["tb_aux_ledger"] == 0
+    # 校验：可见行 = 6（1 个去重后保留 + 金额不同 + raw_extra 不同 + 序号不同 + 2 行无序号），软删 2 行
     async with factory() as db:
         visible = (await db.execute(sa.text(
             "SELECT count(*) FROM tb_ledger WHERE project_id=:p AND year=:y AND is_deleted=false"
@@ -125,7 +133,7 @@ async def test_dedup_removes_exact_duplicates_keeps_distinct(setup):
         soft_deleted = (await db.execute(sa.text(
             "SELECT count(*) FROM tb_ledger WHERE project_id=:p AND year=:y AND is_deleted=true"
         ), {"p": str(_TEST_PROJECT_ID), "y": _TEST_YEAR})).scalar()
-    assert visible == 3
+    assert visible == 6
     assert soft_deleted == 2
 
 
