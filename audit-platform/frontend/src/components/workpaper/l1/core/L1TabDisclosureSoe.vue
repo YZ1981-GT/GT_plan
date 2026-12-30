@@ -143,11 +143,14 @@ function jumpToNote(variant: 'listed' | 'soe') {
   }
 }
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const {
   categoryRows, categoryTotal, overdueRows, overdueTotal,
   addOverdueRow, removeOverdueRow, updateOverdueRow, importFromOverdueCheck,
   noteText, conclusionText, updateNote, updateConclusion,
-} = useL1DisclosureData(formData, { variant: 'soe', isReadonly: isReadonlyRef })
+} = useL1DisclosureData({ ...formData, debounceSave: autoSync.trackEdit(formData.debounceSave) }, { variant: 'soe', isReadonly: isReadonlyRef })
 
 const NOTE_PLACEHOLDER =
   '① 资产负债表日后已偿还金额 ___ 元。\n' +
@@ -253,7 +256,6 @@ onUnmounted(() => {
 })
 
 // ─── 保存后自动同步到附注（防抖/非阻塞/失败静默）──────────────────────────────
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 onBeforeUnmount(() => autoSync.cancelPending())
 watch(
   [overdueRows, noteText, conclusionText],

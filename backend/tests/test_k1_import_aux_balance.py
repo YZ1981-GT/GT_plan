@@ -250,3 +250,32 @@ def test_all_units_kept_without_truncation(monkeypatch, _stub_active_filter_and_
     assert not out.get("truncated")
     assert "截断" not in out["message"]
     assert out["total_units"] == 503 and out["imported_count"] == 503
+
+
+def test_persist_false_returns_merged_rows_without_writing(monkeypatch, _stub_active_filter_and_json_helpers):
+    """打开底稿的自动取数带 persist=false：只归集、不写库，响应带合并后的整表（spec page-4xx-and-open-without-write R2）。"""
+    from app.services.four_table.aux_aggregation import AuxAggregationResult, AuxEntry
+    import app.routers.wp_render_strategies._k1_import_export as mod
+
+    async def _fake_aggregate(db, project_id, year, prefixes):
+        return AuxAggregationResult(
+            [AuxEntry("甲公司", 0.0, 0.0, 0.0, 10.0), AuxEntry("乙公司", 0.0, 0.0, 0.0, 20.0)], "客户", 2, "ok",
+        )
+
+    monkeypatch.setattr(mod, "aggregate_aux_by_name_ex", _fake_aggregate)
+    _stub_active_filter_and_json_helpers[_K1_2_DETAIL_ITEM_ID] = [
+        {"id": "manual-1", "counterparty": "甲公司", "endBalance": 999.0},
+    ]
+    session = _FakeSession(wp_row=SimpleNamespace(project_id=uuid4(), audit_year=2025))
+    out = _run(k1_import_aux_balance(wp_id=str(uuid4()), persist=False, db=session, current_user=None))
+    assert out["persisted"] is False
+    assert out["imported_count"] == 1
+    assert [r["counterparty"] for r in out["merged_rows"]] == ["甲公司", "乙公司"]
+    assert out["merged_rows"][0]["endBalance"] == 999.0  # 手工行原样在前
+    stored = _stub_active_filter_and_json_helpers[_K1_2_DETAIL_ITEM_ID]
+    assert len(stored) == 1  # 没写库
+
+    out2 = _run(k1_import_aux_balance(wp_id=str(uuid4()), db=session, current_user=None))
+    assert out2["persisted"] is True
+    assert "merged_rows" not in out2
+    assert len(_stub_active_filter_and_json_helpers[_K1_2_DETAIL_ITEM_ID]) == 2

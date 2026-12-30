@@ -380,7 +380,7 @@ const showCutoffPanel = ref(false)
 const showSamplingDialog = ref(false)
 const importInputRef = ref<HTMLInputElement | null>(null)
 const currentYear = computed<number | null>(() => props.year ?? null)
-const { suggestedThreshold, fetchHint } = useCutoffMaterialityHint(toRef(props, 'projectId'))
+const { suggestedThreshold, fetchHint } = useCutoffMaterialityHint(toRef(props, 'projectId'), currentYear)
 const { exportData, importData, isExporting } = useI6ImportExport({
   wpId: toRef(props, 'wpId'),
   onImported: () => emit('save'),

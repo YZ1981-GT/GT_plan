@@ -17,7 +17,7 @@
  *
  * Item IDs: "K8-1-row-{idx}-{field}"
  */
-import { ref, computed, watch, nextTick, type Ref, type ComputedRef } from 'vue'
+import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { eventBus } from '@/utils/eventBus'
 import {
@@ -155,6 +155,8 @@ export function useK8Adjudication(params: UseK8AdjudicationParams) {
   const isChanged = ref(false)
   /** 是否已从预填 seed 并落库一次（避免重复/循环 persist） */
   const hasSeededPrefill = ref(false)
+  /** 打开时按预填建了行、还没保存过：第一次 _persist 时补存审定合计 */
+  let seededUnsaved = false
 
   // ─── Load ──────────────────────────────────────────────────────────────────
 
@@ -172,12 +174,10 @@ export function useK8Adjudication(params: UseK8AdjudicationParams) {
       }))
       // 预填落库：首次 seed 后一次性持久化行 + 审定合计，
       // 让附注自动取数/TB 勾稽在用户动手前即有数（seed 的是 TB 真实发生额，非臆造）。
+      // 预填只放内存：打开不写库，第一次编辑时随行清单一起保存审定合计（spec page-4xx-and-open-without-write R2）
       if (!hasSeededPrefill.value && onSave && !isReadonly?.value) {
         hasSeededPrefill.value = true
-        void nextTick(() => {
-          _persist()
-          onSave(`${ITEM_PREFIX}-audited-total`, totalRow.value.audited)
-        })
+        seededUnsaved = true
       }
     } else {
       rows.value = _buildDefaultRows()
@@ -461,6 +461,10 @@ export function useK8Adjudication(params: UseK8AdjudicationParams) {
   function _persist(): void {
     if (!onSave) return
     onSave(ROWS_KEY, rows.value)
+    if (seededUnsaved) {
+      seededUnsaved = false
+      onSave(`${ITEM_PREFIX}-audited-total`, totalRow.value.audited)
+    }
     _persistAuditedByItem()
   }
 

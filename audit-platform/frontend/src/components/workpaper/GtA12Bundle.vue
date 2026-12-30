@@ -39,7 +39,7 @@ const wpIdMap = computed<Record<string, string>>(() => {
   const map: Record<string, string> = {}
   for (const item of wpIndex.value) {
     if (item.wp_code?.startsWith('A12-')) {
-      map[item.wp_code] = item.id
+      if (item.wp_id) map[item.wp_code] = item.wp_id
     }
   }
   return map

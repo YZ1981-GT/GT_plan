@@ -218,8 +218,8 @@ function loadSavedData(): void {
  * @order 10
  * @source 订阅审定事件 6301（applyAutoFill）
  */
-function applyAutoFill(silent = false): void {
-  const res = applyK12AutoFill(disclosureRows.value, props.allResponses, handleRowChange)
+function applyAutoFill(silent = false, persist = true): void {
+  const res = applyK12AutoFill(disclosureRows.value, props.allResponses, persist ? handleRowChange : (row) => stagedRows.add(row))
   if (res === 'missing') {
     if (!silent) ElMessage.warning('未找到 K12-1 审定表数据，请先编制审定表')
     return
@@ -246,7 +246,18 @@ function handleAdjudicated(payload: any): void {
 
 // ─── Save handlers ───────────────────────────────────────────────────────────
 
-function handleRowChange(row: DisclosureRow): void {
+/**
+ * 挂载回填（applyAutoFill 的 persist=false）只改内存的行：不在打开时保存，用户第一次保存本页时一并保存（spec page-4xx-and-open-without-write R2）。
+ */
+const stagedRows = new Set<DisclosureRow>()
+function flushStagedRows(except?: DisclosureRow): void {
+  const rows = [...stagedRows]
+  stagedRows.clear()
+  for (const r of rows) if (r !== except) saveRow(r)
+}
+
+/** 逐行保存（不排同步） */
+function saveRow(row: DisclosureRow): void {
   const idx = disclosureRows.value.indexOf(row)
   if (idx >= 0) {
     emit('save', `K12-disc-listed-row-${idx}`, {
@@ -256,10 +267,16 @@ function handleRowChange(row: DisclosureRow): void {
       remark: row.remark,
     })
   }
+}
+
+function handleRowChange(row: DisclosureRow): void {
+  flushStagedRows(row)
+  saveRow(row)
   autoSync.scheduleAutoSync(syncToDisclosureNotes)
 }
 
 function handleNarrativeSave(): void {
+  flushStagedRows()
   emit('save', K12_DISCLOSURE_NARRATIVE_ITEM.listed, { remark: narrativeText.value })
   // Publish disclosure note text updated event
   eventBus.emit('disclosure:note-text-updated' as any, {
@@ -357,7 +374,8 @@ function fmtAmt(val: number | null | undefined): string {
 
 onMounted(() => {
   loadSavedData()
-  applyAutoFill(true)
+  // 打开不写库：回填只改内存，随用户第一次保存一并保存（spec page-4xx-and-open-without-write R2）
+  applyAutoFill(true, false)
   eventBus.on('substantive:adjudicated' as any, handleAdjudicated)
 })
 

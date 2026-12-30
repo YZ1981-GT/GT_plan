@@ -68,7 +68,12 @@ const { aiAvailable, loading: aiLoading, generateAndConfirm } = useF4AiGenerate(
 // 🔴 不加 `_xxxMounted` 一次性防护：防护的消耗时机取决于数据是否已加载，切走再切回时
 // 会吞掉用户回到本页后的第一次真实编辑（浏览器实测）。Vue `watch` 默认 `immediate: false`，
 // 挂载本身不会触发；数据加载引起的那次同步是幂等的空载荷 no-op。
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+// 本页保存经窗口事件 `f4:save-items` 交给宿主（挂载不发），收到即记一次用户编辑
+const onPageSaved = (): void => { autoSync.noteUserEdit() }
+window.addEventListener('f4:save-items', onPageSaved)
+onBeforeUnmount(() => window.removeEventListener('f4:save-items', onPageSaved))
 onBeforeUnmount(() => autoSync.cancelPending())
 
 watch(

@@ -14,19 +14,32 @@
 <script setup lang="ts">
 import { ref, onErrorCaptured } from 'vue'
 import { useRouter } from 'vue-router'
+import { isModuleLoadError, recoverComponentLoadError, reloadPage } from '@/utils/routeLoadRecovery'
 
 const router = useRouter()
 const hasError = ref(false)
 const errorMessage = ref('')
+/** 本次错误是页面文件（异步组件）没下载成功：原地重渲染会用同一地址再失败，重试必须整页重载 */
+const moduleLoadFailed = ref(false)
 
 onErrorCaptured((err: Error) => {
   hasError.value = true
-  errorMessage.value = err.message || '未知错误'
   console.error('[ErrorBoundary]', err)
+  if (isModuleLoadError(err)) {
+    moduleLoadFailed.value = true
+    errorMessage.value = recoverComponentLoadError(err, { href: window.location.href }).message
+  } else {
+    moduleLoadFailed.value = false
+    errorMessage.value = err.message || '未知错误'
+  }
   return false // 阻止错误继续传播
 })
 
 function retry() {
+  if (moduleLoadFailed.value) {
+    reloadPage()
+    return
+  }
   hasError.value = false
   errorMessage.value = ''
 }

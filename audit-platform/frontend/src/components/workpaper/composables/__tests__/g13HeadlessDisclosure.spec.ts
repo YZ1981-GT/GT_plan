@@ -76,8 +76,8 @@ const STUBS = {
 }
 
 /**
- * Tab 路径：外壳按 `G13` 前缀给出的回复挂载真实 Tab（挂载即回填 + 保存），点「同步到附注」，取它发出的载荷。
- * 挂载回填会排 800ms 自动同步与 2s 说明广播，计时器用假的、取完载荷即清掉。
+ * Tab 路径：外壳按 `G13` 前缀给出的回复挂载真实 Tab（挂载回填只改内存，不保存、不自动同步，
+ * spec page-4xx-and-open-without-write R2），点「同步到附注」，取它发出的载荷。计时器用假的、取完载荷即清掉。
  */
 async function tabPayload(variant: 'soe' | 'listed', stds: string[]) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -90,7 +90,11 @@ async function tabPayload(variant: 'soe' | 'listed', stds: string[]) {
       global: { stubs: STUBS },
     })
     await flushPromises()
-    expect(debouncedSave).toHaveBeenCalledWith(`G13-disclosure-${variant}`, expect.anything())
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+    // 打开不写库：挂载回填不保存、不自动同步附注
+    expect(debouncedSave).not.toHaveBeenCalled()
+    expect(h.apiPost).not.toHaveBeenCalled()
     const before = h.apiPost.mock.calls.length
     const button = wrapper.findAll('button').find((b) => b.text().includes('同步到附注'))
     expect(button, '找不到「同步到附注」按钮').toBeDefined()
@@ -204,7 +208,7 @@ describe('g13HeadlessProvider', () => {
     expect(J(sent)).toBe(J(await tabPayload('soe', SOE.applicableStandards)))
   })
 
-  it('离屏不写底稿、不广播、不订阅、不挂钩子；组件将本期与上期最终状态只持久化一次', async () => {
+  it('离屏不写底稿、不广播、不订阅、不挂钩子；组件挂载回填只改内存，「刷新」将本期与上期最终状态只持久化一次', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
       await g13HeadlessProvider(LISTED)
@@ -215,14 +219,20 @@ describe('g13HeadlessProvider', () => {
 
       const save = vi.fn()
       const map = new Map(RESPONSES.filter((x) => x.item_id.startsWith('G13')).map((x) => [x.item_id, { ...x }]))
+      let dis!: ReturnType<typeof useG13Disclosure>
       const w = mount(defineComponent({
         setup() {
-          useG13Disclosure({ variant: 'soe', allResponses: ref(map), wpId: ref('wp-g13'), isReadonly: ref(false), debouncedSave: save })
+          dis = useG13Disclosure({ variant: 'soe', allResponses: ref(map), wpId: ref('wp-g13'), isReadonly: ref(false), debouncedSave: save })
           return () => null
         },
       }))
       expect(listen.mock.calls.some(([type]) => type === 'substantive:adjudicated')).toBe(true)
       expect(dispatch.mock.calls.some(([ev]) => (ev as Event).type === 'disclosure:note-text-updated')).toBe(true)
+      // 打开不写库（spec page-4xx-and-open-without-write R2）
+      expect(save).not.toHaveBeenCalled()
+      expect(dis.rows.value.find((item) => item.rowKey === 'trading_assets')).toMatchObject({ currentAmount: 350, priorAmount: 200 })
+      dis.rows.value = dis.rows.value.map((r) => ({ ...r, currentAmount: 0, priorAmount: 0 }))
+      dis.pullLatestAdjudicated()
       const rowCalls = save.mock.calls.filter(([itemId]) => itemId === 'G13-disclosure-soe')
       expect(rowCalls).toHaveLength(1)
       const savedRows = JSON.parse(String(rowCalls[0][1]?.remark))
@@ -261,7 +271,7 @@ describe('g13HeadlessProvider', () => {
     wrapper.unmount()
   })
 
-  it('明确 0 会覆盖非零本期与上期，并只保存一次完整最终状态', () => {
+  it('明确 0 在内存覆盖非零本期与上期、挂载不保存；「刷新」只保存一次完整最终状态', () => {
     const map = storedG13Map([
       {
         item_id: 'G13-detail-rows',
@@ -283,6 +293,9 @@ describe('g13HeadlessProvider', () => {
       currentAmount: 0,
       priorAmount: 61,
     })
+    expect(save).not.toHaveBeenCalled()
+    disclosure.rows.value = disclosure.rows.value.map((r) => (r.rowKey === 'trading_assets' ? { ...r, currentAmount: 91, priorAmount: 81 } : r))
+    disclosure.pullLatestAdjudicated()
     const saved = savedG13Rows(save)
     expect(saved.rowCalls).toHaveLength(1)
     expect(saved.rows.find((item: any) => item.rowKey === 'trading_assets')).toMatchObject({
@@ -310,12 +323,15 @@ describe('g13HeadlessProvider', () => {
       currentAmount: 91,
       priorAmount: 45,
     },
-  ])('$name：只更新有来源的一侧并保存一次', ({ extra, currentAmount, priorAmount }) => {
+  ])('$name：挂载只在内存更新有来源的一侧；「刷新」保存一次', ({ extra, currentAmount, priorAmount }) => {
     const { disclosure, save, wrapper } = mountG13Disclosure(storedG13Map(extra))
     expect(disclosure.rows.value.find((item) => item.rowKey === 'trading_assets')).toMatchObject({
       currentAmount,
       priorAmount,
     })
+    expect(save).not.toHaveBeenCalled()
+    disclosure.rows.value = disclosure.rows.value.map((r) => (r.rowKey === 'trading_assets' ? { ...r, currentAmount: 91, priorAmount: 81 } : r))
+    disclosure.pullLatestAdjudicated()
     const saved = savedG13Rows(save)
     expect(saved.rowCalls).toHaveLength(1)
     expect(saved.rows.find((item: any) => item.rowKey === 'trading_assets')).toMatchObject({
@@ -396,6 +412,6 @@ describe('g13HeadlessProvider', () => {
     expect(composable).toContain('mergePatchResults(applyDetailPatch(), applyPriorPatch())')
     expect(composable).toContain('result.sourceFound && result.changed && !options.isReadonly.value')
     expect(composable).not.toMatch(/if \(opts\.persist === false\) applyDetailPatch\(\)\s*else syncFromDetail\(\)/)
-    expect(composable).toMatch(/if \(getCurrentInstance\(\)\) \{\s*onMounted\(\(\) => \{\s*pullLatestAdjudicated\(\)/)
+    expect(composable).toMatch(/if \(getCurrentInstance\(\)\) \{\s*onMounted\(\(\) => \{\s*(?:\/\/[^\n]*\s*)?pullLatestAdjudicated\(\{ persist: false \}\)/)
   })
 })

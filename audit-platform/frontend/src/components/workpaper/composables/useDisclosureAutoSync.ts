@@ -20,6 +20,13 @@ export interface DisclosureAutoSyncOptions {
   debounceMs?: number
   /** 页面需要局部提示时可订阅；默认仍会发一次全局中文提示。 */
   onFailed?: (message: string, error: unknown, revision: number) => void
+  /**
+   * 打开底稿 / 切页签 / 加载 / 回填引起的数据变化不得同步附注（spec page-4xx-and-open-without-write R2）。
+   * 为 true 时，本实例收到第一次用户编辑（`noteUserEdit()` 或 `trackEdit` 包装的保存被调用）之前，
+   * `scheduleAutoSync` 只记下最新一次、不排定时器；第一次用户编辑时补排。由 watch 驱动调度的页签必须开：
+   * 深度 watch 在宿主重载、挂载回填时同样会触发，分不出是不是用户改的。
+   */
+  deferUntilEdit?: boolean
 }
 
 export interface DisclosureAutoSync {
@@ -37,6 +44,10 @@ export interface DisclosureAutoSync {
   errorMessage: Readonly<Ref<string>>
   /** 单调本地编辑 revision，页面可用于诊断或局部状态展示。 */
   syncRevision: Readonly<Ref<number>>
+  /** 记一次用户编辑：解除 `deferUntilEdit` 的挂起，并补排挂起中的最新一次同步。 */
+  noteUserEdit: () => void
+  /** 包装保存入口：每次调用先 `noteUserEdit()` 再原样转调。只包用户编辑会走的保存，挂载回填不得走它。 */
+  trackEdit: <A extends unknown[], R>(fn: (...args: A) => R) => (...args: A) => R
 }
 
 interface SyncJob {
@@ -67,6 +78,10 @@ export function useDisclosureAutoSync(opts?: DisclosureAutoSyncOptions): Disclos
   let failed: SyncJob | null = null
   let inFlight: Promise<boolean> | null = null
   let lastNotifiedRevision = 0
+  const deferUntilEdit = opts?.deferUntilEdit === true
+  let userEdited = false
+  /** deferUntilEdit 且尚无用户编辑时挂起的最新同步；用户编辑后补排。 */
+  let deferred: (() => Promise<void> | void) | null = null
 
   function clearTimer(): void {
     if (timer !== null) clearTimeout(timer)
@@ -138,6 +153,10 @@ export function useDisclosureAutoSync(opts?: DisclosureAutoSyncOptions): Disclos
   }
 
   function scheduleAutoSync(syncFn: () => Promise<void> | void): void {
+    if (deferUntilEdit && !userEdited) {
+      deferred = syncFn
+      return
+    }
     const revision = syncRevision.value + 1
     syncRevision.value = revision
     latest = { revision, syncFn }
@@ -158,7 +177,23 @@ export function useDisclosureAutoSync(opts?: DisclosureAutoSyncOptions): Disclos
   function cancelPending(): void {
     clearTimer()
     latest = null
+    deferred = null
     pending.value = false
+  }
+
+  function noteUserEdit(): void {
+    if (userEdited) return
+    userEdited = true
+    const job = deferred
+    deferred = null
+    if (job !== null) scheduleAutoSync(job)
+  }
+
+  function trackEdit<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+    return (...args: A): R => {
+      noteUserEdit()
+      return fn(...args)
+    }
   }
 
   async function retry(): Promise<boolean> {
@@ -183,5 +218,7 @@ export function useDisclosureAutoSync(opts?: DisclosureAutoSyncOptions): Disclos
     pending: readonly(pending),
     errorMessage: readonly(errorMessage),
     syncRevision: readonly(syncRevision),
+    noteUserEdit,
+    trackEdit,
   }
 }

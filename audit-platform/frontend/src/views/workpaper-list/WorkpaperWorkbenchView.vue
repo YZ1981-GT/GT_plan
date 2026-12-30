@@ -62,7 +62,7 @@
               <div
                 class="gt-wpb-cycle-item"
                 :class="{ 'gt-wpb-cycle-item--parent': node.children.length > 0 }"
-                @click="onWorkbenchRowClick(node.row)"
+                @click="onWorkbenchRowClick(node.row, $event)"
               >
                 <el-checkbox
                   :model-value="isWpSelected(node.row.id)"
@@ -91,7 +91,7 @@
                   v-for="child in node.children"
                   :key="child.id"
                   class="gt-wpb-cycle-item gt-wpb-cycle-item--child"
-                  @click="onChildRowClick(node.row, child)"
+                  @click="onChildRowClick(node.row, child, $event)"
                 >
                   <span class="gt-wpb-cycle-item__toggle"></span>
                   <span class="gt-wpb-cycle-item__code" :title="child.trim_reason || ''" :style="child.trimmed ? 'opacity:.55;text-decoration:line-through' : ''">{{ child.wp_code }}</span>
@@ -403,6 +403,9 @@
           </span>
           <el-tag size="small" type="info" effect="plain" round>共 {{ listTotal }} 张</el-tag>
           <el-tag v-if="ctx.filterStale?.value" size="small" type="warning" effect="light" round closable @close="ctx.filterStale.value = false">仅看待重算</el-tag>
+          <el-tag v-if="ctx.filterOverdue?.value" size="small" type="danger" effect="light" round closable @close="clearOverdueFilter">
+            {{ ctx.overdueLoadError?.value ? `仅看逾期（${ctx.overdueLoadError.value}，暂未筛选）` : '仅看逾期' }}
+          </el-tag>
         </div>
         <el-table
           ref="listTableRef" highlight-current-row
@@ -410,7 +413,7 @@
           style="width: 100%"
           max-height="calc(100vh - 300px)"
           class="gt-compact-table gt-tb-font-md gt-wp-list-table"
-          @row-click="onWorkbenchRowClick"
+          @row-click="(row: any, _col: unknown, ev: unknown) => onWorkbenchRowClick(row, ev)"
           @selection-change="onTableSelectionChange"
         >
           <el-table-column type="selection" width="40" />
@@ -434,7 +437,7 @@
             </template>
           </el-table-column>
           <template #empty>
-            <el-empty :description="ctx.filterStale?.value ? '没有待重算的底稿（数据均为最新）' : '该循环暂无底稿'" :image-size="80" />
+            <el-empty :description="ctx.filterStale?.value ? '没有待重算的底稿（数据均为最新）' : ctx.filterOverdue?.value ? '没有逾期底稿' : '该循环暂无底稿'" :image-size="80" />
           </template>
         </el-table>
         <div class="gt-pagination" v-if="listTotal > wbPageSize" style="margin-top: 12px; display: flex; justify-content: flex-end;">
@@ -456,7 +459,6 @@ import { useRouter } from 'vue-router'
 import { WP_LIST_CONTEXT_KEY } from '@/composables/useWorkpaperListContext'
 import type { WpChildProps, WpChildEmits, MutatePayload } from '@/composables/useWorkpaperListContext'
 import type { WpIndexItem, WorkpaperDetail } from '@/services/workpaperApi'
-import { downloadWorkpaper } from '@/services/workpaperApi'
 import { indexFirstBy } from '@/utils/indexFirstBy'
 import { buildWorkpaperTree } from './workpaperTree'
 import { filterTrimmed, isTrimmedRow, trimmedCountOf } from './useTrimmedWorkpaperFilter'
@@ -464,8 +466,8 @@ import { useWorkpaperListLocateInView } from './useWorkpaperListLocate'
 import { UNASSIGNED_FILTER } from './workpaperListEntryQuery'
 import GtRowActions from '@/components/common/GtRowActions.vue'
 import WpStaleTag from '@/components/workpaper/WpStaleTag.vue'
-import type { RowAction } from '@/components/common/GtRowActions.vue'
 import { cycleColor } from '@/constants/cyclePalette'
+import { useWorkbenchRowOpen } from './useWorkbenchRowOpen'
 
 /**
  * 清洗底稿名称：去掉"审定表""明细表"等 sheet 级后缀，只保留科目主体。
@@ -586,6 +588,9 @@ const filteredWpList = computed<WorkpaperDetail[]>(() => {
     if (ctx.filterAssignee.value === UNASSIGNED_FILTER ? !!w.assigned_to : ctx.filterAssignee.value && w.assigned_to !== ctx.filterAssignee.value) return false
     // 仅看待重算（?filter=stale / 筛选栏勾选）
     if (ctx.filterStale?.value && w.prefill_stale !== true) return false
+    // 仅看逾期（?filter=overdue，项目看板「逾期底稿」进入）；逾期清单没取到时不筛
+    const overdueIds = ctx.filterOverdue?.value ? ctx.overdueIndexIds?.value : null
+    if (overdueIds && !overdueIds.has(w.wp_index_id)) return false
     if (ctx.searchKeyword.value) {
       const kw = ctx.searchKeyword.value.toLowerCase()
       if (!w.wp_code?.toLowerCase().includes(kw) && !w.wp_name?.toLowerCase().includes(kw)) return false
@@ -731,43 +736,9 @@ function onWorkbenchCycleClick(code: string) {
   else workbenchCycleFilter.value.push(code)
 }
 
-function onWorkbenchRowClick(row: any) {
-  if (row.id) emit('navigate', row.id)
-}
-
-/**
- * 子底稿点击：跳转到父底稿编辑器，带 ?sheet=childCode 自动定位 Tab
- */
-function onChildRowClick(parentRow: any, childRow: any) {
-  if (!parentRow.id) return
-  router.push({
-    name: 'WorkpaperEditor',
-    params: { projectId: props.projectId, wpId: parentRow.id },
-    query: { sheet: childRow.wp_code },
-  })
-}
-
-function getWpRowActions(_row: any): RowAction[] {
-  return [
-    { key: 'edit', label: '编辑', priority: 1 },
-    { key: 'download', label: '下载', priority: 2 },
-    { key: 'assign', label: '委派', priority: 3 },
-  ]
-}
-
-function handleWpRowAction(key: string, row: any) {
-  switch (key) {
-    case 'edit':
-      if (row.id) emit('navigate', row.id)
-      break
-    case 'download':
-      if (row.id) downloadWorkpaper(props.projectId, row.id)
-      break
-    case 'assign':
-      emit('mutate', { action: 'assign', data: { wp_id: row.id, wp_code: row.wp_code } })
-      break
-  }
-}
+const { onWorkbenchRowClick, onChildRowClick, getWpRowActions, handleWpRowAction, clearOverdueFilter } = useWorkbenchRowOpen({
+  router, projectId: () => props.projectId, year: () => props.year, emit, ctx,
+})
 
 // ─── 手册视图私有状态 ─────────────────────────────────────────────────────────────
 const guideSection = ref<'overview' | 'flow' | 'relation' | 'cycles'>('overview')

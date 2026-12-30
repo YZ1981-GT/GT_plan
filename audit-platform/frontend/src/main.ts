@@ -30,6 +30,7 @@ import { startSessionHandoff } from './utils/crossWindowAuth'
 import { advanceRequestIdentityEpoch } from './services/requestIdentityEpoch'
 import { claimClientInstanceId } from './utils/clientInstance'
 import { installCandidateTreeMarker } from './utils/candidateTreeMarker'
+import { installRouteLoadRecovery } from './utils/routeLoadRecovery'
 
 // 跨底稿事件传输桥（P0）：统一 window CustomEvent ⇄ mitt eventBus，
 // 归一 substantive:adjudicated / disclosure:note-text-updated payload。
@@ -90,10 +91,10 @@ window.addEventListener('unhandledrejection', (event) => {
   // 不弹窗（http.ts 拦截器已处理 API 错误），只记录
 })
 
-// 路由错误捕获
-router.onError((error) => {
-  console.error('[路由错误]', error)
-  ElMessage.error('页面加载失败，请刷新重试')
+// 路由错误捕获：页面文件没下载成功时自动整页加载目标地址一次，仍失败给出文件名与原因
+// （spec page-load-recovery-overdue-new-window R1）
+installRouteLoadRecovery(router, {
+  notify: (message) => ElMessage.error({ message, duration: 8000 }),
 })
 
 // 性能监控

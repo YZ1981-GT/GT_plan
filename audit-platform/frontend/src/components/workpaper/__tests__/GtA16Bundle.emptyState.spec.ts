@@ -50,7 +50,7 @@ vi.mock('element-plus', async () => {
 // __isTeleport 触发 vitest mock 未定义导出错误 —— 同 GtC1EntityControl.spec.ts 的写法）
 vi.mock('../WorkpaperWordEditor.vue', () => ({
   __esModule: true,
-  default: { name: 'WorkpaperWordEditor', template: '<div class="word-editor" />' },
+  default: { name: 'WorkpaperWordEditor', props: ['wpId'], template: '<div class="word-editor" :data-wp-id="wpId" />' },
 }))
 
 import GtA16Bundle from '../GtA16Bundle.vue'
@@ -121,7 +121,7 @@ describe('GtA16Bundle 空态', () => {
     getWpIndex.mockImplementation(async () => {
       attempt += 1
       if (attempt === 1) throw new Error('网络异常')
-      return [{ id: 'a1', wp_code: 'A16-1' }]
+      return [{ id: 'idx-a1', wp_id: 'a1', wp_code: 'A16-1' }]
     })
     const w = mountBundle()
     await flushPromises()
@@ -138,8 +138,20 @@ describe('GtA16Bundle 空态', () => {
     expect(w.findAll('.el-tab-pane-stub').map(n => n.attributes('data-name'))).toEqual(['A16-1'])
   })
 
+  it('子底稿编辑器拿底稿 id（wp_id）而不是索引 id；索引在但底稿没生成的不出页签', async () => {
+    // 原先取条目 id（wp_index.id）当底稿 id ⇒ 子底稿 render-config / onlyoffice-config 全部 404（医疗器械项目实测）
+    getWpIndex.mockResolvedValue([
+      { id: 'idx-a1', wp_id: 'wp-a1', wp_code: 'A16-1' },
+      { id: 'idx-a2', wp_id: null, wp_code: 'A16-2' },
+    ])
+    const w = mountBundle()
+    await flushPromises()
+    expect(w.findAll('.el-tab-pane-stub').map(n => n.attributes('data-name'))).toEqual(['A16-1'])
+    expect(w.findAll('.word-editor').map(n => n.attributes('data-wp-id'))).toEqual(['wp-a1'])
+  })
+
   it('有子底稿：只渲染存在的页签，不显示空态', async () => {
-    getWpIndex.mockResolvedValue([{ id: 'a1', wp_code: 'A16-1' }, { id: 'a3', wp_code: 'A16-3' }])
+    getWpIndex.mockResolvedValue([{ id: 'idx-a1', wp_id: 'a1', wp_code: 'A16-1' }, { id: 'idx-a3', wp_id: 'a3', wp_code: 'A16-3' }])
     const w = mountBundle()
     await flushPromises()
     expect(w.find('.el-empty-stub').exists()).toBe(false)
@@ -169,7 +181,7 @@ describe('GtA16Bundle 空态', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('GtA16Bundle 推荐版本提示', () => {
   it('推荐版本未生成：顶部提示 + 一键创建', async () => {
-    getWpIndex.mockResolvedValue([{ id: 'a1', wp_code: 'A16-1' }])
+    getWpIndex.mockResolvedValue([{ id: 'idx-a1', wp_id: 'a1', wp_code: 'A16-1' }])
     apiGet.mockResolvedValue({
       recommended_code: 'A16-2',
       recommended_label: '整合审计',
@@ -187,7 +199,7 @@ describe('GtA16Bundle 推荐版本提示', () => {
   })
 
   it('推荐版本已生成：不打扰（页签已列出全部可用版本）', async () => {
-    getWpIndex.mockResolvedValue([{ id: 'a2', wp_code: 'A16-2' }, { id: 'a1', wp_code: 'A16-1' }])
+    getWpIndex.mockResolvedValue([{ id: 'idx-a2', wp_id: 'a2', wp_code: 'A16-2' }, { id: 'idx-a1', wp_id: 'a1', wp_code: 'A16-1' }])
     apiGet.mockResolvedValue({ recommended_code: 'A16-2', recommended_label: '整合审计' })
     const w = mountBundle()
     await flushPromises()
@@ -196,7 +208,7 @@ describe('GtA16Bundle 推荐版本提示', () => {
   })
 
   it('推荐版本接口失败：静默降级，不影响页签与空态', async () => {
-    getWpIndex.mockResolvedValue([{ id: 'a1', wp_code: 'A16-1' }])
+    getWpIndex.mockResolvedValue([{ id: 'idx-a1', wp_id: 'a1', wp_code: 'A16-1' }])
     apiGet.mockRejectedValue(new Error('500'))
     const w = mountBundle()
     await flushPromises()
@@ -206,8 +218,8 @@ describe('GtA16Bundle 推荐版本提示', () => {
 
   it('一键创建：调 generate-from-codes 后刷新页签与推荐状态', async () => {
     getWpIndex
-      .mockResolvedValueOnce([{ id: 'a1', wp_code: 'A16-1' }])
-      .mockResolvedValue([{ id: 'a1', wp_code: 'A16-1' }, { id: 'a2', wp_code: 'A16-2' }])
+      .mockResolvedValueOnce([{ id: 'idx-a1', wp_id: 'a1', wp_code: 'A16-1' }])
+      .mockResolvedValue([{ id: 'idx-a1', wp_id: 'a1', wp_code: 'A16-1' }, { id: 'idx-a2', wp_id: 'a2', wp_code: 'A16-2' }])
     apiGet.mockResolvedValue({ recommended_code: 'A16-2', recommended_label: '整合审计' })
     apiPost.mockResolvedValue({ created: 1, created_codes: ['A16-2'] })
 
@@ -226,7 +238,7 @@ describe('GtA16Bundle 推荐版本提示', () => {
   })
 
   it('一键创建遇到「在回收站」：提示去回收站恢复，不谎报已创建', async () => {
-    getWpIndex.mockResolvedValue([{ id: 'a1', wp_code: 'A16-1' }])
+    getWpIndex.mockResolvedValue([{ id: 'idx-a1', wp_id: 'a1', wp_code: 'A16-1' }])
     apiGet.mockResolvedValue({ recommended_code: 'A16-2', recommended_label: '整合审计' })
     // 平台语义：软删的 wp_index 不重建，回执放进 in_recycle_codes
     apiPost.mockResolvedValue({
@@ -255,7 +267,7 @@ describe('GtA16Bundle 推荐版本提示', () => {
   })
 
   it('推荐版本请求必须带 /api 前缀（utils/http baseURL 是 /）', async () => {
-    getWpIndex.mockResolvedValue([{ id: 'a1', wp_code: 'A16-1' }])
+    getWpIndex.mockResolvedValue([{ id: 'idx-a1', wp_id: 'a1', wp_code: 'A16-1' }])
     apiGet.mockResolvedValue({ recommended_code: 'A16-1' })
     mountBundle()
     await flushPromises()

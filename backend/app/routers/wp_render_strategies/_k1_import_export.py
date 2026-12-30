@@ -1400,12 +1400,15 @@ async def _resolve_k1_gross_prefixes(db: AsyncSession, project_id: str) -> list[
 @router.post("/api/workpapers/{wp_id}/k1/import-aux-balance")
 async def k1_import_aux_balance(
     wp_id: str,
+    persist: bool = True,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """从 `tb_aux_balance`（科目 1221，按往来单位维度）归集导入 K1-2 明细表。
 
     merge 语义：已存在的往来单位名称不重复导入（手工录入优先，不覆盖）。
+    ``persist=false``：不写库，响应带 ``merged_rows``，前端放进内存、第一次编辑时随明细保存
+    （spec page-4xx-and-open-without-write R2）。
     K1 是四表库取数级联的**根**——K1-1 账龄/性质、两个披露表的账龄/性质/前五名
     均从 K1-2 派生，故本端点是本 spec 的关键补齐点。
     """
@@ -1474,7 +1477,8 @@ async def k1_import_aux_balance(
     existing_rows = await load_json_rows(db, wp_id, _K1_2_DETAIL_ITEM_ID, field="remark")
     merged, added = merge_k1_detail_rows(existing_rows, rows_data)
 
-    await upsert_json_rows(db, wp_id, _K1_2_DETAIL_ITEM_ID, merged, field="remark")
+    if persist:
+        await upsert_json_rows(db, wp_id, _K1_2_DETAIL_ITEM_ID, merged, field="remark")
 
     # 归集不再截断（K1_DETAIL_ROW_LIMIT=None）；空名称单位被跳过不算截断
     truncated = K1_DETAIL_ROW_LIMIT is not None and total_units > len(rows_data)
@@ -1491,7 +1495,10 @@ async def k1_import_aux_balance(
         "reason": agg.reason,
         "selected_aux_type": aux_type,
         "rows": added,
+        "persisted": persist,
     }
+    if not persist:
+        out["merged_rows"] = merged
     if truncated:
         out["truncated"] = True
         msg += f" 超过 {len(rows_data)} 行上限已截断，请按重要性补录其余单位。"

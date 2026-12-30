@@ -382,7 +382,7 @@ export function useG9Adjudication(opts: {
     }
   }
 
-  async function loadTrialBalanceFromApi(): Promise<boolean> {
+  async function loadTrialBalanceFromApi(persist = true): Promise<boolean> {
     const _year = _auditYearRef.value
     if (_year == null) return false
     if (!opts.projectId.value) return false
@@ -392,7 +392,9 @@ export function useG9Adjudication(opts: {
       if (hit) {
         tbFetchStatus.value = 'found'
         tbResolvedCode.value = g9TbResolvedCode(hit)
-        updateTrialBalance(g9TbRowBalance(hit))
+        // 打开页签取数只更新显示；「刷新TB」才保存（spec page-4xx-and-open-without-write R2）
+        if (persist) updateTrialBalance(g9TbRowBalance(hit))
+        else trialBalanceAmount.value = g9TbRowBalance(hit)
         return true
       }
       tbFetchStatus.value = 'missing'
@@ -491,7 +493,7 @@ export function useG9Adjudication(opts: {
   }
 
   onMounted(() => {
-    if (!trialBalanceAmount.value) void loadTrialBalanceFromApi()
+    if (!trialBalanceAmount.value) void loadTrialBalanceFromApi(false)
     syncWritebackFromOverlay()
     // 不在 mount 时 publish/writebackTB（对齐 G7）：避免打开页面就改写试算表并弹出「未找到科目」
     publishFvChangeForCross()

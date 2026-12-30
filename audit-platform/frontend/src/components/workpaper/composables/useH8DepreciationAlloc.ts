@@ -197,7 +197,33 @@ export function useH8DepreciationAlloc(params: {
   onSave?: (itemId: string, value: any) => void
   onPublishEvent?: (event: string, payload: any) => void
 }) {
-  const { allResponses, onSave, onPublishEvent } = params
+  const { allResponses, onSave: rawSave, onPublishEvent } = params
+
+  // 打开页面时的自动拉取 / 旧结构迁移只进内存，随本页第一次用户写一起保存
+  /** 打开时自动拉到、还没保存的对方底稿数 */
+  let pendingCounterpart: CounterpartSnapshot | null = null
+  /** 旧比例结构迁移后还没保存 */
+  let pendingRows = false
+
+  /** 补存打开时只进了内存的改动；`skipId` 是本次正要保存的键（不重复存） */
+  function flushPending(skipId?: string): void {
+    if (pendingCounterpart) {
+      const snap = pendingCounterpart
+      pendingCounterpart = null
+      if (skipId !== COUNTERPART_KEY) rawSave?.(COUNTERPART_KEY, snap)
+    }
+    if (pendingRows) {
+      pendingRows = false
+      if (skipId !== ROWS_KEY) _persist()
+    }
+  }
+
+  const onSave = rawSave
+    ? (itemId: string, value: any): void => {
+        flushPending(itemId)
+        rawSave(itemId, value)
+      }
+    : undefined
 
   const rows = ref<H8AllocRow[]>([])
   const counterpartSnapshot = ref<CounterpartSnapshot>({})
@@ -237,10 +263,13 @@ export function useH8DepreciationAlloc(params: {
   function _loadCounterpartSnapshot(): void {
     const raw = _getString(COUNTERPART_KEY)
     if (!raw) {
-      counterpartSnapshot.value = {}
-      counterpartPulledAt.value = ''
+      // 重新载入后仍显示打开时拉到、还没保存的对方底稿数
+      counterpartSnapshot.value = pendingCounterpart ?? {}
+      counterpartPulledAt.value = pendingCounterpart?._pulledAt ?? ''
       return
     }
+    // 库里已有（别处保存过）就以库为准
+    pendingCounterpart = null
     try {
       const parsed = JSON.parse(raw) as CounterpartSnapshot
       counterpartSnapshot.value = parsed ?? {}
@@ -279,12 +308,13 @@ export function useH8DepreciationAlloc(params: {
 
   function _loadData(): void {
     const data = _getJson(ROWS_KEY) ?? _getJson(LEGACY_ALLOC_KEY)
+    pendingRows = false
 
     if (Array.isArray(data) && data.length > 0) {
       if (data.some(_isLegacyRatioRow)) {
         rows.value = _migrateLegacyRows(data)
-        // 迁移后立即持久化为新结构
-        _persist()
+        // 迁移成新结构只进内存，随第一次用户写保存（打开底稿不写库）
+        pendingRows = true
       } else {
         rows.value = data.map(_normalizeRow).filter((r) => r.category)
       }
@@ -472,7 +502,10 @@ export function useH8DepreciationAlloc(params: {
     return cols
   })
 
-  function applyCounterpartPull(pulled: Record<H8CounterpartField, H8CounterpartAmount>): void {
+  function applyCounterpartPull(
+    pulled: Record<H8CounterpartField, H8CounterpartAmount>,
+    opts?: { persist?: boolean },
+  ): void {
     const prev = counterpartSnapshot.value
     const next: CounterpartSnapshot = {
       _pulledAt: new Date().toISOString(),
@@ -499,7 +532,9 @@ export function useH8DepreciationAlloc(params: {
     }
     counterpartSnapshot.value = next
     counterpartPulledAt.value = next._pulledAt!
-    onSave?.(COUNTERPART_KEY, next)
+    // persist=false：打开页面时的自动拉取，只进内存
+    if (opts?.persist === false) pendingCounterpart = next
+    else onSave?.(COUNTERPART_KEY, next)
   }
 
   /** 手工覆盖对方底稿数（拉取不到「使用权资产折旧」行时） */
@@ -727,6 +762,7 @@ export function useH8DepreciationAlloc(params: {
     reconciliationRows,
     counterpartPulledAt,
     applyCounterpartPull,
+    flushPending,
     setCounterpartManual,
     allocateRemainderTo,
     allocateAllRemaindersTo,

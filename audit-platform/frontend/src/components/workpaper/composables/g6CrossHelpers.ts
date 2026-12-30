@@ -14,6 +14,7 @@ import {
 } from './useG6MainAdjustment'
 import { G6_ITEM_IDS } from './g6StorageContract'
 import { roundCents } from '@/utils/decimal'
+import { fetchProjectAuditYear } from '@/composables/useProjectAuditYear'
 
 export function normalizeG6InvestName(name: string): string {
   return String(name || '').trim().replace(/\s+/g, '')
@@ -30,11 +31,19 @@ export function normalizeG6Rate(value: unknown): number {
   return num
 }
 
-/** 拉取项目实际执行重要性（B15 performance materiality） */
-export async function fetchPerformanceMateriality(projectId: string): Promise<number | null> {
+/**
+ * 拉取项目实际执行重要性（B15 performance materiality）。
+ *
+ * 端点的审计年度必填：原先不带 ⇒ 恒 422 ⇒ G6/G8/G9/G10 的执行重要性恒取 0，超重要性预警失效。
+ * 调用方没给年度时取项目审计年度；取不到不发请求（spec page-4xx-and-open-without-write R1.3）。
+ */
+export async function fetchPerformanceMateriality(projectId: string, year?: number | null): Promise<number | null> {
   if (!projectId) return null
+  const auditYear = year ?? (await fetchProjectAuditYear(projectId)).year
+  if (auditYear == null) return null
   try {
     const { data } = await http.get(`/api/projects/${projectId}/materiality`, {
+      params: { year: auditYear },
       _silent: true,
     } as any)
     const payload = (data as any)?.data ?? data

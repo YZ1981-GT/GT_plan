@@ -9,6 +9,7 @@ import { ref, computed, toRef, watch, provide, onMounted, onBeforeUnmount } from
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { resolveWorkpaperByCode } from '@/services/resolveWorkpaperByCode'
 import { eventBus } from '@/utils/eventBus'
 import {
   useB22CDesignEffectiveness,
@@ -215,12 +216,8 @@ async function handlePullUpstream() {
 /** 先按 wp_code 查 wpId 再 GET 其 checklist-responses */
 async function fetchUpstreamResponses(wpCode: string): Promise<any[]> {
   try {
-    const res = await api.get(`/api/projects/${props.projectId}/workpapers`, {
-      params: { wp_code: wpCode },
-    })
-    const workpapers: any[] = Array.isArray(res) ? res : res?.data ?? []
-    if (workpapers.length === 0) return []
-    const upstreamWpId = workpapers[0].id || workpapers[0].wp_id
+    // 原先调 /api/projects/{项目}/workpapers?wp_code=（后端没有这个接口，恒 404）
+    const upstreamWpId = (await resolveWorkpaperByCode(props.projectId, wpCode))?.wpId
     if (!upstreamWpId) return []
     const respRes = await api.get(`/api/workpapers/${upstreamWpId}/checklist-responses`)
     const responses: any[] = Array.isArray(respRes) ? respRes : respRes?.data ?? []

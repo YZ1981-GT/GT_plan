@@ -263,4 +263,12 @@ describe('guidancePanelStore — 单请求、版本缓存与竞态隔离', () =>
     expect(vi.mocked(api.get).mock.calls[1][0]).not.toContain('sheet_code=')
     expect(vi.mocked(api.get).mock.calls[1][0]).not.toContain('sheet_name=')
   })
+
+  it('编制指引请求静默：失败只在面板里提示，不弹全局提示（spec page-4xx-and-open-without-write R1.6）', async () => {
+    vi.mocked(api.get).mockResolvedValue(response())
+    const store = useGuidancePanelStore()
+    store.setWpContext(context())
+    await vi.waitFor(() => expect(api.get).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(api.get).mock.calls[0][1]).toMatchObject({ _silent: true })
+  })
 })

@@ -634,6 +634,8 @@ export function useCControlTestData(
   ): void {
     if (isReadonly.value) return
     if (rowIndex < 0 || rowIndex >= state.value.summaryRows.length) return
+    // 同值不保存：子页样本重载引起的偏差回填会带着原值再调一次（spec page-4xx-and-open-without-write R2）
+    if ((state.value.summaryRows[rowIndex] as any)[field] === value) return
     ;(state.value.summaryRows[rowIndex] as any)[field] = value
     saveImmediate()
   }
@@ -734,15 +736,18 @@ export function useCControlTestData(
    */
   function ensureDeviationSlots(): void {
     if (isReadonly.value) return
+    // 打开 / 切到 Cx-2 时补的槽位与默认控制点只放内存：persistAll 序列化整个 state，
+    // 第一次用户写时随之保存（spec page-4xx-and-open-without-write R2）
     const rowCount = state.value.summaryRows.length
-    if (rowCount > state.value.deviationStates.length) {
-      while (state.value.deviationStates.length < rowCount) {
-        state.value.deviationStates.push(createEmptyState())
-      }
-      saveImmediate()
+    while (state.value.deviationStates.length < rowCount) {
+      state.value.deviationStates.push(createEmptyState())
     }
     if (state.value.deviationStates.length === 0) {
-      addControlPoint('控制点1')
+      const row = createEmptySummaryRow()
+      row.controlName = '控制点1'
+      state.value.summaryRows.push(row)
+      state.value.controlPages.push(createEmptyControlPage())
+      state.value.deviationStates.push(createEmptyState())
     }
   }
 

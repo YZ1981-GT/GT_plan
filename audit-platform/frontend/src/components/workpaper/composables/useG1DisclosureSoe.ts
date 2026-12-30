@@ -204,7 +204,7 @@ export function useG1DisclosureSoe(opts: {
   })
 
   /** 从 G1-1 审定表回填披露金额（覆盖未手工改写的自动格） */
-  function refreshFromAdjudication(force = false) {
+  function refreshFromAdjudication(force = false, persist = true) {
     const raw = allResponses.value.get(ITEM_ADJ_ROWS)?.remark
     const amounts = extractSoeAmountsFromAdjStore(raw)
     const nextTrading = buildDefaultTradingRows(amounts)
@@ -257,7 +257,7 @@ export function useG1DisclosureSoe(opts: {
       }
     }
 
-    persistRows()
+    if (persist) persistRows()
     lastSyncHint.value = new Date().toLocaleTimeString('zh-CN')
     publishNoteText({ source: 'adjudication' })
   }
@@ -290,7 +290,8 @@ export function useG1DisclosureSoe(opts: {
    */
   function initFromResponses() {
     const hasSaved = !!parseSoePersisted(allResponses.value.get(ITEM_ROWS)?.remark)
-    if (!hasSaved) refreshFromAdjudication(true)
+    // 打开即写库改为只改内存（spec page-4xx-and-open-without-write R2）：挂载初始化灌数不保存，随用户第一次编辑整块保存
+    if (!hasSaved) refreshFromAdjudication(true, false)
     else {
       const raw = allResponses.value.get(ITEM_ADJ_ROWS)?.remark
       const amounts = extractSoeAmountsFromAdjStore(raw)

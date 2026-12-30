@@ -34,6 +34,8 @@ const wpCodeArb = fc.tuple(
 const wpIndexItemArb = (wpCode: string): fc.Arbitrary<WpIndexItem> =>
   fc.record({
     id: fc.uuid(),
+    // 与 /wp-index 实际返回一致：id 是索引 id，wp_id 才是底稿 id（索引在但底稿没生成时为 null）
+    wp_id: fc.option(fc.uuid(), { nil: null }),
     wp_code: fc.constant(wpCode),
     wp_name: fc.string({ minLength: 1, maxLength: 20 }),
     audit_cycle: fc.constantFrom('A', 'B', 'C', 'D', null),
@@ -53,21 +55,36 @@ const wpIndexArb = fc.array(wpCodeArb, { minLength: 0, maxLength: 10 })
 
 // ─── Property Test ───
 
+/**
+ * 目标编码一半取自索引本身：原先目标与索引独立随机，目标几乎从不在索引里，
+ * 「在索引中」分支等于没测（把 wpId 改成索引 id 的变异测试照样全绿）。
+ */
+const targetAndIndexArb = wpIndexArb.chain((wpIndex) =>
+  fc.tuple(
+    wpIndex.length
+      ? fc.oneof(wpCodeArb, fc.constantFrom(...wpIndex.map((i) => i.wp_code)))
+      : wpCodeArb,
+    fc.constant(wpIndex),
+  ),
+)
+
 describe('Property 5: Ref_Chip 可用性由 wp_index 决定', () => {
   it('wp_code 在 wp_index 中 → enabled; 不在 → disabled', () => {
     fc.assert(
       fc.property(
-        wpCodeArb,
-        wpIndexArb,
-        (targetCode, wpIndex) => {
+        targetAndIndexArb,
+        ([targetCode, wpIndex]) => {
           const state = resolveWpCodeState(targetCode, wpIndex)
           const existsInIndex = wpIndex.some((item) => item.wp_code === targetCode)
 
-          if (existsInIndex) {
-            // wp_code 存在于 wp_index → enabled, 有 wpId
+          const item = wpIndex.find((i) => i.wp_code === targetCode)
+          if (item) {
+            // wp_code 在 wp_index：跳转目标是底稿 id（wp_id），不是索引 id；底稿没生成则不可点
             expect(state.exists).toBe(true)
-            expect(state.disabled).toBe(false)
-            expect(state.wpId).not.toBeNull()
+            expect(state.wpId).toBe(item.wp_id ?? null)
+            expect(state.wpId).not.toBe(item.id)
+            expect(state.disabled).toBe(!item.wp_id)
+            if (!item.wp_id) expect(state.tooltip).toBe('该底稿尚未生成')
           } else {
             // wp_code 不存在 → disabled
             expect(state.exists).toBe(false)

@@ -313,16 +313,45 @@ export function useChecklistPersistence(
     return reloaded
   }
 
+  /**
+   * 这次保存什么也不改：该条目没有未落库的改动、没有在途请求，打上补丁后与库里的值
+   * （最近一次载入 / 保存成功）逐字段相同。
+   *
+   * 典型来源是「载入回填」：数据到达 / 重新载入后，页面把库里的值赋给本地字段，监听该字段的
+   * 保存逻辑又把同一个值存回去 —— 打开底稿就产生写入。这类调用在这里统一跳过。
+   * 有未落库改动时不跳过（用户改成 A 又改回原值，A 的定时保存还在排队，必须用原值覆盖）。
+   */
+  function isNoopPatch(itemId: string, patch: Partial<ChecklistResponse>): ChecklistResponse | null {
+    if (pending.has(itemId) || inFlight.has(itemId)) return null
+    const base = committed.get(itemId)
+    if (!base) return null
+    const next = normalizedItem(itemId, { ...base, ...patch, item_id: itemId })
+    const same = next.remark === base.remark
+      && next.conclusion === base.conclusion
+      && next.wp_ref === base.wp_ref
+    return same ? next : null
+  }
+
   async function save(itemId: string, patch: Partial<ChecklistResponse>): Promise<void> {
     const timer = timers.get(itemId)
     if (timer) clearTimeout(timer)
     timers.delete(itemId)
+    const noop = isNoopPatch(itemId, patch)
+    if (noop) {
+      responses.value.set(itemId, noop)
+      return
+    }
     applyPatch(itemId, patch)
     setPending(itemId, true)
     await flushOne(itemId)
   }
 
   function saveDebounced(itemId: string, patch: Partial<ChecklistResponse>): void {
+    const noop = isNoopPatch(itemId, patch)
+    if (noop) {
+      responses.value.set(itemId, noop)
+      return
+    }
     applyPatch(itemId, patch)
     setPending(itemId, true)
     const timer = timers.get(itemId)

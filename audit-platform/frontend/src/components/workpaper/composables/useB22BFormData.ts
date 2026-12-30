@@ -14,6 +14,7 @@
 import { ref, onScopeDispose, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { resolveWorkpaperByCode } from '@/services/resolveWorkpaperByCode'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -71,13 +72,8 @@ export function useB22BFormData(wpId: Ref<string>, projectId: Ref<string>) {
     if (!projectId.value) return
     try {
       // Find the B15 workpaper for this project and load its materiality level
-      const res = await api.get(`/api/projects/${projectId.value}/workpapers`, {
-        params: { wp_code: 'B15' },
-      })
-      const workpapers: any[] = Array.isArray(res) ? res : (res?.data ?? [])
-      if (workpapers.length === 0) return
-
-      const b15WpId = workpapers[0].id || workpapers[0].wp_id
+      // 原先调 /api/projects/{项目}/workpapers?wp_code=（后端没有这个接口，恒 404）
+      const b15WpId = (await resolveWorkpaperByCode(projectId.value, 'B15'))?.wpId
       if (!b15WpId) return
 
       const b15Res = await api.get(`/api/workpapers/${b15WpId}/checklist-responses`)

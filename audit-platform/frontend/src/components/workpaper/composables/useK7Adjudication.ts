@@ -136,7 +136,7 @@ export function useK7Adjudication(params: UseK7AdjudicationParams) {
         unadj: p.closing_balance,
       }))
       hasSeededPrefill.value = true
-      _persist()
+      // 预填只放内存：打开不写库，第一次编辑时随行清单一起保存审定合计（spec page-4xx-and-open-without-write R2）
       auditConclusion.value = getVal(allResponses.value, 'K7-1-audit-conclusion')
       return
     }

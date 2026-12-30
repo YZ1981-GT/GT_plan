@@ -230,9 +230,16 @@ function cellItemId(account: string, assertion: Assertion, suffix: string): stri
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
-export function useB50RiskMatrix(tab3Data: Ref<Tab3State>, saveImmediate: SaveFn) {
+export function useB50RiskMatrix(
+  tab3Data: Ref<Tab3State>,
+  saveImmediate: SaveFn,
+  /** 打开时算出的值只暂存、随第一次用户写保存（spec page-4xx-and-open-without-write R2.2）；不传则直接保存 */
+  stage?: (items: ChecklistItem[]) => void,
+) {
   const accounts = ref<AccountRow[]>([])
   const filterLevel = ref<RiskLevel | null>(null)
+  /** 本次初始化是否给科目现铸了身份（科目清单没存过 / legacy 纯名字清单） */
+  let mintedIdentity = false
 
   /**
    * 科目名 → 行身份（BC-48 写入侧统一入口）。
@@ -267,6 +274,7 @@ export function useB50RiskMatrix(tab3Data: Ref<Tab3State>, saveImmediate: SaveFn
     if (refs.length === 0) {
       refs = PRESET_ACCOUNTS.map((p) => ({ rowKey: '', name: p.name }))
     }
+    mintedIdentity = refs.some((r) => !r.rowKey)
 
     // Build account rows
     const rows: AccountRow[] = refs.map((ref, idx) => {
@@ -359,6 +367,16 @@ export function useB50RiskMatrix(tab3Data: Ref<Tab3State>, saveImmediate: SaveFn
     }
   }, { immediate: true })
 
+  /**
+   * 数据载入后按已存数据重建矩阵。
+   *
+   * 上面的 watch 在 setup 时就用空数据建好了预置行，之后 `accounts` 不再为空 ⇒ 载入的已存风险
+   * 一直进不来（原先保存全部 404、库里没有 B50 数据，所以没暴露）。宿主在 `loadAll` 之后调用。
+   */
+  function reloadFromData(): void {
+    initializeFromData()
+  }
+
   // ─── Account Operations ────────────────────────────────────────────────
 
   function addAccount(name: string): void {
@@ -440,7 +458,12 @@ export function useB50RiskMatrix(tab3Data: Ref<Tab3State>, saveImmediate: SaveFn
 
   // ─── Cycle / 应对方案 (行级) ────────────────────────────────────────────
 
-  /** 为预置科目补默认业务循环（收入确认→D 收入循环 / 管理层凌驾→财报层次），仅当未设置时。 */
+  /**
+   * 为预置科目补默认业务循环（收入确认→D 收入循环 / 管理层凌驾→财报层次），仅当未设置时。
+   *
+   * 打开时调用 ⇒ 只暂存（连同现铸身份的科目清单），第一次用户写时一起保存；
+   * 原先直接保存，且清单不存 ⇒ 每打开一次就按新铸的身份多写两条对不上的循环。
+   */
   function ensurePresetCycleDefaults(): void {
     const batch: ChecklistItem[] = []
     for (const row of accounts.value) {
@@ -453,7 +476,17 @@ export function useB50RiskMatrix(tab3Data: Ref<Tab3State>, saveImmediate: SaveFn
         batch.push({ item_id: b50RowItemId('cycle', row.rowKey || row.name), conclusion: def, remark: null, wp_ref: null })
       }
     }
-    if (batch.length) saveImmediate(batch)
+    if (mintedIdentity) {
+      batch.push({
+        item_id: B50_ACCOUNTS_ITEM_ID,
+        conclusion: null,
+        remark: serializeAccountRefs(accounts.value.map(a => ({ rowKey: a.rowKey, name: a.name }))),
+        wp_ref: null,
+      })
+    }
+    if (!batch.length) return
+    if (stage) stage(batch)
+    else saveImmediate(batch)
   }
 
   function setCycle(account: string, cycleCode: string | null): void {
@@ -839,6 +872,7 @@ export function useB50RiskMatrix(tab3Data: Ref<Tab3State>, saveImmediate: SaveFn
     suggestedApproach,
     applyAccountPatch,
     ensurePresetCycleDefaults,
+    reloadFromData,
     // Computed
     matrixStats,
     incompleteAccounts,

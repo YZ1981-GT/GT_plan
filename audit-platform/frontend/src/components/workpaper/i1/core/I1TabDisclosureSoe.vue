@@ -228,7 +228,8 @@ const emit = defineEmits<{
 
 const noteSectionId = I1_NOTE_SECTION.soe
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 
 const router = useRouter()
 // 跳转回附注模块（披露表 → 附注为单向推送；此处仅导航，方便相互编辑确认）
@@ -263,7 +264,7 @@ const {
   pullFromSources,
 } = useI1SoeDisclosure({
   allResponses: toRef(props, 'allResponses'),
-  onSave: (id, v) => emit('save', id, v),
+  onSave: (id, v) => { autoSync.noteUserEdit(); emit('save', id, v) },
 })
 
 /** 增加自定义资产类别（四层同时新增；先弹 prompt 输名，撞名拒绝）。 */

@@ -203,7 +203,7 @@ export function useG2DisclosureSoe(opts: {
   }
 
   /** 从 G2-1 / G2-2 取数填充分类与坏账 */
-  function refreshFromSources(force = false) {
+  function refreshFromSources(force = false, persist = true) {
     if (isReadonly.value && !force) return
     const adjRaw =
       allResponses.value.get(ITEM_ADJ)?.remark
@@ -282,7 +282,7 @@ export function useG2DisclosureSoe(opts: {
     }
 
     lastSyncHint.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
-    persistRows()
+    if (persist) persistRows()
   }
 
   function handleAdjudicated(e: Event): void {
@@ -306,7 +306,8 @@ export function useG2DisclosureSoe(opts: {
   /** 首次进入的初始化（Tab 挂载与附注页离屏同步共用，spec note-pull-followup-closure R1）：若无持久化数据，尝试从审定/明细灌数 */
   function initFromResponses() {
     const hasRows = !!allResponses.value.get(ITEM_ROWS)?.remark
-    if (!hasRows) refreshFromSources(true)
+    // 打开即写库改为只改内存（spec page-4xx-and-open-without-write R2）：挂载初始化灌数不保存，随用户第一次编辑整块保存
+    if (!hasRows) refreshFromSources(true, false)
   }
 
   // 离屏实例化（effectScope 里、没有组件实例）不挂生命周期钩子、不监听审定事件：初始化由离屏同步

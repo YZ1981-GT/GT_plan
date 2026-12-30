@@ -746,6 +746,7 @@ const { generateAndConfirm, aiAvailable, loading: aiLoading } = useG4MainAiGener
 async function saveAudit(key: string, val: string): Promise<void> {
 
   if (props.isReadonly) return
+  autoSync.noteUserEdit()
 
   try {
 
@@ -1048,7 +1049,8 @@ async function fillAiDraft(sectionIdx: number): Promise<void> {
 
 const isSyncing = ref(false)
 
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 
 
 

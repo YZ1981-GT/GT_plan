@@ -301,7 +301,9 @@ export function useG14Adjudication(options: UseG14AdjudicationOptions) {
       // 损益类 6702：本期发生额 = 试算表未审数（单边口径，与报表同；端点没有借 / 贷发生额字段）
       const amount = tbSumUnder(list, G14_ACCOUNT_CODE, 'unadjusted_amount')
       if (amount != null) {
-        updateTrialBalance(amount)
+        // 打开页签取数只更新显示；点「从 TB 取数」才保存（spec page-4xx-and-open-without-write R2）
+        if (manual) updateTrialBalance(amount)
+        else trialBalanceAmount.value = amount
         tbFetchStatus.value = 'found'
         if (manual) ElMessage.success(`已从试算表取数 6702：${amount.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`)
         return true

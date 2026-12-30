@@ -170,7 +170,8 @@ const router = useRouter()
 const { year: auditYear } = useAuditContext()
 
 // 保存后自动同步到附注（防抖/非阻塞/失败静默/只读 gate；与手动按钮同源 syncToDisclosureNotes）
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 onBeforeUnmount(() => autoSync.cancelPending())
 // 🔴 自动同步的 watch 注册在文件末尾（syncToDisclosureNotes 之后）——不能放在这里：
 // `<script setup>` 的 const 有 TDZ，watch 的依赖数组在 setup 期即求值，若引用
@@ -761,6 +762,7 @@ watch(variant, () => {
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 
 function scheduleSave(): void {
+  autoSync.noteUserEdit()
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = setTimeout(() => { saveTimer = null; persistAll() }, 2000)
 }

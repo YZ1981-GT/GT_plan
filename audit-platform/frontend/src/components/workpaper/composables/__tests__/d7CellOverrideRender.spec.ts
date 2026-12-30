@@ -37,9 +37,10 @@ function readRawValue(responses: Responses, id: string): string {
   return String(responses.value.get(id)?.remark ?? '')
 }
 
-function run(responses: Responses) {
+function run(responses: Responses, saved: string[] = []) {
   const scope = effectScope()
   const debouncedSave = (id: string, data: Partial<ChecklistResponse>) => {
+    saved.push(id)
     const existing = responses.value.get(id) || { item_id: id, conclusion: null, remark: null }
     responses.value.set(id, { ...existing, ...data } as ChecklistResponse)
   }
@@ -87,6 +88,23 @@ describe('D7-P8 反证式（纯函数）：只改 derived 不改 stored/snap ⇒
   })
 })
 
+describe('D7 宿主重载（spec page-4xx-and-open-without-write R2）', () => {
+  it('已存审计说明变了不把读回的说明再存一次', async () => {
+    const responses = ref(new Map<string, ChecklistResponse>()) as Responses
+    setRaw(responses, 'D7-2-rows', detail([{ natureType: '预收货款', endUnadjusted: 100 }]))
+    setRaw(responses, 'D7-1-note-conclusion', '结论A')
+    const saved: string[] = []
+    const { dispose } = run(responses, saved)
+    try {
+      await nextTick()
+      setRaw(responses, 'D7-1-note-conclusion', '结论B')
+      await nextTick()
+      await nextTick()
+      expect(saved.filter((id) => id.startsWith('D7-1-note-'))).toEqual([])
+    } finally { dispose() }
+  })
+})
+
 describe('D7-P8 跑同步器：真实 composable 里派生格四态可达', () => {
   it('挂载即 S1：性质 / 账龄两区都显示派生值，期初取明细，零覆盖标记', async () => {
     const { api, dispose } = mount()
@@ -99,7 +117,7 @@ describe('D7-P8 跑同步器：真实 composable 里派生格四态可达', () =
     } finally { dispose() }
   })
 
-  it('只改上游（D7-2）⇒ 跟随（S3），零覆盖标记；snap 跟到新值', async () => {
+  it('只改上游（D7-2）⇒ 跟随，零覆盖标记；打开与上游变化都不往 store 写派生格 / snap（spec page-4xx-and-open-without-write R2）', async () => {
     const { api, responses, dispose } = mount()
     try {
       await nextTick()
@@ -108,7 +126,8 @@ describe('D7-P8 跑同步器：真实 composable 里派生格四态可达', () =
       await nextTick()
       expect(natureRow(api, 'revenue').currentUnadjusted).toBe(250)
       expect(marks(api)).toBe(0)
-      expect(readRawValue(responses, snapId('nature', 'revenue', 'currentUnadjusted'))).toBe('250')
+      expect(readRawValue(responses, snapId('nature', 'revenue', 'currentUnadjusted'))).toBe('')
+      expect(readRawValue(responses, itemId('nature', 'revenue', 'currentUnadjusted'))).toBe('')
     } finally { dispose() }
   })
 
@@ -116,7 +135,8 @@ describe('D7-P8 跑同步器：真实 composable 里派生格四态可达', () =
     const { api, responses, dispose } = mount()
     try {
       await nextTick()
-      setRaw(responses, itemId('nature', 'revenue', 'currentUnadjusted'), 1100)
+      // 经页面编辑覆盖：updateCell 同时记下此刻派生值为 snap
+      api.updateCell('revenue', 'currentUnadjusted', 1100)
       await nextTick()
       expect(natureRow(api, 'revenue').cellOverrides?.currentUnadjusted?.state).toBe('S2')
       setRaw(responses, 'D7-2-rows', detail([{ natureType: '预收货款', endUnadjusted: 250 },

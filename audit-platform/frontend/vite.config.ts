@@ -163,6 +163,26 @@ export function candidatePortGuard(expectedPort: number): Plugin {
   }
 }
 
+/**
+ * 开发服务器窗口打印浏览器端的路由加载失败（spec page-load-recovery-overdue-new-window R1）：
+ * 前端 `utils/routeLoadRecovery.ts` 经 HMR 通道发 `gt:route-error`；只在 dev 生效，构建版没有这个通道。
+ */
+function clientRouteErrorLog(): Plugin {
+  return {
+    name: 'gt-client-route-error-log',
+    apply: 'serve',
+    configureServer(server) {
+      server.ws.on('gt:route-error', (data: Record<string, unknown>) => {
+        const failed = Array.isArray(data?.failed) && data.failed.length ? `\n    未正常返回：${(data.failed as string[]).join('\n    ')}` : ''
+        server.config.logger.warn(
+          `[浏览器路由加载失败] ${String(data?.kind ?? '')} 目标=${String(data?.href ?? '')}\n    ${String(data?.message ?? '')}${failed}\n    ${String(data?.ua ?? '')}`,
+          { timestamp: true },
+        )
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const candidate = resolveCandidateFrontendIdentity({ ...env, ...process.env })
@@ -199,6 +219,7 @@ export default defineConfig(({ mode }) => {
     cacheDir: '.vite',
     plugins: [
       vue(),
+      clientRouteErrorLog(),
       ...(candidate ? [candidatePortGuard(devPort)] : []),
       // 不在 AutoImport 中挂 ElementPlusResolver：
       // 与显式 `import { ElMessage } from 'element-plus'` 冲突时会生成不存在的 ElMessage2。

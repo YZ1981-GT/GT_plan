@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** F3TabDisclosureListed — 附注披露（上市）| 与附注模块（五、36 应付票据）联动 */
-import { ref, toRef, watch, inject, type Ref } from 'vue'
+import { ref, toRef, watch, inject, onBeforeUnmount, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { useF3DisclosureListed } from '../composables/useF3DisclosureListed'
@@ -59,7 +59,12 @@ async function generateListedNote(): Promise<void> {
 }
 
 // 保存后自动同步到附注（防抖/非阻塞/失败静默/只读 gate）
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+// 本页保存经窗口事件 `f3:save-items` 交给宿主（挂载不发），收到即记一次用户编辑
+const onPageSaved = (): void => { autoSync.noteUserEdit() }
+window.addEventListener('f3:save-items', onPageSaved)
+onBeforeUnmount(() => window.removeEventListener('f3:save-items', onPageSaved))
 
 // ─── 同步到附注模块（disclosure_notes 五、36 应付票据，单向 push 保证披露一致） ───
 const noteSectionId = F3_NOTE_SECTION.listed

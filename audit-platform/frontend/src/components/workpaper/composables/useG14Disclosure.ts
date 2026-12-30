@@ -412,7 +412,8 @@ export function useG14Disclosure(options: {
   // 由调用方显式调 `pullLatestAdjudicated({ persist: false })`（spec note-pull-followup-closure R1）。组件内行为不变。
   if (getCurrentInstance()) {
     onMounted(() => {
-      pullLatestAdjudicated()
+      // 打开即写库的回填改为只改内存（spec page-4xx-and-open-without-write R2），随用户第一次编辑整块保存
+      pullLatestAdjudicated({ persist: false })
       window.addEventListener('substantive:adjudicated', handleAdjudicated)
       window.addEventListener('g14:detail-updated', onDetailUpdated)
       publishNoteUpdate()

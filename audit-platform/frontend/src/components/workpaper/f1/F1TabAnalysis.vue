@@ -472,7 +472,7 @@ function doFillFromTb() {
 
 // 打开即从试算表自动带入存货(1401)/应付(2202)锚点（手工优先：fillCrossCycleFromTb
 // 仅在锚点为空时填入，不覆盖已录入值；采购额仍需手工/从 F2 录入）。静默执行，
-// 与 F1-2 明细自动取数一致，实现「四表入库后刷新即有数据」。
+// 只进内存、不写库（打开底稿不写库），随用户第一次编辑本页一起保存。
 onMounted(() => {
   if (props.isReadonly) return
   const c = props.tbContext
@@ -480,7 +480,7 @@ onMounted(() => {
   fillCrossCycleFromTb({
     inventoryBalance: c.inventoryBalance ?? 0,
     payableBalance: c.payableBalance ?? 0,
-  })
+  }, { persist: false })
 })
 
 const { aiAvailable, loading: aiLoading, generateAndConfirm } = useF1AiGenerate(wpIdRef)

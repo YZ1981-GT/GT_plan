@@ -322,7 +322,8 @@ const ACCOUNT_CODE = '1503'
 const { rows: STRUCTURED_KEY, stages: STAGES_KEY, text: TEXT_KEY } = G6_SOE_DISCLOSURE_KEYS
 
 const isReadonly = computed(() => props.isReadonly)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => isReadonly.value })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => isReadonly.value, deferUntilEdit: true })
 const wpIdRef = computed(() => props.wpId)
 const { generateAndConfirm, aiAvailable, loading: aiLoading } = useG6MainAiGenerate(wpIdRef)
 const isSyncing = ref(false)
@@ -351,6 +352,7 @@ function fmtRate(value: number | null | undefined): string {
 }
 
 function saveResponse(key: string, remark: string): void {
+  autoSync.noteUserEdit()
   if (props.isReadonly) return
   dispatchG6SaveItems(props.wpId, [{ item_id: key, conclusion: null, remark }])
 }
@@ -537,7 +539,8 @@ function handleAdjudicated(event: Event): void {
 
 onMounted(() => {
   const hadPersisted = loadPersisted()
-  refreshFromSources(!hadPersisted)
+  // 挂载灌数只改内存（spec page-4xx-and-open-without-write R2），随用户第一次编辑保存
+  soe.applySourceRows(!hadPersisted)
   window.addEventListener('substantive:adjudicated', handleAdjudicated)
 })
 // [auto-sync] 监听实际数据（历史实现是 syncToDisclosureNotes 里调度自己 → 800ms 周期无限 POST，

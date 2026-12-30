@@ -201,6 +201,8 @@ export function useH1Adjudication(
   /** 按分类净值/原值变动说明（与 H1-6 共用键） */
   const changeExplanations = ref<Record<string, string>>({})
   const prefillApplied = ref(false)
+  /** 自动预填只在内存、尚未随用户编辑保存 */
+  let prefillUnsaved = false
   /** spec: tb-writeback-explicit-publish-gate Task 10 —— 显式发布到 TB 的进行中标志 */
   const publishing = ref(false)
 
@@ -590,7 +592,7 @@ export function useH1Adjudication(
    * @order 110
    * @source TB 子科目预填（手工优先仅填空行）（applyCategoryPrefill）
    */
-  function applyCategoryPrefill(force = false): { applied: boolean; message: string } {
+  function applyCategoryPrefill(force = false, persist = true): { applied: boolean; message: string } {
     const payload = options?.categoryPrefill?.value
     if (!payload?.categories?.length) {
       return { applied: false, message: '无 TB 子科目预填数据，请确认已导入科目余额表' }
@@ -636,7 +638,9 @@ export function useH1Adjudication(
     if (filled === 0) {
       return { applied: false, message: force ? '预填数据为空' : '各分类已有数据，未覆盖；可强制重新预填' }
     }
-    _persist()
+    // 打开时的自动预填只放内存，随第一次编辑整块保存（spec page-4xx-and-open-without-write R2）
+    if (persist) _persist()
+    else prefillUnsaved = true
     prefillApplied.value = true
     return {
       applied: true,
@@ -739,6 +743,7 @@ export function useH1Adjudication(
   function _persist(): void {
     const save = options?.onSave
     if (!save) return
+    prefillUnsaved = false
     save(`${ITEM_PREFIX}-cost-rows`, costRows.value.filter((r) => !r.isSubtotal))
     save(`${ITEM_PREFIX}-dep-rows`, depRows.value.filter((r) => !r.isSubtotal))
     save(`${ITEM_PREFIX}-impair-rows`, impairRows.value.filter((r) => !r.isSubtotal))
@@ -761,20 +766,27 @@ export function useH1Adjudication(
     options?.onSave?.(`${ITEM_PREFIX}-qualitative-notes`, { ...qualitativeNotes.value })
   }
 
-  watch(allResponses, () => _loadRows(), { immediate: true })
+  function autoPrefill(): void {
+    const payload = options?.categoryPrefill?.value
+    if (prefillApplied.value || !payload?.categories?.length) return
+    const allZero = [...costRows.value, ...depRows.value, ...impairRows.value].every(
+      (r) =>
+        !r.beginBalance && !r.debit && !r.credit && !r.unadjusted && !r.aje && !r.rje,
+    )
+    if (allZero) applyCategoryPrefill(false, false)
+  }
 
-  watch(
-    () => options?.categoryPrefill?.value,
-    (payload) => {
-      if (prefillApplied.value || !payload?.categories?.length) return
-      const allZero = [...costRows.value, ...depRows.value, ...impairRows.value].every(
-        (r) =>
-          !r.beginBalance && !r.debit && !r.credit && !r.unadjusted && !r.aje && !r.rje,
-      )
-      if (allZero) applyCategoryPrefill(false)
-    },
-    { immediate: true },
-  )
+  watch(allResponses, () => {
+    _loadRows()
+    // 重新载入会冲掉只在内存里的预填：允许再预填一次
+    if (prefillUnsaved) {
+      prefillUnsaved = false
+      prefillApplied.value = false
+      autoPrefill()
+    }
+  }, { immediate: true })
+
+  watch(() => options?.categoryPrefill?.value, autoPrefill, { immediate: true })
 
   return {
     costRows,

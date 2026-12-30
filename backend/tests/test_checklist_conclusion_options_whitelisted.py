@@ -65,6 +65,10 @@ REGISTRY: tuple[Entry, ...] = (
           "C{n}-cycle-conclusion", ("控制部分有效",)),
     Entry("C", "GtCControlTest.vue", "literal", 'value="控制无效"',
           "C{n}-cycle-conclusion", ("控制无效",)),
+    # 偏差决策树步骤五按推导结果落 'true' / 'false'；原先不在白名单 ⇒ C2~C15 整批保存 422，
+    # 真实项目从未保存成功（page-load-recovery-overdue-new-window 逐张巡检发现）
+    Entry("C", "../../composables/useCControlTestData.ts", "literal", "conclusion: step5Derived ? 'true' : 'false'",
+          "C{n}-dev-{m}-step5", ("true", "false")),
 )
 
 # 扫描命中但不是「把新值写进 conclusion」的文件

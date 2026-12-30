@@ -22,7 +22,6 @@ import { classificationOf, describeCategoryGroup, type ProjectClassification } f
 import {
   useA17BundleState,
   statusToDisplay,
-  type KamReference,
 } from './composables/useA17BundleState'
 import GtAProgramConsole from './GtAProgramConsole.vue'
 
@@ -154,7 +153,6 @@ const {
   consistencyErrors,
   signOffPreconditions,
   signOffReady,
-  kamReferences,
   kamStale,
   independenceDrift,
   chapterStale,
@@ -172,7 +170,6 @@ const {
   refreshPartnerSummary,
   refreshCrossAlerts,
   refreshSignoffSelfCheck,
-  loadKamReferences,
 } = bundleState
 
 // B/C 类：裁剪默认不选 A17；若底稿已存在则 soft 提示。
@@ -324,7 +321,6 @@ onMounted(async () => {
   // Initialize bundle state（含签发闸门相关校验）
   await refreshCompletionStatus()
   await Promise.all([
-    loadKamReferences(),
     refreshConsistencyCheck(),
     refreshKamStale(),
     refreshIndependenceDrift(),

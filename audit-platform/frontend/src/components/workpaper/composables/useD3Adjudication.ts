@@ -244,31 +244,9 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     debouncedSave(itemId, { remark: next })
   }
 
-  function readCellOrNull(itemId: string): number | null {
-    const raw = allResponses.value.get(itemId)?.remark
-    if (raw == null || raw === '') return null
-    const n = Number(raw)
-    return Number.isFinite(n) ? n : null
-  }
-
-  function syncDerivedCellsIntoStore(): void {
-    if (isReadonly.value) return
-    const field = 'currentUnadjusted'
-    for (const { section, rowKey, derived, state } of _derivedCells()) {
-      if (state === 'S2' || state === 'S4') continue // 冻结 snap，不跟随上游
-      // 从未写过且派生为 0：不落 0（打开底稿不该批量写零；snap===null 降级仍能识别后续手工值）
-      if (derived === 0 && readCellOrNull(makeItemId(section, rowKey, field)) === null
-        && readCellOrNull(snapItemId(section, rowKey, field)) === null) continue
-      _writeCellIfChanged(snapItemId(section, rowKey, field), derived)
-      _writeCellIfChanged(makeItemId(section, rowKey, field), derived)
-    }
-  }
-
-  watch(
-    () => _derivedCells().map((c) => `${c.section}:${c.rowKey}=${c.derived}`).join('|'),
-    () => { syncDerivedCellsIntoStore() },
-    { immediate: true },
-  )
+  // 🔴 spec page-4xx-and-open-without-write R2：不再在打开 / 派生值变化时把派生值落进 stored + snap。
+  //    四态判定在「stored、snap 都没写」与「stored = snap ≠ 派生」时都显示派生值，不落也不影响显示和后端门禁；
+  //    snap 只记「人工覆盖那一刻的派生值」，由 updateCell 改派生格时一并写（S2 / S4 因此照样可达）。
 
   /**
    * 恢复取数：把某派生格从覆盖态（S2/S4）退回 S1。只影响被点那一格：stored ← derived、
@@ -415,27 +393,14 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     { immediate: true },
   )
 
-  // Watch for changes and debounce save
-  watch(
-    () => auditNotes.value.agingReason,
-    (val) => {
-      debouncedSave('D3-adj-note-aging-reason', { remark: val })
-    },
-  )
-
-  watch(
-    () => auditNotes.value.changeAnalysis,
-    (val) => {
-      debouncedSave('D3-adj-note-change-analysis', { remark: val })
-    },
-  )
-
-  watch(
-    () => auditNotes.value.conclusion,
-    (val) => {
-      debouncedSave('D3-adj-note-conclusion', { remark: val })
-    },
-  )
+  // Watch for changes and debounce save；值与已存相同（= 刚从已存载入）不保存（spec page-4xx-and-open-without-write R2）
+  const saveNoteIfChanged = (itemId: string, val: string) => {
+    if ((allResponses.value.get(itemId)?.remark ?? '') === val) return
+    debouncedSave(itemId, { remark: val })
+  }
+  watch(() => auditNotes.value.agingReason, (val) => saveNoteIfChanged('D3-adj-note-aging-reason', val))
+  watch(() => auditNotes.value.changeAnalysis, (val) => saveNoteIfChanged('D3-adj-note-change-analysis', val))
+  watch(() => auditNotes.value.conclusion, (val) => saveNoteIfChanged('D3-adj-note-conclusion', val))
 
   // ─── updateCell ──────────────────────────────────────────────────────
 
@@ -450,6 +415,11 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     // Update allResponses and trigger save
     const strValue = typeof value === 'number' ? String(value) : value
     debouncedSave(itemId, { remark: strValue })
+    // 改派生格：同时记下此刻的派生值（snap），之后上游再变 ⇒ S4「已覆盖且上游已变」
+    const cell = field === 'currentUnadjusted'
+      ? _derivedCells().find((c) => c.section === section && c.rowKey === rowKey)
+      : undefined
+    if (cell) _writeCellIfChanged(snapItemId(section, rowKey, field), cell.derived)
   }
 
   // ─── publishAdjudicated ──────────────────────────────────────────────
@@ -502,7 +472,6 @@ export function useD3Adjudication(options: UseD3AdjudicationOptions) {
     // 派生格逐格覆盖：恢复取数（只影响被点一格）
     restoreDerivedValue,
     // Internal (for testing)
-    _syncDerivedCellsIntoStore: syncDerivedCellsIntoStore,
     _model: model,
   }
 }

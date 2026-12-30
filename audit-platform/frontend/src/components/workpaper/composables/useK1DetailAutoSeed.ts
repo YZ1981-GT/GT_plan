@@ -44,8 +44,16 @@ export interface AutoSeedK1DetailResult {
   message?: string
 }
 
+/** 取响应正文：与 `parseAuxImportResponse` 同一包装层级规则 */
+function bodyOf(res: any): any {
+  return res?.data?.data ?? res?.data ?? res ?? {}
+}
+
 /**
- * 空表时调 `/k1/import-aux-balance` 落库并 reload；非空表跳过（`skipped:true`）。
+ * 空表时调 `/k1/import-aux-balance`；非空表跳过（`skipped:true`）。
+ * spec page-4xx-and-open-without-write R2：打开底稿不写库 —— 带 `persist=false` 只归集不落库，
+ * 结果写进本地 `K1-2-detail-rows`（K1-2 / K1-1 / 披露都读它），K1-2 第一次编辑时整表保存。
+ * 后端版本不认这个参数时会照旧落库并不返回 `merged_rows` ⇒ 退回 reload。
  * fail-open：端点失败/网络异常时静默返回 `{imported:0, skipped:false}`，不抛出。
  */
 export async function autoSeedK1DetailFromAux(opts: {
@@ -59,10 +67,23 @@ export async function autoSeedK1DetailFromAux(opts: {
   }
   try {
     const res = await http.post(K1_IMPORT_AUX_URL(wpId), null, {
+      params: { persist: false },
       _silent: true,
     } as any)
     const outcome = parseAuxImportResponse(res)
-    if (outcome.importedCount > 0) await reload()
+    const body = bodyOf(res)
+    if (outcome.importedCount > 0) {
+      if (body?.persisted === false && Array.isArray(body?.merged_rows)) {
+        const prev = allResponses.get(K1_DETAIL_ITEM_ID)
+        allResponses.set(K1_DETAIL_ITEM_ID, {
+          ...(prev ?? { conclusion: null }),
+          item_id: K1_DETAIL_ITEM_ID,
+          remark: JSON.stringify(body.merged_rows),
+        })
+      } else {
+        await reload()
+      }
+    }
     return { imported: outcome.importedCount, skipped: false, message: outcome.message }
   } catch (err) {
     console.warn('[useK1DetailAutoSeed] 自动归集失败:', err)

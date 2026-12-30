@@ -71,6 +71,12 @@ export interface WorkpaperSheetContext {
   /** Race stamps from HtmlStableContextEmitter (or Univer/OO host bridge). */
   ownerEpoch?: number
   contextRevision?: number
+  /**
+   * `false` = 当前页签不在本底稿 render-config 的页签清册里（页面自带的虚拟页签、Univer 里 render-config 没登记的页签）。
+   * 编制指引按页签请求会被后端拒绝（422），据此改请求整本底稿说明；其他消费方不读。清册内时不出现该字段。
+   * spec page-4xx-and-open-without-write R1.6
+   */
+  inRenderManifest?: false
 }
 
 export interface EngineSheetIdentity {
@@ -130,6 +136,7 @@ export function resolveWorkpaperSheetContext(
   const sheetUidNullReason = sheetUid
     ? null
     : projected.nullReason
+  const outsideManifest = !isWholeWorkbook && (!sheet || sheet.html_data?.virtual === true)
   return {
     sheetName,
     sheetCode,
@@ -137,6 +144,7 @@ export function resolveWorkpaperSheetContext(
     sheetUidNullReason,
     host: isOnlyOffice ? 'onlyoffice' : 'html',
     wholeWorkbook: isWholeWorkbook,
+    ...(outsideManifest ? { inRenderManifest: false as const } : {}),
   }
 }
 
@@ -172,6 +180,7 @@ export function resolveUniverSheetContext(
     sheetUidNullReason,
     host: 'univer',
     wholeWorkbook: false,
+    ...(renderSheet ? {} : { inRenderManifest: false as const }),
   }
 }
 

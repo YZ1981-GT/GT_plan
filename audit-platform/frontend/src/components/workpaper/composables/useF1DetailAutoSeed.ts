@@ -47,6 +47,10 @@ export interface UseF1DetailAutoSeedOptions {
 
 /**
  * 打开底稿后自动 seed F1-2（仅当为空）。返回是否实际执行了导入。
+ *
+ * spec page-4xx-and-open-without-write R2：打开底稿不写库 —— 端点带 `persist=false` 只归集不落库，
+ * 归集结果写进本地 `F1-det-rows`（F1-2 / F1-1 / 附注都读它，级联照常），F1-2 第一次编辑时整表保存。
+ * 后端版本不认这个参数时会照旧落库并不返回 `merged_rows` ⇒ 退回重新拉取。
  */
 export async function autoSeedF1DetailFromAux(
   opts: UseF1DetailAutoSeedOptions,
@@ -62,11 +66,21 @@ export async function autoSeedF1DetailFromAux(
     const res: any = await api.post(
       `/api/workpapers/${wpId.value}/f1/import-aux-balance`,
       { project_id: projectId.value },
+      { params: { persist: false }, _silent: true } as any,
     )
     const body = res?.data ?? res
     const imported: any[] = Array.isArray(body) ? body : (body?.rows ?? [])
     if (imported.length === 0) return false
-    // 端点已 upsert 落库 F1-det-rows → 重新拉取使 useF1CrossSheet / 附注级联
+    const merged = Array.isArray(body?.merged_rows) ? body.merged_rows : null
+    if (body?.persisted === false && merged) {
+      const prev = allResponses.value.get(F1_DETAIL_ITEM_ID)
+      allResponses.value.set(F1_DETAIL_ITEM_ID, {
+        ...(prev ?? { conclusion: null }),
+        item_id: F1_DETAIL_ITEM_ID,
+        remark: JSON.stringify(merged),
+      } as ChecklistResponse)
+      return true
+    }
     await reloadAll()
     return true
   } catch {

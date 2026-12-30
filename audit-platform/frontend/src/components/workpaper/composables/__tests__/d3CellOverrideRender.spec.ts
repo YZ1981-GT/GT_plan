@@ -12,6 +12,9 @@
  * sections/覆盖计算**的判据（喂真实 allResponses 含 D3-2 跨 sheet 聚合 + 手工覆盖）。
  *
  * 判据构造法（同 D4）：不写死聚合口径，先挂载拿 S1 态的派生值当基准，再据它构造覆盖/上游变化。
+ *
+ * spec page-4xx-and-open-without-write R2 起打开 / 上游变化不再把派生值落进 stored + snap；snap 改由
+ * `updateCell` 改派生格时一并写（= 覆盖那一刻的派生值）⇒ S4 判据改为「经 updateCell 覆盖 → 上游再变」。
  */
 import { describe, it, expect } from 'vitest'
 import { ref, effectScope, nextTick, watch, type Ref } from 'vue'
@@ -57,9 +60,14 @@ function makeCrossSheet(natureCurrent: Record<string, number> = {}) {
   }
 }
 
-function run(allResponses: Responses, crossSheet: ReturnType<typeof makeCrossSheet>) {
+function run(
+  allResponses: Responses,
+  crossSheet: ReturnType<typeof makeCrossSheet>,
+  onSave?: (itemId: string) => void,
+) {
   const scope = effectScope()
   const debouncedSave = (itemId: string, data: Partial<ChecklistResponse>) => {
+    onSave?.(itemId)
     const existing =
       allResponses.value.get(itemId) || { item_id: itemId, conclusion: null, remark: null }
     allResponses.value.set(itemId, { ...existing, ...data } as ChecklistResponse)
@@ -151,6 +159,58 @@ describe('D3-P8 反证式（纯函数）：只改 derived 不改 stored/snap ⇒
 // **Validates: Requirements 4.4 / 4.5 / 4.6**
 // ═══════════════════════════════════════════════════════════════════════════
 
+describe('D3 打开底稿不写库（spec page-4xx-and-open-without-write R2）', () => {
+  it('挂载与上游变化都不往 store 写派生格 / snap，显示仍是派生值', async () => {
+    const crossSheet = makeCrossSheet({ [FIRST_NATURE.label]: 100 })
+    const responses = ref(new Map<string, ChecklistResponse>()) as Responses
+    const { api, dispose } = run(responses, crossSheet)
+    try {
+      await nextTick()
+      crossSheet.natureAggregation.value = { [FIRST_NATURE.label]: { current: 250, prior: 0 } }
+      await nextTick()
+      expect(natureRow(api, FIRST_NATURE.rowKey)!.currentUnadjusted).toBe(250)
+      expect(responses.value.has(itemId(FIRST_NATURE.rowKey, 'currentUnadjusted'))).toBe(false)
+      expect(responses.value.has(snapId(FIRST_NATURE.rowKey, 'currentUnadjusted'))).toBe(false)
+    } finally {
+      dispose()
+    }
+  })
+
+  it('宿主重载（已存审计说明变了）不把读回的说明再存一次', async () => {
+    const crossSheet = makeCrossSheet({ [FIRST_NATURE.label]: 100 })
+    const responses = ref(new Map<string, ChecklistResponse>([
+      ['D3-adj-note-conclusion', { item_id: 'D3-adj-note-conclusion', conclusion: null, remark: '结论A' }],
+    ])) as Responses
+    const saved: string[] = []
+    const { dispose } = run(responses, crossSheet, (id) => saved.push(id))
+    try {
+      await nextTick()
+      const next = new Map(responses.value)
+      next.set('D3-adj-note-conclusion', { item_id: 'D3-adj-note-conclusion', conclusion: null, remark: '结论B' })
+      responses.value = next
+      await nextTick()
+      await nextTick()
+      expect(saved.filter((id) => id.startsWith('D3-adj-note-'))).toEqual([])
+    } finally {
+      dispose()
+    }
+  })
+
+  it('改非派生格（AJE）不写 snap', async () => {
+    const crossSheet = makeCrossSheet({ [FIRST_NATURE.label]: 100 })
+    const responses = ref(new Map<string, ChecklistResponse>()) as Responses
+    const { api, dispose } = run(responses, crossSheet)
+    try {
+      await nextTick()
+      api.updateCell(FIRST_NATURE.rowKey, 'currentAje', 5)
+      expect(responses.value.has(snapId(FIRST_NATURE.rowKey, 'currentUnadjusted'))).toBe(false)
+      expect(responses.value.has(`${itemId(FIRST_NATURE.rowKey, 'currentAje')}-snap`)).toBe(false)
+    } finally {
+      dispose()
+    }
+  })
+})
+
 describe('D3-P8 跑同步器：真实 composable 里派生格四态可达', () => {
   it('只改上游派生（不改 stored/snap）⇒ 真实 sections 里零覆盖标记（S1/S3 无 override）', async () => {
     const crossSheet = makeCrossSheet({ [FIRST_NATURE.label]: 100 })
@@ -205,8 +265,8 @@ describe('D3-P8 跑同步器：真实 composable 里派生格四态可达', () =
       await nextTick()
       const derived1 = natureRow(api, FIRST_NATURE.rowKey)!.currentUnadjusted
       const overrideValue = derived1 + 1000
-      // 步骤1：覆盖 ⇒ S2。
-      setRaw(responses, itemId(FIRST_NATURE.rowKey, 'currentUnadjusted'), overrideValue)
+      // 步骤1：经页面编辑覆盖 ⇒ S2（updateCell 同时记下此刻派生值为 snap）。
+      api.updateCell(FIRST_NATURE.rowKey, 'currentUnadjusted', overrideValue)
       await nextTick()
       expect(natureRow(api, FIRST_NATURE.rowKey)!.cellOverrides?.currentUnadjusted?.state).toBe('S2')
       // 步骤2：上游再变 ⇒ S4。
@@ -234,7 +294,7 @@ describe('D3-P8 跑同步器：真实 composable 里派生格四态可达', () =
     try {
       await nextTick()
       const derived1 = natureRow(api, FIRST_NATURE.rowKey)!.currentUnadjusted
-      setRaw(responses, itemId(FIRST_NATURE.rowKey, 'currentUnadjusted'), derived1 + 1000)
+      api.updateCell(FIRST_NATURE.rowKey, 'currentUnadjusted', derived1 + 1000)
       await nextTick()
       crossSheet.natureAggregation.value = { [FIRST_NATURE.label]: { current: 250, prior: 0 } }
       await nextTick()

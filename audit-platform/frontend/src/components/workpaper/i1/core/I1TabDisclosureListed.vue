@@ -298,7 +298,8 @@ const emit = defineEmits<{
 
 const GUIDANCE = I1_LISTED_GUIDANCE
 const noteSectionId = I1_NOTE_SECTION.listed
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 const isSyncing = ref(false)
 const movementRowDefs = I1_LISTED_MOVEMENT_ROWS
 
@@ -343,7 +344,7 @@ const {
   pullFromSources,
 } = useI1ListedDisclosure({
   allResponses: toRef(props, 'allResponses'),
-  onSave: (id, v) => emit('save', id, v),
+  onSave: (id, v) => { autoSync.noteUserEdit(); emit('save', id, v) },
 })
 
 const presetLocal = ref<I1ListedCategoryPreset>(categoryPreset.value)

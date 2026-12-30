@@ -234,6 +234,9 @@ function jumpToNote(target: DisclosureVariant): void {
 }
 
 const variant = ref<'soe'>('soe')
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const disc = useI4Disclosure(
   computed(() => props.wpId),
   computed(() => props.projectId),
@@ -241,7 +244,7 @@ const disc = useI4Disclosure(
   {
     variant,
     applicableStandards: () => props.applicableStandards,
-    onSave: (itemId, value) => emit('save', itemId, typeof value === 'string' ? value : JSON.stringify(value)),
+    onSave: (itemId, value) => { autoSync.noteUserEdit(); emit('save', itemId, typeof value === 'string' ? value : JSON.stringify(value)) },
   },
 )
 
@@ -280,8 +283,6 @@ function fmtAmt(val: number | null | undefined): string {
   if (val == null || Math.abs(val) < 1e-9) return '-'
   return val.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
-
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 
 async function syncToDisclosureNotes() {
   await disc.syncToNotes()

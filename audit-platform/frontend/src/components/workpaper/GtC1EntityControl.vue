@@ -1190,6 +1190,7 @@ import { ref, computed, onMounted, onBeforeUnmount, toRef, nextTick, defineAsync
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { MagicStick, InfoFilled, Paperclip, Select, CloseBold } from '@element-plus/icons-vue'
 import { api } from '@/services/apiProxy'
+import { resolveWorkpaperByCode } from '@/services/resolveWorkpaperByCode'
 import http from '@/utils/http'
 import { eventBus } from '@/utils/eventBus'
 import { fmtAmount } from '@/utils/formatters'
@@ -2329,11 +2330,8 @@ const b22aToTestControls = ref<B22AToTestControl[]>([])
 async function loadB22AToTest(): Promise<void> {
   if (!props.projectId) return
   try {
-    const res: any = await api.get(`/api/projects/${props.projectId}/workpapers`, {
-      params: { wp_code: 'B22A' }, _silent: true,
-    } as any)
-    const wps: any[] = Array.isArray(res) ? res : res?.data ?? []
-    const b22aWpId = wps[0]?.id || wps[0]?.wp_id
+    // 原先调 /api/projects/{项目}/workpapers?wp_code=（后端没有这个接口，恒 404）
+    const b22aWpId = (await resolveWorkpaperByCode(props.projectId, 'B22A'))?.wpId
     if (!b22aWpId) return
     const r: any = await api.get(`/api/workpapers/${b22aWpId}/checklist-responses`, { _silent: true } as any)
     const rows: any[] = Array.isArray(r) ? r : r?.data ?? []

@@ -338,9 +338,10 @@ export function useG8Adjudication(opts: {
   }
 
   /** 同步审定数到 checklist + EventBus（附注联动），不回写 TB */
-  function notifyAdjudicated(): void {
+  function notifyAdjudicated(persist = true): void {
     const amount = totalRow.value.closingAdjusted
-    opts.debouncedSave('G8-1-adjudicated-amount', { conclusion: String(amount) })
+    // persist=false：打开页签只发事件、不存审定合计（spec page-4xx-and-open-without-write R2）
+    if (persist) opts.debouncedSave('G8-1-adjudicated-amount', { conclusion: String(amount) })
     try {
       window.dispatchEvent(new CustomEvent('substantive:adjudicated', {
         detail: { accountCode: G8_ACCOUNT_CODE, adjudicatedAmount: amount },
@@ -357,8 +358,8 @@ export function useG8Adjudication(opts: {
    * 且在 onMounted/数据变化时自动触发，违反 Req 1）。现移除该 dispatch，
    * TB 回写改由显式确认门 publishToTb 承载。
    */
-  function publishAdjudicated(): void {
-    notifyAdjudicated()
+  function publishAdjudicated(persist = true): void {
+    notifyAdjudicated(persist)
   }
 
   /**
@@ -420,7 +421,7 @@ export function useG8Adjudication(opts: {
     () => { publishFvChangeForCross() },
   )
 
-  async function loadTrialBalanceFromApi(): Promise<void> {
+  async function loadTrialBalanceFromApi(persist = true): Promise<void> {
     const _year = _auditYearRef.value
     if (_year == null) return
     if (!opts.projectId.value) return
@@ -428,7 +429,10 @@ export function useG8Adjudication(opts: {
       const { rows: list } = await fetchTrialBalanceRows(opts.projectId.value, { year: _year, accountPrefix: G8_ACCOUNT_CODE })
       // 1503 其他权益工具投资是资产类：试算平衡表数取期末未审数（原先拿端点没有的借 / 贷发生额算差额，恒 0）
       const amount = tbSumUnder(list, G8_ACCOUNT_CODE, 'unadjusted_amount')
-      if (amount != null) updateTrialBalance(amount)
+      if (amount == null) return
+      // 打开页签取数只更新显示；「刷新TB」才保存（spec page-4xx-and-open-without-write R2）
+      if (persist) updateTrialBalance(amount)
+      else trialBalanceAmount.value = amount
     } catch { /* optional */ }
   }
 
@@ -510,9 +514,9 @@ export function useG8Adjudication(opts: {
   }
 
   onMounted(() => {
-    if (!trialBalanceAmount.value) void loadTrialBalanceFromApi()
+    if (!trialBalanceAmount.value) void loadTrialBalanceFromApi(false)
     syncWritebackFromOverlay()
-    publishAdjudicated()
+    publishAdjudicated(false)
     publishFvChangeForCross()
     window.addEventListener('g8:adjustment-writeback', onAdjustmentWriteback)
   })

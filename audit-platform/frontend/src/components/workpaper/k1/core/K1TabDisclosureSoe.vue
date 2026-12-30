@@ -943,12 +943,15 @@ const activeSections = ref([
   'aging', 'method', 'portfolio', 'ecl', 'balanceStage', 'reversal', 'top5',
 ])
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const dis = useK1DisclosureSoe({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
   allResponses: allResponsesRef,
   isReadonly: toRef(props, 'isReadonly'),
-  onSave: (itemId, value) => emit('save', itemId, { remark: typeof value === 'string' ? value : JSON.stringify(value) }),
+  onSave: (itemId, value) => { autoSync.noteUserEdit(); emit('save', itemId, { remark: typeof value === 'string' ? value : JSON.stringify(value) }) },
   applicableStandards: () => props.applicableStandards,
 })
 
@@ -1074,8 +1077,6 @@ async function onAiNote(key: string): Promise<void> {
   )
   if (text) dis.updateNoteSection(key, text)
 }
-
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 
 async function syncToDisclosureNotes() {
   await dis.syncToNotes()

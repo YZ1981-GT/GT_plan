@@ -104,6 +104,7 @@ function load() {
 // ── 保存（防抖） ──────────────────────────────────────────────────────────────
 function scheduleSave() {
   if (isReadonly.value || !props.saveImmediate) return
+  noteUserEdit()
   props.saveImmediate([
     { item_id: KEY.summary, conclusion: null, remark: JSON.stringify(summaryRows) },
     { item_id: KEY.dbo, conclusion: null, remark: JSON.stringify(dboRows) },
@@ -171,7 +172,8 @@ watch(() => props.allResponses, load, { deep: false })
 // 🔴 useAuditContext 返回的是 `year` 而非 `auditYear`：旧写法解构出 undefined，`auditYear.value` 在发请求前就抛
 //    TypeError、被下方 catch {} 静默吞掉 ⇒ J2 附注同步连网络请求都没发出过（2026-09-30 Playwright 实测）
 const { projectId: ctxProjectId, year: auditYear } = useAuditContext()
-const { scheduleAutoSync } = useDisclosureAutoSync({ isReadonly: () => isReadonly.value })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const { scheduleAutoSync, noteUserEdit } = useDisclosureAutoSync({ isReadonly: () => isReadonly.value, deferUntilEdit: true })
 
 async function syncToDisclosureNotes() {
   if (!props.wpId || !props.projectId) return

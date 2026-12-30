@@ -1077,6 +1077,7 @@ function openDeviationFromControl() {
 function handleDeviationBackfill(pageIndex: number, hasDeviation: '是' | '否') {
   if (isReadonly.value) return
   if (pageIndex >= 0 && pageIndex < state.value.summaryRows.length) {
+    // 同值不保存由 updateSummaryEnum 统一处理（重载样本等引起的回填）
     updateSummaryEnum(pageIndex, 'hasDeviation', hasDeviation)
   }
 }

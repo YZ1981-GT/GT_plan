@@ -525,7 +525,9 @@ export function useG12Disclosure(opts: {
 
     onMounted(() => {
 
-      pullLatestAdjudicated()
+      // 打开即写库的回填改为只改内存（spec page-4xx-and-open-without-write R2），随用户第一次编辑整块保存
+
+      applyAdjudicationPatch()
 
       window.addEventListener('substantive:adjudicated', handleAdjudicated)
 

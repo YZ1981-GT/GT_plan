@@ -421,6 +421,7 @@
 
 <script setup lang="ts">
 import WpAmountInput from '../../shared/WpAmountInput.vue'
+import { fetchRelatedPartyNames } from '@/services/eqcrService'
 /**
  * H4TabRelatedParty.vue — H4-9 关联交易检查表
  * 对齐致同 Excel：购入/出售双表 + 审计目标/说明/结论
@@ -438,7 +439,6 @@ import {
 } from '../../composables/useH4RelatedParty'
 import { useH4ImportExport } from '../../composables/useH4ImportExport'
 import GtIndexChip from '../../GtIndexChip.vue'
-import http from '@/utils/http'
 
 const RELATION_OPTS = [...H4_RELATIONSHIP_OPTIONS]
 
@@ -486,22 +486,8 @@ onMounted(async () => {
 
 async function loadParties() {
   if (!props.projectId) return
-  try {
-    const res = await http.get(`/api/projects/${props.projectId}/related-parties`, { _silent: true } as any)
-    const parties: any[] = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.registries ?? [])
-    const names = parties.map((p: any) => (typeof p === 'string' ? p : p.name || p.party_name || '')).filter(Boolean)
-    if (names.length) {
-      partyOptions.value = [...new Set(names)]
-      return
-    }
-  } catch { /* fallback */ }
-  try {
-    const res = await http.get(`/api/eqcr/projects/${props.projectId}/related-parties`, { _silent: true } as any)
-    const regs: any[] = res.data?.registries ?? res.data?.data?.registries ?? []
-    partyOptions.value = [...new Set(regs.map((p: any) => p.name || p.party_name).filter(Boolean))]
-  } catch {
-    partyOptions.value = []
-  }
+  // B19 登记的关联方（原先先调 /api/projects/{项目}/related-parties，后端没有该接口、恒 404）
+  partyOptions.value = await fetchRelatedPartyNames(props.projectId)
 }
 
 function onThresholdChange(v: number | undefined) {

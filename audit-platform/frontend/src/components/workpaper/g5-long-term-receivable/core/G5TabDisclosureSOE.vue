@@ -741,9 +741,12 @@ const g5Notes = useInjectedG5FormData({
   projectId: toRef(props, 'projectId'),
 })
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => isReadonly.value, deferUntilEdit: true })
+
 const dis = useG5DisclosureSoe({
   allResponses: g5Notes.allResponses,
-  debouncedSave: g5Notes.debouncedSave,
+  debouncedSave: autoSync.trackEdit(g5Notes.debouncedSave),
   isReadonly,
 })
 
@@ -756,7 +759,6 @@ const provisionPlaceholder = G5_SOE_PROVISION_METHOD_PLACEHOLDER
 //    按单项 / 组合计提系列表**不推附注**（宁缺勿造），只推 3 张：性质 / 终止确认 / 继续涉入。
 //    故本变体无动态表名，不需要 `_removed_table_keys`。
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => isReadonly.value })
 
 async function syncToDisclosureNotes(): Promise<void> {
   if (isSyncing.value || isReadonly.value || !props.projectId) return

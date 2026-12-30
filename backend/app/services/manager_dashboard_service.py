@@ -71,10 +71,13 @@ class ManagerDashboardService:
         if cached is not None:
             return cached
 
-        # 3. 聚合数据（并发执行三个独立聚合，减少总延迟）
+        # 3. 已整张裁剪的底稿判定（逐项目顺序取：判定内部用 SAVEPOINT，不能与下面的并发查询交错）
+        trimmed = await self._trimmed_predicates(project_ids)
+
+        # 4. 聚合数据（并发执行三个独立聚合，减少总延迟）
         import asyncio
         projects, cross_todos, team_load = await asyncio.gather(
-            self._aggregate_projects(project_ids),
+            self._aggregate_projects(project_ids, trimmed),
             self._aggregate_cross_todos(project_ids, user.id),
             self._aggregate_team_load(project_ids),
         )
@@ -85,7 +88,7 @@ class ManagerDashboardService:
             "team_load": team_load,
         }
 
-        # 4. 写入缓存
+        # 5. 写入缓存
         await self._set_cache(cache_key, result)
 
         return result
@@ -326,10 +329,30 @@ class ManagerDashboardService:
     # 聚合：项目卡片
     # ------------------------------------------------------------------
 
-    async def _aggregate_projects(self, project_ids: list[uuid.UUID]) -> list[dict]:
-        """聚合每个项目的卡片数据：完成率、待复核、逾期、风险等级"""
+    async def _trimmed_predicates(self, project_ids: list[uuid.UUID]) -> dict[uuid.UUID, Any]:
+        """每个项目一个「底稿编码是否已整张裁剪」判定，口径同项目看板（读裁剪失败按未裁剪）。"""
+        from app.services.wp_progress_service import WpProgressService
+
+        progress = WpProgressService(self.db)
+        out: dict[uuid.UUID, Any] = {}
+        for pid in project_ids:
+            is_trimmed, _unavailable = await progress._trimmed_predicate(pid)
+            out[pid] = is_trimmed
+        return out
+
+    async def _aggregate_projects(
+        self,
+        project_ids: list[uuid.UUID],
+        trimmed: dict[uuid.UUID, Any] | None = None,
+    ) -> list[dict]:
+        """聚合每个项目的卡片数据：完成率、待复核、逾期、风险等级。
+
+        已整张裁剪的底稿不计入总数、已复核、待复核、逾期（spec page-4xx-and-open-without-write R1.8，
+        口径同 ``WpProgressService.get_progress``）；``trimmed`` 缺省 = 不排除。
+        """
         if not project_ids:
             return []
+        trimmed = trimmed or {}
 
         # 获取项目基本信息
         proj_q = sa.select(Project).where(
@@ -344,6 +367,7 @@ class ManagerDashboardService:
         wp_stats_q = (
             sa.select(
                 WorkingPaper.project_id,
+                WpIndex.wp_code,
                 sa.func.count().label("total"),
                 sa.func.count(
                     sa.case(
@@ -373,22 +397,28 @@ class ManagerDashboardService:
                     )
                 ).label("overdue_count"),
             )
+            .outerjoin(WpIndex, sa.and_(
+                WpIndex.id == WorkingPaper.wp_index_id,
+                WpIndex.is_deleted == False,  # noqa: E712
+            ))
             .where(
                 WorkingPaper.project_id.in_(project_ids),
                 WorkingPaper.is_deleted == False,  # noqa: E712
             )
-            .group_by(WorkingPaper.project_id)
+            .group_by(WorkingPaper.project_id, WpIndex.wp_code)
         )
         wp_stats_rows = (await self.db.execute(wp_stats_q)).all()
-        wp_stats_map = {
-            r.project_id: {
-                "total": r.total,
-                "passed": r.passed,
-                "pending_review": r.pending_review,
-            }
-            for r in wp_stats_rows
-        }
-        overdue_map = {r.project_id: r.overdue_count for r in wp_stats_rows}
+        wp_stats_map: dict[uuid.UUID, dict[str, int]] = {}
+        overdue_map: dict[uuid.UUID, int] = {}
+        for r in wp_stats_rows:
+            is_trimmed = trimmed.get(r.project_id)
+            if is_trimmed is not None and is_trimmed(r.wp_code):
+                continue
+            stats = wp_stats_map.setdefault(r.project_id, {"total": 0, "passed": 0, "pending_review": 0})
+            stats["total"] += r.total
+            stats["passed"] += r.passed
+            stats["pending_review"] += r.pending_review
+            overdue_map[r.project_id] = overdue_map.get(r.project_id, 0) + r.overdue_count
 
         # 按项目聚合已批准工时（Batch 1 Fix 1.7: 避免前端 N+1 cost-overview 请求）
         approved_hours_q = (

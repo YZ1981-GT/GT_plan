@@ -27,6 +27,7 @@ import {
 import { useB22BReview } from './composables/useB22BReview'
 import { eventBus } from '@/utils/eventBus'
 import { api } from '@/services/apiProxy'
+import { resolveWorkpaperByCode } from '@/services/resolveWorkpaperByCode'
 import GtOnlyOfficeSheet from './GtOnlyOfficeSheet.vue'
 import GtReviewTrigger from './GtReviewTrigger.vue'
 import GtWpVersionTrail from './version-trail/GtWpVersionTrail.vue'
@@ -407,17 +408,12 @@ onMounted(async () => {
 
   // 从 B22A 加载现有缺陷
   try {
-    const res = await api.get(`/api/projects/${props.projectId}/workpapers`, {
-      params: { wp_code: 'B22A' },
-    })
-    const workpapers: any[] = Array.isArray(res) ? res : (res?.data ?? [])
-    if (workpapers.length > 0) {
-      const b22aWpId = workpapers[0].id || workpapers[0].wp_id
-      if (b22aWpId) {
-        const b22aRes = await api.get(`/api/workpapers/${b22aWpId}/checklist-responses`)
-        const b22aResponses: any[] = Array.isArray(b22aRes) ? b22aRes : (b22aRes?.data ?? [])
-        loadFromB22A(b22aResponses)
-      }
+    // 原先调 /api/projects/{项目}/workpapers?wp_code=（后端没有这个接口，恒 404）
+    const b22aWpId = (await resolveWorkpaperByCode(props.projectId, 'B22A'))?.wpId
+    if (b22aWpId) {
+      const b22aRes = await api.get(`/api/workpapers/${b22aWpId}/checklist-responses`)
+      const b22aResponses: any[] = Array.isArray(b22aRes) ? b22aRes : (b22aRes?.data ?? [])
+      loadFromB22A(b22aResponses)
     }
   } catch {
     ElMessage.warning('缺陷来源加载失败，仅依赖已保存数据')

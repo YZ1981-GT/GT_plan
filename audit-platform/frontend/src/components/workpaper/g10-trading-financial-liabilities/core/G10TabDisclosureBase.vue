@@ -596,10 +596,13 @@ const emit = defineEmits<{ imported: [] }>()
 
 const jumpToSection = inject<((sheetName: string) => void) | null>('jumpToSection', null)
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const dis = useG10Disclosure({
   variant: props.variant,
   allResponses: toRef(props, 'allResponses'),
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
   wpId: toRef(props, 'wpId'),
   projectId: computed(() => props.projectId || ''),
   isReadonly: toRef(props, 'isReadonly'),
@@ -620,10 +623,10 @@ const CONCLUSION_KEY = `G10-disclosure-${props.variant}-audit-conclusion`
 const auditNote = ref(readG10DisclosureAuditNote(props.allResponses, props.variant))
 const auditConclusion = ref(props.allResponses.get(CONCLUSION_KEY)?.remark ?? '')
 watch(auditNote, (v) => {
-  if (!props.isReadonly) props.debouncedSave(NOTE_KEY, { item_id: NOTE_KEY, conclusion: null, remark: v })
+  if (!props.isReadonly) autoSync.trackEdit(props.debouncedSave)(NOTE_KEY, { item_id: NOTE_KEY, conclusion: null, remark: v })
 })
 watch(auditConclusion, (v) => {
-  if (!props.isReadonly) props.debouncedSave(CONCLUSION_KEY, { item_id: CONCLUSION_KEY, conclusion: null, remark: v })
+  if (!props.isReadonly) autoSync.trackEdit(props.debouncedSave)(CONCLUSION_KEY, { item_id: CONCLUSION_KEY, conclusion: null, remark: v })
 })
 
 const noteSectionId = computed(() => G10_NOTE_SECTION[props.variant].trading)
@@ -637,9 +640,6 @@ function jumpToNote(target: DisclosureVariant): void {
   if (!route) { ElMessage.warning('未找到对应的附注章节'); return }
   router.push(route)
 }
-
-// 保存后自动同步到附注（防抖/非阻塞/失败静默/只读 gate）
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 
 async function syncToNotes() {
   if (isSyncing.value || props.isReadonly || !props.projectId || !props.wpId) return

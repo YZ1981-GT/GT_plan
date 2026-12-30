@@ -280,7 +280,8 @@ const noteChip = computed(() => {
 
 const openReviewDialog = inject<(sectionId: string) => void>('openReviewDialog', () => {})
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 const router = useRouter()
 
 // 跳转回附注模块「衍生金融资产」（披露表 → 附注为单向推送；此处仅导航方便相互编辑确认）
@@ -296,7 +297,7 @@ function jumpDerivativeToNote(target: DisclosureVariant): void {
 
 const dis = useG1DisclosureSoe({
   allResponses: toRef(props, 'allResponses'),
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
   isReadonly: toRef(props, 'isReadonly'),
 })
 

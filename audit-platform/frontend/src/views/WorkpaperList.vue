@@ -322,6 +322,7 @@ import GtCustomWpBatchDialog from '@/components/workpaper/custom/GtCustomWpBatch
 import ExportProgressBar from '@/components/workpaper/ExportProgressBar.vue'
 import PlatformJobProgress from '@/components/common/PlatformJobProgress.vue'
 import { getActiveFormulaPushJob, type PlatformJobSnapshot } from '@/services/platformJobs'
+import { OVERDUE_FILTER, syncFilterQuery, useOverdueWorkpaperFilter } from './workpaper-list/useOverdueWorkpaperFilter'
 
 defineOptions({ name: 'WorkpaperList' })
 
@@ -357,6 +358,7 @@ const filterCycle = ref('')
 const filterStatus = ref('')
 /** 仅看「预填待重算」底稿（?filter=stale 或筛选栏勾选） */
 const filterStale = ref(false)
+const { filterOverdue, overdueIndexIds, overdueLoadError } = useOverdueWorkpaperFilter(projectId, route, router) // 仅看逾期（?filter=overdue）
 const filterAssignee = ref('')
 const selectedWpId = ref('')
 /** 入口定位（?highlight= / ?wp_code= / ?search=）：列表视图按 seq 只执行一次 */
@@ -599,6 +601,7 @@ const ctx: WpListContext = {
   filterStatus,
   filterAssignee,
   filterStale,
+  filterOverdue, overdueIndexIds, overdueLoadError,
   showTrimmedFilter,
   /** 「显示已裁剪」开关（可写）：有生效 C 类裁剪时已裁底稿默认隐藏 */
   showTrimmed,
@@ -862,7 +865,7 @@ function applyRouteQuery(query: Record<string, unknown>) {
   }
   const view = query.view
   const fromQuery = typeof view === 'string' && VIEW_MODE_WHITELIST.has(view) ? view : 'workbench'
-  const wanted = stale || (fresh && (entry.code || entry.account || entry.cycle || entry.assigned)) ? 'list' : fromQuery
+  const wanted = stale || query.filter === OVERDUE_FILTER || (fresh && (entry.code || entry.account || entry.cycle || entry.assigned)) ? 'list' : fromQuery
   if (viewMode.value !== wanted) viewMode.value = wanted // 「状态 → 地址栏」监听随后写回 view
   else if (wanted !== fromQuery) router.replace({ query: { ...route.query, view: wanted } })
 }
@@ -892,17 +895,7 @@ async function locateAccount(account: string) {
 }
 
 // filterStale 纯前端过滤（prefill_stale 已在列表响应里），无需重拉；仅同步 URL 便于分享/刷新保留
-watch(filterStale, (on) => {
-  const q = { ...route.query }
-  if (on) {
-    if (q.filter === 'stale') return
-    q.filter = 'stale'
-  } else {
-    if (q.filter !== 'stale') return
-    delete q.filter
-  }
-  router.replace({ query: q })
-}, { flush: 'post' })
+syncFilterQuery(filterStale, 'stale', route, router)
 
 onMounted(async () => {
   // 预热 OnlyOffice api.js（仅 preload 不初始化 DocsAPI）

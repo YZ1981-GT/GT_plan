@@ -91,9 +91,18 @@ export function useH10Adjustment(opts: {
     syncWriteback(list)
   }
 
-  function syncWriteback(list = rows.value): void {
+  /** persist=false 只把聚合结果放进本地 Map（打开底稿时用），不保存、不发事件（spec page-4xx-and-open-without-write R2） */
+  function putLocal(itemId: string, remark: string): void {
+    const prev = opts.allResponses.value.get(itemId) ?? { item_id: itemId, conclusion: null, remark: null }
+    opts.allResponses.value.set(itemId, { ...prev, item_id: itemId, remark } as ChecklistResponse)
+  }
+
+  function syncWriteback(list = rows.value, persist = true): void {
+    const save = persist
+      ? (itemId: string, remark: string) => opts.debouncedSave(itemId, { remark })
+      : putLocal
     const wb = aggregateH10AdjustmentAjeRje(list)
-    opts.debouncedSave(H10_ADJ_OVERLAY_ID, { remark: JSON.stringify(wb) })
+    save(H10_ADJ_OVERLAY_ID, JSON.stringify(wb))
 
     // 按目标行分组回写（P1 智能推断：对方科目/摘要→分类行，不再全写 fixed_asset_disposal）
     const grouped = aggregateH10AdjustmentByRow(list.map(r => ({
@@ -112,7 +121,8 @@ export function useH10Adjustment(opts: {
     for (const g of grouped) {
       store = patchH10AdjRow(store, g.rowKey, { currentAje: g.currentAje, currentRje: g.currentRje })
     }
-    opts.debouncedSave(ITEM_ID_ADJ_ROWS, { remark: JSON.stringify(store) })
+    save(ITEM_ID_ADJ_ROWS, JSON.stringify(store))
+    if (!persist) return
 
     const totalAje = grouped.reduce((s, g) => s + g.currentAje, 0)
     const totalRje = grouped.reduce((s, g) => s + g.currentRje, 0)
@@ -194,13 +204,17 @@ export function useH10Adjustment(opts: {
    *     `adjustment:created`（重复 emit 对「累加型」下游消费方是真风险）；
    *   · OO 侧带回新金额：值不同 ⇒ 恰好触发一次。
    */
+  // 首次（打开底稿那次）只在内存里对齐，H10-3 / H10-1 第一次编辑时随整块保存（spec page-4xx-and-open-without-write R2）
+  let firstRun = true
   watch(
     () => opts.allResponses.value.get(ITEM_ID_ROWS)?.remark,
     () => {
+      const opening = firstRun
+      firstRun = false
       if (opts.isReadonly.value) return
       const next = JSON.stringify(aggregateH10AdjustmentAjeRje(rows.value))
       if (opts.allResponses.value.get(H10_ADJ_OVERLAY_ID)?.remark === next) return
-      syncWriteback()
+      syncWriteback(rows.value, !opening)
     },
     { immediate: true },
   )

@@ -833,10 +833,10 @@ const naCount = computed(() => props.page.samples.filter(s => s.result === '不�
 
 // ─── 偏差回填汇总表 ─────────────────────────────────────────────────────────
 
+// 样本结果变化时自动回填汇总表 hasDeviation；打开子页不回填（spec page-4xx-and-open-without-write R2）
 watch(deviationCount, (count) => {
-  // 自动回填汇总表 hasDeviation
   props.updateSummaryDeviation(props.pageIndex, count > 0 ? '是' : '否')
-}, { immediate: true })
+})
 
 // ─── 样本规模建议 tooltip ─────────────────────────────────────────────────────
 

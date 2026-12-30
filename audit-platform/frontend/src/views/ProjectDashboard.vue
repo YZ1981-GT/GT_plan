@@ -31,7 +31,10 @@
         <span class="gt-pd-stat__label" title="按科目统计：科目底稿里已有内容（编制保存、导入、公式推送、统一刷新、一键抽凭写入都算）。一个科目的审定表、明细等页签数据都记在科目底稿名下">已有数据的科目</span></div>
       <div class="gt-pd-stat"><span class="gt-pd-stat__value">{{ wpProgress?.done ?? '-' }}</span><span class="gt-pd-stat__label" title="编制人在底稿上标记「编制完成」才计入；一键刷新只更新数据，不改底稿状态">已标记编制完成</span></div>
       <div class="gt-pd-stat"><span class="gt-pd-stat__value">{{ wpProgress ? `${wpProgress.rate}%` : '-' }}</span><span class="gt-pd-stat__label">整体完成率</span></div>
-      <div class="gt-pd-stat" :class="{ 'gt-pd-stat--warn': overdue.length }"><span class="gt-pd-stat__value">{{ overdue.length }}</span><span class="gt-pd-stat__label">逾期底稿</span></div>
+      <div class="gt-pd-stat gt-pd-stat--link" :class="{ 'gt-pd-stat--warn': overdue.length }" data-testid="pd-overdue" @click="goOverdue">
+        <span class="gt-pd-stat__value">{{ overdue.length }}</span>
+        <span class="gt-pd-stat__label" title="未开始且建立满 7 天的底稿，不含已裁剪底稿">逾期底稿 · 查看 →</span>
+      </div>
       <div class="gt-pd-stat" :class="{ 'gt-pd-stat--warn': failedChecks }">
         <span class="gt-pd-stat__value">{{ consistency ? failedChecks : '-' }}</span><span class="gt-pd-stat__label">一致性未通过</span>
       </div>
@@ -327,6 +330,13 @@ function goWorkpapers(cycle?: string) {
   const query: Record<string, string> = { view: 'lifecycle' }
   if (projectYear.value != null) query.year = String(projectYear.value)
   if (cycle && cycle !== 'OTHER') query.cycle = cycle
+  router.push({ name: 'WorkpaperList', params: { projectId: projectId.value }, query })
+}
+
+/** 跳底稿列表只看逾期底稿（与本卡片同一个逾期接口，spec page-load-recovery-overdue-new-window R3.2） */
+function goOverdue() {
+  const query: Record<string, string> = { view: 'list', filter: 'overdue' }
+  if (projectYear.value != null) query.year = String(projectYear.value)
   router.push({ name: 'WorkpaperList', params: { projectId: projectId.value }, query })
 }
 

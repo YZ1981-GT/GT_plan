@@ -70,7 +70,7 @@ export function useCControlTestData(wpId: Ref<string>, cycleNum: Ref<number>) {
     saving.value = true
     try {
       await api.put(`/api/workpapers/${wpId.value}/checklist-responses`, {
-        project_id: wpId.value,
+        // 不传项目 id，由后端按底稿反查（原先写成底稿 id ⇒ 门禁判跨项目 404）
         items: items.map((item) => ({
           item_id: item.item_id,
           conclusion: item.conclusion || null,

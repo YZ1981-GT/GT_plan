@@ -178,7 +178,33 @@ function _round2(n: number): number {
 // ─── Composable ──────────────────────────────────────────────────────────────
 
 export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
-  const { allResponses, onSave, tbData, agingSegments } = opts
+  const { allResponses, onSave: rawOnSave, tbData, agingSegments } = opts
+
+  // ─── 打开底稿不写库（spec page-4xx-and-open-without-write R2）──────────────
+  // 打开时的默认组合名称 / 四表预填只写本地 Map 并登记，本表第一次用户写时补存（取 Map 当前值）。
+  const stagedIds = new Set<string>()
+  let staging = false
+  function flushStaged(): void {
+    if (!stagedIds.size || !rawOnSave) return
+    const ids = [...stagedIds]
+    stagedIds.clear()
+    for (const id of ids) {
+      const r = allResponses.value.get(id)
+      if (r) rawOnSave(id, { remark: r.remark })
+    }
+  }
+  const onSave = rawOnSave && ((itemId: string, value: any): void => {
+    if (staging) {
+      stagedIds.add(itemId)
+      return
+    }
+    flushStaged()
+    rawOnSave(itemId, value)
+  })
+  function withoutSaving(fn: () => void): void {
+    staging = true
+    try { fn() } finally { staging = false }
+  }
 
   const auditNote = ref('')
   const auditConclusion = ref('')
@@ -850,6 +876,14 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     return { filled, skipped }
   }
 
+  /** 打开审定表：补默认组合名称、套用四表预填，只写内存（第一次用户写时随之保存） */
+  function prefillOnOpen(prefill?: K1AdjudicationPrefill | null): void {
+    withoutSaving(() => {
+      ensurePortfolioLabels()
+      if (prefill) applyAdjudicationPrefill(prefill)
+    })
+  }
+
   // ─── Audit Note/Conclusion ─────────────────────────────────────────────────
 
   watch(() => allResponses.value.get('K1-1-audit-note')?.remark, (v) => {
@@ -885,6 +919,8 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     applyFsReconciliationPrefill,
     hasPersistedUnadj,
     ensurePortfolioLabels,
+    prefillOnOpen,
+    flushStaged,
     persistAuditedTotals,
     writeRemark,
     writeRowField,

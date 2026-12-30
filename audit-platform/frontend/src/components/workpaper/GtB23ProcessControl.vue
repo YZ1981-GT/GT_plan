@@ -367,7 +367,7 @@ const attachmentWpIdMap = computed<Record<string, string>>(() => {
   const map: Record<string, string> = {}
   for (const item of attachmentWpIndex.value) {
     // B23 全部子底稿共享 wp_code=B23；按 wp_code 精确匹配子底稿编码
-    if (item.wp_code && /^B23(-\d+|-XX-5)?$/.test(item.wp_code)) map[item.wp_code] = item.id
+    if (item.wp_code && /^B23(-\d+|-XX-5)?$/.test(item.wp_code) && item.wp_id) map[item.wp_code] = item.wp_id
   }
   return map
 })

@@ -265,7 +265,11 @@ export function useG13Adjudication(options: UseG13AdjudicationOptions) {
     return `较上期审定数${dir} ${pct}%`
   })
 
+  /** 本页签是否有过用户写：之前合计变动只发事件、不存审定合计（spec page-4xx-and-open-without-write R2） */
+  let userEdited = false
+
   function persistPrior(): void {
+    userEdited = true
     options.debouncedSave(ITEM_ID_PRIOR, { remark: JSON.stringify(priorStore.value) })
   }
 
@@ -287,23 +291,26 @@ export function useG13Adjudication(options: UseG13AdjudicationOptions) {
 
   function updateTrialBalance(value: number): void {
     if (options.isReadonly.value) return
+    userEdited = true
     trialBalanceAmount.value = value
     options.debouncedSave(ITEM_ID_TB, { remark: String(value) })
   }
 
   function updateAuditNote(value: string): void {
     if (options.isReadonly.value) return
+    userEdited = true
     auditNote.value = value
     options.debouncedSave(ITEM_ID_NOTE, { conclusion: value })
   }
 
   function updateAuditConclusion(value: string): void {
     if (options.isReadonly.value) return
+    userEdited = true
     auditConclusion.value = value
     options.debouncedSave(ITEM_ID_CONCLUSION, { conclusion: value })
   }
 
-  async function loadTrialBalanceFromApi(): Promise<void> {
+  async function loadTrialBalanceFromApi(persist = true): Promise<void> {
     const _year = _auditYearRef.value
     if (_year == null) return
     if (!options.projectId.value) return
@@ -311,13 +318,16 @@ export function useG13Adjudication(options: UseG13AdjudicationOptions) {
       const { rows: list } = await fetchTrialBalanceRows(options.projectId.value, { year: _year, accountPrefix: G13_ACCOUNT_CODE })
       // 本期发生额 = 试算表未审数（单边口径，与报表同）；原先读端点没有的借 / 贷字段算差额，恒 0
       const amount = tbSumUnder(list, G13_ACCOUNT_CODE, 'unadjusted_amount')
-      if (amount != null) updateTrialBalance(amount)
+      if (amount == null) return
+      // 打开页签取数只更新显示（spec page-4xx-and-open-without-write R2）
+      if (persist) updateTrialBalance(amount)
+      else trialBalanceAmount.value = amount
     } catch { /* TB 可选 */ }
   }
 
-  function broadcastAdjudicated(): void {
+  function broadcastAdjudicated(persist = true): void {
     const amount = totalRow.value.currentAudited
-    options.debouncedSave('G13-1-adjudicated-amount', { conclusion: String(amount) })
+    if (persist) options.debouncedSave('G13-1-adjudicated-amount', { conclusion: String(amount) })
     try {
       window.dispatchEvent(
         new CustomEvent('substantive:adjudicated', {
@@ -386,7 +396,7 @@ export function useG13Adjudication(options: UseG13AdjudicationOptions) {
     if (_pubTimer) clearTimeout(_pubTimer)
     _pubTimer = setTimeout(() => {
       _pubTimer = null
-      broadcastAdjudicated()
+      broadcastAdjudicated(userEdited)
     }, 800)
   }
 
@@ -416,7 +426,7 @@ export function useG13Adjudication(options: UseG13AdjudicationOptions) {
   }
 
   onMounted(() => {
-    void loadTrialBalanceFromApi()
+    void loadTrialBalanceFromApi(false)
     publishAdjudicatedDebounced()
     window.addEventListener('g13:detail-updated', onDetailUpdated)
   })

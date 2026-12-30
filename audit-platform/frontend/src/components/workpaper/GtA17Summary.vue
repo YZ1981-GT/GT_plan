@@ -33,7 +33,6 @@ const props = defineProps<{
   projectId: string
   wpId: string
   wpCode?: string
-  kamReferences?: Array<{ source: string; title: string; riskLevel?: string; wpCode: string; summary: string }>
 }>()
 const emit = defineEmits<{
   (e: 'save'): void

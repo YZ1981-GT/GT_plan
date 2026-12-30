@@ -360,11 +360,12 @@ export function useH10Adjudication(opts: {
   }
 
   /**
-   * 仅持久化审定合计 + 发布 substantive:adjudicated 事件，不写 TB（Req 1：数据变化/mount 绝不写 TB）。
+   * 发布 substantive:adjudicated 事件，不写 TB（Req 1：数据变化/mount 绝不写 TB）。
+   * persist=false 只发事件不存审定合计：打开页签时用（spec page-4xx-and-open-without-write R2）。
    */
-  function emitAdjudicated(): void {
+  function emitAdjudicated(persist = true): void {
     const amount = totalRow.value.currentAudited
-    opts.debouncedSave('H10-1-adjudicated-amount', { conclusion: String(amount) })
+    if (persist) opts.debouncedSave('H10-1-adjudicated-amount', { conclusion: String(amount) })
     const payload = {
       accountCode: H10_ACCOUNT_CODE,
       adjudicatedAmount: amount,
@@ -431,14 +432,17 @@ export function useH10Adjudication(opts: {
    * @order 70
    * @source 6115 资产处置收益试算平衡表数（loadTrialBalanceFromApi）
    */
-  async function loadTrialBalanceFromApi(): Promise<void> {
+  async function loadTrialBalanceFromApi(persist = true): Promise<void> {
     if (!opts.projectId.value) return
     try {
       const { rows } = await fetchTrialBalanceRows(opts.projectId.value, { accountPrefix: H10_ACCOUNT_CODE })
       // 损益类本期贷 − 借按试算表单边口径拆，科目及其明细之和
       // （端点没有 credit_amount / debit_amount，原先恒 0；原先也只取第一行）
       const pl = tbProfitLossUnder(rows, H10_ACCOUNT_CODE)
-      if (pl.found) updateTrialBalance(pl.credit - pl.debit)
+      if (!pl.found) return
+      // 打开页签取数只更新显示；「刷新TB」才保存（spec page-4xx-and-open-without-write R2）
+      if (persist) updateTrialBalance(pl.credit - pl.debit)
+      else trialBalanceAmount.value = pl.credit - pl.debit
     } catch { /* optional */ }
   }
 
@@ -448,9 +452,10 @@ export function useH10Adjudication(opts: {
   }
 
   onMounted(() => {
-    void loadTrialBalanceFromApi()
-    // spec: tb-writeback-explicit-publish-gate Task 10 / Req 1 —— mount 只 emit 同步下游，绝不写 TB。
-    emitAdjudicated()
+    void loadTrialBalanceFromApi(false)
+    // spec: tb-writeback-explicit-publish-gate Task 10 / Req 1 —— mount 只 emit 同步下游，绝不写 TB；
+    // spec page-4xx-and-open-without-write R2 —— 也不存审定合计。
+    emitAdjudicated(false)
     window.addEventListener('h10:adjustment-writeback', onAdjustmentWriteback)
   })
   onBeforeUnmount(() => {

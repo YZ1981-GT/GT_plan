@@ -277,7 +277,7 @@
               :loading="pullingCounterpart"
               :disabled="!projectId"
               data-testid="i1-9-refresh-counterpart"
-              @click="handleRefreshCounterpart"
+              @click="handleRefreshCounterpart()"
             >
               刷新对方底稿数
             </el-button>
@@ -504,6 +504,7 @@ const {
   counterpartPulledAt,
   setCounterpartManual,
   applyCounterpartPull,
+  flushPending,
   categorySummaryRows,
   priorConsistent,
   priorNote,
@@ -582,12 +583,14 @@ function savePrior(): void {
 function saveAuditNote(val: string): void {
   if (props.isReadonly) return
   auditNote.value = val
+  flushPending()
   emit('save', I1_ALLOC_NOTE_KEY, val)
 }
 
 function saveAuditConclusion(val: string): void {
   if (props.isReadonly) return
   auditConclusion.value = val
+  flushPending()
   emit('save', I1_ALLOC_CONCLUSION_KEY, val)
 }
 
@@ -623,12 +626,13 @@ function handlePublish(): void {
   ElMessage.success('已发布摊销分配（I1-9-alloc-totals + i1:amortization-allocated）')
 }
 
-async function handleRefreshCounterpart(): Promise<void> {
+/** `opts.persist === false`：打开页面时的自动拉取，只进内存 */
+async function handleRefreshCounterpart(opts?: { persist?: boolean }): Promise<void> {
   if (!props.projectId) return
   pullingCounterpart.value = true
   try {
     const pulled = await pullI1AmortAllocCounterparts(props.projectId)
-    applyCounterpartPull(pulled)
+    applyCounterpartPull(pulled, { persist: opts?.persist !== false })
     const ok = Object.values(pulled).filter((p) => p.status === 'ok').length
     ElMessage.success(`已刷新对方底稿数（成功 ${ok}/${Object.keys(pulled).length}）`)
   } catch {
@@ -662,7 +666,7 @@ async function handlePushToExpense(silent = false): Promise<void> {
 
 onMounted(() => {
   if (!counterpartPulledAt.value && props.projectId) {
-    void handleRefreshCounterpart()
+    void handleRefreshCounterpart({ persist: false })
   }
 })
 

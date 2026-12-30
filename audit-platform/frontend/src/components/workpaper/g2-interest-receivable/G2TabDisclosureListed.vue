@@ -404,11 +404,12 @@ const combinedNoteChip = computed(() => noteTarget.value?.combinedNoteChip ?? `N
 
 const openReviewDialog = inject<(sectionId: string) => void>('openReviewDialog', () => {})
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 
 const dis = useG2DisclosureListed({
   allResponses: toRef(props, 'allResponses'),
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
   isReadonly: toRef(props, 'isReadonly'),
 })
 

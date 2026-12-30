@@ -215,6 +215,11 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
   const readonly = isReadonly ?? ref(false)
 
   let debounceTimer: ReturnType<typeof setTimeout> | null = null
+  /**
+   * 行清单在内存里变了、还没保存（打开时的派生行同步 / 旧格式迁移）。下一次保存（flushSave 读 Map 当前值）
+   * 自然带上；切在线编辑前（flushPendingSave）单独落一次，在线编辑投影读 `D4-1-rows`（spec page-4xx-and-open-without-write R2）。
+   */
+  let rowListUnsaved = false
   const eventListeners: Array<{ event: string; handler: (e: Event) => void }> = []
 
   // ─── Dynamic rows state ──────────────────────────────────────────────
@@ -242,8 +247,9 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     const migrated = migrateLegacyD4Rows(responses as Map<string, unknown>)
     if (migrated && migrated.rows.length > 0) {
       dynamicRows.value = migrated.rows
-      // 持久化迁移结果
-      persistRowList(migrated.rows)
+      // 迁移结果先放内存，随第一次保存（或切在线编辑）落库（spec page-4xx-and-open-without-write R2）
+      putRowList(migrated.rows)
+      rowListUnsaved = true
       // 迁移字段值
       for (const [key, val] of Object.entries(migrated.fieldValues)) {
         responses.set(key, { item_id: key, conclusion: null, remark: val } as any)
@@ -255,7 +261,8 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     const resolved = resolveInitialRows(D4_ADJ_ROWS_SPEC, responses as Map<string, unknown>)
     dynamicRows.value = resolved.rows
     if (resolved.migrated) {
-      persistRowList(resolved.rows)
+      putRowList(resolved.rows)
+      rowListUnsaved = true
     }
   }
 
@@ -354,13 +361,18 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     },
   }
 
-  function persistRowList(rows: DynamicAdjRow[]): void {
+  /** 行清单写进本地 Map，不排保存（打开时的派生行同步 / 旧格式迁移用；spec page-4xx-and-open-without-write R2） */
+  function putRowList(rows: DynamicAdjRow[]): void {
     const itemId = rowsItemId(D4_ADJ_ROWS_SPEC)
     // 🔴 双写（Task 10 / 裁决 D3）：行清单同时携带金额（行对象顶层）+ 派生行的 derivedSnapshot。
     //    行对象金额是 per-field item 的同步快照——读侧（getRowFieldValue）行对象优先、缺则
     //    回落 per-field，故双写期任一路径都读得到正确值；回滚只需改读侧优先级、无需回填数据。
     const json = serializeRows(rows, { spec: D4_ADJ_ROWS_SPEC, reader: rowListReader })
     allResponses.value.set(itemId, { item_id: itemId, conclusion: null, remark: json } as any)
+  }
+
+  function persistRowList(rows: DynamicAdjRow[]): void {
+    putRowList(rows)
     debounceSave()
   }
 
@@ -882,7 +894,9 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
 
     if (rowListDirty || anyWrite) {
       // 行清单重写（会把 stored + derivedSnapshot 一并刷进行对象，见 persistRowList/rowListReader）。
-      persistRowList(dynamicRows.value)
+      // 只写内存：打开 / 上游变化不排保存，随下一次用户保存或切在线编辑落库（spec page-4xx-and-open-without-write R2）
+      putRowList(dynamicRows.value)
+      rowListUnsaved = true
     }
   }
 
@@ -909,7 +923,7 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     persistRowList(dynamicRows.value)
   }
 
-  // watch 派生源：D4-2/D4-3 变化 → 派生行重算 → 同步进 store。immediate 让首次挂载即落库。
+  // watch 派生源：D4-2/D4-3 变化 → 派生行重算 → 同步进 store（只写内存，见 rowListUnsaved）。
   watch(
     [crossSheetMainRows, crossSheetOtherRows],
     () => { syncDerivedRowsIntoStore() },
@@ -1336,12 +1350,15 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     { immediate: true },
   )
 
+  // 值与已存相同（= 刚从已存载入）不保存（spec page-4xx-and-open-without-write R2）
   watch(auditNote, (val) => {
+    if ((allResponses.value.get('D4-1-adj-note')?.remark ?? '') === val) return
     allResponses.value.set('D4-1-adj-note', { item_id: 'D4-1-adj-note', conclusion: null, remark: val } as any)
     debounceSave()
   })
 
   watch(auditConclusion, (val) => {
+    if ((allResponses.value.get('D4-1-adj-conclusion')?.remark ?? '') === val) return
     allResponses.value.set('D4-1-adj-conclusion', { item_id: 'D4-1-adj-conclusion', conclusion: null, remark: val } as any)
     debounceSave()
   })
@@ -1363,6 +1380,7 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
   }
 
   function flushSave(): void {
+    rowListUnsaved = false
     try {
       const items = [
         allResponses.value.get(rowsItemId(D4_ADJ_ROWS_SPEC)),
@@ -1373,9 +1391,10 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     } catch { /* silent */ }
   }
 
+  /** 切在线编辑前：冲刷防抖；没有防抖但派生行只在内存里时也落一次（投影读 `D4-1-rows`） */
   function flushPendingSave(): void {
-    if (!debounceTimer) return
-    clearTimeout(debounceTimer)
+    if (!debounceTimer && !(rowListUnsaved && !readonly.value)) return
+    if (debounceTimer) clearTimeout(debounceTimer)
     debounceTimer = null
     flushSave()
   }

@@ -156,6 +156,39 @@ export function mergeSeedRows<T extends { remark?: string }>(seeds: T[], rawRema
   return [...seeds, ...manual]
 }
 
+/** H1-2 明细在检查表里的条目 */
+export const H1_DETAIL_ROWS_ITEM = 'H1-2-rows'
+
+/**
+ * 把四表种子行放进 H1-2 明细，返回放入行数。
+ * - force=false：只在明细为空时放；force=true（「重新取数」）覆盖取数行、保留手工行，并保存
+ * - persist=false：只写本地 Map 不保存——打开底稿时用，H1-2 第一次编辑整表保存
+ *   （spec page-4xx-and-open-without-write R2）
+ */
+export function seedH1DetailRows<T>(opts: {
+  responses: Map<string, any>
+  seeds: T[]
+  force: boolean
+  persist: boolean
+  persistResponse: (itemId: string, value: unknown) => void
+}): number {
+  const { responses, seeds, force, persist, persistResponse } = opts
+  if (!seeds.length) return 0
+  const raw = responses.get(H1_DETAIL_ROWS_ITEM)?.remark
+  if (force) {
+    persistResponse(H1_DETAIL_ROWS_ITEM, mergeSeedRows(seeds as any[], raw))
+    return seeds.length
+  }
+  if (!shouldSeedDetailRows(raw)) return 0
+  if (persist) {
+    persistResponse(H1_DETAIL_ROWS_ITEM, seeds)
+  } else {
+    const existing = responses.get(H1_DETAIL_ROWS_ITEM) || { item_id: H1_DETAIL_ROWS_ITEM, conclusion: null, remark: null }
+    responses.set(H1_DETAIL_ROWS_ITEM, { ...existing, item_id: H1_DETAIL_ROWS_ITEM, remark: JSON.stringify(seeds) })
+  }
+  return seeds.length
+}
+
 // ─── 增减核对（Req2）─────────────────────────────────────────────────────────
 
 export interface H1MovementReconcile {

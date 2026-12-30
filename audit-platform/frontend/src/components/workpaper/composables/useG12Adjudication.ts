@@ -152,7 +152,9 @@ export function useG12Adjudication(opts: {
       // 本期发生额 = 试算表未审数（单边口径，与报表同）；原先读端点没有的借 / 贷字段算差额，恒 0
       const amount = tbSumUnder(list, G12_ACCOUNT_CODE, 'unadjusted_amount')
       if (amount != null) {
-        updateTrialBalance(amount)
+        // 打开页签取数只更新显示；点「从 TB 取数」才保存（spec page-4xx-and-open-without-write R2）
+        if (showMessage) updateTrialBalance(amount)
+        else trialBalanceAmount.value = amount
         if (showMessage) ElMessage.success('已从试算平衡表取数（6103）')
       } else if (showMessage) {
         ElMessage.warning('试算平衡表中未找到 6103 科目')

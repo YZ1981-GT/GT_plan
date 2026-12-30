@@ -387,7 +387,7 @@ onMounted(() => {
   auditNote.value = calc.payload.value.auditNote ?? auditNote.value
   conclusion.value = calc.payload.value.conclusion ?? conclusion.value
   conclusionOption.value = calc.payload.value.conclusionOption ?? conclusionOption.value
-  publishCrossSheetKeys()
+  publishCrossSheetKeys(false)
   applyIncomingPortfolioFocus()
 })
 
@@ -431,10 +431,11 @@ function persist() {
   publishCrossSheetKeys()
 }
 
-function publishCrossSheetKeys() {
+/** persist=false：打开页签只更新内存供跨页签勾稽，下次 persist() 随测算一起保存（spec page-4xx-and-open-without-write R2） */
+function publishCrossSheetKeys(persist = true) {
   const total = calc.grandTotal.value.expected
   props.allResponses.set(CROSS_SHEET_PROVISION_KEY, { item_id: CROSS_SHEET_PROVISION_KEY, remark: String(total) })
-  emit('save', CROSS_SHEET_PROVISION_KEY, { remark: String(total) })
+  if (persist) emit('save', CROSS_SHEET_PROVISION_KEY, { remark: String(total) })
 }
 
 function onConclusionOption(val: string) {

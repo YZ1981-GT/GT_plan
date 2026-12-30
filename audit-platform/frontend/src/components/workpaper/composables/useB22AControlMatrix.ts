@@ -215,8 +215,11 @@ export function computeTabStatus(items: CheckItem[]): TabStatus {
 export function useB22AControlMatrix(
   allResponses: Ref<Map<string, ChecklistResponse>>,
   saveImmediate: SaveFn,
-  saveDebouncedText?: (item: ChecklistItem) => void
+  saveDebouncedText?: (item: ChecklistItem) => void,
+  /** 只写内存、第一次用户写时随之保存（打开时的格式迁移用；缺省退回立即保存） */
+  stage?: (items: ChecklistItem[]) => void,
 ) {
+  const saveOnOpen = (items: ChecklistItem[]) => (stage ? stage(items) : void saveImmediate(items))
   const priorYearData = ref<Map<string, ChecklistResponse>>(new Map())
   const itDependency = ref<ITDependency>('中')
 
@@ -1003,7 +1006,7 @@ export function useB22AControlMatrix(
     if (!isItStructureEmpty()) {
       const marker: ChecklistItem = { item_id: 'B22A-it-migrated', conclusion: 'Y', remark: null, wp_ref: null }
       allResponses.value.set(marker.item_id, marker)
-      saveImmediate([marker])
+      saveOnOpen([marker])
       return
     }
 
@@ -1065,7 +1068,8 @@ export function useB22AControlMatrix(
     // 迁移标记
     put('B22A-it-migrated', null, 'Y')
 
-    if (batch.length) saveImmediate(batch)
+    // 打开时迁移：只放内存，第一次用户写时一起保存；不保存时下次打开按旧数据重做同样的迁移（幂等）
+    if (batch.length) saveOnOpen(batch)
   }
 
   // ─── Initialization ────────────────────────────────────────────────────

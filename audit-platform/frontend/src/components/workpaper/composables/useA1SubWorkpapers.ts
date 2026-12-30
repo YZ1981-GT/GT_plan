@@ -132,7 +132,7 @@ export function useA1SubWorkpapers(options: UseA1SubWorkpapersOptions): UseA1Sub
       const map: Record<string, string> = {}
       for (const item of items) {
         if (item.wp_code && /^A1-1[1-8]$/.test(item.wp_code)) {
-          map[item.wp_code] = (item as any).wp_id || item.id
+          if (item.wp_id) map[item.wp_code] = item.wp_id
         }
       }
       wpIdMap.value = map

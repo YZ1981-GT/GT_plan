@@ -31,7 +31,7 @@ export type SaveFn = (items: ChecklistItem[]) => Promise<void>
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
-export function useB30FormData(wpId: Ref<string>) {
+export function useB30FormData(wpId: Ref<string>, projectId?: Ref<string | undefined>) {
   const allResponses = ref<Map<string, ChecklistResponse>>(new Map())
   const loading = ref(false)
   const saving = ref(false)
@@ -73,7 +73,8 @@ export function useB30FormData(wpId: Ref<string>) {
     saving.value = true
     try {
       await api.put(`/api/workpapers/${wpId.value}/checklist-responses`, {
-        project_id: wpId.value,
+        // 原先写成底稿 id ⇒ 门禁判跨项目，所有保存 404（同 B50）。没有项目 id 时不传，由后端反查
+        project_id: projectId?.value || undefined,
         items: items.map((item) => ({
           item_id: item.item_id,
           conclusion: item.conclusion || null,

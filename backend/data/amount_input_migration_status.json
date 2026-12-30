@@ -1,5 +1,5 @@
 {
-  "scanned_files": 1908,
+  "scanned_files": 1910,
   "totals": {
     "el_input_number": 3024,
     "el_input_number_with_formatter": 18,
@@ -750,7 +750,7 @@
     },
     {
       "file": "e1/E1TabCutoffTest.vue",
-      "line": 354,
+      "line": 366,
       "label": "金额",
       "full_label": "金额",
       "control": "el-input-number",
@@ -1179,7 +1179,7 @@
     },
     {
       "file": "GtB50RiskAssessment.vue",
-      "line": 1631,
+      "line": 1640,
       "label": "余额/金额",
       "full_label": "余额/金额",
       "control": "el-input-number",
@@ -2206,7 +2206,7 @@
     },
     {
       "file": "j2/J2TabDisclosureListed.vue",
-      "line": 366,
+      "line": 368,
       "label": "期末数(%)",
       "full_label": "期末数(%)",
       "control": "el-input-number",
@@ -2219,7 +2219,7 @@
     },
     {
       "file": "j2/J2TabDisclosureListed.vue",
-      "line": 372,
+      "line": 374,
       "label": "期初数(%)",
       "full_label": "期初数(%)",
       "control": "el-input-number",
@@ -2232,7 +2232,7 @@
     },
     {
       "file": "j2/J2TabDisclosureSoe.vue",
-      "line": 576,
+      "line": 578,
       "label": "期末数(%)",
       "full_label": "期末数(%)",
       "control": "el-input-number",
@@ -2245,7 +2245,7 @@
     },
     {
       "file": "j2/J2TabDisclosureSoe.vue",
-      "line": 582,
+      "line": 584,
       "label": "期初数(%)",
       "full_label": "期初数(%)",
       "control": "el-input-number",
@@ -5222,7 +5222,7 @@
     },
     {
       "file": "k8/cutoff/K8CutoffS2VTable.vue",
-      "line": 25,
+      "line": 26,
       "label": "金额",
       "full_label": "支出凭单/原始凭证 / 金额",
       "control": "el-input-number",
@@ -5235,7 +5235,7 @@
     },
     {
       "file": "k8/cutoff/K8CutoffS2VTable.vue",
-      "line": 59,
+      "line": 60,
       "label": "金额",
       "full_label": "记账凭证 / 金额",
       "control": "el-input-number",
@@ -5248,7 +5248,7 @@
     },
     {
       "file": "k8/cutoff/K8CutoffV2STable.vue",
-      "line": 37,
+      "line": 38,
       "label": "金额",
       "full_label": "记账凭证 / 金额",
       "control": "el-input-number",
@@ -5261,7 +5261,7 @@
     },
     {
       "file": "k8/cutoff/K8CutoffV2STable.vue",
-      "line": 59,
+      "line": 60,
       "label": "金额",
       "full_label": "支出凭单/原始凭证 / 金额",
       "control": "el-input-number",
@@ -11465,7 +11465,7 @@
     },
     {
       "file": "e1/E1TabDisclosure.vue",
-      "line": 1400,
+      "line": 1402,
       "label": "openingLabel",
       "full_label": "openingLabel",
       "control": "WpAmountInput",
@@ -11478,7 +11478,7 @@
     },
     {
       "file": "e1/E1TabDisclosure.vue",
-      "line": 1411,
+      "line": 1413,
       "label": "endingLabel",
       "full_label": "endingLabel",
       "control": "WpAmountInput",
@@ -11686,7 +11686,7 @@
     },
     {
       "file": "f2/core/F2TabDisclosureListed.vue",
-      "line": 896,
+      "line": 901,
       "label": "DR_COL_LABELS[col]",
       "full_label": "DR_COL_LABELS[col]",
       "control": "WpAmountInput",
@@ -11699,7 +11699,7 @@
     },
     {
       "file": "f2/core/F2TabDisclosureSoe.vue",
-      "line": 526,
+      "line": 531,
       "label": "DR_COL_LABELS[col]",
       "full_label": "DR_COL_LABELS[col]",
       "control": "WpAmountInput",

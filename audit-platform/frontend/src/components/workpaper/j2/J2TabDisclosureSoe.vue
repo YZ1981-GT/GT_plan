@@ -279,6 +279,7 @@ function load() {
 // ── 保存（防抖） ──────────────────────────────────────────────────────────────
 function scheduleSave() {
   if (isReadonly.value || !props.saveImmediate) return
+  noteUserEdit()
   props.saveImmediate([
     { item_id: KEY.summary, conclusion: null, remark: JSON.stringify(summaryRows) },
     { item_id: KEY.change, conclusion: null, remark: JSON.stringify(changeRows) },
@@ -354,7 +355,8 @@ watch(() => props.allResponses, load, { deep: false })
 // ── 同步到附注 ──────────────────────────────────────────────────────────────
 // 🔴 useAuditContext 返回的是 `year` 而非 `auditYear`（见 J2TabDisclosureListed 同处说明）
 const { projectId: ctxProjectId, year: auditYear } = useAuditContext()
-const { scheduleAutoSync } = useDisclosureAutoSync({ isReadonly: () => isReadonly.value })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const { scheduleAutoSync, noteUserEdit } = useDisclosureAutoSync({ isReadonly: () => isReadonly.value, deferUntilEdit: true })
 
 async function syncToDisclosureNotes() {
   if (!props.wpId || !props.projectId) return

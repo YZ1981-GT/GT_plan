@@ -273,7 +273,25 @@ export function useI1AmortizationAlloc(params: {
   onSave?: (itemId: string, value: any) => void
   onPublishEvent?: (event: string, payload: any) => void
 }) {
-  const { allResponses, onSave, onPublishEvent } = params
+  const { allResponses, onSave: rawSave, onPublishEvent } = params
+
+  /** 打开时自动拉到、还没保存的对方底稿数（随本页第一次用户写一起保存） */
+  let pendingCounterpart: CounterpartSnapshot | null = null
+
+  /** 补存打开时只进了内存的改动；`skipId` 是本次正要保存的键（不重复存） */
+  function flushPending(skipId?: string): void {
+    if (!pendingCounterpart) return
+    const snap = pendingCounterpart
+    pendingCounterpart = null
+    if (skipId !== I1_ALLOC_COUNTERPART_KEY) rawSave?.(I1_ALLOC_COUNTERPART_KEY, snap)
+  }
+
+  const onSave = rawSave
+    ? (itemId: string, value: any): void => {
+        flushPending(itemId)
+        rawSave(itemId, value)
+      }
+    : undefined
 
   const rows = ref<I1AllocRow[]>([])
   const counterpartSnapshot = ref<CounterpartSnapshot>({})
@@ -309,10 +327,13 @@ export function useI1AmortizationAlloc(params: {
   function loadCounterpart(): void {
     const raw = _getString(I1_ALLOC_COUNTERPART_KEY)
     if (!raw) {
-      counterpartSnapshot.value = {}
-      counterpartPulledAt.value = ''
+      // 重新载入后仍显示打开时拉到、还没保存的对方底稿数
+      counterpartSnapshot.value = pendingCounterpart ?? {}
+      counterpartPulledAt.value = pendingCounterpart?._pulledAt ?? ''
       return
     }
+    // 库里已有（别处保存过）就以库为准
+    pendingCounterpart = null
     try {
       const parsed = JSON.parse(raw) as CounterpartSnapshot
       counterpartSnapshot.value = parsed ?? {}
@@ -614,6 +635,7 @@ export function useI1AmortizationAlloc(params: {
         status: string
       }
     >,
+    opts?: { persist?: boolean },
   ): void {
     const prev = counterpartSnapshot.value
     const next: CounterpartSnapshot = {
@@ -640,7 +662,9 @@ export function useI1AmortizationAlloc(params: {
     }
     counterpartSnapshot.value = next
     counterpartPulledAt.value = next._pulledAt!
-    onSave?.(I1_ALLOC_COUNTERPART_KEY, next)
+    // persist=false：打开页面时的自动拉取，只进内存
+    if (opts?.persist === false) pendingCounterpart = next
+    else onSave?.(I1_ALLOC_COUNTERPART_KEY, next)
   }
 
   // ─── Persist ───────────────────────────────────────────────────────────────
@@ -735,6 +759,7 @@ export function useI1AmortizationAlloc(params: {
     counterpartPulledAt,
     setCounterpartManual,
     applyCounterpartPull,
+    flushPending,
     priorConsistent,
     priorNote,
     savePriorAssessment,

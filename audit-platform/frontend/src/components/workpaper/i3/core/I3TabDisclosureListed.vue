@@ -484,7 +484,8 @@ const emit = defineEmits<{
 }>()
 
 const openReviewDialog = inject<(id: string) => void>('openReviewDialog', () => {})
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 // 🔴 inject 分支让宿主 provide 的偏好优先于全局 store；
 //    必须 setup 顶层（写进函数体静默失效）。
 const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
@@ -538,6 +539,7 @@ const {
     variant: ref('listed') as any,
     crossSheetAutoFill: computed(() => props.crossSheetAutoFill ?? {}),
     onSave(itemId: string, value: any) {
+      autoSync.noteUserEdit()
       emit('save', itemId, value)
     },
   },
@@ -578,7 +580,8 @@ function handleAdjudicated(e: Event): void {
 }
 
 onMounted(() => {
-  applyAutoFill()
+  // 挂载回填只改内存，随用户第一次保存一并落库（spec page-4xx-and-open-without-write R2）
+  applyAutoFill({ persist: false })
   window.addEventListener('substantive:adjudicated', handleAdjudicated)
 })
 onUnmounted(() => {

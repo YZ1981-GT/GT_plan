@@ -467,6 +467,8 @@ const {
   syncUnadjFromK12,
   applyAdjudicationPrefill,
   ensurePortfolioLabels,
+  prefillOnOpen,
+  flushStaged,
   persistAuditedTotals,
   writeRowField,
   writeFsField,
@@ -515,10 +517,8 @@ const detailCrossWarning = computed(() => {
 })
 
 onMounted(() => {
-  ensurePortfolioLabels()
-  if (props.adjudicationPrefill) {
-    applyAdjudicationPrefill(props.adjudicationPrefill)
-  }
+  // 打开底稿不写库：默认组合名称与四表预填只进内存，第一次用户写时随之保存（spec page-4xx-and-open-without-write R2）
+  prefillOnOpen(props.adjudicationPrefill)
   applyIncomingPortfolioFocus()
   eventBus.on('adjustment:created', onAdjustmentCreated)
 })
@@ -663,6 +663,7 @@ function handleVarianceDrafts() {
 
 function onDistFieldChange(payload: { prefix: string; rowKey: string; field: 'aje' | 'rje' | string; value: number | string }) {
   if (payload.field === 'aje' || payload.field === 'rje') {
+    flushStaged()
     const itemId = `K1-1-${payload.prefix}-${payload.rowKey}-${payload.field}`
     props.allResponses.set(itemId, { item_id: itemId, conclusion: null, remark: String(payload.value) })
     emit('save', itemId, { remark: String(payload.value) })
@@ -674,11 +675,13 @@ function onDistFieldChange(payload: { prefix: string; rowKey: string; field: 'aj
 }
 
 function saveNote() {
+  flushStaged()
   const itemId = 'K1-1-audit-note'
   props.allResponses.set(itemId, { item_id: itemId, conclusion: null, remark: auditNote.value })
   debouncedSave(itemId, { remark: auditNote.value })
 }
 function saveConclusion() {
+  flushStaged()
   const itemId = 'K1-1-audit-conclusion'
   props.allResponses.set(itemId, { item_id: itemId, conclusion: null, remark: auditConclusion.value })
   debouncedSave(itemId, { remark: auditConclusion.value })

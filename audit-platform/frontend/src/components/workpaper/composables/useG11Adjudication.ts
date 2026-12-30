@@ -278,9 +278,10 @@ export function useG11Adjudication(opts: {
    * 原额外 dispatch `g11:writeback-trial-balance`（→ 宿主 → useG11FormData.writebackTB →
    * 旧端点 PUT trial-balance/writeback，绕过显式确认门）已移除，TB 回写改由 publishToTb 承载。
    */
-  function publishAdjudicated(): void {
+  function publishAdjudicated(persist = true): void {
     const amount = totalRow.value.currentAudited
-    opts.debouncedSave('G11-1-adjudicated-amount', { conclusion: String(amount) })
+    // persist=false：打开页签只发事件、不存审定合计（spec page-4xx-and-open-without-write R2）
+    if (persist) opts.debouncedSave('G11-1-adjudicated-amount', { conclusion: String(amount) })
     try {
       window.dispatchEvent(new CustomEvent('substantive:adjudicated', {
         detail: { accountCode: G11_ACCOUNT_CODE, adjudicatedAmount: amount },
@@ -332,7 +333,7 @@ export function useG11Adjudication(opts: {
     }
   }
 
-  async function loadTrialBalanceFromApi(): Promise<void> {
+  async function loadTrialBalanceFromApi(persist = true): Promise<void> {
     const _year = _auditYearRef.value
     if (_year == null) return
     if (!opts.projectId.value) return
@@ -340,7 +341,10 @@ export function useG11Adjudication(opts: {
       const { rows: list } = await fetchTrialBalanceRows(opts.projectId.value, { year: _year, accountPrefix: G11_ACCOUNT_CODE })
       // 本期发生额 = 试算表未审数（单边口径，与报表同）；原先读端点没有的借 / 贷字段算差额，恒 0
       const amount = tbSumUnder(list, G11_ACCOUNT_CODE, 'unadjusted_amount')
-      if (amount != null) updateTrialBalance(amount)
+      if (amount == null) return
+      // 打开页签取数只更新显示（spec page-4xx-and-open-without-write R2）
+      if (persist) updateTrialBalance(amount)
+      else trialBalanceAmount.value = amount
     } catch { /* optional */ }
   }
 
@@ -363,8 +367,8 @@ export function useG11Adjudication(opts: {
   }
 
   onMounted(() => {
-    void loadTrialBalanceFromApi()
-    publishAdjudicated()
+    void loadTrialBalanceFromApi(false)
+    publishAdjudicated(false)
   })
 
   return {

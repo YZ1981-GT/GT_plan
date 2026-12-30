@@ -72,8 +72,8 @@ const STUBS = {
 }
 
 /**
- * Tab 路径：外壳按 `G12` 前缀给出的回复挂载真实 Tab（挂载即回填 + 保存），点「同步到附注」，取它发出的载荷。
- * 回填改了行会排一次 800ms 的自动同步，计时器用假的、取完载荷即清掉。
+ * Tab 路径：外壳按 `G12` 前缀给出的回复挂载真实 Tab（挂载回填只改内存，不保存、不自动同步，
+ * spec page-4xx-and-open-without-write R2），点「同步到附注」，取它发出的载荷。计时器用假的、取完载荷即清掉。
  */
 async function tabPayload(variant: 'soe' | 'listed', stds: string[]) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -86,7 +86,11 @@ async function tabPayload(variant: 'soe' | 'listed', stds: string[]) {
       global: { stubs: STUBS },
     })
     await flushPromises()
-    expect(debouncedSave).toHaveBeenCalledWith(`G12-disclosure-${variant}`, expect.anything())
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+    // 打开不写库：挂载回填不保存、不自动同步附注
+    expect(debouncedSave).not.toHaveBeenCalled()
+    expect(h.apiPost).not.toHaveBeenCalled()
     const before = h.apiPost.mock.calls.length
     const button = wrapper.findAll('button').find((b) => b.text().includes('同步到附注'))
     expect(button, '找不到「同步到附注」按钮').toBeDefined()
@@ -209,13 +213,18 @@ describe('g12HeadlessProvider', () => {
     wrapper.unmount()
   })
 
-  it('挂载时明确 0 会覆盖非零已存值，并只持久化一次最终行状态', () => {
+  it('挂载时明确 0 在内存覆盖非零已存值、不保存；「刷新」只持久化一次最终行状态', () => {
     const map = storedG12Map([
       { item_id: 'G12-1-adjudicated-amount', conclusion: '0', remark: null },
       { item_id: 'G12-adj-prior', conclusion: null, remark: J({ net_hedge: { priorAudited: 0 } }) },
     ])
     const { disclosure, save, wrapper } = mountG12Disclosure(map)
     expect(disclosure.rows.value[0]).toMatchObject({ currentAmount: 0, priorAmount: 0 })
+    // 打开不写库（spec page-4xx-and-open-without-write R2）
+    expect(save).not.toHaveBeenCalled()
+    // 内存已是来源值 ⇒「刷新」不再判为变化；先把行改回已存值，再刷新验证单一保存门
+    disclosure.rows.value = disclosure.rows.value.map((r) => ({ ...r, currentAmount: 91, priorAmount: 81 }))
+    disclosure.pullLatestAdjudicated()
     const saved = savedG12Rows(save)
     expect(saved.rowCalls).toHaveLength(1)
     expect(saved.rows[0]).toMatchObject({ currentAmount: 0, priorAmount: 0 })
@@ -259,7 +268,7 @@ describe('g12HeadlessProvider', () => {
       expect(src, file).not.toMatch(/rows:\s*dis\.rows\.value/)
     }
     const composable = readFileSync(resolve(__dirname, '../useG12Disclosure.ts'), 'utf-8').replace(/\r?\n\r?\n/g, '\n')
-    expect(composable).toMatch(/if \(getCurrentInstance\(\)\) \{\s*onMounted\(\(\) => \{\s*pullLatestAdjudicated\(\)/)
+    expect(composable).toMatch(/if \(getCurrentInstance\(\)\) \{\s*onMounted\(\(\) => \{\s*(?:\/\/[^\n]*\s*)?applyAdjudicationPatch\(\)/)
     expect(composable).toContain('result.sourceFound && result.changed && !opts.isReadonly.value')
     expect(composable).not.toMatch(/const n = applyAdjudicationPatch\(\)\s*persist\(\)/)
   })

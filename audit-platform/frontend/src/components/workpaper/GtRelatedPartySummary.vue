@@ -9,8 +9,7 @@
  */
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { api } from '@/services/apiProxy'
-import { useProjectStore } from '@/stores/project'
+import { fetchRelatedPartyTransactionSummary } from '@/services/eqcrService'
 import { useDisplayPrefsStore } from '@/stores/displayPrefs'
 
 const props = defineProps<{
@@ -20,12 +19,10 @@ const props = defineProps<{
 }>()
 
 const route = useRoute()
-const projectStore = useProjectStore()
 
 const resolvedProjectId = computed(
   () => props.projectId || (route.params.projectId as string) || '',
 )
-const resolvedYear = computed<number | null>(() => props.year || parseInt(route.query.year as string) || projectStore.year || null)
 
 interface RelatedParty {
   id: string
@@ -44,18 +41,11 @@ async function loadData() {
   if (!resolvedProjectId.value) return
   loading.value = true
   try {
-    const res = await api.get<{
-      parties: RelatedParty[]
-      total_amount: number
-      total_count: number
-    }>(`/api/projects/${resolvedProjectId.value}/related-party-summary`, {
-      params: { year: resolvedYear.value },
-    })
+    // 关联方注册表 + 交易按关联方汇总（原先调 /api/projects/{项目}/related-party-summary，后端没有该接口）
+    const res = await fetchRelatedPartyTransactionSummary(resolvedProjectId.value)
     parties.value = res?.parties || []
     totalAmount.value = res?.total_amount || 0
     totalCount.value = res?.total_count || 0
-  } catch {
-    // 降级：无数据时保持空态
   } finally {
     loading.value = false
   }

@@ -34,14 +34,6 @@ export interface SignOffPrecondition {
   hint?: string
 }
 
-export interface KamReference {
-  source: string
-  title: string
-  riskLevel?: 'high' | 'medium'
-  wpCode: string
-  summary: string
-}
-
 export interface ChecklistResponse {
   item_id: string
   conclusion?: string | null
@@ -66,7 +58,6 @@ export interface UseA17BundleStateReturn {
   consistencyErrors: Ref<Array<{ rule_id: string; description: string }>>
   signOffPreconditions: ComputedRef<SignOffPrecondition[]>
   signOffReady: ComputedRef<boolean>
-  kamReferences: Ref<KamReference[]>
   kamStale: Ref<boolean>
   independenceDrift: Ref<{ hasDrift: boolean; message: string }>
   chapterStale: Ref<Array<{ chapter_id: string; chapter_num: number; message: string }>>
@@ -102,7 +93,6 @@ export interface UseA17BundleStateReturn {
   refreshPartnerSummary: () => Promise<void>
   refreshCrossAlerts: () => Promise<void>
   refreshSignoffSelfCheck: () => Promise<void>
-  loadKamReferences: () => Promise<void>
 }
 
 
@@ -370,7 +360,6 @@ export function useA17BundleState(options: UseA17BundleStateOptions): UseA17Bund
     'A17-4': [],
   })
 
-  const kamReferences = ref<KamReference[]>([])
   const consistencyErrors = ref<Array<{ rule_id: string; description: string }>>([])
   const kamStale = ref(false)
   const independenceDrift = ref<{ hasDrift: boolean; message: string }>({
@@ -735,21 +724,6 @@ export function useA17BundleState(options: UseA17BundleStateOptions): UseA17Bund
     }
   }
 
-  async function loadKamReferences(): Promise<void> {
-    if (!projectId.value) {
-      kamReferences.value = []
-      return
-    }
-    try {
-      const data = await api.get(`/api/projects/${projectId.value}/kam-references`, {
-        _silent: true,
-      } as any)
-      kamReferences.value = (data as KamReference[]) || []
-    } catch {
-      kamReferences.value = []
-    }
-  }
-
   return {
     completionMap,
     subTabCompletions,
@@ -762,7 +736,6 @@ export function useA17BundleState(options: UseA17BundleStateOptions): UseA17Bund
     consistencyErrors,
     signOffPreconditions,
     signOffReady,
-    kamReferences,
     kamStale,
     independenceDrift,
     chapterStale,
@@ -780,6 +753,5 @@ export function useA17BundleState(options: UseA17BundleStateOptions): UseA17Bund
     refreshPartnerSummary,
     refreshCrossAlerts,
     refreshSignoffSelfCheck,
-    loadKamReferences,
   }
 }

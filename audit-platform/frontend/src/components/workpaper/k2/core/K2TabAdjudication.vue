@@ -448,6 +448,7 @@ const {
   pullFromDetail,
   seedFromPrefill,
   previewSeedFromPrefill,
+  flushSeed,
 } = useK2Adjudication(allResponsesRef as any, {
   prefill: toRef(props, 'prefill') as any,
   onSave: (itemId: string, value: any) => {
@@ -627,10 +628,12 @@ function handleFillFromDetail(): void {
 // ─── 保存 ─────────────────────────────────────────────────────────────────────
 
 function saveNote() {
+  flushSeed()
   emit('save', 'K2-1-audit-note', { remark: auditNote.value })
 }
 
 function saveConclusion() {
+  flushSeed()
   emit('save', 'K2-1-audit-conclusion', { remark: auditConclusion.value })
 }
 
@@ -664,6 +667,8 @@ async function publishToTb() {
   }
 
   const auditedTotal = subtotalRow.value.audited
+  // 发布用的是页面上的合计（含打开时只进了内存的预填），先把它们存下来
+  flushSeed()
   publishing.value = true
   try {
     const { api } = await import('@/services/apiProxy')

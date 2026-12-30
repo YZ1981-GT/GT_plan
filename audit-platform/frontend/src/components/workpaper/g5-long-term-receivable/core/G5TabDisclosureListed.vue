@@ -781,9 +781,12 @@ const g5Notes = useInjectedG5FormData({
   projectId: toRef(props, 'projectId'),
 })
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => isReadonly.value, deferUntilEdit: true })
+
 const dis = useG5DisclosureListed({
   allResponses: g5Notes.allResponses,
-  debouncedSave: g5Notes.debouncedSave,
+  debouncedSave: autoSync.trackEdit(g5Notes.debouncedSave),
   isReadonly,
 })
 
@@ -795,7 +798,6 @@ const { generateAndConfirm, aiAvailable, loading: aiLoading } = useG5AiGenerate(
 // 故持久化「上次同步表名」并在同步**成功后**才 markSynced（失败也写会把现存表当孤儿删）。
 // 快照与载荷（含孤儿表差集）与附注页离屏同步共用 `g5DisclosureTabSync`。
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => isReadonly.value })
 
 async function syncToDisclosureNotes(): Promise<void> {
   if (isSyncing.value || isReadonly.value || !props.projectId) return

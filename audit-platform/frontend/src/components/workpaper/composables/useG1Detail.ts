@@ -494,10 +494,8 @@ function loadRows(
   stats?: RowIdentityMintStats,
 ): TradingDetailRow[] {
   const raw = map.get(DATA_KEY)?.conclusion
-  const fallback = () => {
-    if (stats) stats.minted += 1
-    return [enrichDetailRow(emptyRow(genRowId(), 1))]
-  }
+  // 空表占位行不计铸造：没有存量身份要稳定，随第一次编辑保存（spec page-4xx-and-open-without-write R2，同 F3/F5）
+  const fallback = () => [enrichDetailRow(emptyRow(genRowId(), 1))]
   if (!raw) return fallback()
   try {
     const parsed = JSON.parse(raw) as Partial<TradingDetailRow>[]

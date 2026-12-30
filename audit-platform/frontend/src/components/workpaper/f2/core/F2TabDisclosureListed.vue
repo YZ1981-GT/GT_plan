@@ -122,7 +122,12 @@ async function runAi(section: F2AiSection): Promise<void> {
 }
 
 // 保存后自动同步到附注（防抖/非阻塞/失败静默/只读 gate；与手动按钮同源 syncToDisclosureNotes）
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+// 本页保存经窗口事件 `f2:save-items` 交给宿主（挂载不发），收到即记一次用户编辑
+const onPageSaved = (): void => { autoSync.noteUserEdit() }
+window.addEventListener('f2:save-items', onPageSaved)
+onBeforeUnmount(() => window.removeEventListener('f2:save-items', onPageSaved))
 onBeforeUnmount(() => autoSync.cancelPending())
 
 // 🔴 触发条件必须监听**实际数据**，不能只监听提示横幅：

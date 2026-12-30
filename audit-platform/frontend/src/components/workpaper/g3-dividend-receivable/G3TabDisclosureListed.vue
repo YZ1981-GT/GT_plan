@@ -226,7 +226,8 @@ const openReviewDialog = inject<((sectionId: string) => void) | null>('openRevie
 const router = useRouter()
 const route = useRoute()
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 
 const noteTarget = computed(() => resolveG3NoteSectionTarget('listed', props.applicableStandards))
 const noteChip = computed(() => noteTarget.value?.chipValue ?? `Note:${G3_NOTE_SECTION.listed}`)
@@ -240,7 +241,9 @@ const { noteText, tableRows } = useG3DisclosureState('listed', toRef(props, 'all
 
 watch(noteText, (val) => {
   if (props.isReadonly) return
-  props.debouncedSave(TEXT_KEY, { conclusion: null, remark: val })
+  // 与已存值相同不保存：宿主重载重读时 watch 也会触发（spec page-4xx-and-open-without-write R2）
+  if (val === (props.allResponses.get(TEXT_KEY)?.remark ?? '')) return
+  autoSync.trackEdit(props.debouncedSave)(TEXT_KEY, { conclusion: null, remark: val })
   try {
     eventBus.emit('disclosure:note-text-updated', {
       wpCode: 'G3',
@@ -252,7 +255,7 @@ watch(noteText, (val) => {
 
 function persistTable() {
   if (!props.isReadonly) {
-    props.debouncedSave(TABLE_KEY, { conclusion: JSON.stringify(tableRows.value) })
+    autoSync.trackEdit(props.debouncedSave)(TABLE_KEY, { conclusion: JSON.stringify(tableRows.value) })
   }
 }
 

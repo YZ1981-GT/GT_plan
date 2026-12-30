@@ -335,28 +335,34 @@ export function useM5AccrualTest(
     })
   }
 
-  // ─── 8. 后端拉取M6净利润（主动拉取，补充EventBus被动推送） ────────────
+  // ─── 8. 打开时恢复已存值（只赋值，不保存） ──────────────────────────────
 
   /**
-   * 从后端拉取M6净利润/计提基数（复盘铁律②：附注自动从审定表/明细表抓数,EventBus不够需主动拉取）
-   * 调用 GET /api/m5-surplus-reserve/{wpId}/m6-net-profit?project_id=xxx
+   * 用库里已存的值恢复各字段：只改内存，不写库（打开底稿不写库，spec page-4xx-and-open-without-write）。
+   * 原先逐个调 setXxx，每个都会把读回的值原样再存一次。
+   *
+   * M6 净利润来自 `m6:net-profit` 事件或已存的 `M5-4-net-profit`；原先另调
+   * `/api/m5-surplus-reserve/{底稿}/m6-net-profit`，后端没有这个接口（恒 404），已删。
    */
-  async function fetchM6NetProfit(wpId: string, projectId: string): Promise<void> {
-    try {
-      const { api } = await import('@/services/apiProxy')
-      const res = await api.get(
-        `/api/m5-surplus-reserve/${wpId}/m6-net-profit?project_id=${projectId}`,
-        { _silent: true } as any,
-      )
-      const data = res?.data ?? res
-      if (data?.ready) {
-        netProfit.value = data.net_profit ?? 0
-        priorLossOffset.value = data.prior_loss_offset ?? 0
-        m6DataReady.value = true
-      }
-    } catch {
-      // 静默失败：后端 M6 数据暂不可用不阻塞
+  function restoreStored(v: {
+    netProfit?: number
+    priorLossOffset?: number
+    statutoryBooked?: number
+    discretionaryBooked?: number
+    accumulatedStatutory?: number
+    registeredCapital?: number
+    discretionaryRate?: number
+  }): void {
+    if (v.netProfit) {
+      netProfit.value = v.netProfit
+      m6DataReady.value = true
     }
+    if (v.priorLossOffset) priorLossOffset.value = v.priorLossOffset
+    if (v.statutoryBooked) statutoryBooked.value = v.statutoryBooked
+    if (v.discretionaryBooked) discretionaryBooked.value = v.discretionaryBooked
+    if (v.accumulatedStatutory) accumulatedStatutory.value = v.accumulatedStatutory
+    if (v.registeredCapital) registeredCapital.value = v.registeredCapital
+    if (v.discretionaryRate) discretionaryRate.value = v.discretionaryRate
   }
 
   // ─── 9. 生命周期 ──────────────────────────────────────────────────────
@@ -418,8 +424,8 @@ export function useM5AccrualTest(
     // 保存
     saveTestResult,
 
-    // 后端拉取M6
-    fetchM6NetProfit,
+    // 打开时恢复已存值
+    restoreStored,
 
     // EventBus
     subscribeM6,

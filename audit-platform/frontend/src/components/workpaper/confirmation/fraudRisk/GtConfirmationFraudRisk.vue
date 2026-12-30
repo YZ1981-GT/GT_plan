@@ -69,7 +69,7 @@
 import { computed, ref, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import http from '@/utils/http'
+import { resolveWorkpaperByCode } from '@/services/resolveWorkpaperByCode'
 import { useFraudRiskData } from './composables/useFraudRiskData'
 import { useFraudSignalCollector } from '../coordination/useFraudSignalCollector'
 import { filterSummaryRows, fetchWorkpaperHtmlRows, fetchConfirmationSummaryRows } from '../coordination/importFromSummary'
@@ -403,19 +403,16 @@ function handleJumpB50() {
 }
 
 async function doJumpB50() {
+  if (!props.projectId) return
   try {
-    // 按 wp_code='B50' 查该项目的 B50 底稿 ID
-    const res = await http.get(`/api/projects/${props.projectId}/workpapers`, {
-      params: { wp_code: 'B50' },
-    })
-    const wpList = res.data?.data ?? res.data ?? []
-    const b50 = Array.isArray(wpList) ? wpList[0] : wpList
-    if (!b50?.id) {
+    // 原先调 /api/projects/{项目}/workpapers?wp_code=（后端没有这个接口，恒 404）
+    const b50 = await resolveWorkpaperByCode(props.projectId, 'B50')
+    if (!b50) {
       ElMessage.warning('该项目暂无 B50 风险评估底稿')
       return
     }
     router.push({
-      path: `/projects/${props.projectId}/workpapers/${b50.id}/edit`,
+      path: `/projects/${props.projectId}/workpapers/${b50.wpId}/edit`,
     })
   } catch (err: any) {
     ElMessage.warning(err?.message || 'B50 底稿跳转失败（查询异常或无权限）')

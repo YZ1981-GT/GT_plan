@@ -22,6 +22,7 @@
 import { ref, computed, onScopeDispose, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { resolveWorkpaperByCode } from '@/services/resolveWorkpaperByCode'
 import { newRowIdentity } from './shared/rowIdentity'
 import {
   CONTROL_FREQUENCY_OPTIONS,
@@ -486,15 +487,8 @@ export function useB22BControlMatrix(
       return 0
     }
     try {
-      const res = await api.get(`/api/projects/${projectId.value}/workpapers`, {
-        params: { wp_code: 'B22A' },
-      })
-      const workpapers: any[] = Array.isArray(res) ? res : (res?.data ?? [])
-      if (workpapers.length === 0) {
-        ElMessage.warning('未找到 B22A 底稿')
-        return 0
-      }
-      const b22aWpId = workpapers[0].id || workpapers[0].wp_id
+      // 原先调 /api/projects/{项目}/workpapers?wp_code=（后端没有这个接口，恒 404）
+      const b22aWpId = (await resolveWorkpaperByCode(projectId.value, 'B22A'))?.wpId
       if (!b22aWpId) {
         ElMessage.warning('未找到 B22A 底稿')
         return 0

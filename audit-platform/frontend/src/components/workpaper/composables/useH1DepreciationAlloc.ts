@@ -163,6 +163,23 @@ export function useH1DepreciationAlloc(
     onPublishEvent?: (event: string, payload: any) => void
   },
 ) {
+  /** 打开时自动拉到、还没保存的对方底稿数（随本页第一次用户写一起保存） */
+  let pendingCounterpart: CounterpartSnapshot | null = null
+
+  /** 补存打开时只进了内存的改动；`skipId` 是本次正要保存的键（不重复存） */
+  function flushPending(skipId?: string): void {
+    if (!pendingCounterpart) return
+    const snap = pendingCounterpart
+    pendingCounterpart = null
+    if (skipId !== COUNTERPART_KEY) options?.onSave?.(COUNTERPART_KEY, snap)
+  }
+
+  function save(itemId: string, value: any): void {
+    if (!options?.onSave) return
+    flushPending(itemId)
+    options.onSave(itemId, value)
+  }
+
   const rows = ref<AllocRow[]>([])
   const auditNote = ref('')
   const auditConclusion = ref('')
@@ -198,10 +215,13 @@ export function useH1DepreciationAlloc(
   function _loadCounterpartSnapshot(): void {
     const raw = _getString(COUNTERPART_KEY)
     if (!raw) {
-      counterpartSnapshot.value = {}
-      counterpartPulledAt.value = ''
+      // 重新载入后仍显示打开时拉到、还没保存的对方底稿数
+      counterpartSnapshot.value = pendingCounterpart ?? {}
+      counterpartPulledAt.value = pendingCounterpart?._pulledAt ?? ''
       return
     }
+    // 库里已有（别处保存过）就以库为准
+    pendingCounterpart = null
     try {
       const parsed = JSON.parse(raw) as CounterpartSnapshot
       counterpartSnapshot.value = parsed ?? {}
@@ -375,8 +395,8 @@ export function useH1DepreciationAlloc(
       lines.push('各类别分配与 H1-12 勾稽一致。')
     }
     const text = lines.join('\n')
-    options?.onSave?.('H1-12-audit-conclusion', text)
-    options?.onSave?.('H1-13-h12-writeback', {
+    save('H1-12-audit-conclusion', text)
+    save('H1-13-h12-writeback', {
       at: new Date().toISOString(),
       vsH12Diff: vsH12Diff.value,
       categoryDiffs: unbalanced,
@@ -462,8 +482,11 @@ export function useH1DepreciationAlloc(
     return lines.join('\n')
   }
 
-  /** 应用对方底稿拉取结果并持久化 */
-  function applyCounterpartPull(pulled: Record<CounterpartField, CounterpartAmount>): void {
+  /** 应用对方底稿拉取结果并持久化（`persist=false`：打开页面时的自动拉取，只进内存） */
+  function applyCounterpartPull(
+    pulled: Record<CounterpartField, CounterpartAmount>,
+    opts?: { persist?: boolean },
+  ): void {
     const next: CounterpartSnapshot = {
       _pulledAt: new Date().toISOString(),
       _meta: {},
@@ -478,7 +501,8 @@ export function useH1DepreciationAlloc(
     }
     counterpartSnapshot.value = next
     counterpartPulledAt.value = next._pulledAt!
-    options?.onSave?.(COUNTERPART_KEY, next)
+    if (opts?.persist === false) pendingCounterpart = next
+    else save(COUNTERPART_KEY, next)
   }
 
   // 兼容旧 API 命名
@@ -553,17 +577,17 @@ export function useH1DepreciationAlloc(
   }
 
   function _persist(): void {
-    options?.onSave?.(`${ITEM_PREFIX}-rows`, rows.value)
+    save(`${ITEM_PREFIX}-rows`, rows.value)
   }
 
   function saveNote(note: string): void {
     auditNote.value = note
-    options?.onSave?.(`${ITEM_PREFIX}-audit-note`, note)
+    save(`${ITEM_PREFIX}-audit-note`, note)
   }
 
   function saveConclusion(conclusion: string): void {
     auditConclusion.value = conclusion
-    options?.onSave?.(`${ITEM_PREFIX}-audit-conclusion`, conclusion)
+    save(`${ITEM_PREFIX}-audit-conclusion`, conclusion)
   }
 
   // ─── Init ──────────────────────────────────────────────────────────────────
@@ -599,6 +623,7 @@ export function useH1DepreciationAlloc(
     reconciliationRows,
     counterpartPulledAt,
     applyCounterpartPull,
+    flushPending,
     updateCell,
     addRow,
     removeRow,

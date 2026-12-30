@@ -196,16 +196,18 @@ const props = defineProps<{
 
 const emit = defineEmits<{ imported: [] }>()
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const disc = useG9Disclosure({
   variant: props.variant,
   wpId: toRef(props, 'wpId'),
   allResponses: computed(() => props.allResponses),
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
   isReadonly: computed(() => props.isReadonly),
 })
 
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 
 async function syncToDisclosureNotes(): Promise<void> {
   if (isSyncing.value || props.isReadonly || !props.projectId) return

@@ -510,7 +510,7 @@ export function useC22BundleState(options: UseC22BundleStateOptions): UseC22Bund
       const map: Record<string, string> = {}
       for (const item of items) {
         if (item.wp_code === 'C21' || item.wp_code === 'C21-1') {
-          map[item.wp_code] = item.wp_id || item.id
+          if (item.wp_id) map[item.wp_code] = item.wp_id
         }
       }
       wpIdMapState.value = map

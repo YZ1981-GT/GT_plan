@@ -39,7 +39,9 @@ function mount(withFairValue = false) {
   setRaw(responses, 'D5-2-rows', detail(100, 300))
   if (withFairValue) setRaw(responses, 'D5-4-rows', JSON.stringify(FAIR_VALUE_ROWS))
   const scope = effectScope()
+  const saved: string[] = []
   const debouncedSave = (id: string, data: Partial<ChecklistResponse>) => {
+    saved.push(id)
     const existing = responses.value.get(id) || { item_id: id, conclusion: null, remark: null }
     responses.value.set(id, { ...existing, ...data } as ChecklistResponse)
   }
@@ -48,7 +50,7 @@ function mount(withFairValue = false) {
     isReadonly: ref(false),
   }))!
   const row = (k: string) => api.rows.value.find((r) => r.rowKey === k)!
-  return { api, responses, row, dispose: () => scope.stop() }
+  return { api, responses, row, saved, dispose: () => scope.stop() }
 }
 
 describe('D5-P8 跑同步器：真实 composable 里派生格四态可达', () => {
@@ -81,7 +83,8 @@ describe('D5-P8 跑同步器：真实 composable 里派生格四态可达', () =
     const { row, responses, api, dispose } = mount()
     try {
       await nextTick()
-      setRaw(responses, itemId('notes-receivable', 'currentUnadjusted'), 1100)
+      // 经页面编辑覆盖：updateCell 同时记下此刻派生值为 snap（spec page-4xx-and-open-without-write R2）
+      api.updateCell('notes-receivable', 'currentUnadjusted', 1100)
       await nextTick()
       expect(row('notes-receivable').cellOverrides?.currentUnadjusted?.state).toBe('S2')
       setRaw(responses, 'D5-2-rows', detail(250, 300))
@@ -106,6 +109,33 @@ describe('D5-P8 跑同步器：真实 composable 里派生格四态可达', () =
       await nextTick()
       expect(row('fv-total').currentAudited).toBe(370)
       expect(row('oci-change').cellOverrides).toBeUndefined()
+    } finally { dispose() }
+  })
+
+  it('打开与上游变化都不往 store 写派生格 / snap（spec page-4xx-and-open-without-write R2）；Excel 导入式只写主值仍判 S2', async () => {
+    const { row, responses, dispose } = mount(true)
+    try {
+      await nextTick()
+      setRaw(responses, 'D5-2-rows', detail(250, 300))
+      await nextTick()
+      expect(row('notes-receivable').currentUnadjusted).toBe(250)
+      const written = [...responses.value.keys()].filter((k) => k.startsWith('D5-1-adj-'))
+      expect(written).toEqual([])
+      setRaw(responses, itemId('notes-receivable', 'currentUnadjusted'), 900)
+      await nextTick()
+      expect(row('notes-receivable').cellOverrides?.currentUnadjusted?.state).toBe('S2')
+      expect(row('notes-receivable').currentUnadjusted).toBe(900)
+    } finally { dispose() }
+  })
+
+  it('宿主重载（已存审计说明变了）不把读回的说明再存一次', async () => {
+    const { responses, saved, dispose } = mount()
+    try {
+      await nextTick()
+      setRaw(responses, 'D5-1-note-conclusion', '别人改过的结论')
+      await nextTick()
+      await nextTick()
+      expect(saved.filter((id) => id.startsWith('D5-1-note-'))).toEqual([])
     } finally { dispose() }
   })
 

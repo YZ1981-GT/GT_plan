@@ -19,6 +19,7 @@
  */
 import { api } from '@/services/apiProxy'
 import { eqcr as P } from '@/services/apiPaths'
+import { roundCents } from '@/utils/decimal'
 
 // ─── 类型定义 ────────────────────────────────────────────────────────────────
 
@@ -492,3 +493,85 @@ export const eqcrApi = {
 }
 
 export default eqcrApi
+
+/**
+ * 项目关联方名称清单（B19 登记的关联方，去重去空）；取不到返回空数组、不提示。
+ *
+ * 底稿页签里的关联方下拉统一走这里。原先先调 `/api/projects/{项目}/related-parties`
+ * （后端没有这个接口，恒 404）再退到本接口（spec page-4xx-and-open-without-write）。
+ */
+export async function fetchRelatedPartyNames(projectId: string | null | undefined): Promise<string[]> {
+  if (!projectId) return []
+  try {
+    const payload = await api.get<EqcrDomainPayload<EqcrRelatedPartyData>>(
+      P.relatedParties(projectId),
+      { _silent: true } as any,
+    )
+    const regs = payload?.data?.registries ?? []
+    return [...new Set(regs.map((r) => (r?.name || '').trim()).filter(Boolean))]
+  } catch {
+    return []
+  }
+}
+
+export interface RelatedPartyTransactionSummaryRow {
+  id: string
+  party_name: string
+  relationship: string
+  transaction_count: number
+  total_amount: number
+}
+
+export interface RelatedPartyTransactionSummary {
+  parties: RelatedPartyTransactionSummaryRow[]
+  total_amount: number
+  total_count: number
+}
+
+/**
+ * 按关联方汇总 B19 登记的关联交易（A7-1 汇总、H1-18 / H2-17 与 A7 合计核对用）；
+ * 取不到返回 `null`、不提示。
+ *
+ * 原先调 `/api/projects/{项目}/related-party-summary`（后端没有这个接口，恒 404）
+ * （spec page-4xx-and-open-without-write）。
+ */
+export async function fetchRelatedPartyTransactionSummary(
+  projectId: string | null | undefined,
+): Promise<RelatedPartyTransactionSummary | null> {
+  if (!projectId) return null
+  let payload: EqcrDomainPayload<EqcrRelatedPartyData> | null = null
+  try {
+    payload = await api.get<EqcrDomainPayload<EqcrRelatedPartyData>>(
+      P.relatedParties(projectId),
+      { _silent: true } as any,
+    )
+  } catch {
+    return null
+  }
+  const registries = payload?.data?.registries ?? []
+  const transactions = payload?.data?.transactions ?? []
+  const byParty = new Map<string, RelatedPartyTransactionSummaryRow>()
+  for (const r of registries) {
+    byParty.set(r.id, {
+      id: r.id,
+      party_name: r.name,
+      relationship: r.relation_type || '',
+      transaction_count: 0,
+      total_amount: 0,
+    })
+  }
+  let totalAmount = 0
+  for (const t of transactions) {
+    const amount = Number(t.amount ?? 0) || 0
+    totalAmount += amount
+    const row = byParty.get(t.related_party_id)
+    if (!row) continue
+    row.transaction_count += 1
+    row.total_amount += amount
+  }
+  return {
+    parties: [...byParty.values()].map((row) => ({ ...row, total_amount: roundCents(row.total_amount) })),
+    total_amount: roundCents(totalAmount),
+    total_count: transactions.length,
+  }
+}

@@ -135,7 +135,7 @@ async function loadSubWpIds() {
     const wpCodeMap: Record<string, string> = {}
     for (const item of list) {
       if (item.wp_code?.startsWith('A5-')) {
-        wpCodeMap[item.wp_code] = item.wp_id || item.id
+        if (item.wp_id) wpCodeMap[item.wp_code] = item.wp_id
       }
     }
     // A5-1 单独映射

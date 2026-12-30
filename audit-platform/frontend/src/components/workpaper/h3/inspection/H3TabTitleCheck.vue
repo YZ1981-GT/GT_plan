@@ -574,10 +574,8 @@ function initAuditeeName(): void {
   const fromCtx = resolveProjectClientName(props.htmlData)
   if (!fromCtx) return
   auditeeName.value = fromCtx
-  if (!props.isReadonly) {
-    onAuditeeChange(fromCtx)
-    applyAuditee()
-  }
+  // 打开时只带入显示（名称与各行空白字段），不写库；行随用户第一次改动一起保存
+  if (!props.isReadonly) applyAuditee({ persist: false })
 }
 
 // ─── 勾稽 L1/L3 抵押 ─────────────────────────────────────────────────────────

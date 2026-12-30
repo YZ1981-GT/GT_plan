@@ -358,6 +358,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Download, Document, Upload } from '@element-plus/icons-vue'
 import { api } from '@/services/apiProxy'
+import { auditReport as auditReportPaths } from '@/services/apiPaths'
 import { getAuthHeaders } from '@/utils/authToken'
 import { getClientInstanceId } from '@/utils/clientInstance'
 import { resolveAuditYearFromProject, resolveAuditYearOrNull } from '@/utils/resolveAuditYear'
@@ -800,7 +801,7 @@ async function loadProjectInfo() {
         ElMessage.info('未设置审计年度，暂无法读取审计报告日期')
         return
       }
-      const report = await api.get<any>(`/api/audit-report?project_id=${projectId.value}&year=${year}`, { _silent: true } as any)
+      const report = await api.get<any>(auditReportPaths.get(String(projectId.value), year), { _silent: true } as any) // 原先写成查询参数形式恒 404，签字日期默认值取不到
       const rd = report?.report_date || report?.data?.report_date
       if (rd) cachedReportDate.value = typeof rd === 'string' ? rd.slice(0, 10) : ''
     } catch { /* audit_report may not exist yet */ }

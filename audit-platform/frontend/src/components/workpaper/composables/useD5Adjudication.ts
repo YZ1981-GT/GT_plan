@@ -159,8 +159,13 @@ export function useD5Adjudication(options: UseD5AdjudicationOptions) {
     },
     { immediate: true },
   )
-  watch(() => auditNotes.value.explanation, (val) => debouncedSave('D5-1-note-explanation', { remark: val }))
-  watch(() => auditNotes.value.conclusion, (val) => debouncedSave('D5-1-note-conclusion', { remark: val }))
+  // 值与已存相同（= 刚从已存载入）不保存（spec page-4xx-and-open-without-write R2）
+  const saveNoteIfChanged = (itemId: string, val: string) => {
+    if ((allResponses.value.get(itemId)?.remark ?? '') === val) return
+    debouncedSave(itemId, { remark: val })
+  }
+  watch(() => auditNotes.value.explanation, (val) => saveNoteIfChanged('D5-1-note-explanation', val))
+  watch(() => auditNotes.value.conclusion, (val) => saveNoteIfChanged('D5-1-note-conclusion', val))
 
   // ─── 派生格逐格落库 + snap 维护（四态状态机）─────────────────────────────
   // 只写**未被覆盖**的格（S1/S3）；S2/S4 跳过 ⇒ 冻结 snap 在覆盖发生时的派生值，S4 才可达。
@@ -177,29 +182,8 @@ export function useD5Adjudication(options: UseD5AdjudicationOptions) {
     debouncedSave(itemId, { remark: next })
   }
 
-  function readCellOrNull(itemId: string): number | null {
-    const raw = allResponses.value.get(itemId)?.remark
-    if (raw == null || raw === '') return null
-    const n = Number(raw)
-    return Number.isFinite(n) ? n : null
-  }
-
-  function syncDerivedCellsIntoStore(): void {
-    if (isReadonly.value) return
-    for (const { rowKey, derived, state } of _derivedCells()) {
-      if (state === 'S2' || state === 'S4') continue // 冻结 snap，不跟随上游
-      const id = d5CellItemId(rowKey, 'currentUnadjusted')
-      if (derived === 0 && readCellOrNull(id) === null && readCellOrNull(`${id}-snap`) === null) continue
-      _writeCellIfChanged(`${id}-snap`, derived)
-      _writeCellIfChanged(id, derived)
-    }
-  }
-
-  watch(
-    () => _derivedCells().map((c) => `${c.rowKey}=${c.derived}`).join('|'),
-    () => { syncDerivedCellsIntoStore() },
-    { immediate: true },
-  )
+  // 🔴 spec page-4xx-and-open-without-write R2：不再在打开 / 派生值变化时落派生格（同 D3，见那里的说明）；
+  //    snap 由 updateCell 改派生格时一并写。
 
   /** 恢复取数：把某派生格从覆盖态（S2/S4）退回 S1。只影响被点那一格，**当场**写对。 */
   function restoreDerivedValue(rowKey: string, field: string = 'currentUnadjusted'): void {
@@ -215,7 +199,11 @@ export function useD5Adjudication(options: UseD5AdjudicationOptions) {
 
   function updateCell(rowKey: string, field: string, value: number | string): void {
     if (isReadonly.value) return
-    debouncedSave(d5CellItemId(rowKey, field), { remark: typeof value === 'number' ? String(value) : value })
+    const id = d5CellItemId(rowKey, field)
+    debouncedSave(id, { remark: typeof value === 'number' ? String(value) : value })
+    // 改派生格：同时记下此刻的派生值（snap）
+    const cell = field === 'currentUnadjusted' ? _derivedCells().find((c) => c.rowKey === rowKey) : undefined
+    if (cell) _writeCellIfChanged(`${id}-snap`, cell.derived)
   }
 
   // ─── publishAdjudicated ──────────────────────────────────────────────
@@ -236,7 +224,6 @@ export function useD5Adjudication(options: UseD5AdjudicationOptions) {
     publishAdjudicated,
     restoreDerivedValue,
     // Internal (for testing)
-    _syncDerivedCellsIntoStore: syncDerivedCellsIntoStore,
     _model: model,
   }
 }

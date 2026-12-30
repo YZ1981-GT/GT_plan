@@ -283,12 +283,34 @@ describe('历史数据加载兼容（Req 1.5）', () => {
     await composable.selfLoad()
 
     expect(composable.state.value.deviationStates.length).toBe(0)
+    mockPut.mockClear()
     composable.ensureDeviationSlots()
     expect(composable.state.value.deviationStates.length).toBe(1)
     expect(composable.state.value.summaryRows.length).toBe(1)
+    // 打开 / 切到 Cx-2 补槽位只放内存，不保存（spec page-4xx-and-open-without-write R2）
+    await nextTick()
+    expect(mockPut).not.toHaveBeenCalled()
 
     composable.updateDeviationStep(0, 'step1', '是')
     expect(composable.state.value.deviationStates[0].step1).toBe('是')
+    // 第一次用户写：整份 state 保存，默认控制点一起进库
+    await vi.waitFor(() => expect(mockPut).toHaveBeenCalled())
+    const items = mockPut.mock.calls.at(-1)![1].items as Array<{ item_id: string; remark: string | null }>
+    expect(items.find((i) => i.item_id === 'C10-sum-1-controlName')?.remark).toBe('控制点1')
+  })
+
+  it('updateSummaryEnum：同值不保存（子页样本重载引起的偏差回填），改值照常保存', async () => {
+    mockGet.mockResolvedValue(buildHistoryResponses())
+    const composable = createComposable('C2')
+    await composable.selfLoad()
+    const current = composable.state.value.summaryRows[0].hasDeviation
+    mockPut.mockClear()
+    composable.updateSummaryEnum(0, 'hasDeviation', current as string)
+    await nextTick()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(mockPut).not.toHaveBeenCalled()
+    composable.updateSummaryEnum(0, 'hasDeviation', current === '是' ? '否' : '是')
+    await vi.waitFor(() => expect(mockPut).toHaveBeenCalled())
   })
 })
 

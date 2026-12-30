@@ -74,7 +74,7 @@ export function useF2PurchasePrice(opts: {
           ? parsed.length
           : (Array.isArray(parsed?.materials) ? parsed.materials.length : 0)
         sheet.value = migrated
-        // 迁移裁掉历史预留空行或旧格式升级后立即写回，刷新不再出现
+        // 迁移裁掉历史预留空行或旧格式升级：只改本地 Map（自回声守卫靠它），不在打开时保存；随第一次用户编辑一起存
         const upgraded = Array.isArray(parsed)
         if (!readonly.value && (upgraded || beforeCount > migrated.materials.length)) {
           opts.allResponses.value.set(ROWS_KEY, {
@@ -82,11 +82,6 @@ export function useF2PurchasePrice(opts: {
             conclusion: null,
             remark: JSON.stringify(migrated),
           })
-          if (debounceTimer) clearTimeout(debounceTimer)
-          debounceTimer = setTimeout(() => {
-            debounceTimer = null
-            flushSave()
-          }, 300)
         }
       } catch { /* ignore */ }
     }

@@ -256,6 +256,9 @@ export function useK3Adjudication(params: UseK3AdjudicationParams) {
    * 从 tb_balance 明细子科目逐行预填性质维度行（优先于 TB 总额兜底 seed）。
    * 仅在性质行全部未审数为0且无持久化数据时生效。
    */
+  /** 预填写进本地 Map、还没保存的格（随本页签第一次用户写一起保存） */
+  const pendingSeedIds = new Set<string>()
+
   function seedFromPrefill(): void {
     if (!prefill?.value || prefill.value.length === 0) return
     // 检查性质行是否全空（已有数据不覆盖）
@@ -263,25 +266,28 @@ export function useK3Adjudication(params: UseK3AdjudicationParams) {
     if (hasAnyUnadj) return
     const savedTotal = num(allResponses.value, 'K3-1-audited-total')
     if (savedTotal !== 0) return
-    // 逐行写入 allResponses Map 触发 computed 重算
+    // 逐行写入 allResponses Map 触发 computed 重算；打开底稿不保存（spec page-4xx-and-open-without-write R2）
     const count = prefill.value.length
-    allResponses.value.set('K3-1-nature-count', { item_id: 'K3-1-nature-count', conclusion: null, remark: String(count) })
+    const put = (itemId: string, remark: string) => {
+      allResponses.value.set(itemId, { item_id: itemId, conclusion: null, remark })
+      pendingSeedIds.add(itemId)
+    }
+    put('K3-1-nature-count', String(count))
     for (let i = 0; i < count; i++) {
       const p = prefill.value[i]
       const prefix = `K3-1-nature-r${i}`
-      allResponses.value.set(`${prefix}-label`, { item_id: `${prefix}-label`, conclusion: null, remark: p.name })
-      allResponses.value.set(`${prefix}-begin`, { item_id: `${prefix}-begin`, conclusion: null, remark: String(p.opening_balance) })
-      allResponses.value.set(`${prefix}-unadj`, { item_id: `${prefix}-unadj`, conclusion: null, remark: String(p.closing_balance) })
+      put(`${prefix}-label`, p.name)
+      put(`${prefix}-begin`, String(p.opening_balance))
+      put(`${prefix}-unadj`, String(p.closing_balance))
     }
-    // 持久化到 DB（一次性落库，让刷新后仍有数据）
-    saveResponse('K3-1-nature-count', { remark: String(count) })
-    for (let i = 0; i < count; i++) {
-      const p = prefill.value[i]
-      const prefix = `K3-1-nature-r${i}`
-      saveResponse(`${prefix}-label`, { remark: p.name })
-      saveResponse(`${prefix}-begin`, { remark: String(p.opening_balance) })
-      saveResponse(`${prefix}-unadj`, { remark: String(p.closing_balance) })
-    }
+  }
+
+  /** 本页签第一次用户写时调用：把打开时预填进内存的格补存（取 Map 里的当前值） */
+  function flushSeed(): void {
+    if (pendingSeedIds.size === 0) return
+    const ids = [...pendingSeedIds]
+    pendingSeedIds.clear()
+    for (const itemId of ids) saveResponse(itemId, { remark: getVal(allResponses.value, itemId) })
   }
 
   /**
@@ -339,8 +345,8 @@ export function useK3Adjudication(params: UseK3AdjudicationParams) {
   // ─── Watch init ────────────────────────────────────────────────────────────
 
   watch(allResponses, () => initFromResponses(), { immediate: true })
-  // prefill 到达后优先尝试逐行种子，再 TB 兜底
-  watch([tbData, () => prefill?.value], () => { seedFromPrefill(); seedFromTbIfEmpty() }, { immediate: true })
+  // prefill 到达后优先尝试逐行种子，再 TB 兜底；重新载入（换了 Map）冲掉内存预填后再放一次
+  watch([tbData, () => prefill?.value, allResponses], () => { seedFromPrefill(); seedFromTbIfEmpty() }, { immediate: true })
 
   // ─── Return ────────────────────────────────────────────────────────────────
 
@@ -354,6 +360,7 @@ export function useK3Adjudication(params: UseK3AdjudicationParams) {
     reconciliation,
     initFromResponses,
     seedFromPrefill,
+    flushSeed,
     seedFromTbIfEmpty,
     saveAll,
     getAuditedTotal,

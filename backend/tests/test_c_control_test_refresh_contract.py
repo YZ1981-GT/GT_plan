@@ -243,6 +243,7 @@ class TestHistoricalDataCompatibility:
             "扩大样本量", "直接认定为偏差",
             "是", "否",
             "Y", "N",
+            "true", "false",  # 偏差决策树步骤五推导值
         }
         assert source_allowed == expected, (
             f"源码白名单与测试预期不一致。\n"

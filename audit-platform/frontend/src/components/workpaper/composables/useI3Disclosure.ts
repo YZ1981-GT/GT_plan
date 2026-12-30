@@ -431,7 +431,20 @@ export function useI3Disclosure(
    * 用户可手工覆盖自动值。
    * 注意：原值减少 ≠ 减值；减值计入减值准备「本期增加(计提)」。
    */
-  function applyAutoFill(): void {
+  /**
+   * 回填审定 / 明细数据到披露矩阵。`persist: false`（Tab 挂载时）只改内存并登记暂存，
+   * 用户第一次保存本底稿 I3 披露时一并落库（spec page-4xx-and-open-without-write R2）。
+   */
+  function applyAutoFill(opts?: { persist?: boolean }): void {
+    staging = opts?.persist === false
+    try {
+      _applyAutoFill()
+    } finally {
+      staging = false
+    }
+  }
+
+  function _applyAutoFill(): void {
     const data = autoFilledData.value
     if (!data || Object.keys(data).length === 0) return
 
@@ -731,7 +744,7 @@ export function useI3Disclosure(
 
   function _persistPerformance(): void {
     if (variant.value !== 'listed') return
-    options?.onSave?.(`${itemPrefix.value}-performance-rows`, performanceRows.value)
+    _save(`${itemPrefix.value}-performance-rows`, performanceRows.value, _persistPerformance)
   }
 
   function addPerformanceRow(name = ''): void {
@@ -804,7 +817,7 @@ export function useI3Disclosure(
 
   function _persistAssumptionParams(): void {
     if (variant.value !== 'listed') return
-    options?.onSave?.(`${itemPrefix.value}-assumption-params`, assumptionParamRows.value)
+    _save(`${itemPrefix.value}-assumption-params`, assumptionParamRows.value, _persistAssumptionParams)
   }
 
   function addAssumptionParamRow(label = ''): void {
@@ -866,7 +879,7 @@ export function useI3Disclosure(
   function saveSectionNote(sectionKey: string, note: string): void {
     sectionNotes.value[sectionKey] = note
     const prefix = itemPrefix.value
-    options?.onSave?.(`${prefix}-${sectionKey}-note`, note)
+    _save(`${prefix}-${sectionKey}-note`, note, () => saveSectionNote(sectionKey, sectionNotes.value[sectionKey] ?? ''))
 
     // EventBus发布 'disclosure:note-text-updated' (Req 9.3)
     _publishNoteEvent(sectionKey, note)
@@ -912,7 +925,7 @@ export function useI3Disclosure(
   async function applyAiGeneratedNote(sectionKey: string, text: string): Promise<void> {
     sectionNotes.value[sectionKey] = text
     const prefix = itemPrefix.value
-    options?.onSave?.(`${prefix}-${sectionKey}-note`, text)
+    _save(`${prefix}-${sectionKey}-note`, text, () => saveSectionNote(sectionKey, sectionNotes.value[sectionKey] ?? ''))
     _publishNoteEvent(sectionKey, text)
   }
 
@@ -993,9 +1006,26 @@ export function useI3Disclosure(
 
   // ─── Persist ───────────────────────────────────────────────────────────────
 
+  /** 挂载回填期间（staging）的保存只登记、不发出；登记项在下一次真实保存时先补发（同键以本次为准）。 */
+  let staging = false
+  const staged = new Map<string, () => void>()
+
+  function _save(itemId: string, value: unknown, again: () => void): void {
+    if (staging) {
+      staged.set(itemId, again)
+      return
+    }
+    if (staged.size) {
+      const pending = [...staged.entries()].filter(([id]) => id !== itemId)
+      staged.clear()
+      for (const [, fn] of pending) fn()
+    }
+    options?.onSave?.(itemId, value)
+  }
+
   function _persistSection(sectionKey: string): void {
     const prefix = itemPrefix.value
-    options?.onSave?.(`${prefix}-${sectionKey}-rows`, sectionRows.value[sectionKey])
+    _save(`${prefix}-${sectionKey}-rows`, sectionRows.value[sectionKey], () => _persistSection(sectionKey))
   }
 
   function _persistMatrix(layer: string): void {
@@ -1003,7 +1033,7 @@ export function useI3Disclosure(
     const target = layer === 'bookValue' ? bookValueRows : impairmentRows
     // 统一 kebab key，与 _loadData 对齐
     const key = layer === 'bookValue' ? 'book-value-matrix' : 'impairment-matrix'
-    options?.onSave?.(`${prefix}-${key}`, target.value)
+    _save(`${prefix}-${key}`, target.value, () => _persistMatrix(layer))
   }
 
   // ─── Init ──────────────────────────────────────────────────────────────────

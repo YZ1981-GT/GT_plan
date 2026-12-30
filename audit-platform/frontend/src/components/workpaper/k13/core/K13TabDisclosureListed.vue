@@ -228,6 +228,7 @@ function loadDynamicRows(): void {
 }
 
 function persistDynamicRow(row: DisclosureRow): void {
+  flushStagedRows(row)
   const safeKey = DYN_PREFIX + row.category.replace(/[^\w\u4e00-\u9fa5]/g, '_')
   emit('save', safeKey, JSON.stringify({
     category: row.category,
@@ -250,11 +251,10 @@ function persistDynamicRow(row: DisclosureRow): void {
  * @order 10
  * @source 订阅审定事件 + 调整创建事件 K13（buildAdjAuditedMap、applyAutoFill）
  */
-function applyAutoFill(silent = false): void {
-  const res = applyK13AutoFill(disclosureRows.value, props.allResponses, VARIANT, {
-    onFixedFilled: handleRowChange,
-    onDynamicFilled: persistDynamicRow,
-  })
+function applyAutoFill(silent = false, persist = true): void {
+  const res = applyK13AutoFill(disclosureRows.value, props.allResponses, VARIANT, persist
+    ? { onFixedFilled: handleRowChange, onDynamicFilled: persistDynamicRow }
+    : { onFixedFilled: (row) => stagedRows.add(row), onDynamicFilled: (row) => stagedDynamic.add(row) })
   if (!res) {
     if (!silent) ElMessage.warning('未找到 K13-1 审定表数据，请先编制审定表')
     return
@@ -288,7 +288,22 @@ function handleAdjustmentCreated(payload: any): void {
 
 // ─── Save handlers ───────────────────────────────────────────────────────────
 
-function handleRowChange(row: DisclosureRow): void {
+/**
+ * 挂载回填（applyAutoFill 的 persist=false）只改内存的行：不在打开时保存，用户第一次保存本页时一并保存（spec page-4xx-and-open-without-write R2）。
+ */
+const stagedRows = new Set<DisclosureRow>()
+const stagedDynamic = new Set<DisclosureRow>()
+function flushStagedRows(except?: DisclosureRow): void {
+  const rows = [...stagedRows]
+  stagedRows.clear()
+  for (const r of rows) if (r !== except) saveRow(r)
+  const dyn = [...stagedDynamic]
+  stagedDynamic.clear()
+  for (const r of dyn) if (r !== except) persistDynamicRow(r)
+}
+
+/** 逐行保存（不排同步） */
+function saveRow(row: DisclosureRow): void {
   const idx = disclosureRows.value.indexOf(row)
   if (idx >= 0) {
     emit('save', `K13-disc-listed-row-${idx}`, JSON.stringify({
@@ -298,10 +313,16 @@ function handleRowChange(row: DisclosureRow): void {
       remark: row.remark,
     }))
   }
+}
+
+function handleRowChange(row: DisclosureRow): void {
+  flushStagedRows(row)
+  saveRow(row)
   autoSync.scheduleAutoSync(syncToDisclosureNotes)
 }
 
 function handleNarrativeSave(): void {
+  flushStagedRows()
   emit('save', K13_DISCLOSURE_NARRATIVE_ITEM[VARIANT], { remark: narrativeText.value })
   // Publish disclosure note text updated event（补 accountCode/projectId/sectionIds 供附注模块匹配刷新）
   eventBus.emit('disclosure:note-text-updated' as any, {
@@ -405,7 +426,8 @@ function fmtAmt(val: number | null | undefined): string {
 onMounted(() => {
   loadSavedData()
   loadDynamicRows()
-  applyAutoFill(true)
+  // 打开不写库：回填只改内存，随用户第一次保存一并保存（spec page-4xx-and-open-without-write R2）
+  applyAutoFill(true, false)
   eventBus.on('substantive:adjudicated' as any, handleAdjudicated)
   eventBus.on('adjustment:created' as any, handleAdjustmentCreated)
 })

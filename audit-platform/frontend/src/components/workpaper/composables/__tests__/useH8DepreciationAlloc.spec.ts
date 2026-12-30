@@ -92,7 +92,7 @@ describe('useH8DepreciationAlloc', () => {
     ]
     const allResponses = ref(makeMap({ 'H8-9-alloc-rows': legacy }))
     const saved: any[] = []
-    const { rows, colTotals } = useH8DepreciationAlloc({
+    const { rows, colTotals, flushPending } = useH8DepreciationAlloc({
       wpId: ref('wp1'),
       projectId: ref('p1'),
       allResponses,
@@ -104,6 +104,9 @@ describe('useH8DepreciationAlloc', () => {
     expect(catchAll.selling).toBe(400)
     expect(catchAll.remark).toContain('迁移')
     expect(colTotals.value.allocSum).toBe(1000)
+    // 打开时迁移只进内存（不写库），随第一次用户写保存
+    expect(saved).toHaveLength(0)
+    flushPending()
     expect(saved.length).toBeGreaterThan(0)
   })
 

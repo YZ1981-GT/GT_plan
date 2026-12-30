@@ -96,6 +96,7 @@ const {
   loadPriorYear,
   saveImmediate,
   saveDebouncedText,
+  stage,
 } = useB22AFormData(wpIdRef)
 
 const {
@@ -158,7 +159,7 @@ const {
   removeSodRow,
   setSodField,
   migrateLegacyItData,
-} = useB22AControlMatrix(allResponses, saveImmediate, saveDebouncedText)
+} = useB22AControlMatrix(allResponses, saveImmediate, saveDebouncedText, stage)
 
 // ─── 方法论参考数据 + 一键套用示例 ───────────────────────────────────────────
 

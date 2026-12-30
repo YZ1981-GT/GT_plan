@@ -139,21 +139,21 @@ const props = defineProps<{
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void
 }>()
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const dis = useG13Disclosure({
   variant: 'listed',
   allResponses: toRef(props, 'allResponses'),
   wpId: toRef(props, 'wpId'),
   projectId: computed(() => props.projectId ?? ''),
   isReadonly: computed(() => props.isReadonly),
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
 })
 
 const isSyncing = ref(false)
 const noteSectionId = G13_NOTE_SECTION.listed
 const noteChip = computed(() => `Note:${noteSectionId}`)
-
-// 保存后自动同步到附注（防抖/非阻塞/失败静默/只读 gate）
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 
 const router = useRouter()
 // 跳转回附注模块（披露表 → 附注为单向推送；此处仅导航，方便相互编辑确认）

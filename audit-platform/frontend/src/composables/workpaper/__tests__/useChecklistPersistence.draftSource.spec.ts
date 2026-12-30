@@ -85,7 +85,7 @@ describe('useChecklistPersistence — 向 AI 面板登记未保存草稿', () =>
   it('只报未保存的条目：已保存的格不进草稿（不重复纳入已落库内容）', async () => {
     vi.useFakeTimers()
     vi.mocked(api.put).mockResolvedValue({
-      data: [{ item_id: 'K1-2', remark: '200', conclusion: null, wp_ref: null, version: 'v2' }],
+      data: [{ item_id: 'K1-2', remark: '250', conclusion: null, wp_ref: null, version: 'v2' }],
     } as never)
     const { persistence, scope } = mountPersistence()
     persistence.hydrate([
@@ -93,7 +93,8 @@ describe('useChecklistPersistence — 向 AI 面板登记未保存草稿', () =>
       { item_id: 'K1-2', remark: '200', conclusion: null, version: 'v1' },
     ])
 
-    persistence.saveDebounced('K1-2', { remark: '200' })
+    // 改成新值（与库里相同的值是 no-op，不进草稿也不写库）
+    persistence.saveDebounced('K1-2', { remark: '250' })
     const draft = readHtmlDraft(WP_ID)
     expect(draft.hasUnsaved).toBe(true)
     // 只有被改过的那一条（K1-1 已落库且没改 ⇒ 不该出现）

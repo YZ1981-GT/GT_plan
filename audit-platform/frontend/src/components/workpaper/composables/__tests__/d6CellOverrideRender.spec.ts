@@ -90,7 +90,8 @@ describe('D6-P8 跑同步器：真实 composable 里派生格四态可达', () =
     const { row, block, responses, api, dispose } = mount()
     try {
       await nextTick()
-      setRaw(responses, itemId('block1', '工程施工', 'currentUnadjusted'), 1100)
+      // 经页面编辑覆盖：updateCell 同时记下此刻派生值为 snap（spec page-4xx-and-open-without-write R2）
+      api.updateCell('block1', '工程施工', 'currentUnadjusted', 1100)
       await nextTick()
       expect(row('block1', '工程施工').cellOverrides?.currentUnadjusted?.state).toBe('S2')
       setRaw(responses, 'D6-2-rows', gross(250))
@@ -119,11 +120,12 @@ describe('D6-P8 跑同步器：真实 composable 里派生格四态可达', () =
     } finally { dispose() }
   })
 
-  it('同步器落库后上游仍能继续驱动（不因 stored 已存在而掐断取数）', async () => {
-    const { row, responses, dispose } = mount()
+  it('打开不落派生格（spec page-4xx-and-open-without-write R2），上游变化照样驱动显示', async () => {
+    const { row, responses, saves, dispose } = mount()
     try {
       await nextTick()
-      expect(raw(responses, itemId('block1', '工程施工', 'currentUnadjusted'))).toBe('100')
+      expect(raw(responses, itemId('block1', '工程施工', 'currentUnadjusted'))).toBe('')
+      expect(saves).toEqual([])
       setRaw(responses, 'D6-2-rows', gross(180))
       await nextTick()
       expect(row('block1', '工程施工').currentUnadjusted).toBe(180)

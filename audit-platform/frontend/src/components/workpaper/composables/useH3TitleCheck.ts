@@ -171,9 +171,10 @@ export function useH3TitleCheck(params: {
     return n
   }
 
-  function applyAuditee(): number {
+  /** `persist=false`：打开页面时的带入，只改内存里的行，随用户下一次改行保存 */
+  function applyAuditee(opts?: { persist?: boolean }): number {
     const n = applyAuditeeDefaults(rows.value, auditeeName?.value || '')
-    if (n) _persist()
+    if (n && opts?.persist !== false) _persist()
     return n
   }
 

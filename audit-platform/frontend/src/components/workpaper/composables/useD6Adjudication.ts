@@ -262,29 +262,8 @@ export function useD6Adjudication(options: UseD6AdjudicationOptions) {
     debouncedSave(itemId, { remark: next })
   }
 
-  function readCellOrNull(itemId: string): number | null {
-    const raw = allResponses.value.get(itemId)?.remark
-    if (raw == null || raw === '') return null
-    const n = Number(raw)
-    return Number.isFinite(n) ? n : null
-  }
-
-  function syncDerivedCellsIntoStore(): void {
-    if (readonly()) return
-    for (const { blockKey, rowKey, derived, state } of _derivedCells()) {
-      if (state === 'S2' || state === 'S4') continue // 冻结 snap，不跟随上游
-      const id = d6CellItemId(blockKey, rowKey, 'currentUnadjusted')
-      if (derived === 0 && readCellOrNull(id) === null && readCellOrNull(`${id}-snap`) === null) continue
-      _writeCellIfChanged(`${id}-snap`, derived)
-      _writeCellIfChanged(id, derived)
-    }
-  }
-
-  watch(
-    () => _derivedCells().map((c) => `${c.blockKey}/${c.rowKey}=${c.derived}`).join('|'),
-    () => { syncDerivedCellsIntoStore() },
-    { immediate: true },
-  )
+  // 🔴 spec page-4xx-and-open-without-write R2：不再在打开 / 派生值变化时落派生格（同 D3，见那里的说明）；
+  //    snap 由 updateCell 改派生格时一并写。
 
   /** 恢复取数：把某派生格从覆盖态（S2/S4）退回 S1。只影响被点那一格，**当场**写对。 */
   function restoreDerivedValue(blockKey: string, rowKey: string, field: string = 'currentUnadjusted'): void {
@@ -300,9 +279,13 @@ export function useD6Adjudication(options: UseD6AdjudicationOptions) {
 
   function updateCell(blockKey: string, rowKey: string, field: string, value: number | string): void {
     if (readonly() || blockKey === 'block3') return
-    debouncedSave(d6CellItemId(blockKey as D6AggBlockKey, rowKey, field), {
-      remark: typeof value === 'number' ? String(value) : value,
-    })
+    const id = d6CellItemId(blockKey as D6AggBlockKey, rowKey, field)
+    debouncedSave(id, { remark: typeof value === 'number' ? String(value) : value })
+    // 改派生格：同时记下此刻的派生值（snap）
+    const cell = field === 'currentUnadjusted'
+      ? _derivedCells().find((c) => c.blockKey === blockKey && c.rowKey === rowKey)
+      : undefined
+    if (cell) _writeCellIfChanged(`${id}-snap`, cell.derived)
   }
 
   // ─── 手工行（不来自明细）增删 ──────────────────────────────────────────────
@@ -359,7 +342,6 @@ export function useD6Adjudication(options: UseD6AdjudicationOptions) {
     // 逐格覆盖：恢复取数（把派生格从 S2/S4 退回 S1）
     restoreDerivedValue,
     // Internal (for testing)
-    _syncDerivedCellsIntoStore: syncDerivedCellsIntoStore,
     _model: model,
   }
 }

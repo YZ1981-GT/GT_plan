@@ -395,6 +395,7 @@ const {
   completenessNote,
   reconciliation,
   getAuditedTotal,
+  flushSeed,
 } = useK3Adjudication({
   allResponses: allResponsesRef as any,
   tbData: tbDataRef as any,
@@ -448,12 +449,35 @@ const crossDiff = computed(() => {
 // ─── 审定合计持久化（供跨sheet: K3-2勾稽告警/useK3CrossSheet消费） ──────────
 // 🔴 修复整合缺口：审定合计变化时debounce持久化 K3-1-audited-total，
 // 否则 K3-2 明细勾稽告警和 useK3CrossSheet.adjudicationVsDetail 永远读到0
+// spec page-4xx-and-open-without-write R2：打开 / 载入 / 预填引起的合计变化只更新内存，
+// 本页签有过用户写之后才保存；第一次用户写时补存预填格与当时的合计。
+const AUDITED_TOTAL_ID = 'K3-1-audited-total'
+let userWrote = false
+/** 合计在内存里变过、还没保存（setup 时预填已算出合计、watch 看不到这次变化，先比一次已存值） */
+let totalUnsaved = props.allResponses.get(AUDITED_TOTAL_ID)?.remark !== String(natureSubtotal.value.audited)
+function saveAuditedTotal(total: number) {
+  props.allResponses.set(AUDITED_TOTAL_ID, { item_id: AUDITED_TOTAL_ID, conclusion: null, remark: String(total) })
+  debouncedSave(AUDITED_TOTAL_ID, { remark: String(total) })
+}
+function noteUserWrite() {
+  if (userWrote || props.isReadonly) return
+  userWrote = true
+  flushSeed()
+  if (totalUnsaved) {
+    totalUnsaved = false
+    saveAuditedTotal(natureSubtotal.value.audited)
+  }
+}
+
 watch(
   () => natureSubtotal.value.audited,
   (total) => {
-    const itemId = 'K3-1-audited-total'
-    props.allResponses.set(itemId, { item_id: itemId, conclusion: null, remark: String(total) })
-    debouncedSave(itemId, { remark: String(total) })
+    if (userWrote) {
+      saveAuditedTotal(total)
+    } else {
+      props.allResponses.set(AUDITED_TOTAL_ID, { item_id: AUDITED_TOTAL_ID, conclusion: null, remark: String(total) })
+      totalUnsaved = true
+    }
   },
   { immediate: false },
 )
@@ -466,6 +490,7 @@ function onFieldChange(
   field: string,
   value: number | undefined,
 ) {
+  noteUserWrite()
   const v = value ?? 0
   const itemId = `K3-1-${prefix}-${rowKey}-${field}`
   props.allResponses.set(itemId, { item_id: itemId, conclusion: null, remark: String(v) })
@@ -473,6 +498,7 @@ function onFieldChange(
 }
 
 function onRemarkChange(prefix: 'nature' | 'aging', rowKey: string, value: string) {
+  noteUserWrite()
   const itemId = `K3-1-${prefix}-${rowKey}-remark`
   props.allResponses.set(itemId, { item_id: itemId, conclusion: null, remark: value })
   emit('save', itemId, { remark: value })
@@ -486,12 +512,14 @@ function handleSaveItem(itemId: string, data: any): void {
 }
 
 function saveConclusion() {
+  noteUserWrite()
   const itemId = 'K3-1-audit-conclusion'
   props.allResponses.set(itemId, { item_id: itemId, conclusion: null, remark: auditConclusion.value })
   debouncedSave(itemId, { remark: auditConclusion.value })
 }
 
 function saveCompleteness() {
+  noteUserWrite()
   const itemId = 'K3-1-completeness-note'
   props.allResponses.set(itemId, { item_id: itemId, conclusion: null, remark: completenessNote.value })
   debouncedSave(itemId, { remark: completenessNote.value })
@@ -513,6 +541,7 @@ async function handleWritebackTB() {
   } catch {
     return // 用户取消 → 无任何副作用
   }
+  noteUserWrite()
   publishing.value = true
   try {
     const auditedTotal = getAuditedTotal()

@@ -222,3 +222,73 @@ describe('C24 loadFromLedger 年度解析', () => {
     expect((wrapper.vm as any).journalEntries.length).toBe(0)
   })
 })
+
+// spec page-4xx-and-open-without-write：打开时自动（silent）从序时账拉取只算不存
+describe('C24 打开时自动拉取序时账不写库', () => {
+  function mockLedger(responses: unknown[] = []) {
+    mockGet.mockImplementation((url: string) => {
+      if (url.includes('/checklist-responses')) return Promise.resolve(responses)
+      if (url.includes('/entries-all')) {
+        return Promise.resolve({ items: [ledgerEntry()], total: 1, page: 1, page_size: 5000 })
+      }
+      return Promise.resolve({})
+    })
+  }
+
+  it('首次打开（无分录）：自动拉取后 2 秒以上也不发保存', async () => {
+    vi.useFakeTimers()
+    try {
+      auditYear.value = 2025
+      mockLedger()
+      const wrapper = mount(GtC24JournalDetail, {
+        props: { wpId: 'wp-c24', projectId: 'proj-1', sheetName: 'C24A' },
+        global: { stubs },
+      })
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(5000)
+      await flushPromises()
+      expect((wrapper.vm as any).journalEntries.length).toBe(1)
+      expect(mockPut).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('来源为序时账：每次打开重新拉取也不发保存', async () => {
+    vi.useFakeTimers()
+    try {
+      auditYear.value = 2025
+      mockLedger([{ item_id: 'C24-journal-source', conclusion: null, remark: JSON.stringify({ source: 'ledger', year: 2025, count: 1 }) }])
+      const wrapper = mount(GtC24JournalDetail, {
+        props: { wpId: 'wp-c24', projectId: 'proj-1', sheetName: 'C24-1' },
+        global: { stubs },
+      })
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(5000)
+      await flushPromises()
+      expect((wrapper.vm as any).journalEntries.length).toBe(1)
+      expect(mockPut).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('用户点「从序时账导入」照常保存', async () => {
+    vi.useFakeTimers()
+    try {
+      auditYear.value = 2025
+      mockLedger()
+      const wrapper = mount(GtC24JournalDetail, {
+        props: { wpId: 'wp-c24', projectId: 'proj-1', sheetName: 'C24-0' },
+        global: { stubs },
+      })
+      await flushPromises()
+      await (wrapper.vm as any).loadFromLedger(false)
+      await vi.advanceTimersByTimeAsync(3000)
+      await flushPromises()
+      expect(mockPut).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

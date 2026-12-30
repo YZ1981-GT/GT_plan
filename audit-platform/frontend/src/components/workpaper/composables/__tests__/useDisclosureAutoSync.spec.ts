@@ -123,6 +123,84 @@ describe('useDisclosureAutoSync', () => {
     expect(auto.pending.value).toBe(false)
   })
 
+  // spec page-4xx-and-open-without-write R2：打开 / 加载 / 回填触发的 watch 调度不得同步附注
+  it('deferUntilEdit：用户编辑前的调度只挂起，不排定时器、不发请求', async () => {
+    const sync = vi.fn()
+    const auto = useDisclosureAutoSync({ debounceMs: 10, deferUntilEdit: true })
+    auto.scheduleAutoSync(sync)
+    auto.scheduleAutoSync(sync)
+    expect(auto.pending.value).toBe(false)
+    expect(auto.syncRevision.value).toBe(0)
+    await vi.advanceTimersByTimeAsync(1000)
+    await flush()
+    expect(sync).not.toHaveBeenCalled()
+  })
+
+  it('deferUntilEdit：第一次用户编辑补排挂起中的最新一次（旧 closure 不跑）', async () => {
+    const stale = vi.fn()
+    const latest = vi.fn()
+    const auto = useDisclosureAutoSync({ debounceMs: 10, deferUntilEdit: true })
+    auto.scheduleAutoSync(stale)
+    auto.scheduleAutoSync(latest)
+    auto.noteUserEdit()
+    expect(auto.pending.value).toBe(true)
+    await vi.advanceTimersByTimeAsync(10)
+    await flush()
+    expect(stale).not.toHaveBeenCalled()
+    expect(latest).toHaveBeenCalledTimes(1)
+    // 解除后照常调度
+    auto.scheduleAutoSync(stale)
+    await vi.advanceTimersByTimeAsync(10)
+    await flush()
+    expect(stale).toHaveBeenCalledTimes(1)
+  })
+
+  it('deferUntilEdit：没有挂起时用户编辑不凭空同步；编辑后的调度立即生效', async () => {
+    const sync = vi.fn()
+    const auto = useDisclosureAutoSync({ debounceMs: 10, deferUntilEdit: true })
+    auto.noteUserEdit()
+    await vi.advanceTimersByTimeAsync(10)
+    await flush()
+    expect(sync).not.toHaveBeenCalled()
+    auto.scheduleAutoSync(sync)
+    await vi.advanceTimersByTimeAsync(10)
+    await flush()
+    expect(sync).toHaveBeenCalledTimes(1)
+  })
+
+  it('trackEdit 包装的保存：先记编辑再原样转调（参数与返回值不变）', async () => {
+    const sync = vi.fn()
+    const save = vi.fn((id: string, n: number) => `${id}:${n}`)
+    const auto = useDisclosureAutoSync({ debounceMs: 10, deferUntilEdit: true })
+    const tracked = auto.trackEdit(save)
+    auto.scheduleAutoSync(sync)
+    expect(tracked('k', 2)).toBe('k:2')
+    expect(save).toHaveBeenCalledWith('k', 2)
+    await vi.advanceTimersByTimeAsync(10)
+    await flush()
+    expect(sync).toHaveBeenCalledTimes(1)
+  })
+
+  it('deferUntilEdit：cancelPending 同时丢弃挂起的调度', async () => {
+    const sync = vi.fn()
+    const auto = useDisclosureAutoSync({ debounceMs: 10, deferUntilEdit: true })
+    auto.scheduleAutoSync(sync)
+    auto.cancelPending()
+    auto.noteUserEdit()
+    await vi.advanceTimersByTimeAsync(10)
+    await flush()
+    expect(sync).not.toHaveBeenCalled()
+  })
+
+  it('不开 deferUntilEdit 时行为不变（保存后调度的页签照常同步）', async () => {
+    const sync = vi.fn()
+    const auto = useDisclosureAutoSync({ debounceMs: 10 })
+    auto.scheduleAutoSync(sync)
+    await vi.advanceTimersByTimeAsync(10)
+    await flush()
+    expect(sync).toHaveBeenCalledTimes(1)
+  })
+
   it('retry 在无失败或只读态时不发请求', async () => {
     const idle = useDisclosureAutoSync()
     await expect(idle.retry()).resolves.toBe(false)

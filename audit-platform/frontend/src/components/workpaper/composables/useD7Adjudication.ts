@@ -178,9 +178,14 @@ export function useD7Adjudication(options: UseD7AdjudicationOptions) {
     auditNotes.value.agingExplanation = map.get('D7-1-note-aging-explanation')?.remark || ''
   }, { immediate: true })
 
-  watch(() => auditNotes.value.explanation, (v) => debouncedSave('D7-1-note-explanation', { remark: v }))
-  watch(() => auditNotes.value.conclusion, (v) => debouncedSave('D7-1-note-conclusion', { remark: v }))
-  watch(() => auditNotes.value.agingExplanation, (v) => debouncedSave('D7-1-note-aging-explanation', { remark: v }))
+  // 值与已存相同（= 刚从已存载入）不保存（spec page-4xx-and-open-without-write R2）
+  const saveNoteIfChanged = (itemId: string, val: string) => {
+    if ((allResponses.value.get(itemId)?.remark ?? '') === val) return
+    debouncedSave(itemId, { remark: val })
+  }
+  watch(() => auditNotes.value.explanation, (v) => saveNoteIfChanged('D7-1-note-explanation', v))
+  watch(() => auditNotes.value.conclusion, (v) => saveNoteIfChanged('D7-1-note-conclusion', v))
+  watch(() => auditNotes.value.agingExplanation, (v) => saveNoteIfChanged('D7-1-note-aging-explanation', v))
 
   // ─── 派生格逐格落库 + snap 维护（四态状态机）─────────────────────────────
   // 只写**未被覆盖**的格（S1/S3）；S2/S4 跳过 ⇒ 冻结 snap 在覆盖发生时的派生值，S4 才可达。
@@ -199,30 +204,8 @@ export function useD7Adjudication(options: UseD7AdjudicationOptions) {
     debouncedSave(itemId, { remark: next })
   }
 
-  function readCellOrNull(itemId: string): number | null {
-    const raw = allResponses.value.get(itemId)?.remark
-    if (raw == null || raw === '') return null
-    const n = Number(raw)
-    return Number.isFinite(n) ? n : null
-  }
-
-  function syncDerivedCellsIntoStore(): void {
-    if (isReadonly.value) return
-    for (const { block, rowKey, derived, state } of _derivedCells()) {
-      if (state === 'S2' || state === 'S4') continue // 冻结 snap，不跟随上游
-      const id = d7CellItemId(block, rowKey, 'currentUnadjusted')
-      // 从未写过且派生为 0：不落 0（打开底稿不该批量写零）
-      if (derived === 0 && readCellOrNull(id) === null && readCellOrNull(`${id}-snap`) === null) continue
-      _writeCellIfChanged(`${id}-snap`, derived)
-      _writeCellIfChanged(id, derived)
-    }
-  }
-
-  watch(
-    () => _derivedCells().map((c) => `${c.block}/${c.rowKey}=${c.derived}`).join('|'),
-    () => { syncDerivedCellsIntoStore() },
-    { immediate: true },
-  )
+  // 🔴 spec page-4xx-and-open-without-write R2：不再在打开 / 派生值变化时落派生格（同 D3，见那里的说明）；
+  //    snap 由 updateCell 改派生格时一并写。
 
   /** 恢复取数：把某派生格从覆盖态（S2/S4）退回 S1。只影响被点那一格，**当场**写对。 */
   function restoreDerivedValue(block: D7Block, rowKey: string, field: string = 'currentUnadjusted'): void {
@@ -241,7 +224,14 @@ export function useD7Adjudication(options: UseD7AdjudicationOptions) {
     if (isReadonly.value) return
     const isNature = D7_NATURE_ROWS.some(([k]) => k === rowKey) || rowKey === D7_DEDUCTION_KEY
     const remark = typeof value === 'number' ? String(value) : value
-    debouncedSave(d7CellItemId(isNature ? 'nature' : 'aging', rowKey, field), { remark })
+    const block: D7Block = isNature ? 'nature' : 'aging'
+    const id = d7CellItemId(block, rowKey, field)
+    debouncedSave(id, { remark })
+    // 改派生格：同时记下此刻的派生值（snap）
+    const cell = field === 'currentUnadjusted'
+      ? _derivedCells().find((c) => c.block === block && c.rowKey === rowKey)
+      : undefined
+    if (cell) _writeCellIfChanged(`${id}-snap`, cell.derived)
   }
 
   // ─── publishAdjudicated ────────────────────────────────────────────────
@@ -266,7 +256,6 @@ export function useD7Adjudication(options: UseD7AdjudicationOptions) {
     publishAdjudicated,
     restoreDerivedValue,
     // Internal (for testing)
-    _syncDerivedCellsIntoStore: syncDerivedCellsIntoStore,
     _model: model,
     /** 试算平衡表数的两个锚点（期末推送 / 期初手工） */
     _tbItems: { current: D7_TB_CURRENT, prior: D7_TB_PRIOR },

@@ -362,8 +362,7 @@ import { useHSyncMode } from './composables/useHSyncMode'
 const H1_SYNC_ENTRY_ID = 'xlsx/gt-h1-fixed-assets'
 import {
   buildDetailSeedRows,
-  shouldSeedDetailRows,
-  mergeSeedRows,
+  seedH1DetailRows,
   type H1FourTablePrefill,
 } from './composables/h1FourTablePrefill'
 import { resolveH1ProjectContext } from './composables/h1ProjectContext'
@@ -569,18 +568,16 @@ provide('h1FourTablePrefill', fourTablePrefill)
  * - 默认仅在 H1-2 明细为空时写入，绝不覆盖审计师已录数据
  * - force=true（「重新取数」）覆盖取数行，保留手工新增行
  */
-function seedDetailFromFourTable(force = false): number {
+function seedDetailFromFourTable(force = false, persist = true): number {
   if (isReadonly.value) return 0
-  const seeds = buildDetailSeedRows(fourTablePrefill.value)
-  if (!seeds.length) return 0
-  const raw = allResponses.value.get('H1-2-rows')?.remark
-  if (!force) {
-    if (!shouldSeedDetailRows(raw)) return 0
-    persistResponse('H1-2-rows', seeds)
-    return seeds.length
-  }
-  persistResponse('H1-2-rows', mergeSeedRows(seeds, raw))
-  return seeds.length
+  // 打开底稿时 persist=false：只放进内存，H1-2 第一次编辑整表保存（spec page-4xx-and-open-without-write R2）
+  return seedH1DetailRows({
+    responses: allResponses.value,
+    seeds: buildDetailSeedRows(fourTablePrefill.value),
+    force,
+    persist,
+    persistResponse,
+  })
 }
 provide('h1SeedDetailFromFourTable', seedDetailFromFourTable)
 
@@ -756,11 +753,12 @@ watch(depreciationBranch, (b) => {
 let _refreshTimer: ReturnType<typeof setTimeout> | null = null
 function _handleAdjudicatedRefresh(): void {
   if (_refreshTimer) clearTimeout(_refreshTimer)
-  _refreshTimer = setTimeout(() => { void selfLoad() }, 400)
+  // 重新载入会冲掉只在内存里的四表种子行：载入后再放一次（仍不保存）
+  _refreshTimer = setTimeout(() => { void selfLoad().then(() => { seedDetailFromFourTable(false, false) }) }, 400)
 }
 
 onMounted(() => {
-  void selfLoad().then(() => { seedDetailFromFourTable() })
+  void selfLoad().then(() => { seedDetailFromFourTable(false, false) })
   // 版本追踪：已集成 useVersionTrail — createSnapshot 由保存流程触发
 
   // 附注/取数联动：审定数变更或 TB 更新时刷新（P1 — 修 H1 附注刷新 double no-op）

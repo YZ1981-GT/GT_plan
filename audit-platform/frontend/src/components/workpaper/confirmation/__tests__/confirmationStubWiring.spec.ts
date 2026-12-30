@@ -164,9 +164,10 @@ describe('navigateToCycleSheet 必须用 apiProxy（http 默认导出返回 Axio
 // ─── handleJumpB50 零回归 ────────────────────────────────────────────────────
 
 describe('handleJumpB50 不得被本轮改动破坏（e0-confirmation-completion 已实装）', () => {
-  it('仍走 workpapers?wp_code=B50 查询 + router.push', () => {
+  it('按编码找 B50（resolveWorkpaperByCode）+ router.push；不调不存在的项目底稿列表接口', () => {
     const body = fnBody(CODE.fraudRisk, 'doJumpB50')
-    expect(body).toContain("wp_code: 'B50'")
+    expect(body).toContain("resolveWorkpaperByCode(props.projectId, 'B50')")
+    expect(body).not.toContain('/workpapers`')
     expect(body).toContain('router.push')
     expect(body).not.toContain('console.log')
   })

@@ -558,6 +558,7 @@
 
 <script setup lang="ts">
 import WpAmountInput from '../../shared/WpAmountInput.vue'
+import { fetchRelatedPartyNames, fetchRelatedPartyTransactionSummary } from '@/services/eqcrService'
 /**
  * H2TabRelatedParty.vue — H2-17 关联交易检查表
  * 对齐致同 Excel：购入/出售双表 + 审计目标/说明/结论
@@ -565,7 +566,6 @@ import WpAmountInput from '../../shared/WpAmountInput.vue'
  */
 import { inject, toRef, computed, ref, watch, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { fetchProjectAuditYear } from '@/composables/useProjectAuditYear'
 import {
   useH2RelatedParty,
   type H2RelatedPartyRow,
@@ -575,7 +575,6 @@ import {
 } from '../../composables/useH2RelatedParty'
 import { useH2ImportExport } from '../../composables/useH2ImportExport'
 import GtIndexChip from '../../GtIndexChip.vue'
-import http from '@/utils/http'
 
 const RELATION_OPTS = ['母公司', '子公司', '联营企业', '合营企业', '关键管理人', '其他关联方']
 
@@ -623,42 +622,15 @@ onMounted(async () => {
 
 async function loadParties() {
   if (!props.projectId) return
-  try {
-    const res = await http.get(`/api/projects/${props.projectId}/related-parties`, { _silent: true } as any)
-    const parties: any[] = Array.isArray(res.data) ? res.data : (res.data?.data ?? res.data?.registries ?? [])
-    const names = parties.map((p: any) => (typeof p === 'string' ? p : p.name || p.party_name || '')).filter(Boolean)
-    if (names.length) {
-      partyOptions.value = [...new Set(names)]
-      return
-    }
-  } catch { /* fallback */ }
-  try {
-    const res = await http.get(`/api/eqcr/projects/${props.projectId}/related-parties`, { _silent: true } as any)
-    const regs: any[] = res.data?.registries ?? res.data?.data?.registries ?? []
-    partyOptions.value = [...new Set(regs.map((p: any) => p.name || p.party_name).filter(Boolean))]
-  } catch {
-    partyOptions.value = []
-  }
+  // B19 登记的关联方（原先先调 /api/projects/{项目}/related-parties，后端没有该接口、恒 404）
+  partyOptions.value = await fetchRelatedPartyNames(props.projectId)
 }
 
 async function loadA7Total() {
   if (!props.projectId) return
-  try {
-    // 取项目审计年度（原先取今年）；取不到如实提示
-    const { year, failed } = await fetchProjectAuditYear(props.projectId)
-    if (year == null) {
-      ElMessage.warning(failed ? '读取项目审计年度失败，请稍后重试' : '未设置审计年度，无法读取关联方汇总')
-      return
-    }
-    const res = await http.get(
-      `/api/projects/${props.projectId}/related-party-summary`,
-      { params: { year }, _silent: true } as any,
-    )
-    const data = res.data?.data ?? res.data
-    a7Total.value = data?.total_amount != null ? Number(data.total_amount) : null
-  } catch {
-    a7Total.value = null
-  }
+  // B19 登记的关联交易合计（原先调 /api/projects/{项目}/related-party-summary，后端没有该接口、恒 404）
+  const s = await fetchRelatedPartyTransactionSummary(props.projectId)
+  a7Total.value = s && s.total_count > 0 ? s.total_amount : null
 }
 
 function onThresholdChange(v: number | undefined) {

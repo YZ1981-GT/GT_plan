@@ -1000,12 +1000,15 @@ async def _fetch_related_party_names(
 @router.post("/api/workpapers/{wp_id}/f1/import-aux-balance")
 async def f1_import_aux_balance(
     wp_id: str,
+    persist: bool = True,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """从 tb_aux_balance（科目 1123，按往来单位维度）归集导入 F1-2 明细表。
 
     merge 语义：已存在的往来单位名称不重复导入（手工录入优先，不覆盖）。
+    ``persist=false``：不写库，响应带 ``merged_rows``，前端放进内存、第一次编辑时随明细保存
+    （spec page-4xx-and-open-without-write R2）。
     """
     wp_row = (
         await db.execute(
@@ -1044,7 +1047,8 @@ async def f1_import_aux_balance(
     new_rows = [r for r in rows_data if r["customerName"] not in existing_names]
     merged = list(existing_rows) + new_rows
 
-    await upsert_json_rows(db, wp_id, item_id, merged, field="remark")
+    if persist:
+        await upsert_json_rows(db, wp_id, item_id, merged, field="remark")
 
     first_label = ""
     if segments:
@@ -1067,7 +1071,10 @@ async def f1_import_aux_balance(
         "aux_type": aux_type,
         "related_party_hits": rp_hits,
         "rows": new_rows,
+        "persisted": persist,
     }
+    if not persist:
+        out["merged_rows"] = merged
     if truncated:
         out["truncated"] = True
         msg += f" 超过 {len(rows_data)} 行上限已截断，请按重要性补录其余单位。"

@@ -49,13 +49,18 @@ export interface Tab4State {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
-export function useB50FormData(wpId: Ref<string>) {
+export function useB50FormData(wpId: Ref<string>, projectId?: Ref<string | undefined>) {
   const allResponses = ref<Map<string, ChecklistResponse>>(new Map())
   const loading = ref(false)
   const saving = ref(false)
 
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   let pendingSave = false
+  /**
+   * 打开时算出来、还没存的值（预置科目默认循环、现铸身份的科目清单）：只放内存，
+   * 第一次用户写时并进同一批保存（spec page-4xx-and-open-without-write R2.2）。
+   */
+  const staged = new Map<string, ChecklistItem>()
 
   // ─── Load ────────────────────────────────────────────────────────────────
 
@@ -86,19 +91,33 @@ export function useB50FormData(wpId: Ref<string>) {
 
   // ─── Save ────────────────────────────────────────────────────────────────
 
+  /** 暂存打开时算出的值：写进内存供页面显示，不发请求。 */
+  function stage(items: ChecklistItem[]): void {
+    for (const item of items) {
+      staged.set(item.item_id, item)
+      allResponses.value.set(item.item_id, { ...item })
+    }
+  }
+
   async function doSave(items: ChecklistItem[]): Promise<void> {
     if (!wpId.value || items.length === 0) return
+    // 暂存值先并进来；同一条目以本次用户写为准
+    const stagedIds = [...staged.keys()]
+    const batch = new Map<string, ChecklistItem>(staged)
+    for (const item of items) batch.set(item.item_id, item)
     saving.value = true
     try {
       await api.put(`/api/workpapers/${wpId.value}/checklist-responses`, {
-        project_id: wpId.value, // 后端从 wp 关联 project
-        items: items.map((item) => ({
+        // 原先写成底稿 id：门禁按底稿反查出真实项目后判跨项目，所有保存都 404。没有项目 id 时不传，由后端反查
+        project_id: projectId?.value || undefined,
+        items: [...batch.values()].map((item) => ({
           item_id: item.item_id,
           conclusion: item.conclusion || null,
           remark: item.remark || null,
           wp_ref: item.wp_ref || null,
         })),
       })
+      for (const id of stagedIds) staged.delete(id)
     } catch (err: any) {
       const msg = err?.message || ''
       if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
@@ -232,6 +251,7 @@ export function useB50FormData(wpId: Ref<string>) {
     saveImmediate,
     saveDebouncedText,
     flushPendingSave,
+    stage,
     // Tab 数据视图
     tab1Data,
     tab2Data,

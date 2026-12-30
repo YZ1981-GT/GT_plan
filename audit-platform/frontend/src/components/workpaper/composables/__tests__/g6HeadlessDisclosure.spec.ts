@@ -220,12 +220,13 @@ describe('g6HeadlessProvider', () => {
   it('静态接线：两个 Tab 调同一套状态 / 载荷函数，国企不再内联', () => {
     const dir = resolve(__dirname, '../../g6-other-bond-investment-main/core')
     const listed = readFileSync(resolve(dir, 'G6TabDisclosureListed.vue'), 'utf-8')
-    expect(listed).toMatch(/useG6DisclosureListed\(\{ allResponses, debouncedSave, isReadonly \}\)/)
+    expect(listed).toMatch(/useG6DisclosureListed\(\{ allResponses, debouncedSave: autoSync\.trackEdit\(debouncedSave\), isReadonly \}\)/)
     expect(listed).toMatch(/buildG6ListedSyncPayload\(\s*props\.wpId,\s*props\.applicableStandards,\s*dis\.state\.value,\s*\)/)
     const soe = readFileSync(resolve(dir, 'G6TabDisclosureSOE.vue'), 'utf-8')
     expect(soe).toMatch(/useG6SoeDisclosureState\(\{ allResponses: \(\) => props\.allResponses, htmlData: \(\) => props\.htmlData \}\)/)
     expect(soe).toMatch(/soe\.buildSyncPayload\(props\.wpId\)/)
-    expect(soe).toMatch(/const hadPersisted = loadPersisted\(\)\s*refreshFromSources\(!hadPersisted\)/)
+    // 打开不写库（spec page-4xx-and-open-without-write R2）：挂载灌数只改内存，不走 refreshFromSources（它会保存）
+    expect(soe).toMatch(/const hadPersisted = loadPersisted\(\)\s*(?:\/\/[^\n]*\s*)?soe\.applySourceRows\(!hadPersisted\)/)
     expect(soe).toMatch(/soe\.applySourceRows\(force\)\s*persistStructured\(\)/)
     expect(soe).not.toMatch(/function (buildSyncData|loadPersisted|readResponse|parseJson)\b|G6_SOE_COLUMNS|sub_table_data:/)
   })

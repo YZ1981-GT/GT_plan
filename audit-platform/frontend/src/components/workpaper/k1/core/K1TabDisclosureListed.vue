@@ -1000,12 +1000,15 @@ function jumpToNote(target: DisclosureVariant): void {
   router.push(route)
 }
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const disc = useK1DisclosureListed({
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
   allResponses: toRef(props, 'allResponses'),
   isReadonly: toRef(props, 'isReadonly'),
-  onSave: (itemId, value) => emit('save', itemId, value),
+  onSave: (itemId, value) => { autoSync.noteUserEdit(); emit('save', itemId, value) },
   applicableStandards: () => props.applicableStandards,
 })
 
@@ -1153,8 +1156,6 @@ async function onAiNote(key: keyof typeof AI_SECTION_BY_NOTE | string): Promise<
 function handleReview(id: string): void {
   openReviewDialog(id)
 }
-
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 
 async function syncToDisclosureNotes() {
   await disc.syncToNotes()

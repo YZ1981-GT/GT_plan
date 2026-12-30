@@ -398,10 +398,12 @@ export const useGuidancePanelStore = defineStore('guidancePanel', () => {
     }
 
     try {
+      // 失败只在面板里提示（guidanceError），不弹全局提示
       const data = await api.get<GuidanceResponse>(url, {
         signal: controller.signal,
         headers,
-      })
+        _silent: true,
+      } as any)
       if (!isResponseCurrent(identityAtStart, currentRequestId, ownerEpochAtStart, revisionAtStart, controller)) {
         return
       }

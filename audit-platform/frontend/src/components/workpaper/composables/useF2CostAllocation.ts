@@ -80,14 +80,13 @@ export function useF2CostAllocation(opts: {
             ? parsed.products.length
             : (Array.isArray(parsed) ? parsed.length : 0)
           sheet.value = migrated
-          // 裁掉历史预留空行后写回，避免刷新又还原
+          // 只改本地 Map（自回声守卫靠它），不在打开时保存；随第一次用户编辑一起存
           if (!readonly.value && beforeCount > migrated.products.length) {
             opts.allResponses.value.set(ROWS_KEY, {
               item_id: ROWS_KEY,
               conclusion: null,
               remark: JSON.stringify(migrated),
             })
-            debounceSave()
           }
         }
       } catch { /* ignore */ }

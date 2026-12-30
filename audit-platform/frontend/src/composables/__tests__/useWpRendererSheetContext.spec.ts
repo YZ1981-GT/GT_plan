@@ -143,7 +143,7 @@ describe('Univer engine id → render-config identity', () => {
     })
   })
 
-  it('自定义 sheet 无 canonical identity 时保留真实 engine name，不猜 code/uid', () => {
+  it('自定义 sheet 无 canonical identity 时保留真实 engine name，不猜 code/uid；标为不在 render-config 清册', () => {
     expect(resolveUniverSheetContext(engineSheets, 'engine-custom', SHEETS, 'D0')).toEqual({
       sheetName: '客户自定义页',
       sheetCode: null,
@@ -151,7 +151,31 @@ describe('Univer engine id → render-config identity', () => {
       sheetUidNullReason: 'display_name_not_identity',
       host: 'univer',
       wholeWorkbook: false,
+      inRenderManifest: false,
     })
     expect(resolveUniverSheetContext(engineSheets, 'missing-id', SHEETS, 'D0')).toBeNull()
+  })
+
+  it('render-config 不给页签清单（B15 这类）⇒ 每个 Univer 页签都标为清册外', () => {
+    expect(resolveUniverSheetContext(engineSheets, 'engine-1', [], 'B15')?.inRenderManifest).toBe(false)
+  })
+})
+
+describe('编制指引的页签身份（spec page-4xx-and-open-without-write R1.6）', () => {
+  it('HTML 页面自带的虚拟页签（F1-CONF）⇒ 清册外；清册内页签不带该字段', () => {
+    const virtual = sheet('函证程序F1-CONF', null, 'f1-prepayment', { virtual: true, confirmation_procedure: true })
+    expect(resolveWorkpaperSheetContext('wp-1', 'wp-1', virtual.sheet_name, virtual, false, 'F1')?.inRenderManifest).toBe(false)
+    expect(resolveWorkpaperSheetContext('wp-1', 'wp-1', SHEETS[1].sheet_name, SHEETS[1], false, 'D0'))
+      .not.toHaveProperty('inRenderManifest')
+    // 整册本来就请求整本说明，不另标
+    expect(resolveWorkpaperSheetContext('wp-1', 'wp-1', '__whole_excel__', null, true, 'D0'))
+      .not.toHaveProperty('inRenderManifest')
+  })
+
+  it('WorkpaperEditor 把清册外页签按整本底稿交给编制指引面板', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const src = readFileSync(resolve(__dirname, '../../views/WorkpaperEditor.vue'), 'utf-8')
+    expect(src).toContain(':whole-workbook="activeSheetContext.wholeWorkbook || activeSheetContext.inRenderManifest === false"')
   })
 })

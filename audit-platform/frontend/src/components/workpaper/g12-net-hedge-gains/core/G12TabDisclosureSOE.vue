@@ -125,18 +125,20 @@ const props = defineProps<{
   debouncedSave: (id: string, d: Partial<ChecklistResponse>) => void
 }>()
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const dis = useG12Disclosure({
   variant: 'soe',
   allResponses: toRef(props, 'allResponses'),
   wpId: toRef(props, 'wpId'),
   isReadonly: computed(() => props.isReadonly),
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
 })
 
 const wf = useG12CoreWorkflow({ allResponses: toRef(props, 'allResponses'), pageCode: '附注国企' })
 
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 
 async function syncToDisclosureNotes(): Promise<void> {
   if (isSyncing.value || props.isReadonly || !props.projectId) return

@@ -160,7 +160,11 @@ class WpProgressService:
             return {"total_items": 0, "completed_items": 0, "rate": 0, "by_wp": {}}
 
     async def get_overdue(self, project_id: UUID, days: int = 7) -> list[dict]:
-        """超期底稿预警"""
+        """超期底稿预警。
+
+        已整张裁剪的底稿不计入，口径与 ``get_progress`` 的「底稿总数（裁剪后）」相同
+        （spec page-load-recovery-overdue-new-window R3.1）；读裁剪失败时按未裁剪统计。
+        """
         cutoff = date.today() - timedelta(days=days)
         q = (
             sa.select(
@@ -185,6 +189,7 @@ class WpProgressService:
             .order_by(WpIndex.created_at)
         )
         rows = (await self.db.execute(q)).all()
+        is_trimmed, _unavailable = await self._trimmed_predicate(project_id)
         return [
             {
                 "wp_index_id": str(r.wp_index_id),
@@ -197,6 +202,7 @@ class WpProgressService:
                 "overdue_days": (date.today() - r.created_at.date()).days if r.created_at else days,
             }
             for r in rows
+            if not is_trimmed(r.wp_code)
         ]
 
     async def get_cross_refs(self, project_id: UUID) -> list[dict]:

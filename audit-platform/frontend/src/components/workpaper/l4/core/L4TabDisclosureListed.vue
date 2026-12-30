@@ -158,23 +158,24 @@ const conclusion = ref('')
 
 function saveItem(index: number) {
   const item = disclosureItems.value[index]
-  formData.debouncedSave(`L4-disc-listed-${item.seq}`, {
+  autoSync.trackEdit(formData.debouncedSave)(`L4-disc-listed-${item.seq}`, {
     conclusion: item.isConsistent || null,
     remark: JSON.stringify({ noteContent: item.noteContent, diffNote: item.diffNote }),
   })
 }
 
 function saveNoteText() {
-  formData.debouncedSave('L4-disc-listed-noteText', { remark: noteText.value || null })
+  autoSync.trackEdit(formData.debouncedSave)('L4-disc-listed-noteText', { remark: noteText.value || null })
 }
 
 function saveConclusion() {
-  formData.debouncedSave('L4-disc-listed-conclusion', { remark: conclusion.value || null })
+  autoSync.trackEdit(formData.debouncedSave)('L4-disc-listed-conclusion', { remark: conclusion.value || null })
 }
 
 // ─── 附注同步链路（spec l-cycle-…completion R5.7）────────────────────────────
 
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 
 let disclosureHydrated = false
 

@@ -251,6 +251,9 @@ const variantOptions = [
   { label: '国企版', value: 'soe' },
 ]
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const {
   listedSections, soeSections,
   activeVariant, addDynamicRow, removeDynamicRow, noteTexts,
@@ -260,7 +263,7 @@ const {
   wpId: computed(() => props.wpId) as unknown as Ref<string>,
   projectId: computed(() => props.projectId) as unknown as Ref<string>,
   saveImmediate: async () => {},
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
 })
 
 // Initialize variant from prop if provided
@@ -268,8 +271,6 @@ if (props.variant) {
   activeVariant.value = props.variant
 }
 
-// ─── 保存后自动同步到附注（防抖/非阻塞/失败静默）──────────────────────────────
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 onBeforeUnmount(() => autoSync.cancelPending())
 watch(
   [listedSections, soeSections, noteTexts],

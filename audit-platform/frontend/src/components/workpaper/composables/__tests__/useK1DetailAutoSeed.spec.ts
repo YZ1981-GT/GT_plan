@@ -65,7 +65,7 @@ describe('autoSeedK1DetailFromAux', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
-  it('空表 + 归集成功（imported>0） → 调端点一次 + reload 一次', async () => {
+  it('空表 + 归集成功（imported>0）、后端不认 persist（照旧落库、无 merged_rows）→ 调端点一次 + reload 一次', async () => {
     vi.mocked(http.post).mockResolvedValue({
       data: { data: { imported_count: 3, message: 'ok' } },
     })
@@ -79,6 +79,20 @@ describe('autoSeedK1DetailFromAux', () => {
     )
     expect(reload).toHaveBeenCalledTimes(1)
     expect(out).toEqual({ imported: 3, skipped: false, message: 'ok' })
+  })
+
+  it('空表：带 persist=false 请求，归集结果只放本地 K1-2-detail-rows、不 reload（spec page-4xx-and-open-without-write R2）', async () => {
+    const merged = [{ id: 'r1', counterparty: '甲' }]
+    vi.mocked(http.post).mockResolvedValue({
+      data: { data: { imported_count: 1, persisted: false, merged_rows: merged, message: 'ok' } },
+    })
+    const reload = vi.fn()
+    const m = new Map<string, any>()
+    const out = await autoSeedK1DetailFromAux({ wpId: 'wp-1', allResponses: m, reload })
+    expect(vi.mocked(http.post).mock.calls[0][2]).toMatchObject({ params: { persist: false } })
+    expect(reload).not.toHaveBeenCalled()
+    expect(JSON.parse(m.get(K1_DETAIL_ITEM_ID).remark)).toEqual(merged)
+    expect(out.imported).toBe(1)
   })
 
   it('空表 + 归集为 0 → 调端点但不 reload', async () => {

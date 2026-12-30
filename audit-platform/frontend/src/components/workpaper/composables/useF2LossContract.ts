@@ -49,18 +49,13 @@ export function useF2LossContract(opts: {
             ? parsed.projects.length
             : (Array.isArray(parsed) ? parsed.length : 0)
           sheet.value = migrated
-          // 清理历史预留空行后立即写回，避免刷新时再次出现。
+          // 只改本地 Map（自回声守卫靠它），不在打开时保存；随第一次用户编辑一起存
           if (!readonly.value && beforeCount > migrated.projects.length) {
             opts.allResponses.value.set(ROWS_KEY, {
               item_id: ROWS_KEY,
               conclusion: null,
               remark: JSON.stringify(migrated),
             })
-            if (debounceTimer) clearTimeout(debounceTimer)
-            debounceTimer = setTimeout(() => {
-              debounceTimer = null
-              flushSave()
-            }, 300)
           }
         }
       } catch { /* ignore */ }

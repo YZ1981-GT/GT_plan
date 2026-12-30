@@ -150,3 +150,73 @@ describe('useF1Analysis.fillCrossCycleFromTb（从试算表带入锚点余额）
     expect(r.payableFilled).toBe(false)
   })
 })
+
+// spec page-4xx-and-open-without-write：打开时从试算表带入锚点只进内存
+describe('useF1Analysis 打开时带入锚点不写库', () => {
+  async function setupWithSave() {
+    const { ref, nextTick } = await import('vue')
+    const { useF1Analysis } = await import('../useF1Analysis')
+    const allResponses = ref(new Map<string, any>())
+    const saves: Array<[string, any]> = []
+    const api = useF1Analysis({
+      allResponses: allResponses as any,
+      wpId: ref('wp1') as any,
+      projectId: ref('p1') as any,
+      saveImmediate: async () => {},
+      debouncedSave: (id: string, data: any) => { saves.push([id, data]) },
+      crossSheet: {} as any,
+      isReadonly: ref(false) as any,
+    })
+    return { api, saves, allResponses, nextTick }
+  }
+
+  it('persist=false：填入显示，不保存', async () => {
+    const { api, saves } = await setupWithSave()
+    const r = api.fillCrossCycleFromTb({ inventoryBalance: 1000, payableBalance: 500 }, { persist: false })
+    expect(r.inventoryFilled).toBe(true)
+    expect(api.payableBalance.value.current).toBe(500)
+    expect(saves).toEqual([])
+  })
+
+  it('第一次用户编辑时带入值随整包保存', async () => {
+    const { api, saves } = await setupWithSave()
+    api.fillCrossCycleFromTb({ inventoryBalance: 1000, payableBalance: 500 }, { persist: false })
+    api.updateInventoryPurchase('current', 7)
+    expect(saves).toHaveLength(1)
+    const pack = JSON.parse(saves[0][1].remark)
+    expect(pack.inventoryBalance.current).toBe(1000)
+    expect(pack.payableBalance.current).toBe(500)
+  })
+
+  it('重新载入（库里仍无锚点）后带入值仍在', async () => {
+    const { api, allResponses, nextTick, saves } = await setupWithSave()
+    api.fillCrossCycleFromTb({ inventoryBalance: 1000, payableBalance: 500 }, { persist: false })
+    allResponses.value = new Map([['F1-ana-pack', { item_id: 'F1-ana-pack', conclusion: null, remark: JSON.stringify({ conclusion: '旧结论' }) }]])
+    await nextTick()
+    expect(api.payableBalance.value.current).toBe(500)
+    expect(saves).toEqual([])
+  })
+
+  it('用户点「从试算表带入」（默认）照常保存', async () => {
+    const { api, saves } = await setupWithSave()
+    api.fillCrossCycleFromTb({ inventoryBalance: 1000, payableBalance: 0 })
+    expect(saves).toHaveLength(1)
+  })
+
+  it('保存过之后重新载入不再套打开时的带入（以库为准）', async () => {
+    const { api, allResponses, nextTick } = await setupWithSave()
+    api.fillCrossCycleFromTb({ inventoryBalance: 1000, payableBalance: 500 }, { persist: false })
+    api.updatePayableBalance('current', 0)
+    allResponses.value = new Map([['F1-ana-pack', { item_id: 'F1-ana-pack', conclusion: null, remark: JSON.stringify({ conclusion: '' }) }]])
+    await nextTick()
+    expect(api.payableBalance.value.current).toBe(0)
+  })
+
+  it('F1TabAnalysis 挂载时传 persist: false', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const src = readFileSync(resolve(__dirname, '../../f1/F1TabAnalysis.vue'), 'utf-8')
+    const mounted = src.slice(src.indexOf('onMounted(() => {'))
+    expect(mounted.slice(0, mounted.indexOf('\n})'))).toContain('{ persist: false }')
+  })
+})

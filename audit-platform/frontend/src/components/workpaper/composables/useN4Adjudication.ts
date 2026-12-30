@@ -104,6 +104,12 @@ const DEFAULT_TAX_TYPES: Array<{ taxType: string }> = [
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+/** 四表带入的来源：按税种的子科目发生额，没有子科目时用总额落「其他」行。 */
+export interface TbSeedSource {
+  prefill?: Record<string, number> | null
+  totalAmount?: number
+}
+
 export function useN4Adjudication(params: UseN4AdjudicationParams) {
   const { allResponses, projectId, wpId, isReadonly, onSave, writebackTB } = params
 
@@ -116,12 +122,19 @@ export function useN4Adjudication(params: UseN4AdjudicationParams) {
 
   // ─── Load ──────────────────────────────────────────────────────────────────
 
+  /**
+   * 打开时静默带入的四表来源（只放内存、未保存）。`allResponses` 一变就会按库里数据重建行，
+   * 没存过行清单时要把它再填回去，否则用户保存别的字段时预填数会消失。
+   */
+  let memorySeed: TbSeedSource | null = null
+
   function initFromResponses(): void {
     const raw = _getJson(ROWS_KEY)
     if (Array.isArray(raw) && raw.length > 0) {
       rows.value = raw.map(_normalizeRow)
     } else {
       rows.value = _buildDefaultRows()
+      if (memorySeed && _fillFromTb(memorySeed).filled > 0) for (const r of rows.value) _recalcRow(r)
     }
     auditNote.value = _getString(`${ITEM_PREFIX}-audit-note`)
     auditConclusion.value = _getString(`${ITEM_PREFIX}-audit-conclusion`)
@@ -189,10 +202,26 @@ export function useN4Adjudication(params: UseN4AdjudicationParams) {
    *
    * @returns `{ filled, total, byTaxType }` 供调用方提示
    */
-  function pullFromTB(source: {
-    prefill?: Record<string, number> | null
-    totalAmount?: number
-  }): { filled: number; total: number; byTaxType: boolean } {
+  function pullFromTB(
+    source: TbSeedSource,
+    /** `persist: false` = 打开时静默带入：只改内存，第一次编辑时随行清单保存（spec page-4xx-and-open-without-write R2） */
+    opts: { persist?: boolean } = {},
+  ): { filled: number; total: number; byTaxType: boolean } {
+    const result = _fillFromTb(source)
+    if (result.filled > 0) {
+      for (const r of rows.value) _recalcRow(r)
+      if (opts.persist === false) {
+        memorySeed = source
+      } else {
+        isChanged.value = true
+        _persist()
+      }
+    }
+    return result
+  }
+
+  /** 按四表来源填空行（不保存）。 */
+  function _fillFromTb(source: TbSeedSource): { filled: number; total: number; byTaxType: boolean } {
     const prefill = source.prefill || {}
     const hasPrefill = Object.keys(prefill).length > 0
     let filled = 0
@@ -221,11 +250,6 @@ export function useN4Adjudication(params: UseN4AdjudicationParams) {
       }
     }
 
-    if (filled > 0) {
-      for (const r of rows.value) _recalcRow(r)
-      isChanged.value = true
-      _persist()
-    }
     return { filled, total: roundCents(total), byTaxType: hasPrefill }
   }
 

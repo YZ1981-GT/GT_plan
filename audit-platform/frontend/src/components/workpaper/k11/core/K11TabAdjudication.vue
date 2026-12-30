@@ -372,7 +372,7 @@
  * Requirements: 2.1-2.8
  */
 import WpFourTableSourcePanel from '../../shared/WpFourTableSourcePanel.vue'
-import { computed, toRef, watch, onMounted, type Ref } from 'vue'
+import { computed, toRef, watch, type Ref } from 'vue'
 import { MagicStick, CircleCheckFilled, WarningFilled, Download } from '@element-plus/icons-vue'
 import { useK11Adjudication, type K11AdjRow } from '../../composables/useK11Adjudication'
 import { useK11AiGenerate } from '../../composables/useK11AiGenerate'
@@ -401,6 +401,9 @@ const emit = defineEmits<{
   (e: 'navigate-sheet', sheetName: string): void
 }>()
 
+/** 本页有过用户写入才上报勾稽：打开、加载引起的勾稽变化不写服务端缓存（spec page-4xx-and-open-without-write R2） */
+let userWrote = false
+
 // ─── Composable wiring ───────────────────────────────────────────────────────
 
 const {
@@ -421,6 +424,7 @@ const {
   isReadonly: toRef(props, 'isReadonly') as Ref<boolean>,
   prefill: computed(() => props.prefill ?? []) as Ref<Array<{ name: string; unadjustedDebit: number; unadjustedCredit: number }>>,
   onSave: (itemId: string, value: any) => {
+    userWrote = true
     emit('save', itemId, value)
   },
 })
@@ -506,7 +510,7 @@ function buildAdjustmentReconItems(): AuditCheckItemInput[] {
 
 let reportTimer: ReturnType<typeof setTimeout> | null = null
 function scheduleAuditCheckReport(): void {
-  if (props.isReadonly) return
+  if (props.isReadonly || !userWrote) return
   if (reportTimer) clearTimeout(reportTimer)
   reportTimer = setTimeout(() => {
     void reportAuditChecks(props.projectId, props.wpId, 'tb_recon', buildTbReconItems())
@@ -516,7 +520,6 @@ function scheduleAuditCheckReport(): void {
 
 // 保存成功后（勾稽 computed 随 allResponses / 编辑变化）debounce 上报
 watch([tbReconcile, adjustmentReconcile], () => scheduleAuditCheckReport())
-onMounted(() => scheduleAuditCheckReport())
 
 /** 变动率>±30%异常判定 */
 const CHANGE_RATE_THRESHOLD = 0.3

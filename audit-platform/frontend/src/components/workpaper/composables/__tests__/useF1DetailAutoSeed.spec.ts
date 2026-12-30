@@ -4,7 +4,7 @@
  * 覆盖：
  *  Property 1  空表判定：无/[]/null/{}/空数组 → 可 seed；非空数组/不可解析 → 不 seed
  *  Property 2  手工优先：F1-det-rows 已有行 → 不调端点、不 reload
- *  Property 3  空表 + 端点返回行 → 落库后 reload 级联；返回真
+ *  Property 3  空表 + 端点返回行 → persist=false 只放本地（不 reload）；后端不认参数时退回 reload；返回真
  *  Property 4  fail-open：只读 / 无 wpId / 端点异常 / 返回 0 行 → 不 reload、返回假
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -78,15 +78,25 @@ describe('autoSeedF1DetailFromAux — 编排', () => {
     expect(reloadAll).not.toHaveBeenCalled()
   })
 
-  it('Property 3 空表 + 端点返回行 → reload 级联、返回真', async () => {
-    postMock.mockResolvedValue({ data: { rows: [{ customerName: 'A公司' }] } })
+  it('Property 3 空表：带 persist=false 请求，归集结果只放本地 F1-det-rows，不 reload（spec page-4xx-and-open-without-write R2）', async () => {
+    const merged = [{ rowId: 'r1', customerName: 'A公司' }]
+    postMock.mockResolvedValue({ data: { rows: merged, merged_rows: merged, persisted: false } })
     const { deps, reloadAll } = setup({ detRemark: '[]' })
     const ran = await autoSeedF1DetailFromAux(deps)
     expect(ran).toBe(true)
     expect(postMock).toHaveBeenCalledWith(
       '/api/workpapers/wp-1/f1/import-aux-balance',
       { project_id: 'proj-1' },
+      expect.objectContaining({ params: { persist: false } }),
     )
+    expect(reloadAll).not.toHaveBeenCalled()
+    expect(JSON.parse(deps.allResponses.value.get('F1-det-rows')!.remark!)).toEqual(merged)
+  })
+
+  it('Property 3b 后端不认 persist（照旧落库、无 merged_rows）→ 退回 reload', async () => {
+    postMock.mockResolvedValue({ data: { rows: [{ customerName: 'A公司' }] } })
+    const { deps, reloadAll } = setup({ detRemark: '[]' })
+    expect(await autoSeedF1DetailFromAux(deps)).toBe(true)
     expect(reloadAll).toHaveBeenCalledTimes(1)
   })
 

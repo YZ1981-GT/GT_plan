@@ -259,9 +259,9 @@ export function useD1FormData(wpId: Ref<string>, projectId?: Ref<string>) {
     try {
       const wpIndex = await getWpIndex(projectId.value)
       const subWp = wpIndex.find((w: any) => w.wp_code === subWpCode)
-      if (!subWp) return {}
+      if (!subWp?.wp_id) return {} // 条目 id 是索引 id，底稿 id 在 wp_id
 
-      const res = await api.get(`/api/workpapers/${subWp.id}/checklist-responses`)
+      const res = await api.get(`/api/workpapers/${subWp.wp_id}/checklist-responses`)
       const responses: any[] = Array.isArray(res) ? res : (res?.data ?? [])
       const result: Record<string, string | number> = {}
       for (const r of responses) {

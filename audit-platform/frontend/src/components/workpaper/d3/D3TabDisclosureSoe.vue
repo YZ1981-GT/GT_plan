@@ -198,7 +198,8 @@ const applicableStandardsRef = computed<string[]>(() => {
 }) as unknown as Ref<string[]>
 
 // ─── 保存后自动同步到附注（防抖/非阻塞/失败静默）──────────────────────────────
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 onBeforeUnmount(() => autoSync.cancelPending())
 
 const {
@@ -214,8 +215,8 @@ const {
   allResponses: allResponsesRef,
   wpId: wpIdRef,
   projectId: projectIdRef,
-  saveImmediate: props.saveImmediate,
-  debouncedSave: props.debouncedSave,
+  saveImmediate: autoSync.trackEdit(props.saveImmediate),
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
   crossSheet: props.crossSheet,
   isReadonly: computed(() => props.isReadonly) as unknown as Ref<boolean>,
   applicableStandards: applicableStandardsRef,

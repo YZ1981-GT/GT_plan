@@ -208,9 +208,10 @@ describe('B22B 控制矩阵 — P3 带入仅填空', () => {
   ]
 
   function stubB22AGets() {
-    mockGet.mockImplementation((url: string) => {
-      if (url.includes('/projects/') && url.includes('/workpapers')) {
-        return Promise.resolve([{ id: 'b22a-wp-id' }])
+    // 按编码找底稿走 wp-id-by-code（原夹具 mock 的 /api/projects/{项目}/workpapers 后端不存在）
+    mockGet.mockImplementation((url: string, cfg?: any) => {
+      if (url === '/api/custom-query/wp-id-by-code' && cfg?.params?.wp_code === 'B22A') {
+        return Promise.resolve({ wp_id: 'b22a-wp-id' })
       }
       if (url.includes('/api/workpapers/b22a-wp-id/checklist-responses')) {
         return Promise.resolve(b22aResponses)

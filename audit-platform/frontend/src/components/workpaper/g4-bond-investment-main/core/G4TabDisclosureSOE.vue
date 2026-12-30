@@ -580,6 +580,7 @@ const { generateAndConfirm, aiAvailable, loading: aiLoading } = useG4MainAiGener
 async function saveAudit(key: string, val: string): Promise<void> {
 
   if (props.isReadonly) return
+  autoSync.noteUserEdit()
 
   try {
 
@@ -607,7 +608,8 @@ const { sections, stageBlocks, stageNoteText, loadFromHtmlData, buildSyncSnapsho
 //    「本期计提、收回或转回的减值准备情况」在底稿里无对应字段 → 不推
 //    （见 `g4NoteSectionMap.G4_NOT_SYNCED_TABLES`，宁缺勿造）。
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 
 async function syncToDisclosureNotes(): Promise<void> {
   if (isSyncing.value || props.isReadonly || !props.projectId) return

@@ -102,8 +102,8 @@ describe('k12HeadlessProvider', () => {
     expect(cfg).toMatchObject({ _silent: true })
     const tab = await tabRun('listed')
     expect(J(sent)).toBe(J(tab.payload))
-    // Tab 挂载时审定表命中的两行照旧逐行保存；离屏同一步只改内存
-    expect(tab.saves).toEqual(['K12-disc-listed-row-0', 'K12-disc-listed-row-1'])
+    // 打开不写库（spec page-4xx-and-open-without-write R2）：Tab 挂载取数与离屏同一步都只改内存
+    expect(tab.saves).toEqual([])
     expect(sent.sub_table_data['营业外收入']).toEqual([
       { label: '与日常活动无关的政府补助', current_amount: 1200, prior_amount: 500, non_recurring_amount: 0 },
       { label: '捐赠利得', current_amount: 800, prior_amount: 300, non_recurring_amount: 800 },
@@ -121,7 +121,7 @@ describe('k12HeadlessProvider', () => {
     const sent = h.post.mock.calls[0][1]
     const tab = await tabRun('soe')
     expect(J(sent)).toBe(J(tab.payload))
-    expect(tab.saves).toEqual(['K12-disc-soe-row-0', 'K12-disc-soe-row-1'])
+    expect(tab.saves).toEqual([])
     const rows = sent.sub_table_data['营业外收入'] as Array<Record<string, unknown>>
     expect(rows.find((r) => r.label === '碳排放配额出售利得'))
       .toEqual({ label: '碳排放配额出售利得', current_amount: 70, prior_amount: 0, non_recurring_amount: 70 })
@@ -137,7 +137,7 @@ describe('k12HeadlessProvider', () => {
     for (const [file, variant] of [['K12TabDisclosureListed.vue', 'listed'], ['K12TabDisclosureSoe.vue', 'soe']]) {
       const src = readFileSync(resolve(dir, file), 'utf-8')
       expect(src, file).toContain(`loadK12DisclosureState(props.allResponses, '${variant}')`)
-      expect(src, file).toContain('applyK12AutoFill(disclosureRows.value, props.allResponses, handleRowChange)')
+      expect(src, file).toContain('applyK12AutoFill(disclosureRows.value, props.allResponses, persist ? handleRowChange : (row) => stagedRows.add(row))')
       expect(src, file).toContain(
         `buildK12SyncPayload('${variant}', props.wpId || '', k12DisclosureSyncRows(disclosureRows.value), narrativeText.value)`,
       )

@@ -515,7 +515,8 @@ const emit = defineEmits<{
   (e: 'navigate-sheet', sheetName: string): void
 }>()
 
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 
 const openReviewDialog = inject<(section: string) => void>('openReviewDialog', () => {})
 const { year: auditYear } = useAuditContext()
@@ -541,7 +542,7 @@ const {
   allResponses: computed(() => props.allResponses) as any,
   wpId: toRef(props, 'wpId'),
   projectId: toRef(props, 'projectId'),
-  getValue, setValue, saveImmediate,
+  getValue, setValue: autoSync.trackEdit(setValue), saveImmediate: autoSync.trackEdit(saveImmediate),
   measurementModel: toRef(props, 'measurementModel') as any,
   variant: ref('listed') as any,
   disclosureAutoFill: crossSheet.disclosureAutoFill,

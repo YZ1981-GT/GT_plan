@@ -38,7 +38,7 @@ const emit = defineEmits<{ (e: 'save'): void; (e: 'completed'): void }>()
 const wpIdRef = toRef(props, 'wpId')
 const externalReadonly = toRef(props, 'readonly')
 
-const { allResponses, loading, saving, loadAll, saveImmediate, saveDebouncedText, flushPendingSave } = useB30FormData(wpIdRef)
+const { allResponses, loading, saving, loadAll, saveImmediate, saveDebouncedText, flushPendingSave } = useB30FormData(wpIdRef, toRef(props, 'projectId'))
 const {
   treeData, treeNodeCount, treeMaxDepth,
   addComponent, removeComponent, moveComponent, updateComponent,
@@ -98,7 +98,7 @@ const attachmentWpIdMap = computed<Record<string, string>>(() => {
   const map: Record<string, string> = {}
   for (const item of attachmentWpIndex.value) {
     if (item.wp_code && /^B30-(1-2-1|2A|2B|8|12|13-1|15)$/.test(item.wp_code)) {
-      map[item.wp_code] = item.id
+      if (item.wp_id) map[item.wp_code] = item.wp_id
     }
   }
   return map

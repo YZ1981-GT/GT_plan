@@ -134,6 +134,9 @@ defineEmits<{ (e: 'navigate', sheetName: string): void }>()
 const formData = inject<ReturnType<typeof useL3FormData>>('l3FormData')!
 const router = useRouter()
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const {
   classificationRows,
   currentPortionRows,
@@ -143,7 +146,7 @@ const {
   extensionNote,
   conclusion,
   updateNote,
-} = useL3Disclosure(formData.allResponses, formData.debouncedSave, 'soe')
+} = useL3Disclosure(formData.allResponses, autoSync.trackEdit(formData.debouncedSave), 'soe')
 
 function handleAdjudicatedRefresh(): void {
   formData.loadData()
@@ -190,7 +193,6 @@ function jumpToNote(variant: 'listed' | 'soe') {
 }
 
 // ─── 保存后自动同步（防抖/非阻塞/失败静默）──────────────────────────────────
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 onBeforeUnmount(() => autoSync.cancelPending())
 watch(
   [classificationRows, currentPortionRows, repaidNote, extensionNote, conclusion],

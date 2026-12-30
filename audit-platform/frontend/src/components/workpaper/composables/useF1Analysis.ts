@@ -492,9 +492,12 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
 
   const pack = ref<AnalysisPack>(emptyPack())
   let hydrating = false
+  /** 打开时从试算表带入、还没保存的锚点：重新载入后再放一次，第一次用户保存时随整包存下 */
+  let unsavedTbPrefill: { inventoryBalance?: number; payableBalance?: number } | null = null
 
   function persist(): void {
     if (hydrating || isReadonly.value) return
+    unsavedTbPrefill = null
     debouncedSave(ITEM_ID_PACK, { remark: JSON.stringify(pack.value) })
   }
 
@@ -516,6 +519,7 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
           next.conclusion = allResponses.value.get(LEGACY_CONCLUSION)?.remark || ''
           pack.value = next
         }
+        if (unsavedTbPrefill) applyTbAnchors(unsavedTbPrefill)
       } finally {
         hydrating = false
       }
@@ -890,11 +894,28 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
    * - 应付账款期末余额 2202（对照 F4，后端已取绝对值正数）
    * 仅在锚点当前为空时填入，不覆盖已录入值；采购额仍需手工/从 F2 录入。
    */
-  function fillCrossCycleFromTb(ctx: { inventoryBalance?: number; payableBalance?: number }): {
+  function fillCrossCycleFromTb(
+    ctx: { inventoryBalance?: number; payableBalance?: number },
+    opts?: { persist?: boolean },
+  ): {
     inventoryFilled: boolean
     payableFilled: boolean
   } {
     if (isReadonly.value) return { inventoryFilled: false, payableFilled: false }
+    const r = applyTbAnchors(ctx)
+    if (r.inventoryFilled || r.payableFilled) {
+      // persist=false：打开页面时的自动带入，只进内存
+      if (opts?.persist === false) unsavedTbPrefill = ctx
+      else persist()
+    }
+    return r
+  }
+
+  /** 锚点为空时按试算表填入（只改内存） */
+  function applyTbAnchors(ctx: { inventoryBalance?: number; payableBalance?: number }): {
+    inventoryFilled: boolean
+    payableFilled: boolean
+  } {
     const inv = parseNum(ctx.inventoryBalance)
     const pay = parseNum(ctx.payableBalance)
     let inventoryFilled = false
@@ -908,10 +929,7 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
       next.payableBalance = { ...next.payableBalance, current: pay }
       payableFilled = true
     }
-    if (inventoryFilled || payableFilled) {
-      pack.value = next
-      persist()
-    }
+    if (inventoryFilled || payableFilled) pack.value = next
     return { inventoryFilled, payableFilled }
   }
 

@@ -294,7 +294,7 @@
         :sheet-uid="activeSheetContext.sheetUid"
         :sheet-uid-null-reason="activeSheetContext.sheetUidNullReason"
         :host="activeSheetContext.host"
-        :whole-workbook="activeSheetContext.wholeWorkbook"
+        :whole-workbook="activeSheetContext.wholeWorkbook || activeSheetContext.inRenderManifest === false"
         :owner-epoch="activeSheetContext.ownerEpoch ?? 0"
         :context-revision="activeSheetContext.contextRevision ?? 0"
       />

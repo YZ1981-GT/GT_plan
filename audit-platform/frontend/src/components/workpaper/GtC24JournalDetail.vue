@@ -1037,7 +1037,8 @@ async function loadFromLedger(silent = false): Promise<void> {
       ElMessage.success(`成功加载 ${cached.length.toLocaleString()} 条分录${hasCached ? '（缓存）' : ''}，正在运行分析...${suffix}`)
     }
     runAllAnalytics()
-    debounceSave()
+    // silent = 打开页面时的自动拉取：只算不存（来源与分析结果随用户第一次改动一起保存）
+    if (!silent) debounceSave()
   } catch (err: any) {
     if (!silent) {
       const isTimeout = err?.code === 'ECONNABORTED' || err?.message?.includes('timeout')
@@ -1055,7 +1056,7 @@ async function loadFromLedger(silent = false): Promise<void> {
         journalEntries.value = partial.map(r => mapLedgerRow(r as unknown as Record<string, unknown>))
         journalDataSource.value = 'ledger'
         runAllAnalytics()
-        debounceSave()
+        if (!silent) debounceSave()
         if (!silent) {
           ElMessage.warning(`已加载部分分录（${partial.length.toLocaleString()} 条），可能不完整`)
         }

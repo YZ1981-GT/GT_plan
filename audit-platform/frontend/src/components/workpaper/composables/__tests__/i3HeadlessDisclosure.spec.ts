@@ -193,7 +193,7 @@ describe('i3HeadlessProvider', () => {
     for (const [file, variant] of [['I3TabDisclosureListed.vue', 'Listed'], ['I3TabDisclosureSoe.vue', 'Soe']] as const) {
       const src = readFileSync(resolve(WP, `i3/core/${file}`), 'utf-8')
       expect(src).toContain('crossSheetAutoFill: computed(() => props.crossSheetAutoFill ?? {}),')
-      expect(src).toMatch(/onMounted\(\(\) => \{\s*applyAutoFill\(\)/)
+      expect(src).toMatch(/onMounted\(\(\) => \{\s*(?:\/\/[^\n]*\s*)?applyAutoFill\(\{ persist: false \}\)/)
       expect(src).toContain('const snap = getSyncSnapshot()')
       expect(src).toContain(`buildI3${variant}SyncPayloads(props.wpId, props.applicableStandards || [], snap)`)
     }

@@ -65,6 +65,12 @@ export interface WpListContextData {
    * 由 `?filter=stale` 进入（联动状态横条「查看详情」）或筛选栏勾选开启。
    */
   filterStale: Ref<boolean>
+  /** 仅看逾期底稿（`?filter=overdue`，项目看板「逾期底稿」进入；spec page-load-recovery-overdue-new-window R3） */
+  filterOverdue?: Ref<boolean>
+  /** 逾期底稿的 wp_index_id 集合（取自逾期接口，与看板同源）；未取到为 null，此时不筛 */
+  overdueIndexIds?: Ref<Set<string> | null>
+  /** 逾期清单读取失败的原因（空串 = 没失败） */
+  overdueLoadError?: Ref<string>
   /** 'active' = 仅活跃 / 'all' = 含已裁剪 */
   showTrimmedFilter: ComputedRef<'active' | 'all'>
   /** 「显示已裁剪」开关（可写）：有生效 C 类一键裁剪时已整张裁掉的底稿默认隐藏，动过开关后以用户为准 */

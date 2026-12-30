@@ -116,23 +116,60 @@ export function useK2Adjudication(
   /** 🔴 孤儿但**有值**的 per-row 键（不自动删，交人工确认） */
   const orphanKeysWithValue = ref<string[]>([])
 
+  // ─── 打开时的改动只进内存（随本页签第一次用户写一起保存） ─────────────────
+  // 打开底稿 / 重新载入时的迁移与四表预填只写本地 Map；用户第一次真正改动时
+  // `flushSeed()` 把它们补存。换了 Map（重新载入）时暂存随旧 Map 作废，由 watch 重放。
+
+  /** 已写进本地 Map、还没保存的字段键 */
+  const pendingSeedIds = new Set<string>()
+  /** 行清单已改进本地 Map、还没保存 */
+  let pendingRowDefs = false
+  /** 暂存对应的那张 Map */
+  let stagedMap: Map<string, any> | null = null
+
   // ─── 行清单加载 / 持久化 ───────────────────────────────────────────────────
 
-  function persistRowDefs(): void {
+  function writeRowDefs(stage: boolean): void {
     const payload = serializeRows(rowDefs.value)
     allResponses.value.set(ROWS_ITEM_ID, {
       item_id: ROWS_ITEM_ID,
       conclusion: null,
       remark: payload,
     })
+    if (stage) {
+      pendingRowDefs = true
+      return
+    }
+    pendingRowDefs = false
     options?.onSave?.(ROWS_ITEM_ID, payload)
+  }
+
+  function persistRowDefs(): void {
+    writeRowDefs(false)
+  }
+
+  /** 用户第一次写之前调用：把打开时只进了内存的改动补存（取 Map 里的当前值） */
+  function flushSeed(): void {
+    if (pendingRowDefs) persistRowDefs()
+    if (pendingSeedIds.size === 0) return
+    const ids = [...pendingSeedIds]
+    pendingSeedIds.clear()
+    for (const itemId of ids) {
+      const remark = allResponses.value.get(itemId)?.remark
+      if (remark !== undefined && remark !== null) options?.onSave?.(itemId, remark)
+    }
   }
 
   /**
    * 加载行清单：持久化清单优先，其次迁移历史固定行（**只迁有数据的行**）。
-   * 迁移结果立即落库，避免每次加载重算。
+   * 迁移结果只进内存，随第一次用户写保存（打开底稿不写库）。
    */
   function loadRowDefs(): void {
+    if (allResponses.value !== stagedMap) {
+      stagedMap = allResponses.value
+      pendingSeedIds.clear()
+      pendingRowDefs = false
+    }
     const stored = deserializeRows(readRaw(allResponses.value, ROWS_ITEM_ID))
     if (stored.length > 0) {
       rowDefs.value = stored
@@ -141,7 +178,7 @@ export function useK2Adjudication(
     }
     const { rows, migrated } = resolveInitialRows(SPEC, allResponses.value)
     rowDefs.value = rows
-    if (migrated) persistRowDefs()
+    if (migrated) writeRowDefs(true)
     pruneOrphanRowKeys()
   }
 
@@ -151,6 +188,9 @@ export function useK2Adjudication(
    * 🔴 **只删值为空的**。孤儿但**有值**的键一律保留并记进 `orphanKeysWithValue`，
    * 由调用方提示人工确认 —— 静默删除有值的键是不可逆的数据丢失。
    *
+   * 只从本地 Map 移除、不写库：这些键在库里本来就是空值，打开底稿时再写一遍空值
+   * 不改变任何数据（还会让每次打开都产生写入）。
+   *
    * 幂等：清完再调恒为空。
    */
   function pruneOrphanRowKeys(): void {
@@ -158,7 +198,6 @@ export function useK2Adjudication(
     orphanKeysWithValue.value = scan.retainedWithValue
     if (scan.prunable.length === 0) return
     for (const id of scan.prunable) allResponses.value.delete(id)
-    options?.onRemove?.(scan.prunable)
   }
 
   // ─── 四表库预填 / 刷新取数（宁缺勿造：无科目 → 不建行、不塞「其他」兜底行） ──
@@ -207,11 +246,14 @@ export function useK2Adjudication(
    * - **手工优先**：`overwrite=false`（默认，含自动 watch 触发）只补空值；
    *   `overwrite=true`（用户显式点「刷新」并确认）才覆盖，且**只覆盖 `source='tb'` 的行**，
    *   手工/历史行的已录值永不被冲掉
+   * - `stage=true`（打开 / 重新载入时的自动 watch）：只写本地 Map，随第一次用户写保存
    */
-  function seedFromPrefill(opts?: { overwrite?: boolean }): boolean {
+  function seedFromPrefill(opts?: { overwrite?: boolean; stage?: boolean }): boolean {
     const pf = options?.prefill?.value
     if (!pf || pf.length === 0) return false
     const overwrite = !!opts?.overwrite
+    const stage = !!opts?.stage
+    if (!stage) flushSeed()
     const { rows, values, createdRowIds } = seedRowsFromPrefill(SPEC, pf, rowDefs.value, {
       opening: 'begin',
       closing: 'unadj',
@@ -223,7 +265,7 @@ export function useK2Adjudication(
     // 行清单先落库（新增行 / 回填科目码），否则下面写值的行在 UI 上没有落点
     if (serializeRows(rows) !== serializeRows(rowDefs.value)) {
       rowDefs.value = rows
-      persistRowDefs()
+      writeRowDefs(stage)
       touched = true
     }
 
@@ -237,7 +279,8 @@ export function useK2Adjudication(
         if (current === Number(value)) continue
       }
       allResponses.value.set(itemId, { item_id: itemId, conclusion: null, remark: value })
-      options?.onSave?.(itemId, value)
+      if (stage) pendingSeedIds.add(itemId)
+      else options?.onSave?.(itemId, value)
       touched = true
     }
     return touched
@@ -344,6 +387,8 @@ export function useK2Adjudication(
   function updateField(rowKey: string, field: string, value: number | string): void {
     const itemId = rowFieldItemId(SPEC, rowKey, field)
     allResponses.value.set(itemId, { item_id: itemId, conclusion: null, remark: String(value) })
+    pendingSeedIds.delete(itemId)
+    flushSeed()
     options?.onSave?.(itemId, String(value))
   }
 
@@ -358,6 +403,7 @@ export function useK2Adjudication(
     const { rows: next, row } = appendManualRow(rowDefs.value, name)
     rowDefs.value = next
     persistRowDefs()
+    flushSeed()
     return { ok: true, rowId: row.rowId }
   }
 
@@ -371,6 +417,7 @@ export function useK2Adjudication(
     if (before === name) return { ok: true, rowId }
     rowDefs.value = renameRowLabel(rowDefs.value, rowId, name)
     persistRowDefs()
+    flushSeed()
     return { ok: true, rowId }
   }
 
@@ -384,9 +431,11 @@ export function useK2Adjudication(
     )
     if (next.length === rowDefs.value.length) return { ok: false, message: '该行不存在' }
     rowDefs.value = next
+    // 被删行暂存的预填值不在 Map 里了，flushSeed 会跳过
     for (const id of removedItemIds) allResponses.value.delete(id)
     options?.onRemove?.(removedItemIds)
     persistRowDefs()
+    flushSeed()
     return { ok: true, rowId }
   }
 
@@ -474,7 +523,8 @@ export function useK2Adjudication(
   // ─── Init ──────────────────────────────────────────────────────────────────
 
   watch(allResponses, () => loadRowDefs(), { immediate: true, deep: false })
-  watch(() => options?.prefill?.value, () => seedFromPrefill(), { immediate: true })
+  // 预填到达 / 重新载入（换了 Map，内存预填随旧 Map 作废）时放进内存，不写库
+  watch([() => options?.prefill?.value, allResponses], () => seedFromPrefill({ stage: true }), { immediate: true })
 
   // ─── Return ────────────────────────────────────────────────────────────────
 
@@ -493,6 +543,7 @@ export function useK2Adjudication(
     pullFromDetail,
     seedFromPrefill,
     previewSeedFromPrefill,
+    flushSeed,
     loadRowDefs,
     orphanKeysWithValue,
     pruneOrphanRowKeys,

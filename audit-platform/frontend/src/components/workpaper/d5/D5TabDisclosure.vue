@@ -537,6 +537,9 @@ const displayPrefs = inject(DisplayPrefs_Key, null) ?? useDisplayPrefsStore()
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const {
   listedSections,
   soeSections,
@@ -551,7 +554,7 @@ const {
   allResponses: allResponsesRef,
   wpId: computed(() => props.wpId) as unknown as Ref<string>,
   projectId: computed(() => props.projectId) as unknown as Ref<string>,
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
   isReadonly: computed(() => props.isReadonly) as unknown as Ref<boolean>,
   crossSheet: props.crossSheet,
 })
@@ -571,8 +574,6 @@ const noteAi = useDisclosureNoteAi({
 })
 const { aiLoadingSection, runAi, openReview } = noteAi
 
-// ─── 保存后自动同步到附注（防抖/非阻塞/失败静默）──────────────────────────────
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 onBeforeUnmount(() => autoSync.cancelPending())
 watch(
   [listedSections, soeSections, impairmentRows, noteTexts],
@@ -599,7 +600,12 @@ watch(
 
 watch(
   pledgedRows,
-  (val) => { props.debouncedSave(D5_PLEDGED_ITEM, { remark: JSON.stringify(val) }) },
+  (val) => {
+    const remark = JSON.stringify(val)
+    // 与已存值相同不保存：宿主重载重读时 watch 也会触发（spec page-4xx-and-open-without-write R2）
+    if (remark === allResponsesRef.value.get(D5_PLEDGED_ITEM)?.remark) return
+    autoSync.trackEdit(props.debouncedSave)(D5_PLEDGED_ITEM, { remark })
+  },
   { deep: true },
 )
 
@@ -636,7 +642,12 @@ watch(
 
 watch(
   endorsedRows,
-  (val) => { props.debouncedSave(D5_ENDORSED_ITEM, { remark: JSON.stringify(val) }) },
+  (val) => {
+    const remark = JSON.stringify(val)
+    // 与已存值相同不保存：宿主重载重读时 watch 也会触发（spec page-4xx-and-open-without-write R2）
+    if (remark === allResponsesRef.value.get(D5_ENDORSED_ITEM)?.remark) return
+    autoSync.trackEdit(props.debouncedSave)(D5_ENDORSED_ITEM, { remark })
+  },
   { deep: true },
 )
 

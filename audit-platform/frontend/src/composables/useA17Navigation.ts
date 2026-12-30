@@ -32,11 +32,13 @@ export function resolveWpCodeState(
 ): WpCodeNavState {
   const item = wpIndex.find((i) => i.wp_code === wpCode)
   if (item) {
+    // 条目 id 是 wp_index.id；编辑器路由与底稿接口要 working_paper.id（= wp_id），原先取 id 跳过去恒 404
+    const wpId = item.wp_id || null
     return {
       exists: true,
-      wpId: item.id,
-      disabled: false,
-      tooltip: item.wp_name || wpCode,
+      wpId,
+      disabled: !wpId,
+      tooltip: wpId ? (item.wp_name || wpCode) : '该底稿尚未生成',
     }
   }
   return {

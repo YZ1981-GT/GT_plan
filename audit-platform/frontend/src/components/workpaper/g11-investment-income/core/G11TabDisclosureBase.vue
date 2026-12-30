@@ -296,10 +296,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{ imported: [] }>()
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const dis = useG11Disclosure({
   variant: props.variant,
   allResponses: toRef(props, 'allResponses'),
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
   wpId: toRef(props, 'wpId'),
   isReadonly: toRef(props, 'isReadonly'),
 })
@@ -321,9 +324,6 @@ function jumpToNote(target: DisclosureVariant): void {
   if (!route) { ElMessage.warning('未找到对应的附注章节'); return }
   router.push(route)
 }
-
-// 保存后自动同步到附注（防抖/非阻塞/失败静默/只读 gate）
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 
 async function syncToNotes(): Promise<void> {
   if (isSyncing.value || props.isReadonly || !props.projectId || !props.wpId) return
@@ -357,14 +357,14 @@ function saveAuditNote(val: string): void {
   if (props.isReadonly) return
   auditNote.value = val
   props.allResponses.set(NOTE_KEY, { item_id: NOTE_KEY, conclusion: null, remark: val })
-  props.debouncedSave(NOTE_KEY, { remark: val, conclusion: null })
+  autoSync.trackEdit(props.debouncedSave)(NOTE_KEY, { remark: val, conclusion: null })
 }
 
 function saveAuditConclusion(val: string): void {
   if (props.isReadonly) return
   auditConclusion.value = val
   props.allResponses.set(CONCLUSION_KEY, { item_id: CONCLUSION_KEY, conclusion: val, remark: null })
-  props.debouncedSave(CONCLUSION_KEY, { conclusion: val, remark: null })
+  autoSync.trackEdit(props.debouncedSave)(CONCLUSION_KEY, { conclusion: val, remark: null })
 }
 
 onMounted(() => {

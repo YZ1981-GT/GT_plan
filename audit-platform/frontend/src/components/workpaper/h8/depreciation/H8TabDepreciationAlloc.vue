@@ -206,7 +206,7 @@
               plain
               :loading="pulling"
               :disabled="isReadonly"
-              @click="handleRefreshCounterparts"
+              @click="handleRefreshCounterparts()"
             >
               刷新对方底稿数
             </el-button>
@@ -405,9 +405,11 @@ const NOTE_KEY = 'H8-dep-alloc-audit-note'
 const CONCLUSION_KEY = 'H8-dep-alloc-audit-conclusion'
 
 function saveAuditNote() {
+  flushPending()
   emit('save', NOTE_KEY, auditNoteText.value)
 }
 function saveAllocConclusion() {
+  flushPending()
   emit('save', CONCLUSION_KEY, conclusion.value)
 }
 
@@ -426,6 +428,7 @@ const {
   reconciliationRows,
   counterpartPulledAt,
   applyCounterpartPull,
+  flushPending,
   setCounterpartManual,
   allocateAllRemaindersTo,
   priorConsistent,
@@ -496,12 +499,13 @@ watch(priorNote, (v) => { priorNoteLocal.value = v }, { immediate: true })
 
 const pulling = ref(false)
 
-async function handleRefreshCounterparts() {
+/** `opts.persist === false`：打开页面时的自动拉取，只进内存 */
+async function handleRefreshCounterparts(opts?: { persist?: boolean }) {
   if (!props.projectId || pulling.value) return
   pulling.value = true
   try {
     const pulled = await pullH8DepAllocCounterparts(props.projectId)
-    applyCounterpartPull(pulled)
+    applyCounterpartPull(pulled, { persist: opts?.persist !== false })
     const okCount = Object.values(pulled).filter((p) => p.status === 'ok').length
     const missCount = Object.values(pulled).length - okCount
     if (okCount === 0) {
@@ -525,7 +529,7 @@ onMounted(() => {
   const c = props.allResponses.get(CONCLUSION_KEY)
   if (c?.remark) conclusion.value = c.remark
   if (!counterpartPulledAt.value && props.projectId) {
-    void handleRefreshCounterparts()
+    void handleRefreshCounterparts({ persist: false })
   }
 })
 

@@ -18,7 +18,7 @@
  *
  * Item IDs: "K11-1-row-{idx}-{field}"
  */
-import { ref, computed, watch, nextTick, type Ref, type ComputedRef } from 'vue'
+import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { eventBus } from '@/utils/eventBus'
 import {
@@ -191,6 +191,8 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
   const isChanged = ref(false)
   /** 是否已从预填 seed 并落库一次（避免重复/循环 persist） */
   const hasSeededPrefill = ref(false)
+  /** 打开时按预填建了行、还没保存过：第一次 _persist 时补存审定合计 */
+  let seededUnsaved = false
 
   // ─── Load ──────────────────────────────────────────────────────────────────
 
@@ -204,12 +206,10 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
         currentOccurrence: p.unadjustedDebit - p.unadjustedCredit,
         isEditable: true,
       }))
+      // 预填只放内存：打开不写库，第一次编辑时随行清单一起保存审定合计（spec page-4xx-and-open-without-write R2）
       if (!hasSeededPrefill.value && onSave && !isReadonly?.value) {
         hasSeededPrefill.value = true
-        void nextTick(() => {
-          _persist()
-          onSave(`${ITEM_PREFIX}-audited-total`, totalRow.value.audited)
-        })
+        seededUnsaved = true
       }
     } else {
       rows.value = _buildDefaultRows()
@@ -558,6 +558,10 @@ export function useK11Adjudication(params: UseK11AdjudicationParams) {
   function _persist(): void {
     if (!onSave) return
     onSave(ROWS_KEY, rows.value)
+    if (seededUnsaved) {
+      seededUnsaved = false
+      onSave(`${ITEM_PREFIX}-audited-total`, totalRow.value.audited)
+    }
     // 供附注披露自动取数（按归一化资产类别键写 audited-by-category，修复死链）
     onSave('K11-1-audited-by-category', _buildAuditedByCategory())
   }

@@ -587,6 +587,9 @@ async def _do_batch_save(
                     "扩大样本量", "直接认定为偏差",
                     "是", "否",
                     "Y", "N",
+                    # 偏差决策树步骤五（是否进 A14）：前端按推导结果落 'true' / 'false'（useCControlTestData CC-65）。
+                    # 原先不在白名单 ⇒ 整批保存 422，C2~C15 控制测试在真实项目上从未保存成功（2026-12-30 逐张巡检发现）
+                    "true", "false",
                 )
                 if item.conclusion and item.conclusion not in allowed:
                     raise HTTPException(

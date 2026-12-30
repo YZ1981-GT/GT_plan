@@ -115,10 +115,8 @@ describe('k13HeadlessProvider', () => {
     expect(cfg).toMatchObject({ _silent: true })
     const tab = await tabRun('listed')
     expect(J(sent)).toBe(J(tab.payload))
-    // Tab 挂载取数：固定分类命中两行逐行保存，动态去向一更新一新建各存一次；离屏同一步只改内存
-    expect(tab.saves).toEqual([
-      'K13-disc-listed-row-0', 'K13-disc-listed-row-7', 'K13-disc-listed-dyn-对外赔偿支出', 'K13-disc-listed-dyn-违约金支出',
-    ])
+    // 打开不写库（spec page-4xx-and-open-without-write R2）：Tab 挂载取数与离屏同一步都只改内存
+    expect(tab.saves).toEqual([])
     expect(nonZero(sent)).toEqual([
       ['非流动资产毁损报废损失', 5000, 4200, 5000],
       ['罚款滞纳金支出', 300, 0, 0],
@@ -139,9 +137,7 @@ describe('k13HeadlessProvider', () => {
     const sent = h.post.mock.calls[0][1]
     const tab = await tabRun('soe')
     expect(J(sent)).toBe(J(tab.payload))
-    expect(tab.saves).toEqual([
-      'K13-disc-soe-row-3', 'K13-disc-soe-dyn-非流动资产毁损报废损失', 'K13-disc-soe-dyn-对外赔偿支出', 'K13-disc-soe-dyn-违约金支出',
-    ])
+    expect(tab.saves).toEqual([])
     expect(nonZero(sent)).toEqual([
       ['罚款滞纳金支出', 300, 0, 0],
       ['非常损失', 20, 5, 20],
@@ -178,7 +174,7 @@ describe('k13HeadlessProvider', () => {
       expect(src, file).toContain(`const VARIANT = '${variant}'`)
       expect(src, file).toContain('loadK13DisclosureState(props.allResponses, VARIANT)')
       expect(src, file).toContain('loadK13DynamicRows(disclosureRows.value, props.allResponses, VARIANT)')
-      expect(src, file).toMatch(/applyK13AutoFill\(disclosureRows\.value, props\.allResponses, VARIANT, \{\s*onFixedFilled: handleRowChange,\s*onDynamicFilled: persistDynamicRow,\s*\}\)/)
+      expect(src, file).toMatch(/applyK13AutoFill\(disclosureRows\.value, props\.allResponses, VARIANT, persist\s*\? \{ onFixedFilled: handleRowChange, onDynamicFilled: persistDynamicRow \}\s*: \{ onFixedFilled: \(row\) => stagedRows\.add\(row\), onDynamicFilled: \(row\) => stagedDynamic\.add\(row\) \}\)/)
       expect(src, file).toContain(
         "buildK13SyncPayload(VARIANT, props.wpId || '', k13DisclosureSyncRows(disclosureRows.value), narrativeText.value)",
       )

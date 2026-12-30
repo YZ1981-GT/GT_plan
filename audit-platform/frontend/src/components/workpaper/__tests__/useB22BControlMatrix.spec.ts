@@ -193,10 +193,13 @@ describe('useB22BControlMatrix — 从 B22A 带入仅填空去重 (P3)', () => {
     mockGet.mockReset()
     mockPut.mockReset()
     mockPut.mockResolvedValue({})
-    // 路由：projects/{id}/workpapers?wp_code=B22A → 返回 B22A wp；B22A wp 的 checklist → 控制点
-    mockGet.mockImplementation((url: string) => {
-      if (url.includes('/projects/') && url.includes('/workpapers')) {
-        return Promise.resolve([{ id: 'b22a-wp' }])
+    // 路由：按编码找底稿（wp-id-by-code，B22A）→ B22A wp；B22A wp 的 checklist → 控制点。
+    // 原夹具 mock 的是 /api/projects/{项目}/workpapers 列表接口 —— 后端没有它，把恒 404 的写法固化成了绿
+    mockGet.mockImplementation((url: string, cfg?: any) => {
+      if (url === '/api/custom-query/wp-id-by-code') {
+        return cfg?.params?.wp_code === 'B22A'
+          ? Promise.resolve({ wp_id: 'b22a-wp' })
+          : Promise.reject(Object.assign(new Error('404'), { response: { status: 404 } }))
       }
       if (url.includes('/workpapers/b22a-wp/checklist-responses')) {
         return Promise.resolve(B22A_RESPONSES)

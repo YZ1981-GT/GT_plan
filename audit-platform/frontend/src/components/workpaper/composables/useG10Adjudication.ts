@@ -471,7 +471,7 @@ export function useG10Adjudication(opts: {
     () => { publishFvChangeForCross() },
   )
 
-  async function loadTrialBalanceFromApi(): Promise<boolean> {
+  async function loadTrialBalanceFromApi(persist = true): Promise<boolean> {
     const _year = _auditYearRef.value
     if (_year == null || !opts.projectId.value) {
       tbFetchStatus.value = 'idle'
@@ -483,7 +483,9 @@ export function useG10Adjudication(opts: {
       const hit = resolveG10TbRow(list)
       if (hit) {
         tbResolvedCode.value = g10TbResolvedCode(hit)
-        updateTrialBalance(g10TbRowBalance(hit))
+        // 打开页签取数只更新显示；「刷新TB」才保存（spec page-4xx-and-open-without-write R2）
+        if (persist) updateTrialBalance(g10TbRowBalance(hit))
+        else trialBalanceAmount.value = g10TbRowBalance(hit)
         tbFetchStatus.value = 'found'
         return true
       }
@@ -620,7 +622,7 @@ export function useG10Adjudication(opts: {
 
   onMounted(() => {
     syncWritebackFromOverlay()
-    void loadTrialBalanceFromApi()
+    void loadTrialBalanceFromApi(false)
     publishFvChangeForCross()
     window.addEventListener('g10:adjustment-writeback', onAdjustmentWriteback)
     window.addEventListener('g10:detail-to-adjudication', onDetailToAdjudication)

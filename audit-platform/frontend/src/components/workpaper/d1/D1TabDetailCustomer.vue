@@ -68,10 +68,10 @@ async function goToClientRelatedPartyList() {
   try {
     const index = await getWpIndex(props.projectId)
     const b19 = index.find((i) => i.wp_code === 'B19')
-    if (b19?.id) {
+    if (b19?.wp_id) {
       await router.push({
         name: 'WorkpaperEditor',
-        params: { projectId: props.projectId, wpId: b19.id },
+        params: { projectId: props.projectId, wpId: b19.wp_id },
         // sheet=程序表 sheet（确保挂载 b19-bundle）；view=内页签
         query: {
           sheet: 'B19识别关联方程序表',

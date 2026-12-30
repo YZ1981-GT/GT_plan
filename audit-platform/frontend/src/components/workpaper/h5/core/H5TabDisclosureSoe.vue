@@ -96,7 +96,8 @@ const props = defineProps<{
   applicableStandards?: string[]
   saveResponse: (itemId: string, value: any) => Promise<void> | void
 }>()
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 const router = useRouter()
 const { year: auditYear } = useAuditContext()
 
@@ -109,7 +110,7 @@ const H5_SOE_TEXT_ITEM = 'H5-disc-soe-text'
 
 function persistText(): void {
   if (props.isReadonly) return
-  void props.saveResponse(H5_SOE_TEXT_ITEM, soeDisclosureText.value || '')
+  void autoSync.trackEdit(props.saveResponse)(H5_SOE_TEXT_ITEM, soeDisclosureText.value || '')
 }
 
 watch(

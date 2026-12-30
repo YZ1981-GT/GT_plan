@@ -33,6 +33,7 @@ import { useB50OoSheetMap } from './composables/useB50OoSheetMap'
 import { useWorkpaperEntryDualMode, type WorkpaperRenderMode } from './composables/useWorkpaperEntryDualMode'
 import { eventBus } from '@/utils/eventBus'
 import { api } from '@/services/apiProxy'
+import { materiality as materialityPaths } from '@/services/apiPaths'
 import { useWorkpaperVersionToolbar } from './composables/useWorkpaperVersionToolbar'
 import { useWorkpaperReviewProvide } from './composables/useWorkpaperReviewProvide'
 
@@ -77,7 +78,8 @@ const {
   tab4Data,
   getField,
   setFieldImmediate,
-} = useB50FormData(wpIdRef)
+  stage,
+} = useB50FormData(wpIdRef, toRef(props, 'projectId'))
 
 const {
   accounts,
@@ -92,13 +94,14 @@ const {
   suggestedApproach,
   applyAccountPatch,
   ensurePresetCycleDefaults,
+  reloadFromData,
   matrixStats,
   incompleteAccounts,
   specialRiskCells,
   colorMap,
   isFraudPresumptionActive,
   filterLevel,
-} = useB50RiskMatrix(tab3Data, saveImmediate)
+} = useB50RiskMatrix(tab3Data, saveImmediate, stage)
 
 // Tab3 元列显隐偏好（余额/类别/会计估计/循环/应对方案）
 const columnPrefs = useB50DetailColumnPrefs()
@@ -584,13 +587,18 @@ function handleAddAccount() {
 const importingScope = ref(false)
 
 // ─── P3-8: B50×B15 重要性联动 ─────────────────────────────────────────────────
-// 从 /api/materiality 读取三级重要性，展示在 Tab3 + 提供风险×重要性→TE建议
+// 从项目重要性接口读取三级重要性，展示在 Tab3 + 提供风险×重要性→TE建议
 interface MaterialityInfo { pm: number; te: number; sat: number; perfRatio: number }
 const materialityInfo = ref<MaterialityInfo | null>(null)
 
 async function loadMateriality() {
+  if (!props.projectId || !props.year) return
   try {
-    const res: any = await api.get('/api/materiality', { params: { project_id: props.projectId, year: props.year } })
+    // 原先调 /api/materiality（不存在）⇒ 恒 404 且弹提示，联动面板恒显示「尚未设置」
+    const res: any = await api.get(materialityPaths.get(props.projectId), {
+      params: { year: props.year },
+      _silent: true,
+    } as any)
     const d = res?.data ?? res
     if (d && d.overall_materiality) {
       materialityInfo.value = {
@@ -995,6 +1003,7 @@ function onControlEnvironmentWeak(payload: any) {
 
 onMounted(async () => {
   await loadAll()
+  reloadFromData()
   ensurePresetCycleDefaults()
   loadMateriality()
   eventBus.on('b50:push-risk-factor' as any, appendRiskFactorsFromB2)
@@ -1586,7 +1595,7 @@ const b50REntrySync = useEntrySyncReadiness({
           </div>
           <div class="materiality-linkage-panel materiality-linkage-panel--empty" v-else>
             <span>B15 重要性水平尚未设置，</span>
-            <el-button type="primary" link size="small" @click="$router.push({ path: '/materiality', query: { project_id: props.projectId, year: props.year } })">
+            <el-button type="primary" link size="small" @click="$router.push({ path: `/projects/${props.projectId}/materiality`, query: { year: props.year } })">
               前往设置 →
             </el-button>
           </div>

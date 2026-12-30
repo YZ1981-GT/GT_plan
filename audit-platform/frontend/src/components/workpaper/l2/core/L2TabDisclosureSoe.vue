@@ -107,7 +107,8 @@ const { disclosureTableData, overdueRows } = useL2Disclosure(allResponses)
 // ─── 附注同步链路（spec l-cycle-…completion R4.7）────────────────────────────
 
 const syncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
 
 async function syncToDisclosureNotes(): Promise<void> {
   if (props.isReadonly || !props.projectId) return

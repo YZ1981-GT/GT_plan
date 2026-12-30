@@ -17,7 +17,9 @@ vi.mock('@/stores/displayPrefs', () => ({
 }))
 vi.mock('@/composables/useAuditContext', () => ({ useAuditContext: () => ({ year: { value: 2025 } }) }))
 vi.mock('../useDisclosureAutoSync', () => ({
-  useDisclosureAutoSync: () => ({ scheduleAutoSync: vi.fn(), cancelPending: vi.fn() }),
+  useDisclosureAutoSync: () => ({
+    scheduleAutoSync: vi.fn(), cancelPending: vi.fn(), noteUserEdit: vi.fn(), trackEdit: (fn: unknown) => fn,
+  }),
 }))
 vi.mock('../useE1AiGenerate', () => ({
   useE1AiGenerate: () => ({ generateText: vi.fn(), isGenerating: { value: false } }),

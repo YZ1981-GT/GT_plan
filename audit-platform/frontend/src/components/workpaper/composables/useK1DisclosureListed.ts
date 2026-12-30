@@ -244,8 +244,11 @@ export function useK1DisclosureListed(opts: {
     },
   )
 
-  /** 从源底稿取数（不弹提示）；只读且非强制时不取，返回是否取了 */
-  function fillFromSources(force = false): boolean {
+  /**
+   * 从源底稿取数（不弹提示）；只读且非强制时不取，返回是否取了。
+   * persist=false：打开页签时只改内存，第一次编辑整份保存（spec page-4xx-and-open-without-write R2）
+   */
+  function fillFromSources(force = false, persist = true): boolean {
     if (isReadonly.value && !force) return false
     payload.value = autoFillFromK1Sources(
       { ...payload.value },
@@ -254,7 +257,7 @@ export function useK1DisclosureListed(opts: {
       { force },
     )
     lastSyncHint.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
-    persistPayload()
+    if (persist) persistPayload()
     return true
   }
 
@@ -278,7 +281,7 @@ export function useK1DisclosureListed(opts: {
   /** 打开时的初始化（不弹提示）：本底稿还没有已存披露数据 ⇒ 强制从源底稿取数。返回是否取了（Tab 据此提示） */
   function initialFillFromSources(): boolean {
     if (allResponses.value.get(K1_DISC_STORAGE_KEY)?.remark) return false
-    return fillFromSources(true)
+    return fillFromSources(true, false)
   }
 
   function updateAgingRow(rowId: string, field: 'endAmount' | 'priorAmount', value: number): void {

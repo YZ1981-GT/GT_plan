@@ -218,7 +218,7 @@ describe('useK2Adjudication 动态行行为', () => {
     expect(api.subtotalRow.value.audited).toBe(0)
   })
 
-  it('历史固定行有数据 → 自动迁移并落库清单，金额零丢失', () => {
+  it('历史固定行有数据 → 自动迁移（打开时只进内存），第一次用户写时落库清单，金额零丢失', () => {
     const { api, saved } = setup({
       'K2-1-contract-cost-begin': '100000',
       'K2-1-contract-cost-unadj': '115000',
@@ -229,9 +229,10 @@ describe('useK2Adjudication 动态行行为', () => {
     expect(api.rows.value[0].begin).toBe(100000)
     expect(api.rows.value[0].audited).toBe(117000)
     expect(api.rows.value.every((r) => r.source === 'legacy')).toBe(true)
-    expect(saved['K2-1-rows']).toBeTruthy()
+    expect(saved).toEqual({})
     // 迁移来的二级子明细行同样可改名 / 可删除（与手工行无差别）
     expect(api.renameRow('deposit', '押金及保证金').ok).toBe(true)
+    expect(saved['K2-1-rows']).toContain('押金及保证金')
     expect(api.removeRow('contract-cost').ok).toBe(true)
   })
 
@@ -468,13 +469,15 @@ describe('孤儿 per-row 键清理（KC-20：rowId 集合 ⊆ 行清单）', () 
   it('真库形态：9 键组里恰 4 个孤儿被清，4 个有值的一个不少', () => {
     const { map, removed } = setupLive()
     expect(Object.keys(LIVE_PER_ROW)).toHaveLength(8)
-    expect(removed.sort()).toEqual([
+    const orphans = [
       'K2-1-r-ryx6og-begin',
       'K2-1-r-ryx6og-unadj',
       'K2-1-r-yqfa02-begin',
       'K2-1-r-yqfa02-unadj',
-    ])
-    for (const k of removed) expect(map.value.has(k)).toBe(false)
+    ]
+    for (const k of orphans) expect(map.value.has(k)).toBe(false)
+    // 打开时只从本地移除：这些键在库里本就是空值，再写一遍空值不改变数据
+    expect(removed).toEqual([])
     // 🔴 有值的 4 个必须原样在库，且值逐字不变
     expect(map.value.get('K2-1-r-ls0ldh-begin').remark).toBe('-732505.4')
     expect(map.value.get('K2-1-r-ls0ldh-unadj').remark).toBe('-1312178.93')
@@ -502,11 +505,12 @@ describe('孤儿 per-row 键清理（KC-20：rowId 集合 ⊆ 行清单）', () 
   })
 
   it('幂等：清完再调无新增删除', () => {
-    const { api, removed } = setupLive()
-    const first = removed.length
+    const { api, map, removed } = setupLive()
+    const size = map.value.size
     api.pruneOrphanRowKeys()
     api.pruneOrphanRowKeys()
-    expect(removed).toHaveLength(first)
+    expect(map.value.size).toBe(size)
+    expect(removed).toEqual([])
   })
 
   it('清理后合计只由活行贡献（孤儿不进合计，活行一分不少）', () => {
@@ -529,7 +533,10 @@ describe('孤儿 per-row 键清理（KC-20：rowId 集合 ⊆ 行清单）', () 
       'K2-1-deposit-unadj': '',
     }))
     useK2Adjudication(map as any, { onSave: () => {}, onRemove: (ids) => { removed.push(...ids) } })
-    expect(removed.sort()).toEqual(['K2-1-deposit-begin', 'K2-1-deposit-unadj'])
+    expect(map.value.has('K2-1-deposit-begin')).toBe(false)
+    expect(map.value.has('K2-1-deposit-unadj')).toBe(false)
+    // 打开时只从本地移除（库里本就是空值），不写库
+    expect(removed).toEqual([])
     expect(map.value.get('K2-1-contract-cost-begin').remark).toBe('100')
   })
 })

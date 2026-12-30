@@ -265,7 +265,7 @@
  * - GtIndexChip → M4 (跨底稿联动)
  * - Uses useM2FxEngine + useM2FormData + useM2ImportExport
  */
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { Plus, MagicStick, Check, Warning } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import GtIndexChip from '../../GtIndexChip.vue'
@@ -485,12 +485,12 @@ function fmtAmount(val: number): string {
 
 // ─── Lifecycle ───────────────────────────────────────────────────────────────
 
+// 行只在用户新增 / 删除 / 改格时保存（各处理函数里显式调 _persistRows）；
+// 不再深度监听 rows —— 打开时 _restoreRows 回填会被当成改动写库
 onMounted(async () => {
   await formData.loadData()
   _restoreRows()
 })
-
-watch(rows, _persistRows, { deep: true })
 </script>
 
 <style scoped>

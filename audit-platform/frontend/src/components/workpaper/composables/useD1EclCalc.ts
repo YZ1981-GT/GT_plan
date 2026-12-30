@@ -408,6 +408,7 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
 
   function saveAuditProcedures(): void {
     if (isReadonly.value) return
+    noteUserWrite()
     debouncedSave([
       { item_id: ECL_ITEM_IDS.auditProcedures, remark: auditProcedures.value, conclusion: null },
     ])
@@ -415,6 +416,7 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
 
   function saveAuditNote(): void {
     if (isReadonly.value) return
+    noteUserWrite()
     debouncedSave([
       { item_id: ECL_ITEM_IDS.auditNote, remark: auditNote.value, conclusion: null },
     ])
@@ -422,6 +424,7 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
 
   function saveAuditConclusion(): void {
     if (isReadonly.value) return
+    noteUserWrite()
     debouncedSave([
       { item_id: ECL_ITEM_IDS.auditConclusion, remark: auditConclusion.value, conclusion: null },
     ])
@@ -460,6 +463,7 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
 
   function scheduleSaveRows(section: 'portfolio' | 'individual' | 'both'): void {
     if (isReadonly.value) return
+    noteUserWrite()
     if (section === 'portfolio' || section === 'both') pendingRowSections.add('portfolio')
     if (section === 'individual' || section === 'both') pendingRowSections.add('individual')
     if (saveRowsTimer) clearTimeout(saveRowsTimer)
@@ -473,6 +477,14 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
 
   let crossSpecTimer: ReturnType<typeof setTimeout> | null = null
   let pendingTotal: SumRow | null = null
+  /** 本页签是否有过用户写：之前（打开 / hydrate）合计变化只记下不保存（spec page-4xx-and-open-without-write R2） */
+  let userWrote = false
+  function noteUserWrite(): void {
+    if (userWrote) return
+    userWrote = true
+    // 打开时合计变化没存：随第一次用户写一起存
+    if (pendingTotal) scheduleCrossSpecTotals()
+  }
 
   function persistCrossSpecTotals(): void {
     const total = pendingTotal
@@ -487,14 +499,18 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
     if (items.length > 0) saveImmediate(items)
   }
 
-  watch(grandTotalRow, (newTotal) => {
-    if (isReadonly.value) return
-    pendingTotal = newTotal
+  function scheduleCrossSpecTotals(): void {
     if (crossSpecTimer) clearTimeout(crossSpecTimer)
     crossSpecTimer = setTimeout(() => {
       crossSpecTimer = null
       persistCrossSpecTotals()
     }, 2000)
+  }
+
+  watch(grandTotalRow, (newTotal) => {
+    if (isReadonly.value) return
+    pendingTotal = newTotal
+    if (userWrote) scheduleCrossSpecTotals()
   }, { deep: true })
 
   /** 切在线编辑前 / 卸载时强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；

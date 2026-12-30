@@ -338,16 +338,18 @@ const props = defineProps<{
   debouncedSave: (id: string, d: Partial<ChecklistResponse>) => void
 }>()
 
+// 用户编辑后才自动同步附注：打开 / 加载 / 回填触发的 watch 只挂起（spec page-4xx-and-open-without-write R2）
+const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly, deferUntilEdit: true })
+
 const disc = useG8Disclosure({
   variant: props.variant,
   wpId: toRef(props, 'wpId'),
   allResponses: computed(() => props.allResponses),
-  debouncedSave: props.debouncedSave,
+  debouncedSave: autoSync.trackEdit(props.debouncedSave),
   isReadonly: computed(() => props.isReadonly),
 })
 
 const isSyncing = ref(false)
-const autoSync = useDisclosureAutoSync({ isReadonly: () => props.isReadonly })
 
 /** 逐项目明细行（自动同步监听用；快照与附注页离屏同步共用 `g8DisclosureSyncSnapshot`） */
 const syncDetailRows = computed(() => g8SyncDetailRows(props.variant, disc))

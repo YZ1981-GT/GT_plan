@@ -78,8 +78,8 @@ const STUBS = {
 }
 
 /**
- * Tab 路径：外壳按 `G14` 前缀给出的回复挂载真实 Tab（挂载即回填 + 保存），点「同步到附注」，取它发出的载荷。
- * 挂载回填会排 800ms 自动同步与 2s 说明广播，计时器用假的、取完载荷即清掉。
+ * Tab 路径：外壳按 `G14` 前缀给出的回复挂载真实 Tab（挂载回填只改内存，不保存、不自动同步，
+ * spec page-4xx-and-open-without-write R2），点「同步到附注」，取它发出的载荷。计时器用假的、取完载荷即清掉。
  */
 async function tabPayload(variant: 'soe' | 'listed', stds: string[]) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -92,7 +92,11 @@ async function tabPayload(variant: 'soe' | 'listed', stds: string[]) {
       global: { stubs: STUBS },
     })
     await flushPromises()
-    expect(debouncedSave).toHaveBeenCalledWith(`G14-disclosure-${variant}`, expect.anything())
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+    // 打开不写库：挂载回填不保存、不自动同步附注
+    expect(debouncedSave).not.toHaveBeenCalled()
+    expect(h.apiPost).not.toHaveBeenCalled()
     const before = h.apiPost.mock.calls.length
     const button = wrapper.findAll('button').find((b) => b.text().includes('同步到附注'))
     expect(button, '找不到「同步到附注」按钮').toBeDefined()
@@ -179,7 +183,8 @@ describe('g14HeadlessProvider', () => {
       }))
       expect(listen.mock.calls.some(([type]) => type === 'g14:detail-updated')).toBe(true)
       expect(dispatch.mock.calls.some(([ev]) => (ev as Event).type === 'disclosure:note-text-updated')).toBe(true)
-      expect(save).toHaveBeenCalledWith('G14-disclosure-soe', expect.anything())
+      // 打开不写库（spec page-4xx-and-open-without-write R2）：组件内挂载回填也只改内存
+      expect(save).not.toHaveBeenCalled()
       w.unmount()
     } finally {
       vi.clearAllTimers()
@@ -205,6 +210,6 @@ describe('g14HeadlessProvider', () => {
     expect(composable).toMatch(/function syncFromDetail\(\): void \{\s*try \{\s*if \(applyDetailPatch\(\)\) persist\(\)/)
     expect(composable).toMatch(/if \(opts\.persist === false\) applyDetailPatch\(\)\s*else syncFromDetail\(\)/)
     expect(composable).toContain('if (opts.persist !== false) persist()')
-    expect(composable).toMatch(/if \(getCurrentInstance\(\)\) \{\s*onMounted\(\(\) => \{\s*pullLatestAdjudicated\(\)/)
+    expect(composable).toMatch(/if \(getCurrentInstance\(\)\) \{\s*onMounted\(\(\) => \{\s*(?:\/\/[^\n]*\s*)?pullLatestAdjudicated\(\{ persist: false \}\)/)
   })
 })

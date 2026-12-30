@@ -485,10 +485,11 @@ const tbReconcile = useLmnTbReconcile(
 )
 
 function applyTbSeed(opts: { silent?: boolean } = {}): void {
+  // 打开时的静默带入只改内存（spec page-4xx-and-open-without-write R2）；点按钮带入照旧保存
   const r = adjudication.pullFromTB({
     prefill: tbPrefill.value,
     totalAmount: formData.tbData.value.auditedAmount,
-  })
+  }, { persist: !opts.silent })
   if (opts.silent) return
   if (r.filled === 0) {
     ElMessage.info(

@@ -83,7 +83,7 @@
         :project-id="props.projectId"
         :is-readonly="isReadonly"
         :debounced-save="onDebouncedSave"
-        @imported="reloadAll"
+        @imported="onImported"
       />
 
       <G11TabDetailAnalysis
@@ -94,7 +94,7 @@
         :html-data="props.htmlData"
         :is-readonly="isReadonly"
         :debounced-save="onDebouncedSave"
-        @imported="reloadAll"
+        @imported="onImported"
       />
 
       <G11TabAdjustment
@@ -105,7 +105,7 @@
         :audit-year="auditYear"
         :is-readonly="isReadonly"
         :debounced-save="onDebouncedSave"
-        @imported="reloadAll"
+        @imported="onImported"
       />
 
       <G11TabReturnRateAnalysis
@@ -115,7 +115,7 @@
         :project-id="props.projectId"
         :is-readonly="isReadonly"
         :debounced-save="onDebouncedSave"
-        @imported="reloadAll"
+        @imported="onImported"
       />
 
       <G11TabVoucherCheck
@@ -126,7 +126,7 @@
         :audit-year="auditYear"
         :is-readonly="isReadonly"
         :debounced-save="onDebouncedSave"
-        @imported="reloadAll"
+        @imported="onImported"
       />
 
       <G11TabDisclosureListed
@@ -137,7 +137,7 @@
         :applicable-standards="applicableStandards"
         :is-readonly="isReadonly"
         :debounced-save="onDebouncedSave"
-        @imported="reloadAll"
+        @imported="onImported"
       />
 
       <G11TabDisclosureSOE
@@ -148,7 +148,7 @@
         :applicable-standards="applicableStandards"
         :is-readonly="isReadonly"
         :debounced-save="onDebouncedSave"
-        @imported="reloadAll"
+        @imported="onImported"
       />
 
       <template v-else-if="currentSheet === '底稿目录'">
@@ -275,8 +275,10 @@ function buildG11CrossCheckItems(): AuditCheckItemInput[] {
 }
 
 let auditCheckReportTimer: ReturnType<typeof setTimeout> | null = null
+/** 本底稿有过用户写入（保存 / 导入）才上报：打开、加载引起的勾稽变化不写服务端缓存（spec page-4xx-and-open-without-write R2） */
+let userWrote = false
 function scheduleAuditCheckReport(): void {
-  if (isReadonly.value) return
+  if (isReadonly.value || !userWrote) return
   if (auditCheckReportTimer) clearTimeout(auditCheckReportTimer)
   auditCheckReportTimer = setTimeout(() => {
     void reportAuditChecks(props.projectId, props.wpId, 'report_cross_check', buildG11CrossCheckItems())
@@ -345,6 +347,7 @@ function jumpToG11Sheet(code: string): void {
 }
 
 function onDebouncedSave(itemId: string, data: Partial<ChecklistResponse>) {
+  userWrote = true
   formData.debouncedSave(itemId, data)
   scheduleAutoSnapshot()
 }
@@ -360,6 +363,12 @@ function handleG11OfferDisclosurePull(e: Event): void {
     formData.debouncedSave,
     promptForG11DisclosureSource(source),
   )
+}
+
+/** 子页导入（用户动作，已在服务端落库）后重载并允许上报勾稽 */
+async function onImported() {
+  userWrote = true
+  await reloadAll()
 }
 
 async function reloadAll() {
@@ -447,7 +456,6 @@ onMounted(async () => {
   window.addEventListener(G11_OFFER_DISCLOSURE_PULL_EVENT, handleG11OfferDisclosurePull)
   await formData.loadAll()
   isLoading.value = false
-  scheduleAuditCheckReport()
 })
 
 onBeforeUnmount(() => {

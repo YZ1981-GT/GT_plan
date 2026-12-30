@@ -461,24 +461,16 @@ onMounted(async () => {
   const noteResp = responses.get('M5-4-auditNote')
   if (noteResp?.remark) auditNote.value = noteResp.remark
 
-  // 同步到 composable
-  if (localNetProfit.value) accrualTest.setNetProfit(localNetProfit.value)
-  if (localPriorLoss.value) accrualTest.setPriorLossOffset(localPriorLoss.value)
-  if (localStatBooked.value) accrualTest.setStatutoryBooked(localStatBooked.value)
-  if (localDiscBooked.value) accrualTest.setDiscretionaryBooked(localDiscBooked.value)
-  if (localAccumulated.value) accrualTest.setAccumulatedStatutory(localAccumulated.value)
-  if (localRegCapital.value) accrualTest.setRegisteredCapital(localRegCapital.value)
-  if (localDiscRate.value) accrualTest.setDiscretionaryRate(localDiscRate.value / 100)
-
-  // 主动拉取M6净利润（补充EventBus被动推送，复盘铁律②）
-  if (!accrualTest.m6DataReady.value) {
-    await accrualTest.fetchM6NetProfit(props.wpId, props.projectId)
-    // 同步拉取结果到本地
-    if (accrualTest.m6DataReady.value) {
-      localNetProfit.value = accrualTest.netProfit.value
-      localPriorLoss.value = accrualTest.priorLossOffset.value
-    }
-  }
+  // 同步到 composable（只赋值、不保存：打开底稿不写库）
+  accrualTest.restoreStored({
+    netProfit: localNetProfit.value,
+    priorLossOffset: localPriorLoss.value,
+    statutoryBooked: localStatBooked.value,
+    discretionaryBooked: localDiscBooked.value,
+    accumulatedStatutory: localAccumulated.value,
+    registeredCapital: localRegCapital.value,
+    discretionaryRate: localDiscRate.value / 100,
+  })
 })
 </script>
 

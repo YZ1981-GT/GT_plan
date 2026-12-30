@@ -121,6 +121,29 @@ export function useB22AFormData(wpId: Ref<string>) {
     }
   }
 
+  /**
+   * 打开时生成、还没保存的条目（旧 IT 数据迁移结果等）。只写 Map 并登记，
+   * 本底稿第一次用户写时一起保存（spec page-4xx-and-open-without-write R2）。
+   */
+  const staged = new Map<string, ChecklistItem>()
+  function stage(items: ChecklistItem[]): void {
+    for (const it of items) {
+      allResponses.value.set(it.item_id, { ...it })
+      staged.set(it.item_id, it)
+    }
+  }
+  /** 取出暂存条目（取 Map 当前值），排除本次已带上的 */
+  function takeStaged(exclude: Set<string>): ChecklistItem[] {
+    const out: ChecklistItem[] = []
+    for (const id of staged.keys()) {
+      if (exclude.has(id)) continue
+      const cur = allResponses.value.get(id)
+      if (cur) out.push(cur)
+    }
+    staged.clear()
+    return out
+  }
+
   /** 立即保存指定 items（Conclusion/Element_Score 变更、签字操作用） */
   async function saveImmediate(items: ChecklistItem[]): Promise<void> {
     if (saveTimer) {
@@ -128,10 +151,10 @@ export function useB22AFormData(wpId: Ref<string>) {
       saveTimer = null
     }
     pendingSave = false
-    await doSave(items)
+    await doSave([...takeStaged(new Set(items.map((it) => it.item_id))), ...items])
   }
 
-  /** debounce 2000ms 文本字段保存 */
+  /** debounce 2000ms 文本字段保存（整份 Map 保存，暂存条目随之落库） */
   function saveDebouncedText(item: ChecklistItem): void {
     allResponses.value.set(item.item_id, { ...item })
     pendingSave = true
@@ -140,6 +163,7 @@ export function useB22AFormData(wpId: Ref<string>) {
     saveTimer = setTimeout(() => {
       saveTimer = null
       pendingSave = false
+      staged.clear()
       const items = Array.from(allResponses.value.values())
       doSave(items)
     }, 2000)
@@ -153,6 +177,7 @@ export function useB22AFormData(wpId: Ref<string>) {
     }
     if (pendingSave) {
       pendingSave = false
+      staged.clear()
       const items = Array.from(allResponses.value.values())
       doSave(items)
     }
@@ -260,6 +285,7 @@ export function useB22AFormData(wpId: Ref<string>) {
     loadPriorYear,
     saveImmediate,
     saveDebouncedText,
+    stage,
     flushPendingSave,
     // Tab 数据视图
     tab1Data,

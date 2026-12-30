@@ -119,8 +119,8 @@ describe('k1HeadlessProvider', () => {
     const tab = await tabPayloads('listed', LISTED, ['listed_standalone'])
     expect(tab.payloads).toHaveLength(1)
     expect(J(sent)).toBe(J(tab.payloads[0]))
-    // Tab 挂载时同一步取数会存一次披露数据并提示；离屏只改内存
-    expect(tab.saves.map(([id]) => id)).toContain('K1-note-listed-rows')
+    // Tab 挂载时同一步取数并提示，但和离屏一样只改内存、不存（spec page-4xx-and-open-without-write R2）
+    expect(tab.saves.map(([id]) => id)).not.toContain('K1-note-listed-rows')
     expect(h.success).toHaveBeenCalledWith('已强制从源底稿覆盖取数')
 
     // 数据非空：账龄按三年段（有 over3、没有 over5），坏账准备取 K1-1 审定；按性质两行；汇总表四行；说明

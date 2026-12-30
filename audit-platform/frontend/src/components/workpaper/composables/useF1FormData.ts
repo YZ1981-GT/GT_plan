@@ -17,6 +17,7 @@
 import { ref, onScopeDispose, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { fetchRelatedPartyNames } from '@/services/eqcrService'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -97,17 +98,7 @@ export function useF1FormData(options: UseF1FormDataOptions) {
 
   /** 从项目关联方清单加载关联方名单 */
   async function loadRelatedParties(): Promise<string[]> {
-    if (!projectId.value) return []
-    try {
-      const res = await api.get(
-        `/api/projects/${projectId.value}/related-parties`,
-        { _silent: true } as any,
-      )
-      const parties: any[] = Array.isArray(res) ? res : (res?.data ?? [])
-      return parties.map((p: any) => (typeof p === 'string' ? p : p.name || p.party_name || '')).filter(Boolean)
-    } catch {
-      return []
-    }
+    return fetchRelatedPartyNames(projectId.value)
   }
 
   // ─── Save ────────────────────────────────────────────────────────────────

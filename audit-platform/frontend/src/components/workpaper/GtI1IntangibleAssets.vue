@@ -176,6 +176,7 @@
           <div class="amort-branch-selector" style="margin-bottom:12px;padding:0 16px">
             <el-segmented
               v-model="amortizationBranch"
+              @change="onAmortBranchPicked"
               :options="[
                 { label: '不含减值（I1-10）', value: 'noImpair' },
                 { label: '含减值（I1-11）', value: 'withImpair' },
@@ -499,12 +500,11 @@ function syncAmortizationBranch() {
   if (br === 'noImpair' || br === 'withImpair') amortizationBranch.value = br
 }
 
-// 用户在 I1-10/11 页切换分段时显式持久化（子 tab mount 不再副作用写分支）
-watch(amortizationBranch, (b) => {
-  if (currentSheet.value !== 'I1-10' && currentSheet.value !== 'I1-11') return
+// 用户在 I1-10/11 页点分段切换时保存；打开 / 切到 I1-10、I1-11 时按页名设分支只改显示，不写库
+function onAmortBranchPicked(b: 'noImpair' | 'withImpair') {
   const cur = allResponses.value.get('I1-amort-branch')?.remark
   if (cur !== b) void handleChildSave('I1-amort-branch', b)
-})
+}
 
 watch(currentSheet, () => syncAmortizationBranch())
 
