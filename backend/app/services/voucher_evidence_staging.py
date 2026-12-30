@@ -233,18 +233,32 @@ async def _extract_bytes(name: str, content: bytes) -> str:
 
 
 async def _recognize_file(name: str, content: bytes, *, role: str) -> tuple[str, list[dict[str, Any]] | None, Any]:
-    from app.services.voucher_evidence_extract import extract_from_text
+    from app.services.voucher_evidence_extract import (
+        extract_from_text,
+        image_input_supported,
+        text_needs_vision,
+        vision_images,
+    )
     from app.services.voucher_sampling_ledger_match import Recognized
+
+    vision_on = image_input_supported()
+
+    def _images(text: str, pages: list[int] | None = None) -> list[tuple[str, bytes]]:
+        """文字不够时才渲染 / 取图；``pages`` 为 0 起页号。"""
+        if not vision_on or not text_needs_vision(text):
+            return []
+        return vision_images(name, content, pages=pages)
 
     if PurePath(name).suffix.lower() == ".pdf":
         pages = pdf_page_texts(content)
         if len(pages) > MAX_ZIP_FILES:
             text = "\n".join(page["text"] for page in pages[:MAX_ZIP_FILES])
-            rec = (await extract_from_text(text, role=role)).recognized
+            rec = (await extract_from_text(text, role=role, images=_images(text))).recognized
             return text, None, rec
         recognized_pages = []
         for page in pages:
-            rec = (await extract_from_text(page["text"], role=role)).recognized
+            page_images = _images(page["text"], [page["page"] - 1])
+            rec = (await extract_from_text(page["text"], role=role, images=page_images)).recognized
             recognized_pages.append({
                 "page": page["page"],
                 "voucher_no": rec.voucher_no,
@@ -253,14 +267,17 @@ async def _recognize_file(name: str, content: bytes, *, role: str) -> tuple[str,
         plan = plan_pdf_pages(recognized_pages)
         text = "\n".join(page["text"] for page in pages)
         if len(plan) == 1:
-            full = (await extract_from_text(text, role=role)).recognized
+            full = (await extract_from_text(text, role=role, images=_images(text))).recognized
             full.voucher_no = full.voucher_no or plan[0]["voucher_no"]
             full.voucher_date = full.voucher_date or plan[0]["voucher_date"]
             return text, plan, full
-        rec = (await extract_from_text(text, role=role)).recognized
+        rec = (await extract_from_text(text, role=role, images=_images(text))).recognized
         return text, plan, rec
     text = await _extract_bytes(name, content)
-    rec = (await extract_from_text(text, role=role)).recognized if text.strip() else Recognized(method="none")
+    images = _images(text)
+    if not text.strip() and not images:
+        return text, None, Recognized(method="none")
+    rec = (await extract_from_text(text, role=role, images=images)).recognized
     return text, None, rec
 
 

@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
@@ -49,7 +50,51 @@ def load_criteria_map() -> dict[str, Any]:
         unknown = set(spec.values()) - set(CRITERIA)
         if unknown:
             raise ValueError(f"{style} 有未登记的判据代码：{sorted(unknown)}")
+    values = raw.get("values") or {}
+    if not isinstance(values, dict):
+        raise ValueError("voucher_check_criteria.json 的 values 不是对象")
+    for style, cols in values.items():
+        if style.startswith("_"):
+            continue
+        fields = styles.get(style)
+        if not isinstance(fields, dict) or not isinstance(cols, dict):
+            raise ValueError(f"values 里的 {style} 不是有核对列的行样式")
+        for pattern, choice in cols.items():
+            if not any(_path_matches(pattern, field) for field in fields):
+                raise ValueError(f"values 里的 {style}.{pattern} 对不上任何核对列")
+            if not isinstance(choice, dict) or not choice or set(choice) - _VERDICTS:
+                raise ValueError(f"values 里的 {style}.{pattern} 取值无效")
+    item_styles = raw.get("item_styles") or {}
+    if not isinstance(item_styles, dict):
+        raise ValueError("voucher_check_criteria.json 的 item_styles 不是对象")
+    for item, style in item_styles.items():
+        if item.startswith("_"):
+            continue
+        if not isinstance(styles.get(style), dict):
+            raise ValueError(f"item_styles 里的 {item} 指向没有核对列的行样式 {style}")
     return raw
+
+
+def _path_matches(pattern: str, path: str) -> bool:
+    """``checks.*`` 匹配 ``checks.0``；其余要求全等。"""
+    if pattern.endswith(".*"):
+        head = pattern[:-2]
+        return path.startswith(head + ".") and "." not in path[len(head) + 1:]
+    return pattern == path
+
+
+def column_values(row_style: str, path: str) -> dict[str, Any] | None:
+    """这一列采纳时 yes / no / unknown 各写什么。没登记返回 None（不准采纳）。"""
+    cols = (load_criteria_map().get("values") or {}).get(row_style)
+    if not isinstance(cols, dict):
+        return None
+    exact = cols.get(path)
+    if isinstance(exact, dict):
+        return exact
+    for pattern, choice in cols.items():
+        if pattern.endswith(".*") and _path_matches(pattern, path) and isinstance(choice, dict):
+            return choice
+    return None
 
 
 def style_fields(row_style: str) -> dict[str, str] | None:
@@ -60,8 +105,12 @@ def style_fields(row_style: str) -> dict[str, str] | None:
     return dict(spec)
 
 
-def row_style_for_place(item_id: str, side: str = "") -> str:
-    """台账行所在抽凭表的行样式。大额检查包按借贷拆成 e1_debit / e1_credit。"""
+def row_style_for_place(item_id: str, side: str = "", container: str = "") -> str:
+    """台账行所在抽凭表的判据样式。大额检查包按借贷拆成 e1_debit / e1_credit。
+
+    同一行样式下页面核对内容不同的表（K1 族的 G5 / K4 / K5 / K9、J1 借方区）按 ``item_styles``
+    改用自己的映射：先认「抽凭表#区段」，再认抽凭表。
+    """
     from app.services.voucher_sampling_batch_targets import target_by_item
 
     target = target_by_item(item_id or "")
@@ -69,22 +118,22 @@ def row_style_for_place(item_id: str, side: str = "") -> str:
         return ""
     if target.shape == "e1_pack":
         return "e1_credit" if side == "C" else "e1_debit"
-    return target.row_style
+    overrides = load_criteria_map().get("item_styles") or {}
+    if container and f"{item_id}#{container}" in overrides:
+        return overrides[f"{item_id}#{container}"]
+    return overrides.get(item_id) or target.row_style
 
 
 def criteria_from_recognized(recognized: Any) -> dict[str, Any]:
-    """识别结果收成判据输入。规则解析的金额（非合计）不放进合计，避免拿文中数字判一致。"""
+    """识别结果收成判据输入。可传一张凭证全部附件的识别结果（列表）。
+
+    规则解析的金额（非合计）不放进合计，避免拿文中数字判一致；单据日期不取记账凭证日期（R8.2）。
+    """
     if isinstance(recognized, dict):
         return recognized
-    strict = bool(getattr(recognized, "strict_amount", False))
-    out: dict[str, Any] = {
-        "voucher_date": getattr(recognized, "voucher_date", "") or "",
-        "document_date": getattr(recognized, "voucher_date", "") or "",
-        "strict_amount": strict,
-    }
-    if strict:
-        out["totals"] = [str(item) for item in (getattr(recognized, "amounts", None) or [])]
-    return out
+    from app.services.voucher_recognized_criteria import criteria_input
+
+    return criteria_input(recognized if isinstance(recognized, (list, tuple)) else [recognized])
 
 
 def ledger_for_sample(info: dict | None, voucher_date: str, facts: Any) -> dict[str, Any]:
@@ -229,8 +278,10 @@ def judge_original_complete(recognized: dict, ledger: dict) -> tuple[str, str]:
     expected = _count(recognized.get("voucher_attachment_count"))
     if expected is None:
         expected = _count(ledger.get("attachment_count"))
-    if got is None or expected is None:
+    if expected is None:
         return "unknown", "有发票或银行回单，但没有凭证所附张数，无法判断是否齐全"
+    if got is None:
+        return "unknown", f"有发票或银行回单，凭证所附 {expected} 张，已上传单据的张数无法核对"
     if got == expected:
         return "yes", f"附件有发票或银行回单，张数 {got} 与凭证所附张数一致"
     return "no", f"附件张数 {got} 与凭证所附张数 {expected} 不一致"
@@ -380,7 +431,8 @@ def _document_period(recognized: dict) -> str:
         period = _period(doc.get("date") or doc.get("document_date"))
         if period:
             return period
-    return _period(recognized.get("voucher_date"))
+    # 不退回记账凭证日期：那是拿凭证和自己比，恒判同一期间（R8.2）
+    return ""
 
 
 def judge_cutoff(recognized: dict, ledger: dict) -> tuple[str, str]:
@@ -424,21 +476,64 @@ def _parts(path: str) -> list[str | int]:
     return parts
 
 
-def cell_for_verdict(verdict: str, current: Any) -> Any:
-    """建议值落到格子上。
+class NotAdoptable(ValueError):
+    """这一列不能采纳：取值没登记，或这一档在页面上没有对应选项。"""
 
-    文本格原样写入 ``yes`` / ``no`` / ``unknown``，与建议的 ``v`` 相等。
-    布尔格写成 True / False / None：勾选框用 ``!!x`` 还原，「no」这种非空字符串也会被当成已勾。
+
+def cell_for_verdict(verdict: str, row_style: str, path: str) -> Any:
+    """建议值换成页面选项（照 ``values`` 登记写）。
+
+    以前按当前值类型猜：文本格写英文 yes/no，初始为 None 的三态格也写成字符串。
+    页面下拉认不出这些值，例外判定（如 D1 只认「不恰当」）也会漏算。
     """
     if verdict not in _VERDICTS:
         raise ValueError("建议值无效")
-    if isinstance(current, bool):
-        return {"yes": True, "no": False, "unknown": None}[verdict]
-    return verdict
+    if path not in (style_fields(row_style) or {}):
+        # 行上可能留着旧映射给的建议键（如 K9 第 5 项「费用分类正确」曾按往来单位判）
+        raise NotAdoptable("该列不是本表登记的核对项，请在页面上手工填写")
+    choice = column_values(row_style, path)
+    if choice is None:
+        raise NotAdoptable("该列取值未登记，请在页面上手工填写")
+    if verdict not in choice:
+        label = {"yes": "是", "no": "否", "unknown": "无法判断"}[verdict]
+        raise NotAdoptable(f"该列没有「{label}」对应的选项，请手工填写")
+    return choice[verdict]
 
 
-def write_check_cell(row: dict, path: str, verdict: str) -> Any:
-    """按字段路径写入。``checks.0`` 进数组，``checks.check1`` 进对象，不把整段路径当顶层键。"""
+#: 页面先读 ``checks``、没有才读扁平 ``check1..5``，保存时两份都写；Excel 导入只写扁平键（H4 / H8 / H6）。
+_DUAL_CHECK_STYLES = frozenset({"h4_add", "h4_dec", "h8", "h6"})
+#: 与这几页 ``_bool`` / ``_boolLike`` 同一口径
+_FLAT_TRUE = frozenset({True, "Y", "y", "是", 1, "1", "TRUE", "true"})
+_FLAT_CHECK = re.compile(r"^checks\.(?:check([1-5])|([0-4]))$")
+
+
+def _flat_check_slot(path: str) -> tuple[str, bool] | None:
+    """``checks.check2`` / ``checks.1`` → (``check2``, 是否对象形态)。"""
+    m = _FLAT_CHECK.match(path)
+    if m is None:
+        return None
+    return (f"check{m.group(1)}", True) if m.group(1) else (f"check{int(m.group(2)) + 1}", False)
+
+
+def _seed_checks_from_flat(row: dict, as_object: bool) -> None:
+    """行里没有 ``checks`` 但有扁平键（导入的行）：先按扁平键补齐，否则采纳一项会让其余项显示成未勾。"""
+    if isinstance(row.get("checks"), (dict, list)):
+        return
+    flags = [row.get(f"check{n}") in _FLAT_TRUE for n in range(1, 6)]
+    if not any(f"check{n}" in row for n in range(1, 6)):
+        return
+    row["checks"] = {f"check{n}": flags[n - 1] for n in range(1, 6)} if as_object else flags
+
+
+def write_check_cell(row: dict, path: str, verdict: str, row_style: str) -> Any:
+    """按字段路径写入。``checks.0`` 进数组，``checks.check1`` 进对象，不把整段路径当顶层键。
+
+    先换值再改结构：不能采纳时整行一处都不动。
+    """
+    value = cell_for_verdict(verdict, row_style, path)
+    flat = _flat_check_slot(path) if row_style in _DUAL_CHECK_STYLES else None
+    if flat is not None:
+        _seed_checks_from_flat(row, flat[1])
     parts = _parts(path)
     parent: Any = row
     for index, part in enumerate(parts[:-1]):
@@ -470,18 +565,17 @@ def write_check_cell(row: dict, path: str, verdict: str) -> Any:
     if isinstance(leaf, int):
         if not isinstance(parent, list):
             raise ValueError(f"核对列路径 {path} 对不上现有结构")
-        current = parent[leaf] if leaf < len(parent) else False
-        value = cell_for_verdict(verdict, current)
         while len(parent) <= leaf:
             parent.append(False)
         parent[leaf] = value
     else:
         if not isinstance(parent, dict):
             raise ValueError(f"核对列路径 {path} 对不上现有结构")
-        value = cell_for_verdict(verdict, parent.get(leaf))
         parent[leaf] = value
     if "." in path:
         row.pop(path, None)
+    if flat is not None and flat[0] in row:
+        row[flat[0]] = value  # 导出读扁平键，不同步会导出旧值
     return value
 
 
@@ -589,20 +683,38 @@ def adopt_suggestions(
     by: str,
     at: str,
     mode: str,
+    row_style: str,
     basis: dict | None = None,
-) -> dict[str, list]:
+) -> dict[str, Any]:
     """采纳这些核对列。``mode="one"`` 逐行写建议值；``mode="batch"`` 先校验再写。
 
+    写入值按 ``values`` 登记换成页面选项；没登记的列跳过。
     不改没点到的核对列，不改 ``conclusion``。跳过的列原样留下。
+    返回 ``written``：每列实际写入的值，调用方（页面）照它更新本地行。
     """
     if mode not in {"one", "batch"}:
         raise ValueError("采纳方式无效")
     meta = row.get("_gt") if isinstance(row.get("_gt"), dict) else {}
     ai = meta.get("ai") if isinstance(meta.get("ai"), dict) else {}
     adopted: list[str] = []
+    written: dict[str, Any] = {}
     skipped: list[dict[str, str]] = []
     for key in keys:
         suggestion = ai.get(key) if isinstance(ai.get(key), dict) else None
+        if suggestion is not None and suggestion.get("v") == "fill":
+            from app.services.voucher_recognized_criteria import fill_value
+
+            if mode == "batch":
+                skipped.append({"key": key, "reason": "填入单据字段须逐行确认"})
+                continue
+            try:
+                written[key] = fill_value(row, key, suggestion, row_style)
+            except ValueError as exc:
+                skipped.append({"key": key, "reason": str(exc)})
+                continue
+            record_adoption(row, key, by=by, at=at)
+            adopted.append(key)
+            continue
         if mode == "batch":
             reason = batch_block_reason(suggestion, basis)
             if reason:
@@ -612,13 +724,13 @@ def adopt_suggestions(
             skipped.append({"key": key, "reason": "没有这条建议"})
             continue
         try:
-            write_check_cell(row, key, str(suggestion["v"]))
+            written[key] = write_check_cell(row, key, str(suggestion["v"]), row_style)
         except ValueError as exc:
             skipped.append({"key": key, "reason": str(exc)})
             continue
         record_adoption(row, key, by=by, at=at)
         adopted.append(key)
-    return {"adopted": adopted, "skipped": skipped}
+    return {"adopted": adopted, "written": written, "skipped": skipped}
 
 
 def adopted_without_opening(row: dict) -> bool:

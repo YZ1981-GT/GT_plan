@@ -122,6 +122,9 @@ class Settings(BaseSettings):
     OCR_TESSERACT_ENABLED: bool = True
     OCR_TESSERACT_LANG: str = "chi_sim+eng"
     OCR_CONFIDENCE_THRESHOLD: float = 0.8
+    # 凭证识别图像兜底（spec voucher-evidence-recognition-ai R2.3）：识别文字过少或没有金额时，
+    # 把页面图像（PDF 渲染页 / 原图）交给本机或所内模型。False = 只用文字识别。
+    VOUCHER_VISION_ENABLED: bool = True
     # 知识库扫描件后台 OCR worker（spec dsh-kb-ocr-local-first-routing ADR-DKR-005）：
     # 上传时正文为空的 PDF / 图片排队，经统一 OCR 路由（本机优先、服务器兜底）识别后写回正文。
     KNOWLEDGE_OCR_WORKER_ENABLED: bool = True

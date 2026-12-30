@@ -258,12 +258,35 @@ def _extract_pdf_text_pages(path: str, profile: dict[str, Any]) -> str:
     return "\n".join(parts)
 
 
+def render_pdf_pages_png(
+    content: bytes,
+    pages: list[int] | None = None,
+    *,
+    dpi: int = 150,
+    max_pages: int = 3,
+) -> list[bytes]:
+    """在内存里把 PDF 页渲染成 PNG 字节（不落临时文件）。
+
+    ``pages`` 是 0 起的页号，None 表示从第一页起顺序取；越界页跳过，最多 ``max_pages`` 张。
+    PDF 打不开时抛 pymupdf 的异常，由调用方决定退回。
+    """
+    import fitz
+
+    images: list[bytes] = []
+    with fitz.open(stream=content, filetype="pdf") as doc:
+        indexes = range(doc.page_count) if pages is None else pages
+        for idx in indexes:
+            if len(images) >= max_pages:
+                break
+            if 0 <= idx < doc.page_count:
+                images.append(doc[idx].get_pixmap(dpi=dpi).tobytes("png"))
+    return images
+
+
 async def _ocr_pdf_image_pages(
     path: str, profile: dict[str, Any], file_name: str, ocr_call: OcrCall
 ) -> list[str]:
     """对 PDF 的图像页逐页渲染成 PNG 送 OCR，并发上限 PDF_OCR_CONCURRENCY。"""
-    import fitz
-
     image_pages = [i for i in profile["image_pages"] if i < profile["page_count"]]
     if not image_pages:
         return []
@@ -273,14 +296,17 @@ async def _ocr_pdf_image_pages(
     async def _one(page_idx: int) -> None:
         async with semaphore:
             def _render() -> str:
-                with fitz.open(path) as doc:
-                    pix = doc[page_idx].get_pixmap(dpi=200)
-                    tmp = tempfile.NamedTemporaryFile(
-                        suffix=".png", prefix=f"gt_pdf_p{page_idx}_", delete=False
-                    )
-                    tmp.write(pix.tobytes("png"))
-                    tmp.close()
-                    return tmp.name
+                rendered = render_pdf_pages_png(
+                    Path(path).read_bytes(), [page_idx], dpi=200, max_pages=1
+                )
+                if not rendered:
+                    raise IndexError(f"page {page_idx} not in document")
+                tmp = tempfile.NamedTemporaryFile(
+                    suffix=".png", prefix=f"gt_pdf_p{page_idx}_", delete=False
+                )
+                tmp.write(rendered[0])
+                tmp.close()
+                return tmp.name
 
             tmp_path = await asyncio.to_thread(_render)
             try:

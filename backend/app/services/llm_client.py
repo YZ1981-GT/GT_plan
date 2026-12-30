@@ -173,6 +173,36 @@ def _with_context_documents(
     return [{"role": "system", "content": suffix.strip()}, *messages]
 
 
+#: 图片无法脱敏，只能发往这两个信任域（本机、所内）。
+IMAGE_TRUST_ZONES = frozenset({"local_device", "firm_private"})
+
+
+def _has_image_parts(messages: list[dict]) -> bool:
+    return any(
+        isinstance(part, dict) and part.get("type") == "image_url"
+        for message in messages
+        if isinstance(message.get("content"), list)
+        for part in message["content"]
+    )
+
+
+def _image_route_denial(
+    messages: list[dict],
+    route: list[RouteCandidate],
+    allowed_trust_zones: set[str] | frozenset[str] | None,
+) -> str | None:
+    """含图片时，任务必须限定信任域，且每个可尝试的候选都在本机 / 所内；否则返回中文原因。"""
+    if not _has_image_parts(messages):
+        return None
+    if allowed_trust_zones is None:
+        return "图片不能脱敏，未限定信任域的调用不能发送图片"
+    for candidate in route:
+        zone = candidate.config.trust_zone if candidate.config is not None else None
+        if zone not in IMAGE_TRUST_ZONES:
+            return f"图片只能发往本机或所内模型，候选 {candidate.label} 的信任域为 {zone or '未知'}"
+    return None
+
+
 async def chat_completion_result(
     messages: list[dict],
     model: str | None = None,
@@ -196,6 +226,13 @@ async def chat_completion_result(
         )
     except LLMRuntimeError as exc:
         return _result_from_error(exc, 0)
+    denied = _image_route_denial(prepared, route, allowed_trust_zones)
+    if denied:
+        return LLMInvocationResult(
+            status=LLMInvocationStatus.rejected,
+            error_code="image_route_denied",
+            error_message=denied,
+        )
     from app.services.llm_payload_policy import sanitize_messages
 
     sanitized = sanitize_messages(

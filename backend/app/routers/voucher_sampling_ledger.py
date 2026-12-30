@@ -9,6 +9,9 @@ POST /api/projects/{project_id}/sampling/ledger/recognize-job    — 批量识�
 POST /api/projects/{project_id}/sampling/ledger/adopt            — 采纳核对建议（批量只放行「是」且依据完整）
 POST /api/projects/{project_id}/sampling/ledger/opened           — 记录打开过附件（不改核对列）
 POST /api/projects/{project_id}/sampling/ledger/rows/delete      — 从抽凭表删除凭证行（台账随之减少）
+POST /api/projects/{project_id}/sampling/ledger/drafts/check-note[/confirm]     — 单笔检查记录 AI 草稿 / 确认
+POST /api/projects/{project_id}/sampling/ledger/drafts/sample-summary[/confirm] — 表级抽凭小结 AI 草稿 / 确认
+GET  /api/projects/{project_id}/sampling/ledger/drafts/sample-summary           — 读一张抽凭表的小结
 """
 
 from __future__ import annotations
@@ -297,9 +300,12 @@ async def recognize_job_status(
 
 class AdoptRow(BaseModel):
     wp_id: UUID
-    entry_id: str = Field(..., max_length=200)
+    # 台账传精确位置；底稿页只有分录指纹或行号，二者给一种即可
+    entry_id: str = Field("", max_length=200)
     container: str = Field("", max_length=80)
     index: int = Field(0, ge=0)
+    line_fp: str = Field("", max_length=600)
+    row_id: str = Field("", max_length=200)
     keys: list[str] = Field(default_factory=list, max_length=40)
 
 
@@ -319,9 +325,11 @@ async def adopt(
     """单行或批量采纳核对建议。批量在服务端再校验「是 + 依据完整」，不满足的不写核对列。"""
     from app.services.voucher_check_adopt import adopt_ledger
 
+    if any(not row.entry_id and not row.line_fp.strip() and not row.row_id.strip() for row in body.rows):
+        raise HTTPException(status_code=400, detail="缺少行标识")
     targets = [
         {"wp_id": str(row.wp_id), "entry_id": row.entry_id, "container": row.container,
-         "index": row.index, "keys": row.keys}
+         "index": row.index, "line_fp": row.line_fp.strip(), "row_id": row.row_id.strip(), "keys": row.keys}
         for row in body.rows
     ]
     return await adopt_ledger(
@@ -348,3 +356,101 @@ async def mark_opened(
     return await mark_opened_ledger(
         db, project_id, current_user, wp_id=str(body.wp_id), line_fp=body.line_fp.strip(), row_id=body.row_id.strip(),
     )
+
+
+# ─── AI 草稿（spec voucher-evidence-recognition-ai R4.1–R4.4）─────────────────
+
+
+class DraftRow(BaseModel):
+    """与 AdoptRow 同样的定位：精确位置，或底稿 + 分录指纹 / 行号。"""
+
+    wp_id: UUID
+    entry_id: str = Field("", max_length=200)
+    container: str = Field("", max_length=80)
+    index: int = Field(0, ge=0)
+    line_fp: str = Field("", max_length=600)
+    row_id: str = Field("", max_length=200)
+
+
+def _draft_target(body: DraftRow) -> dict:
+    if not body.entry_id and not body.line_fp.strip() and not body.row_id.strip():
+        raise HTTPException(status_code=400, detail="缺少行标识")
+    return {"wp_id": str(body.wp_id), "entry_id": body.entry_id, "container": body.container,
+            "index": body.index, "line_fp": body.line_fp.strip(), "row_id": body.row_id.strip()}
+
+
+@router.post("/drafts/check-note")
+async def draft_check_note(
+    project_id: UUID,
+    body: DraftRow,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """生成单笔检查记录草稿（带「【AI 草稿】」前缀）。事实校验不过不写库，返回原因。"""
+    from app.services.voucher_evidence_draft_writes import draft_check_note as run
+
+    return await run(db, project_id, current_user, _draft_target(body))
+
+
+@router.post("/drafts/check-note/confirm")
+async def confirm_check_note(
+    project_id: UUID,
+    body: DraftRow,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """人确认后去掉检查记录的草稿前缀。"""
+    from app.services.voucher_evidence_draft_writes import confirm_check_note as run
+
+    return await run(db, project_id, current_user, _draft_target(body))
+
+
+class SummaryRequest(BaseModel):
+    wp_id: UUID
+    item_id: str = Field(..., min_length=1, max_length=64)
+    batch_ids: list[UUID] = Field(default_factory=list, max_length=_MAX_BATCHES)
+
+
+@router.post("/drafts/sample-summary")
+async def draft_sample_summary(
+    project_id: UUID,
+    body: SummaryRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """生成表级抽凭小结草稿，存为独立条目，不写页面结论栏。状态待复核。"""
+    from app.services.voucher_evidence_draft_writes import draft_sample_summary as run
+
+    return await run(db, project_id, current_user, wp_id=str(body.wp_id), item_id=body.item_id,
+                     batch_ids=body.batch_ids or None)
+
+
+class SummaryConfirmRequest(BaseModel):
+    wp_id: UUID
+    item_id: str = Field(..., min_length=1, max_length=64)
+
+
+@router.post("/drafts/sample-summary/confirm")
+async def confirm_sample_summary(
+    project_id: UUID,
+    body: SummaryConfirmRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("edit")),
+):
+    """去掉小结的草稿前缀。状态仍是待复核，不代替人工确认抽样结论。"""
+    from app.services.voucher_evidence_draft_writes import confirm_sample_summary as run
+
+    return await run(db, project_id, current_user, wp_id=str(body.wp_id), item_id=body.item_id)
+
+
+@router.get("/drafts/sample-summary")
+async def get_sample_summary(
+    project_id: UUID,
+    wp_id: UUID = Query(...),
+    item_id: str = Query(..., min_length=1, max_length=64),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_project_access("readonly")),
+):
+    from app.services.voucher_evidence_draft_writes import get_sample_summary as run
+
+    return await run(db, project_id, current_user, wp_id=str(wp_id), item_id=item_id)

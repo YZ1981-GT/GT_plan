@@ -5365,6 +5365,27 @@
       "conditional": false,
       "domain": "system",
       "endpoints": [
+        "GET /api/consolidation/worksheet/cash-flow-items"
+      ],
+      "file": "app/routers/consol_worksheet.py",
+      "form": "require_project_access",
+      "function": "get_cash_flow_items",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "system",
+      "endpoints": [
         "GET /api/consolidation/worksheet/entry-summary"
       ],
       "file": "app/routers/consol_worksheet.py",
@@ -16630,11 +16651,179 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
+        "POST /api/projects/{pid}/sampling/batch-jobs/{job_id}/undo"
+      ],
+      "file": "app/routers/voucher_sampling_batch.py",
+      "form": "assert_project_permission",
+      "function": "undo_batch_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/adopt"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "adopt",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/attachments/stage/cleanup"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "cleanup_staged_attachments",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/drafts/check-note/confirm"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "confirm_check_note",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/drafts/sample-summary/confirm"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "confirm_sample_summary",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/attachments/stage/confirm"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "confirm_staged_attachment",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
         "POST /api/projects/{project_id}/sampling/ledger/rows/delete"
       ],
       "file": "app/routers/voucher_sampling_ledger.py",
       "form": "require_project_access",
       "function": "delete_ledger_rows",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/drafts/check-note"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "draft_check_note",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/drafts/sample-summary"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "draft_sample_summary",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -16693,6 +16882,48 @@
       "conditional": false,
       "domain": "workpaper",
       "endpoints": [
+        "GET /api/projects/{project_id}/sampling/ledger/drafts/sample-summary"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "get_sample_summary",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/opened"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "mark_opened",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
         "POST /api/projects/{project_id}/sampling/ledger/attachments/match"
       ],
       "file": "app/routers/voucher_sampling_ledger.py",
@@ -16719,6 +16950,69 @@
       "file": "app/routers/voucher_sampling_ledger.py",
       "form": "require_project_access",
       "function": "recognize",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/recognize-job"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "recognize_job",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "GET /api/projects/{project_id}/sampling/ledger/recognize-job"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "recognize_job_status",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "readonly",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "workpaper",
+      "endpoints": [
+        "POST /api/projects/{project_id}/sampling/ledger/attachments/stage"
+      ],
+      "file": "app/routers/voucher_sampling_ledger.py",
+      "form": "require_project_access",
+      "function": "stage_attachment_uploads",
       "gate_internal": null,
       "in_note_coverage": false,
       "level": "edit",
@@ -21399,6 +21693,68 @@
       "conditional": false,
       "domain": "unregistered",
       "endpoints": [],
+      "file": "app/services/voucher_evidence_jobs.py",
+      "form": "assert_project_permission",
+      "function": "_actor",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/voucher_evidence_jobs.py",
+      "form": "assert_project_permission",
+      "function": "enqueue",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": null,
+        "global_role_bypass": [],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": true,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/services/voucher_sampling_batch_undo.py",
+      "form": "authorize_wp_edit",
+      "function": "undo_job_tables",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": "WORKPAPER_WRITE",
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": [
+        "undo_table"
+      ]
+    },
+    {
+      "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
       "file": "app/services/voucher_sampling_jobs.py",
       "form": "assert_project_permission",
       "function": "_actor",
@@ -21505,27 +21861,27 @@
     },
     "system": {
       "direct_comparisons": 0,
-      "endpoints": 412,
+      "endpoints": 413,
       "files": 80,
-      "gate_points": 418
+      "gate_points": 419
     },
     "unregistered": {
       "direct_comparisons": 10,
       "endpoints": 0,
-      "files": 29,
-      "gate_points": 35
+      "files": 31,
+      "gate_points": 38
     },
     "workpaper": {
       "direct_comparisons": 0,
-      "endpoints": 228,
+      "endpoints": 241,
       "files": 72,
-      "gate_points": 234
+      "gate_points": 247
     }
   },
   "totals": {
     "direct_comparisons": 11,
-    "endpoints": 942,
-    "files": 272,
-    "gate_points": 1006
+    "endpoints": 956,
+    "files": 274,
+    "gate_points": 1023
   }
 }

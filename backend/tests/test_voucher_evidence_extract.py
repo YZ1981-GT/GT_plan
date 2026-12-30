@@ -8,6 +8,8 @@ from app.services.ai_task_executor import invoke_ai_task
 from app.services.ai_task_registry import AiTaskNotRegistered, get_ai_task_spec
 from app.services.llm_client import LLMInvocationResult, LLMInvocationStatus
 from app.services.voucher_evidence_extract import (
+    NOTE_NO_IMAGES,
+    NOTE_VISION_OFF,
     extract_from_text,
     image_input_supported,
     merge_recognition,
@@ -26,7 +28,8 @@ def test_extract_task_stays_on_local_or_firm_and_masks_strictly() -> None:
     assert {zone.value for zone in spec.allowed_trust_zones} == {"local_device", "firm_private"}
     assert spec.mask_policy == "strict"
     assert spec.verifier_id == "voucher_evidence_json"
-    assert image_input_supported() is False
+    # 图像兜底开关默认打开（VOUCHER_VISION_ENABLED），图片只发往上面两个信任域
+    assert image_input_supported() is True
 
 
 def test_vision_triggers_on_short_text_or_missing_amount() -> None:
@@ -37,7 +40,7 @@ def test_vision_triggers_on_short_text_or_missing_amount() -> None:
 
 
 @pytest.mark.asyncio
-async def test_short_text_skips_vision_and_still_masks() -> None:
+async def test_short_text_without_images_uses_text_and_still_masks() -> None:
     ok = LLMInvocationResult(
         status=LLMInvocationStatus.success,
         text='{"doc_no": "88", "date": "2025-03-01", "amount": "20.50"}',
@@ -46,7 +49,8 @@ async def test_short_text_skips_vision_and_still_masks() -> None:
         result = await extract_from_text("扫描件", role="auditor")
     assert result.recognized.voucher_no == "88"
     assert result.recognized.method == "llm"
-    assert "不接受图片" in result.note
+    assert result.note == NOTE_NO_IMAGES
+    model.assert_awaited_once()
     kw = model.await_args.kwargs
     assert kw["client_data"] is True and kw["task_mask_policy"] == "strict"
     assert kw["allowed_trust_zones"] == frozenset({"local_device", "firm_private"})
@@ -54,11 +58,11 @@ async def test_short_text_skips_vision_and_still_masks() -> None:
 
 
 @pytest.mark.asyncio
-async def test_vision_switch_off_does_not_explain_a_skip() -> None:
+async def test_vision_switch_off_says_text_only() -> None:
     ok = LLMInvocationResult(status=LLMInvocationStatus.success, text='{"voucherNo": "3", "debitTotal": "1.00"}')
     with patch("app.services.ai_task_executor.chat_completion_result", new=AsyncMock(return_value=ok)):
         result = await extract_from_text("短", role="auditor", vision_enabled=False)
-    assert result.note == ""
+    assert result.note == NOTE_VISION_OFF
     assert result.recognized.voucher_no == "3"
 
 

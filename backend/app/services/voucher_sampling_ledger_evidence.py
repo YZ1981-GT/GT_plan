@@ -120,41 +120,73 @@ async def attach_file(
             "linked": _codes(places, writable), "denied": _codes(places, denied)}
 
 
-async def _attachment_text(db: AsyncSession, attachment_id: UUID) -> tuple[str, str]:
-    """(文字, 失败原因)。附件已有识别文字直接用；否则读原件现提取（与底稿识别端点同一取法）。"""
+async def _original_bytes(db: AsyncSession, att: Any) -> tuple[bytes | None, str]:
+    """(原件字节, 失败原因)。本地文件直接读，否则按存储位置下载。"""
+    from pathlib import Path
+
+    from app.services.workpaper_evidence_intake import _local_file
+
+    path = await _local_file(db, att.id, att.project_id, att.storage_type, att.file_path)
+    if path is not None and Path(path).is_file():
+        return Path(path).read_bytes(), ""
+    from app.workers.attachment_ocr_worker import fetch_original_bytes
+
+    try:
+        return await fetch_original_bytes(
+            storage_type=att.storage_type or "", file_path=att.file_path or "",
+            paperless_document_id=getattr(att, "paperless_document_id", None),
+        ), ""
+    except RuntimeError as exc:
+        return None, str(exc)
+
+
+async def _attachment_text(db: AsyncSession, attachment_id: UUID) -> tuple[str, str, list[tuple[str, bytes]]]:
+    """(文字, 失败原因, 页面图像)。附件已有识别文字直接用；否则读原件现提取（与底稿识别端点同一取法）。
+
+    文字过少或没有金额且图像兜底打开时，读原件取页面图像（附件已有识别文字时也读）。
+    """
     from app.models.attachment_models import Attachment
     from app.services.attachment_content_extractor import extract
+    from app.services.voucher_evidence_extract import image_input_supported, text_needs_vision, vision_images
     from app.services.workpaper_evidence_intake import _local_file
 
     att = (await db.execute(
         sa.select(Attachment).where(Attachment.id == attachment_id, Attachment.is_deleted == sa.false())
     )).scalar_one_or_none()
     if att is None:
-        return "", "附件已删除"
+        return "", "附件已删除", []
+    name = att.file_name or ""
+    content: bytes | None = None
     if (att.ocr_text or "").strip():
-        return att.ocr_text, ""
-    path = await _local_file(db, att.id, att.project_id, att.storage_type, att.file_path)
-    if path is not None:
-        result = await extract(path, att.file_name or "")
+        text, error = att.ocr_text, ""
     else:
-        from app.workers.attachment_ocr_worker import extract_attachment, fetch_original_bytes
+        path = await _local_file(db, att.id, att.project_id, att.storage_type, att.file_path)
+        if path is not None:
+            result = await extract(path, name)
+        else:
+            from app.workers.attachment_ocr_worker import extract_attachment
 
-        try:
-            content = await fetch_original_bytes(
-                storage_type=att.storage_type or "", file_path=att.file_path or "",
-                paperless_document_id=getattr(att, "paperless_document_id", None),
-            )
-        except RuntimeError as exc:
-            return "", str(exc)
-        result = await extract_attachment(att.file_name or "", content)
-    return (result.text or ""), ("" if (result.text or "").strip() else (result.error or "没有识别出文字"))
+            content, fetch_error = await _original_bytes(db, att)
+            if content is None:
+                return "", fetch_error, []
+            result = await extract_attachment(name, content)
+        text = result.text or ""
+        error = "" if text.strip() else (result.error or "没有识别出文字")
+    images: list[tuple[str, bytes]] = []
+    if text_needs_vision(text) and image_input_supported():
+        if content is None:
+            content, _ = await _original_bytes(db, att)
+        images = vision_images(name, content)
+    return text, error, images
 
 
-async def _recognize_text(text: str, *, role: str = "auditor") -> Recognized:
-    """走已登记任务 ``voucher.evidence_extract``（脱敏、本机/内网）。失败退回规则解析。"""
+async def _recognize_text(
+    text: str, *, role: str = "auditor", images: list[tuple[str, bytes]] | None = None,
+) -> Recognized:
+    """走已登记任务 ``voucher.evidence_extract``（脱敏、本机/内网）。文字不够时带页面图像；失败退回规则解析。"""
     from app.services.voucher_evidence_extract import extract_from_text
 
-    return (await extract_from_text(text, role=role)).recognized
+    return (await extract_from_text(text, role=role, images=images)).recognized
 
 
 async def _fill_rows(
@@ -251,8 +283,10 @@ async def recognize_voucher(db: AsyncSession, project_id: UUID, user: Any, *, vo
     wanted += [abs(to_decimal(p.facts.amount)) for p in places if p.facts.amount]
     results = []
     for att in attachments:
-        text, error = await _attachment_text(db, UUID(att["id"]))
-        rec = await _recognize_text(text, role=_role_name(user))
+        text, error, images = await _attachment_text(db, UUID(att["id"]))
+        rec = await _recognize_text(text, role=_role_name(user), images=images)
+        if images and rec.method == "llm":
+            error = ""  # 没有文字层但页面图像认出了字段，不再算作无法判定
         result = compare(rec, vk, wanted)
         overall = verdict(result)
         if text.strip():
@@ -276,16 +310,16 @@ async def recognize_voucher(db: AsyncSession, project_id: UUID, user: Any, *, vo
         row_style_for_place,
     )
 
-    recognized = criteria_from_recognized(best["rec"])
+    # 判据用这张凭证全部附件的识别结果：凭证给审核人和分录，发票、回单给单据日期和往来单位（R8.3）
+    recognized = criteria_from_recognized([r["rec"] for r in results if not r["error"]] or [best["rec"]])
     stamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
     def suggestions_for(place: Place) -> dict:
-        return build_ai_suggestions(
-            row_style_for_place(place.item_id, place.facts.side),
-            recognized,
-            ledger_for_sample(info, vk.voucher_date, place.facts),
-            at=stamp,
-        )
+        from app.services.voucher_recognized_criteria import build_fill_suggestions
+
+        style = row_style_for_place(place.item_id, place.facts.side, place.facts.container)
+        verdicts = build_ai_suggestions(style, recognized, ledger_for_sample(info, vk.voucher_date, place.facts), at=stamp)
+        return {**verdicts, **build_fill_suggestions(style, recognized, at=stamp)}
 
     filled, unchanged, no_column, denied = await _fill_rows(
         db, project_id, user, places, file_name=best["file_name"],

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import json
 from dataclasses import dataclass, replace
@@ -114,10 +115,11 @@ def build_reproducibility_envelope(
     context_documents: Iterable[str],
     temperature: float,
     action: str | None,
+    images: list[tuple[str, bytes]] | None = None,
 ) -> dict[str, Any]:
     """ADR-LLM-018：记录能重放一次生成所需的全部标识与哈希，不保存任何正文。"""
     docs = [str(doc) for doc in context_documents]
-    return {
+    envelope = {
         "schema": "ai_task_envelope/v1",
         "task_code": spec.task_code,
         "action": action,
@@ -155,6 +157,24 @@ def build_reproducibility_envelope(
             "reason_code": verifier.reason_code if verifier else None,
         },
     }
+    if images:
+        # 只记图片哈希；无图时信封与改前逐字节相同。
+        envelope["context"]["image_sha256"] = [hashlib.sha256(data).hexdigest() for _, data in images]
+    return envelope
+
+
+_IMAGE_MIMES = frozenset({"image/png", "image/jpeg"})
+
+
+def _user_content(user_prompt: str, images: list[tuple[str, bytes]] | None) -> str | list[dict[str, Any]]:
+    """无图时仍是原字符串；有图时组成「文字 + 图片」多段消息（OpenAI 兼容格式）。"""
+    if not images:
+        return user_prompt
+    parts: list[dict[str, Any]] = [{"type": "text", "text": user_prompt}]
+    for mime, data in images:
+        encoded = base64.b64encode(data).decode("ascii")
+        parts.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{encoded}"}})
+    return parts
 
 
 async def invoke_ai_task(
@@ -167,21 +187,34 @@ async def invoke_ai_task(
     temperature: float = 0.2,
     action: str | None = None,
     verifier_facts: Iterable[str] | None = None,
+    images: list[tuple[str, bytes]] | None = None,
 ) -> AiTaskInvocation:
-    """执行登记任务；未登记、角色越界或禁止任务均在调用模型前 fail-closed。"""
+    """执行登记任务；未登记、角色越界或禁止任务均在调用模型前 fail-closed。
+
+    ``images`` 为 (mime, 字节)，只收 PNG / JPEG。图片只能发往本机 / 所内模型（由
+    ``chat_completion_result`` 拦截）；verifier 仍只比对文字 ``user_prompt``。
+    """
     spec = get_ai_task_spec(task_code)
     prompt = get_prompt(spec.prompt_id, spec.prompt_version)
     docs = list(context_documents or [])
+    pictures = list(images or [])
 
     def _done(result: LLMInvocationResult, verifier: AiVerifierOutcome | None = None) -> AiTaskInvocation:
         envelope = build_reproducibility_envelope(
             spec, prompt_version=prompt.version, prompt_hash=prompt.sha256,
             result=result, verifier=verifier, user_prompt=user_prompt,
             system_addendum=system_addendum, context_documents=docs,
-            temperature=temperature, action=action,
+            temperature=temperature, action=action, images=pictures,
         )
         return AiTaskInvocation(spec, prompt.version, prompt.sha256, result, verifier, envelope)
 
+    if any(mime not in _IMAGE_MIMES or not data for mime, data in pictures):
+        result = LLMInvocationResult(
+            status=LLMInvocationStatus.rejected,
+            error_code="image_mime_invalid",
+            error_message="只能发送 PNG 或 JPEG 图片",
+        )
+        return _done(result)
     if spec.risk_class is AiTaskRisk.prohibited:
         result = LLMInvocationResult(
             status=LLMInvocationStatus.rejected,
@@ -220,7 +253,7 @@ async def invoke_ai_task(
             chat_completion_result(
                 [
                     {"role": "system", "content": system},
-                    {"role": "user", "content": user_prompt},
+                    {"role": "user", "content": _user_content(user_prompt, pictures)},
                 ],
                 temperature=temperature,
                 max_tokens=spec.max_output_tokens,

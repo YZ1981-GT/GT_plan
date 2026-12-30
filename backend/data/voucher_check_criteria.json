@@ -13,8 +13,6 @@
     },
     "d2": {
       "check1": "accounting",
-      "check2": "cutoff",
-      "check3": "accounting",
       "check5": "original_complete"
     },
     "d3": {
@@ -24,9 +22,7 @@
       "checkItems.3": "cutoff"
     },
     "d4_walk": "不适用",
-    "d4_cutoff": {
-      "isCutoff": "cutoff"
-    },
+    "d4_cutoff": "不适用",
     "d5": "不适用",
     "d6": {
       "check1": "accounting",
@@ -202,10 +198,7 @@
     "k3_voucher": "不适用",
     "k5": "不适用",
     "k8_amort": "不适用",
-    "k8_cutoff": {
-      "isCross": "cutoff",
-      "isTimely": "cutoff"
-    },
+    "k8_cutoff": "不适用",
     "k10": "不适用",
     "k12": {
       "checks.0": "original_complete",
@@ -226,6 +219,558 @@
       "check4": "accounting",
       "check5": "cutoff"
     },
-    "l8_cutoff": "不适用"
+    "l8_cutoff": "不适用",
+    "k1_g5": {
+      "checks.0": "original_complete",
+      "checks.1": "authorization",
+      "checks.2": "accounting",
+      "checks.4": "counterparty"
+    },
+    "k1_k4": {
+      "checks.1": "accounting",
+      "checks.2": "accounting",
+      "checks.3": "cutoff"
+    },
+    "k1_k5": {
+      "checks.3": "cutoff"
+    },
+    "k1_k9": {
+      "checks.0": "original_complete",
+      "checks.1": "accounting",
+      "checks.2": "accounting",
+      "checks.3": "cutoff"
+    },
+    "k1_j1_debit": {
+      "checks.0": "authorization"
+    }
+  },
+  "item_styles": {
+    "_note": "同一行样式下页面核对内容不同的抽凭表：按「抽凭表」或「抽凭表#区段」改用另一套判据映射。未列出的沿用抽凭表的行样式。",
+    "G5-12-voucher-check": "k1_g5",
+    "K4-4-voucher-check": "k1_k4",
+    "K5-7-voucher-check": "k1_k5",
+    "K9-8-voucher-check": "k1_k9",
+    "J1-8-voucher-check#postCollectionRows": "k1_j1_debit"
+  },
+  "fills": {
+    "_note": "截止表单据侧的「填入」建议：字段 → 取识别出的单据哪一项（date / number / amount）、认哪些单据类型（空串 = 类型未识别的非记账凭证单据）。只在字段为空时填，批量采纳跳过。",
+    "d4_cutoff": {
+      "deliveryDate": {
+        "from": "date",
+        "types": [
+          "shipping"
+        ]
+      },
+      "deliveryNo": {
+        "from": "number",
+        "types": [
+          "shipping"
+        ]
+      },
+      "deliveryAmount": {
+        "from": "amount",
+        "types": [
+          "shipping"
+        ]
+      }
+    },
+    "k8_cutoff": {
+      "sourceDate": {
+        "from": "date",
+        "types": [
+          "invoice",
+          "bank_receipt",
+          "contract",
+          "statement",
+          ""
+        ]
+      },
+      "sourceVoucherNo": {
+        "from": "number",
+        "types": [
+          "invoice",
+          "bank_receipt",
+          "contract",
+          "statement",
+          ""
+        ]
+      },
+      "sourceAmount": {
+        "from": "amount",
+        "types": [
+          "invoice",
+          "bank_receipt",
+          "contract",
+          "statement",
+          ""
+        ]
+      }
+    }
+  },
+  "values": {
+    "_note": "采纳时写进核对列的值，照抄页面选项。没登记的列不准采纳。缺 unknown 表示「无法判断」不写入。",
+    "d1": {
+      "accuracyCheck": {
+        "yes": "金额一致",
+        "no": "金额不一致"
+      },
+      "appropriatenessCheck": {
+        "yes": "恰当",
+        "no": "不恰当"
+      }
+    },
+    "d3": {
+      "checkItems.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "d6": {
+      "check1": {
+        "yes": "✓"
+      },
+      "check2": {
+        "yes": "✓"
+      },
+      "check4": {
+        "yes": "✓"
+      }
+    },
+    "d7": {
+      "checkItems.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "d7_post": {
+      "checkItems.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "e1_credit": {
+      "isProperlyApproved": {
+        "yes": "是",
+        "no": "否"
+      }
+    },
+    "f1_debit": {
+      "approvalOk": {
+        "yes": "Y",
+        "no": "N"
+      }
+    },
+    "f4": {
+      "approvalProper": {
+        "yes": "是",
+        "no": "否"
+      }
+    },
+    "g4": {
+      "checkOriginalComplete": {
+        "yes": true,
+        "no": false
+      },
+      "checkAuthorized": {
+        "yes": true,
+        "no": false
+      },
+      "checkAccountingCorrect": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "g7": {
+      "check1Original": {
+        "yes": true,
+        "no": false
+      },
+      "check2Authorization": {
+        "yes": true,
+        "no": false
+      },
+      "check3Accounting": {
+        "yes": true,
+        "no": false
+      },
+      "check4Amount": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "g8": {
+      "check1OriginalComplete": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check2Authorization": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check3Accounting": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      }
+    },
+    "g9": {
+      "checkOriginal": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "checkAuthorized": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "checkAccounting": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      }
+    },
+    "g11": {
+      "check1": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check2": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check3": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check4": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check5": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      }
+    },
+    "g12": {
+      "check1OriginalComplete": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check2Authorization": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check3Accounting": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      }
+    },
+    "i2_targeted": {
+      "check1": {
+        "yes": "√",
+        "no": "×",
+        "unknown": "N/A"
+      },
+      "check2": {
+        "yes": "√",
+        "no": "×",
+        "unknown": "N/A"
+      },
+      "check3": {
+        "yes": "√",
+        "no": "×",
+        "unknown": "N/A"
+      },
+      "check4": {
+        "yes": "√",
+        "no": "×",
+        "unknown": "N/A"
+      }
+    },
+    "targeted": {
+      "check1": {
+        "yes": "√",
+        "no": "×",
+        "unknown": "N/A"
+      },
+      "check2": {
+        "yes": "√",
+        "no": "×",
+        "unknown": "N/A"
+      },
+      "check3": {
+        "yes": "√",
+        "no": "×",
+        "unknown": "N/A"
+      },
+      "check4": {
+        "yes": "√",
+        "no": "×",
+        "unknown": "N/A"
+      }
+    },
+    "g1": {
+      "check1DocsComplete": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check2VoucherMatch": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check3Accounting": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check4Period": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check6Approval": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      }
+    },
+    "g2_debit": {
+      "check1DocsComplete": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check2VoucherMatch": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check3Accounting": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check4Period": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      }
+    },
+    "g2_credit": {
+      "check1DocsComplete": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check2VoucherMatch": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check3Accounting": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check4Period": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      }
+    },
+    "g10": {
+      "check1OriginalComplete": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check2Authorization": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      },
+      "check3Accounting": {
+        "yes": true,
+        "no": false,
+        "unknown": null
+      }
+    },
+    "l2": {
+      "check1": {
+        "yes": true,
+        "no": false
+      },
+      "check2": {
+        "yes": true,
+        "no": false
+      },
+      "check3": {
+        "yes": true,
+        "no": false
+      },
+      "check4": {
+        "yes": true,
+        "no": false
+      },
+      "check5": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "i1": {
+      "purchaseContractComplete": {
+        "yes": "Y",
+        "no": "N"
+      },
+      "purchasePaymentApproved": {
+        "yes": "Y",
+        "no": "N"
+      },
+      "purchaseEntryCorrect": {
+        "yes": "Y",
+        "no": "N"
+      },
+      "investApproval": {
+        "yes": "Y",
+        "no": "N"
+      },
+      "investProcedureComplete": {
+        "yes": "Y",
+        "no": "N"
+      },
+      "financeEntryCorrect": {
+        "yes": "Y",
+        "no": "N"
+      }
+    },
+    "g6": {
+      "checkOriginal": {
+        "yes": "Y",
+        "no": "N",
+        "unknown": ""
+      },
+      "checkAuthorized": {
+        "yes": "Y",
+        "no": "N",
+        "unknown": ""
+      },
+      "checkAccounting": {
+        "yes": "Y",
+        "no": "N",
+        "unknown": ""
+      }
+    },
+    "k12": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "k13": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "h4_add": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "h8": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "k1": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "k1_g5": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "k1_k4": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "k1_k5": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "k1_k9": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "k1_j1_debit": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "d2": {
+      "check1": {
+        "yes": "一致"
+      },
+      "check5": {
+        "yes": "一致",
+        "no": "不一致"
+      }
+    },
+    "g3_sub": {
+      "check1": {
+        "yes": "√",
+        "unknown": ""
+      },
+      "check2": {
+        "yes": "√",
+        "unknown": ""
+      },
+      "check3": {
+        "yes": "√",
+        "unknown": ""
+      },
+      "check4": {
+        "yes": "√",
+        "unknown": ""
+      }
+    },
+    "h4_dec": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    },
+    "h6": {
+      "checks.*": {
+        "yes": true,
+        "no": false
+      }
+    }
   }
 }

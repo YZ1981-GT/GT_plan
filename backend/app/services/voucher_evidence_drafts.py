@@ -6,7 +6,7 @@
 校验不过不改行、不改结论区。
 
 错报上限只调用 ``sampling_methodology`` 的间隔与可信赖度系数，不另放一套泊松表。
-有异常时只标已有结论字段并返回现成处置入口（``VoucherDispositionButton`` /
+有异常时不改行上的异常判定列和结论列，只返回现成处置入口（``VoucherDispositionButton`` /
 ``a13:push-misstatement``），不新建错报或调整分录。
 """
 
@@ -31,14 +31,6 @@ SAMPLE_SUMMARY_TASK = "voucher.sample_summary"
 _EXCEPTION_KEYS = ("abnormalDesc", "abnormalNote")
 _COUNT_RE = re.compile(r"(?<![\d.])(\d+)\s*笔")
 _YUAN_RE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*元")
-_VERDICT_ABNORMAL = {
-    "isAbnormal": "是",
-    "abnormal": "是",
-    "checkResult": "异常",
-    "checkConclusion": "有异常",
-    "auditConclusion": "需调整",
-    "isConsistent": "不一致",
-}
 _DISPOSITION = {
     "available": True,
     "component": "VoucherDispositionButton",
@@ -252,10 +244,10 @@ def build_fact_pack(
     line_lines = [_line_block(item) for item in rows]
     for book in book_rows:
         line_lines.append(
-            "账面 "
+            "整张凭证 "
             f"凭证号 {book.get('voucher_no') or '无'}，"
             f"日期 {book.get('voucher_date') or '无'}，"
-            f"金额 {_money(book.get('amount'))}"
+            f"借贷合计 {_money(book.get('amount'))}（含其他分录，不是本行金额，不用于判断本行差异）"
             + (f"，对方 {book['counterparty']}" if book.get("counterparty") else "")
         )
     line_text = "\n".join(line_lines) if line_lines else "本次没有样本"
@@ -320,6 +312,7 @@ def facts_accept(text: str, corpus: str, counts: frozenset[int], task_code: str)
         user_prompt=corpus,
         system_addendum=None,
         context_documents=(),
+        allowed_facts=_date_parts(corpus),
     )
     if outcome.status != "passed":
         return False, outcome.message
@@ -339,19 +332,14 @@ def _target_field(row: dict) -> str | None:
     return None
 
 
-def _mark_abnormal(row: dict) -> bool:
-    for key, value in _VERDICT_ABNORMAL.items():
-        if key in row:
-            row[key] = value
-            return True
-    return False
-
-
 def _disposition(pack: FactPack, row: dict | None) -> dict | None:
+    """有异常时只给出处置入口，不改行上的异常判定列或结论列（R3.6：不自动勾核对项、不代写结论）。
+
+    原先会把 isAbnormal / checkConclusion / auditConclusion 等改成异常值，等于替人下了结论。
+    """
     if pack.exception_count <= 0:
         return None
-    marked = _mark_abnormal(row) if row is not None else False
-    return {**_DISPOSITION, "marked_abnormal": marked}
+    return {**_DISPOSITION, "exception_count": pack.exception_count}
 
 
 def apply_check_note(row: dict, text: str, pack: FactPack) -> DraftWrite:
@@ -365,8 +353,11 @@ def apply_check_note(row: dict, text: str, pack: FactPack) -> DraftWrite:
     field = _target_field(row)
     if field is None:
         return DraftWrite(False, reason="这张表没有异常说明或支持性文件栏")
-    prefixed = with_draft_prefix(body)
     current = str(row.get(field) or "").strip()
+    if AI_DRAFT_PREFIX in current:
+        # 再生成会叠出第二段草稿；也不替换旧草稿（分不清哪部分是人改过的）
+        return DraftWrite(False, reason="这一行已有未确认的 AI 草稿，请先确认或手工删改后再生成")
+    prefixed = with_draft_prefix(body)
     stored = current if prefixed in current else (f"{current}\n{prefixed}".strip() if current else prefixed)
     row[field] = stored
     return DraftWrite(True, text=stored, field=field, disposition=_disposition(pack, row))
@@ -417,17 +408,32 @@ def confirm_sample_summary(area: dict) -> bool:
     return True
 
 
-async def _invoke(task_code: str, corpus: str, *, role: str) -> str | None:
+def _date_parts(corpus: str) -> list[str]:
+    """事实里凭证日期的年、月。模型常把日期写成「2025年1月至11月」，校验器按数字逐个认，需另外放行。"""
+    _numbers, dates = _fact_tokens(corpus)
+    parts: set[str] = set()
+    for day in dates:
+        year, month, _d = day.split("-")
+        parts.update({year, str(int(month))})
+    return sorted(parts)
+
+
+async def _invoke(task_code: str, corpus: str, *, role: str, failed: str) -> tuple[str | None, str]:
+    """返回 (正文, 失败原因)。模型没调成功时给出平台的原因，不说成事实校验不过。"""
     invocation = await invoke_ai_task(
         task_code,
         user_prompt=corpus,
         role=role,
         action="draft",
         temperature=0.1,
+        verifier_facts=_date_parts(corpus),
     )
-    if not invocation.result.succeeded:
-        return None
-    return invocation.result.text
+    result = invocation.result
+    if not result.succeeded:
+        if result.error_code == "unverified_fact_token":
+            return None, f"{failed}：{result.error_message}"
+        return None, result.error_message or failed
+    return result.text, failed
 
 
 async def generate_check_note(
@@ -445,9 +451,9 @@ async def generate_check_note(
         samples, books, population=population, tolerable=tolerable,
         confidence=confidence, expected=expected,
     )
-    text = await _invoke(CHECK_NOTE_TASK, pack.line_text, role=role)
+    text, reason = await _invoke(CHECK_NOTE_TASK, pack.line_text, role=role, failed="检查记录未通过事实校验，未写入")
     if not text:
-        return DraftWrite(False, reason="检查记录未通过事实校验，未写入")
+        return DraftWrite(False, reason=reason)
     return apply_check_note(row, text, pack)
 
 
@@ -466,7 +472,7 @@ async def generate_sample_summary(
         samples, books, population=population, tolerable=tolerable,
         confidence=confidence, expected=expected,
     )
-    text = await _invoke(SAMPLE_SUMMARY_TASK, pack.summary_text, role=role)
+    text, reason = await _invoke(SAMPLE_SUMMARY_TASK, pack.summary_text, role=role, failed="抽凭小结未通过事实校验，未写入")
     if not text:
-        return DraftWrite(False, reason="抽凭小结未通过事实校验，未写入")
+        return DraftWrite(False, reason=reason)
     return apply_sample_summary(area, text, pack)

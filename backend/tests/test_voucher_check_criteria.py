@@ -72,7 +72,8 @@ def test_amount_uses_totals_not_unit_price_or_quantity() -> None:
 
 
 def test_mapping_covers_every_batch_row_style_and_skips_styles_without_checks() -> None:
-    styles = {target.row_style for target in BATCH_TARGETS} | {"e1_debit", "e1_credit"}
+    overrides = {v for k, v in load_criteria_map()["item_styles"].items() if not k.startswith("_")}
+    styles = {target.row_style for target in BATCH_TARGETS} | {"e1_debit", "e1_credit"} | overrides
     mapped = load_criteria_map()["styles"]
     assert set(mapped) == styles
     na = [style for style, spec in mapped.items() if spec == NA]

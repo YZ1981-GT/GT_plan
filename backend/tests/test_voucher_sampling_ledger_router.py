@@ -30,6 +30,11 @@ EXPECTED = {
     ("POST", "/api/projects/{project_id}/sampling/ledger/adopt"): "edit",
     ("POST", "/api/projects/{project_id}/sampling/ledger/opened"): "edit",
     ("POST", "/api/projects/{project_id}/sampling/ledger/rows/delete"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/drafts/check-note"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/drafts/check-note/confirm"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/drafts/sample-summary"): "edit",
+    ("POST", "/api/projects/{project_id}/sampling/ledger/drafts/sample-summary/confirm"): "edit",
+    ("GET", "/api/projects/{project_id}/sampling/ledger/drafts/sample-summary"): "readonly",
 }
 
 
@@ -125,3 +130,30 @@ def test_ledger_and_export_pass_batches_and_name_the_file(monkeypatch):
     assert resp.content[:2] == b"PK"
     assert calls == [[bid], [bid]]
     assert client.get(f"/api/projects/{pid}/sampling/ledger", params={"batch_ids": "bad"}).status_code == 400
+
+
+def test_draft_routes_need_a_row_identity_and_pass_the_target(monkeypatch):
+    from app.services import voucher_evidence_draft_writes as drafts_mod
+
+    client, _calls = _client(monkeypatch, {})
+    seen = []
+
+    async def fake_note(db, project_id, user, target):
+        seen.append(target)
+        return {"written": False, "field": None, "text": None, "reason": "桩", "disposition": None, "changes": {}}
+
+    async def fake_summary(db, project_id, user, *, wp_id, item_id, batch_ids=None):
+        seen.append({"wp_id": wp_id, "item_id": item_id, "batch_ids": batch_ids})
+        return {"written": False, "reason": "桩"}
+
+    monkeypatch.setattr(drafts_mod, "draft_check_note", fake_note)
+    monkeypatch.setattr(drafts_mod, "draft_sample_summary", fake_summary)
+    pid, wp = uuid4(), uuid4()
+    base = f"/api/projects/{pid}/sampling/ledger/drafts"
+    assert client.post(f"{base}/check-note", json={"wp_id": str(wp)}).status_code == 400
+    resp = client.post(f"{base}/check-note", json={"wp_id": str(wp), "line_fp": " fp-1 ", "row_id": ""})
+    assert resp.status_code == 200 and resp.json()["reason"] == "桩"
+    assert seen[-1] == {"wp_id": str(wp), "entry_id": "", "container": "", "index": 0, "line_fp": "fp-1", "row_id": ""}
+    resp = client.post(f"{base}/sample-summary", json={"wp_id": str(wp), "item_id": "D1-sampling-vouching-rows"})
+    assert resp.status_code == 200
+    assert seen[-1] == {"wp_id": str(wp), "item_id": "D1-sampling-vouching-rows", "batch_ids": None}

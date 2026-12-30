@@ -72,17 +72,32 @@ def sanitize_messages(
     masked_count = 0
     restore_mapping: dict[str, str] = {}
     sanitized: list[dict[str, Any]] = []
+
+    def _mask(text: str, scope: str) -> str:
+        nonlocal masked_count
+        masked, mapping = export_mask_service.mask_text(text)
+        for placeholder, original in mapping.items():
+            scoped = f"[gt_m{scope}_{placeholder.strip('[]')}]"
+            masked = masked.replace(placeholder, scoped)
+            restore_mapping[scoped] = original
+        masked_count += len(mapping)
+        return masked
+
     for message_index, message in enumerate(messages):
         copy = dict(message)
         content = copy.get("content")
         if isinstance(content, str):
-            masked, mapping = export_mask_service.mask_text(content)
-            for placeholder, original in mapping.items():
-                scoped = f"[gt_m{message_index}_{placeholder.strip('[]')}]"
-                masked = masked.replace(placeholder, scoped)
-                restore_mapping[scoped] = original
-            copy["content"] = masked
-            masked_count += len(mapping)
+            copy["content"] = _mask(content, str(message_index))
+        elif isinstance(content, list):
+            # 多段消息（文字 + 图片）：文字段同样脱敏；图片段原样保留（只允许发往本机 / 所内）。
+            parts: list[Any] = []
+            for part_index, part in enumerate(content):
+                if isinstance(part, dict) and part.get("type") == "text" and isinstance(part.get("text"), str):
+                    part = {**part, "text": _mask(part["text"], f"{message_index}_{part_index}")}
+                elif isinstance(part, str):
+                    part = _mask(part, f"{message_index}_{part_index}")
+                parts.append(part)
+            copy["content"] = parts
         sanitized.append(copy)
     return SanitizedPayload(sanitized, policy, masked_count, restore_mapping)
 

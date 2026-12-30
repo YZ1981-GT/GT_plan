@@ -165,9 +165,19 @@ class Recognized:
     summary: str = ""
     strict_amount: bool = False      # 金额来自明确的合计字段（大模型）；只是文中出现的数字时为 False
     method: str = ""
+    # 单据级字段（spec voucher-evidence-recognition-ai R8）：凭证号 / 日期 / 金额仍是上面三项（用于匹配），
+    # 这里另存「这是什么单据」和单据自己的号码、日期、金额，判据才分得清凭证日期与单据日期
+    doc_type: str = ""
+    doc_no: str = ""
+    doc_date: str = ""
+    doc_amount: Decimal | None = None
+    counterparty: str = ""
+    reviewer: str = ""
+    voucher_attachment_count: int | None = None
+    lines: list[dict] = field(default_factory=list)
 
     def as_fields(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "source": FIELDS_SOURCE,
             "voucherNo": self.voucher_no,
             "voucherType": self.voucher_type,
@@ -177,6 +187,14 @@ class Recognized:
             "strictAmount": self.strict_amount,
             "method": self.method,
         }
+        extra = {
+            "docType": self.doc_type, "docNo": self.doc_no, "docDate": self.doc_date,
+            "docAmount": None if self.doc_amount is None else str(self.doc_amount),
+            "counterparty": self.counterparty, "reviewer": self.reviewer,
+            "voucherAttachmentCount": self.voucher_attachment_count, "lines": self.lines,
+        }
+        out.update({k: v for k, v in extra.items() if v not in (None, "", [])})  # 旧字段原样，新字段有值才写
+        return out
 
     @classmethod
     def from_fields(cls, fields: Any) -> "Recognized | None":
@@ -206,6 +224,14 @@ class Recognized:
             summary=norm_text(fields.get("summary")),
             strict_amount=bool(fields.get("strictAmount")),
             method=norm_text(fields.get("method")),
+            doc_type=norm_text(fields.get("docType")),
+            doc_no=norm_text(fields.get("docNo")),
+            doc_date=norm_date(fields.get("docDate")),
+            doc_amount=_dec(fields.get("docAmount")),
+            counterparty=norm_text(fields.get("counterparty")),
+            reviewer=norm_text(fields.get("reviewer")),
+            voucher_attachment_count=_count(fields.get("voucherAttachmentCount")),
+            lines=[x for x in fields.get("lines") or [] if isinstance(x, dict)],
         )
         return out if (out.voucher_no or out.voucher_date or out.amounts) else None
 
@@ -216,6 +242,8 @@ class Recognized:
             return None
         amount = _dec(fields.get("amount"))
         amounts = [amount] if amount not in (None, Decimal(0)) else []
+        doc_no = norm_text(fields.get("doc_no"))
+        doc_date = norm_date(fields.get("date"))
         out = cls(
             voucher_no=norm_text(fields.get("doc_no") or fields.get("voucherNo")),
             voucher_date=norm_date(fields.get("date") or fields.get("voucherDate")),
@@ -223,8 +251,23 @@ class Recognized:
             summary=norm_text(fields.get("summary"))[:200],
             strict_amount=bool(amounts),
             method=str(fields.get("source")),
+            # 这两个来源识别的都是原始单据（回单、发票、合同等），不是记账凭证
+            doc_type=norm_text(fields.get("doc_type") or fields.get("documentType")),
+            doc_no=doc_no,
+            doc_date=doc_date,
+            doc_amount=amounts[0] if amounts and (doc_no or doc_date) else None,
+            counterparty=norm_text(fields.get("counterparty")),
         )
         return out if (out.voucher_no or out.voucher_date or out.amounts) else None
+
+
+def _count(value: Any) -> int | None:
+    """凭证上「附件 N 张」。0 或认不出都当没有（识别没写的金额 / 张数按约定填 0）。"""
+    try:
+        number = int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
 
 
 def _dec(value: Any) -> Decimal | None:
