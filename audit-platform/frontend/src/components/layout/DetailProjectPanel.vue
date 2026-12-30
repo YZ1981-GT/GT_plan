@@ -1268,9 +1268,11 @@ watch(showAttUpload, async (open) => {
   if (!open || !props.project?.id) return
   if (attWpOptions.value.length) return // 已加载过
   try {
-    const raw = await api.get(`/api/projects/${props.project.id}/wp-index`, { validateStatus: (s: number) => s < 600 })
+    const raw = await api.get(`/api/projects/${props.project.id}/wp-index`,
+      { params: { trim_state: 1 }, validateStatus: (s: number) => s < 600 })
     const list = Array.isArray(raw) ? raw : (raw?.items ?? raw?.data ?? [])
-    attWpOptions.value = list.map((item: any) => ({
+    // 整张已裁剪的底稿不编制，不作为挂附件目标（spec trim-refresh-sampling-defect-closure R8）
+    attWpOptions.value = list.filter((item: any) => item.trimmed !== true).map((item: any) => ({
       label: `${item.wp_code || item.code || ''} ${item.wp_name || item.name || ''}`.trim(),
       value: item.wp_code || item.code || item.id || '',
     })).filter((o: any) => o.value)

@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useProjectStore } from '@/stores/project'
 import { ROLE_PERMISSIONS } from '@/composables/usePermission'
 import { awaitSessionHandoff } from '@/utils/crossWindowAuth'
+import { accountHostGuard } from './workpaperAccountHost'
 
 import { authRoutes } from './domains/auth'
 import { dashboardRoutes } from './domains/dashboard'
@@ -56,7 +57,7 @@ const router = createRouter({
 // 职责：① 开发中页面拦截 ② 认证守卫 ③ 权限守卫 ④ 项目上下文自动加载
 // 注意：未保存变更拦截由 useEditMode 的 onBeforeRouteLeave 在组件级处理，
 //       router 级 beforeEach 不重复拦截，也不会干扰组件级守卫。
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   NProgress.start()
   const authStore = useAuthStore()
 
@@ -152,6 +153,9 @@ router.beforeEach(async (to) => {
     // 非阻塞：路由切换不等 API；换项目且没带年度时，页面由 DefaultLayout 的 ProjectContextGate 挡到年度定下来
     projectStore.syncFromRoute(to as any)
   }
+
+  // ⑦ 子编码底稿（D2-6 等）打开时转到科目主底稿，数据只存一份（spec trim-refresh-sampling-defect-closure R3）
+  return accountHostGuard(to, from)
 })
 
 // ─── afterEach：结束进度条 ───

@@ -314,3 +314,88 @@ it('改勾选整批作废；改一张表参数只作废该表并可单独重新�
   expect(state.receipt).toContain('勾选已变更')
   w.unmount()
 })
+
+// ── spec trim-refresh-sampling-defect-closure R2.1：所在页签已裁剪的表不可勾选、全选不选、汇总里单列 ──
+it('所在页签已裁剪的表不可勾选，全选可抽取不选它，汇总单列已裁剪张数', async () => {
+  const { w, state } = await openDialog()
+  get.mockResolvedValueOnce({ data: { targets: [
+    { wp_code: 'K8', item_id: 'K8-8-voucher-check', ready: true, population_status: 'pending_precheck' },
+    { wp_code: 'K8', item_id: 'K8-5-amort-rows', ready: false, population_status: 'pending_precheck',
+      trimmed: true, trim_key: 'K8-5', trim_reason: 'C 类简化' },
+  ] } })
+  await state.load()
+  state.selected = []
+  const [kept, trimmed] = state.targets
+  expect(state.canSelect(kept)).toBe(true)
+  expect(state.canSelect(trimmed)).toBe(false)
+  state.selectAllReady()
+  expect(state.readyCount).toBe(1)
+  expect(state.summaryText).toContain('所在页签已裁剪 1 张')
+  w.unmount()
+})
+
+// ── spec trim-refresh-sampling-defect-closure R7：重要性前置、风险整批设置 ──
+async function openRendered() {
+  // 弹窗桩渲染插槽，才能断言弹窗里的提示（其余组件仍是浅渲染）
+  const stubs = Object.fromEntries(['ElTable', 'ElOption', 'ElSelect', 'ElInputNumber', 'ElRadio', 'ElRadioGroup',
+    'ElTableColumn', 'ElProgress', 'ElButton', 'ElButtonGroup', 'ElCheckbox'].map(name => [name, true]))
+  const w = shallowMount(BatchVoucherSamplingDialog, { props: { modelValue: true, projectId: 'p' }, global: {
+    directives: { loading: {} }, stubs: { ...stubs, ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } } } })
+  await w.vm.$nextTick()
+  return { w, state: (w.vm as any).$.setupState }
+}
+
+it('打开即显示有没有实际执行的重要性（不等预检）', async () => {
+  const { w, state } = await openRendered()
+  get.mockResolvedValueOnce({ data: { targets: structuredClone(planTargets), materiality: { performance: null } } })
+  await state.load()
+  await w.vm.$nextTick()
+  expect(state.materialityLoaded).toBe(true)
+  expect(w.find('[data-testid="batch-materiality"]').text()).toContain('未录实际执行的重要性')
+  get.mockResolvedValueOnce({ data: { targets: structuredClone(planTargets), materiality: { performance: 19411.48 } } })
+  await state.load()
+  await w.vm.$nextTick()
+  expect(w.find('[data-testid="batch-materiality"]').text()).toContain('19,411.48')
+  state.samplingMode = 'uniform'
+  await w.vm.$nextTick()
+  expect(w.find('[data-testid="batch-materiality"]').exists()).toBe(false)
+  w.unmount()
+})
+
+it('旧接口不带重要性时不提示', async () => {
+  const { w, state } = await openRendered()
+  get.mockResolvedValueOnce({ data: { targets: structuredClone(planTargets) } })
+  await state.load()
+  expect(state.materialityLoaded).toBe(false)
+  expect(w.find('[data-testid="batch-materiality"]').exists()).toBe(false)
+  w.unmount()
+})
+
+it('全部表风险：写到已选的每张表（逐表仍可改），作废已有预检，选择框回到逐表设置', async () => {
+  const { w, state } = await openWithPlans()
+  state.track(previewOf(['D2-a', 'I2-13-rows', 'K1-a']), false)
+  state.applyBulkRisk('high')
+  expect(['D2-a', 'I2-13-rows', 'K1-a'].map(id => state.drafts[id].risk)).toEqual(['high', 'high', 'high'])
+  expect(state.staleItems.sort()).toEqual(['D2-a', 'I2-13-rows'])  // K1 原本就是 high，没变
+  expect(state.bulkRisk).toBe('')
+  state.onPlanChange('D2-a', { ...state.drafts['D2-a'], risk: 'low' })
+  expect(state.drafts['D2-a'].risk).toBe('low')
+  post.mockResolvedValueOnce({ data: previewOf(['D2-a']) })
+  await state.run()
+  expect(bodyTargets().map(t => t.plan.risk)).toEqual(['low', 'high', 'high'])
+  w.unmount()
+})
+
+it('全部表风险跳过穿行测试表', async () => {
+  const { w, state } = await openDialog()
+  const walk = { ...planTargets[0], item_id: 'D4-14', wp_code: 'D4', rule: { kind: 'walkthrough', label: '穿行测试' } }
+  get.mockResolvedValueOnce({ data: { targets: [structuredClone(planTargets[0]), walk] } })
+  await state.load()
+  state.onSelect(state.targets)
+  const before = state.drafts['D4-14'].risk
+  state.applyBulkRisk('low')
+  expect(state.drafts['D2-a'].risk).toBe('low')
+  expect(state.drafts['D4-14'].risk).toBe(before)
+  expect(state.receipt).toBe('已把 1 张表的风险设为低')
+  w.unmount()
+})

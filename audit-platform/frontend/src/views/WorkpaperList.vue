@@ -744,7 +744,8 @@ async function onBatchDownload() {
   downloadLoading.value = true
   try {
     batchExportTask.value = await startWorkpaperPackExport(projectId.value, wpIds)
-    ElMessage.info(`已提交 ${batchExportTask.value.total} 份底稿，完成后可下载 ZIP`)
+    const skipped = batchExportTask.value.skipped_trimmed ? `（${batchExportTask.value.skipped_trimmed} 份已整张裁剪，未导出）` : ''
+    ElMessage.info(`已提交 ${batchExportTask.value.total} 份底稿${skipped}，完成后可下载 ZIP`)
   } catch (e: any) {
     handleApiError(e, '批量下载')
   } finally {

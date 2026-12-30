@@ -500,7 +500,7 @@ async function searchWorkpapers(query: string) {
   if (!query || query.length < 1) { wpSearchResults.value = []; return }
   wpSearchLoading.value = true
   try {
-    const data = await api.get(P_wp.wpIndex(projectId.value))
+    const data = await api.get(P_wp.wpIndex(projectId.value), { params: { trim_state: 1 } })
     wpSearchResults.value = associateCandidates(Array.isArray(data) ? data : [], query)
   } catch { wpSearchResults.value = [] }
   finally { wpSearchLoading.value = false }

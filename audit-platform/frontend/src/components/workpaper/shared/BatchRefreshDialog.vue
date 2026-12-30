@@ -31,7 +31,7 @@ const loadingList = ref(false)
 async function loadIndex() {
   loadingList.value = true
   try {
-    indexItems.value = await getWpIndex(props.projectId)
+    indexItems.value = await getWpIndex(props.projectId, { trim_state: true })
   } catch {
     ElMessage.error('加载底稿索引失败')
   } finally {
@@ -54,8 +54,9 @@ function natCmp(a: string, b: string): number {
   return a.localeCompare(b, 'zh', { numeric: true, sensitivity: 'base' })
 }
 
-/** 只保留已生成底稿（有 wp_id 的） */
-const generatedItems = computed(() => indexItems.value.filter(it => it.wp_id))
+/** 只保留已生成、未整张裁剪的底稿（裁剪判定同看板，spec trim-refresh-sampling-defect-closure R8） */
+const generatedItems = computed(() => indexItems.value.filter(it => it.wp_id && !it.trimmed))
+const trimmedCount = computed(() => indexItems.value.filter(it => it.wp_id && it.trimmed).length)
 
 // ─── 两级树：cycle → 底稿 ──────────────────────────────────────────
 interface TreeNode { id: string; label: string; children?: TreeNode[] }
@@ -150,6 +151,8 @@ async function doRefresh() {
         <span class="br-header__title">批量刷新取数</span>
         <el-tag v-if="loadingList" size="small" type="info" effect="plain" round>加载中...</el-tag>
         <el-tag v-else size="small" effect="plain" round>共 {{ totalCount }} 张底稿</el-tag>
+        <span v-if="!loadingList && trimmedCount" class="br-header__trimmed" data-testid="br-trimmed">
+          另有 {{ trimmedCount }} 张已整张裁剪，不刷新</span>
       </div>
     </template>
 
@@ -223,6 +226,7 @@ async function doRefresh() {
 <style scoped>
 .br-header { display: flex; align-items: center; gap: 8px; }
 .br-header__title { font-size: 16px; font-weight: 600; color: var(--gt-color-text-primary, #303133); }
+.br-header__trimmed { font-size: 12px; color: var(--gt-color-text-tertiary, #909399); }
 .br-modes { display: flex; flex-direction: column; gap: 10px; }
 .br-mode-card {
   display: flex; align-items: center; gap: 14px;

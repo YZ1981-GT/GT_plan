@@ -111,6 +111,8 @@ function getRowClass({ row }: { row: CutoffTestRow }): string {
 const cutoffSamplingVisible = ref(false)
 const cutoffAccountCode = computed(() => variant.value === 'other' ? '1012' : '1002')
 const cutoffParamsKey = computed(() => variant.value === 'other' ? 'E1-cutoff-params-other' : 'E1-cutoff-params-bank')
+/** 本页对应的一键抽凭截止表：页面截止取数与一键抽凭按表互相排除已抽 */
+const cutoffItemId = computed(() => variant.value === 'other' ? 'E1-cutoff-other-rows' : 'E1-cutoff-bank-rows')
 const persistedCutoff = computed(() => readStoredPanelParams(props.allResponses.get(cutoffParamsKey.value)?.remark))
 const samplingYear = computed<number | null>(() => {
   const bs = props.bsDate || ''
@@ -432,6 +434,7 @@ async function generateAuditConclusion(): Promise<void> {
     >
       <GtCutoffAutoSampling
         :account-code="cutoffAccountCode"
+        :item-id="cutoffItemId"
         :workpaper-id="wpId"
         :project-id="projectId"
         :year="samplingYear"

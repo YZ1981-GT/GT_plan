@@ -25,6 +25,8 @@ export interface CClassTrimSheet {
   category_label: string
   note: string
   default_trim: boolean
+  /** 按项目数据建议保留的理由（有则 default_trim 为 false） */
+  keep_hint?: string | null
   /** 当前已裁：本功能的表级记录，或所属程序行已裁 */
   trimmed: boolean
   /** 有本功能的表级记录 */
@@ -53,12 +55,20 @@ export interface CClassTrimAccount {
   name: string
   /** 本项目生成了这个科目的底稿（未删除、未进回收站） */
   generated?: boolean
+  /** 期初期末余额与本期发生额全为 0（null = 判定不了） */
+  all_zero?: boolean | null
   sheets: CClassTrimSheet[]
   program_rows: CClassTrimProgramRow[]
 }
 
 export interface CClassTrimPlan {
-  classification: { category: string; category_code: string | null; defaulted: boolean; eligible: boolean; message: string }
+  classification: {
+    category: string; category_code: string | null; defaulted: boolean; eligible: boolean; message: string
+    /** 上级合并项目为 A 类或资本市场场景时的提醒（不阻断） */
+    parent_warning?: string | null
+  }
+  /** 按项目数据给的建议能否计算，以及无法判断时的说明 */
+  hints?: { available: boolean; notes: string[] }
   profile_version: string
   default_reason: string
   categories: Record<string, { label?: string; locked?: boolean }>

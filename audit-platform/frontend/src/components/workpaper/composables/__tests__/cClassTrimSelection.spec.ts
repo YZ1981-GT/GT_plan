@@ -7,7 +7,7 @@ import type { CClassTrimPlan, CClassTrimPreview, CClassTrimProgramRow, CClassTri
 import {
   accountCounts, accountsOf, applyResultText, changeCounts, initialSelection, isDefault, previewSummaryLines,
   requestKeys, resetToDefault, riskyTrimLines, setTrim, statusText, trimmedElsewhere, willTrim,
-  filterCycles, sheetsMatching,
+  filterCycles, sheetsMatching, allZeroAccounts, hintRestoreItems, restoreByHints,
 } from '../cClassTrimSelection'
 
 const sheet = (key: string, over: Partial<CClassTrimSheet> = {}): CClassTrimSheet => ({
@@ -206,5 +206,26 @@ describe('previewSummaryLines / applyResultText', () => {
       rows_trimmed: ['D2-5'], rows_restored: [], recycled_codes: [], restored_codes: [], active_count: 3 }
     expect(applyResultText(result)).toBe('C 类裁剪已完成：裁剪 3 张底稿表、恢复 1 条专项程序行、1 条程序行改为不适用')
     expect(applyResultText({ ...result, sheets_trimmed: 0, program_rows_restored: 0, rows_trimmed: [] })).toBe('C 类裁剪已完成')
+  })
+})
+
+describe('按项目数据的建议（spec trim-refresh-sampling-defect-closure R4）', () => {
+  it('建议保留但勾选为裁剪的表才列出；锁定的、未勾选的不列', () => {
+    const plan = makePlan({ applied: 2, d4: {
+      'D4-22': { keep_hint: '有借款', recorded: true },
+      'D4-23': { keep_hint: '有借款' },
+      'D4-1': { keep_hint: '锁定的不算' },
+    } })
+    const selected = new Set(['D4-22', 'K8A#6'])
+    expect(hintRestoreItems(plan, selected).map((s) => s.key)).toEqual(['D4-22'])
+    expect([...restoreByHints(plan, selected)]).toEqual(['K8A#6'])
+    expect(hintRestoreItems(null, selected)).toEqual([])
+  })
+
+  it('全为 0 的科目只认 true（null 是判定不了）', () => {
+    const plan = makePlan()
+    accountsOf(plan)[0].all_zero = true
+    accountsOf(plan)[1].all_zero = null
+    expect(allZeroAccounts(plan).map((a) => a.code)).toEqual(['D4'])
   })
 })

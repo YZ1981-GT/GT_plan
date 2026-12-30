@@ -197,7 +197,8 @@ export interface AssociateCandidate {
  *
  * 索引条目的 `id` 是索引 id，`wp_id` 才是底稿 id；关联端点要底稿 id。原先选项值取 `id`，
  * 任何底稿都关联失败（门禁按底稿 id 查不到 ⇒ 404「资源不存在或不可访问」，走查中发现）。
- * 只建了索引、还没生成底稿（无 `wp_id`）的条目不能关联，不列出。
+ * 只建了索引、还没生成底稿（无 `wp_id`）的条目不能关联，不列出；整张已裁剪的底稿（索引带 `trim_state=1` 时的
+ * `trimmed`）不编制，也不列出（spec trim-refresh-sampling-defect-closure R8）。
  */
 export function associateCandidates(items: unknown, query: string, limit = 20): AssociateCandidate[] {
   const q = (query || '').trim().toLowerCase()
@@ -205,7 +206,7 @@ export function associateCandidates(items: unknown, query: string, limit = 20): 
   const out: AssociateCandidate[] = []
   for (const it of items as Array<Record<string, unknown>>) {
     const wpId = it?.wp_id ? String(it.wp_id) : ''
-    if (!wpId) continue
+    if (!wpId || it.trimmed === true) continue
     const wpCode = String(it.wp_code ?? '')
     const wpName = String(it.wp_name ?? '')
     if (!wpCode.toLowerCase().includes(q) && !wpName.toLowerCase().includes(q)) continue

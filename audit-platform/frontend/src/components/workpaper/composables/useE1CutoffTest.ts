@@ -20,6 +20,7 @@ import { newUuid } from '@/utils/uuid'
 import { ref, computed, watch, onBeforeUnmount, type ComputedRef } from 'vue'
 import type { UseE1BaseOptions, ChecklistItem } from './useE1Adjudication'
 import { parseNum } from './useE1FormulaEngine'
+import { withRowMeta } from './shared/voucherCheckFill'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -137,9 +138,10 @@ export function useE1CutoffTest(options: UseE1BaseOptions & { variant: CutoffVar
         return
       }
       const bs = balanceSheetDate.value
+      // 行元数据 `_gt`（一键抽凭写入的凭证键、分录指纹、批次）随行透传，抽凭台账与按批次撤销靠它认行
       rows.value = parsed.map((r: Record<string, unknown>) => {
         const date = String(r.date || '')
-        return {
+        return withRowMeta({
           id: String(r.id || generateRowId(variant)),
           voucherNo: String(r.voucherNo || ''),
           date,
@@ -147,7 +149,7 @@ export function useE1CutoffTest(options: UseE1BaseOptions & { variant: CutoffVar
           counterparty: String(r.counterparty || ''),
           isCrossover: determineCutoff(date, bs),
           note: String(r.note || ''),
-        }
+        }, r)
       })
     } catch {
       console.warn(`[useE1CutoffTest:${variant}] JSON parse failed, fallback to empty`)
@@ -174,7 +176,7 @@ export function useE1CutoffTest(options: UseE1BaseOptions & { variant: CutoffVar
       for (const field of USER_FIELDS) {
         obj[field] = row[field]
       }
-      return obj
+      return withRowMeta(obj, row)
     })
     return JSON.stringify(data)
   }

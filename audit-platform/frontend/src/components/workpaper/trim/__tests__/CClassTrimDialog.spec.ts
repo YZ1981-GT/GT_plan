@@ -33,8 +33,8 @@ const sheet = (key: string, over: Record<string, unknown> = {}) => ({
 
 function makePlan(over: Partial<CClassTrimPlan['classification']> = {}, applied = 0): CClassTrimPlan {
   return {
-    classification: { category: 'C', category_code: null, defaulted: true, eligible: true,
-      message: '项目未填写 A / B / C 业务分类，按 C 类处理', ...over },
+    classification: { category: 'C', category_code: 'C', defaulted: false, eligible: true,
+      message: '项目为 C 类（一般审计业务）', parent_warning: null, ...over },
     profile_version: 'v1', default_reason: '默认理由', categories: {},
     applied: { count: applied, sheet_count: applied, program_row_count: 0, last_applied_at: null, c_class_rows: [] },
     cycles: [
@@ -106,7 +106,8 @@ describe('CClassTrimDialog', () => {
   it('打开即读取清单：分类说明、科目计数（执行后结果）', async () => {
     const w = await open()
     expect(mocks.fetchPlan).toHaveBeenCalledWith('p1')
-    expect(bodyText()).toContain('按 C 类处理')
+    expect(bodyText()).toContain('项目为 C 类（一般审计业务）')
+    expect($('[data-testid="cct-parent-warning"]')).toBeNull()
     expect($('[data-testid="cct-account-D4"]')!.textContent).toContain('裁 4 / 共 6')
     expect(bodyText()).toContain('已在程序裁剪页随程序行 D4-9 裁剪')
     expect(w.emitted('update:modelValue')).toBeUndefined()
@@ -183,6 +184,39 @@ describe('CClassTrimDialog', () => {
     expect(mocks.preview).toHaveBeenCalledWith('p1', { trim_keys: [], reason: '' })
     expect(mocks.confirm.mock.calls[0][1]).toBe('确认撤销 C 类裁剪')
     expect(mocks.apply.mock.calls[0][1]).toMatchObject({ trim_keys: [], reason: '' })
+  })
+
+  it('未填业务分类不能执行裁剪，已执行的仍可撤销', async () => {
+    const w = await open(makePlan({ category_code: null, defaulted: true, eligible: false,
+      message: '项目未填写质控业务分类，请先在项目信息里填写 A / B / C 分类，再执行 C 类一键裁剪（撤销不受影响）' }, 1))
+    expect(disabled('cct-apply')).toBe(true)
+    expect(disabled('cct-revert')).toBe(false)
+    expect(bodyText()).toContain('未填写质控业务分类')
+    expect(w.findAllComponents({ name: 'ElAlert' })[0].props('type')).toBe('error')
+  })
+
+  it('上级合并项目为 A 类时显示提醒，不影响执行', async () => {
+    await open(makePlan({ parent_warning: '上级合并项目「集团」为A 类、上市公司年审：请确认集团审计指令' }))
+    expect($('[data-testid="cct-parent-warning"]')!.textContent).toContain('集团审计指令')
+    expect(disabled('cct-apply')).toBe(false)
+  })
+
+  it('按项目数据的建议：列出建议保留却已裁的表，点「按建议恢复」后不再裁；说明与全为 0 的科目', async () => {
+    const plan = makePlan({}, 2)
+    const d4 = plan.cycles[0].accounts[0]
+    d4.all_zero = true
+    const d422 = d4.sheets.find((s) => s.key === 'D4-22')!
+    Object.assign(d422, { keep_hint: '短期借款有余额：利息测算建议保留', recorded: true, trimmed: true })
+    plan.hints = { available: true, notes: ['项目未录入整体重要性'] }
+    const w = await open(plan)
+    expect($('[data-testid="cct-hint-alert"]')!.textContent).toContain('D4-22 表D4-22：短期借款有余额')
+    expect($('[data-testid="cct-keep-hint-D4-22"]')!.textContent).toContain('建议保留：短期借款有余额')
+    expect($('[data-testid="cct-hint-note"]')!.textContent).toContain('项目未录入整体重要性')
+    expect($('[data-testid="cct-all-zero"]')!.textContent).toContain('D4 营业收入')
+    expect($('[data-testid="cct-account-D4"]')!.textContent).toContain('全为 0')
+    await click(w, 'cct-hint-restore')
+    expect($('[data-testid="cct-hint-alert"]')).toBeNull()
+    expect($('[data-testid="cct-changes"]')!.textContent).toContain('恢复 1 项')
   })
 
   it('没有执行过时撤销不可点；理由清空后执行不可点', async () => {

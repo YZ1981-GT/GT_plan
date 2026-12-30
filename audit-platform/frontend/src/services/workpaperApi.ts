@@ -454,6 +454,8 @@ export interface WorkpaperPackExportTask {
   task_id: string
   total: number
   status: 'pending' | 'running' | 'complete' | 'failed'
+  /** 因整张已裁剪而没有放进导出包的底稿数（提交时返回） */
+  skipped_trimmed?: number
 }
 
 export interface WorkpaperPackExportStatus extends WorkpaperPackExportTask {

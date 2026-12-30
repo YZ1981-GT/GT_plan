@@ -36,6 +36,19 @@
         ? '每张表先抽关键项目（金额 ≥ 实际执行的重要性 × 阈值系数），再按样本量表抽代表性样本；可在下方逐表改参数。'
         : '每张表的参数按下方填写的值显式提交，代表性样本笔数不随 ×0.5 / ×1.5 调整。' }}
     </p>
+    <!-- 打开即提示有没有实际执行的重要性，不必等预检（spec trim-refresh-sampling-defect-closure R7） -->
+    <p v-if="samplingMode !== 'uniform' && materialityLoaded" class="batch-note" data-testid="batch-materiality">
+      <template v-if="performanceMateriality != null">
+        实际执行的重要性 {{ formatAmount(performanceMateriality) }} 元，关键项目阈值 = 该值 × 各表阈值系数。
+      </template>
+      <template v-else>
+        项目未录实际执行的重要性，关键项目将改按金额最大的 N 笔选取（N 可在每表参数里改）。
+        <el-button link type="primary" size="small" data-testid="batch-set-materiality"
+          @click="() => goFix({ kind: 'materiality', label: '去设置重要性', href: `/projects/${projectId}/materiality` })">
+          去设置重要性
+        </el-button>
+      </template>
+    </p>
     <div class="batch-bar">
       <span>写入方式</span>
       <el-radio-group v-model="writeMode" :disabled="running">
@@ -91,8 +104,14 @@
       </el-table-column>
       <el-table-column label="抽凭条件" min-width="260">
         <template #default="{ row }">
-          <span class="batch-tag">{{ row.population_status_label || (row.ready ? '待预检' : '未映射科目') }}</span>
-          <span class="batch-reason">{{ row.population_reason || row.message }}</span>
+          <template v-if="row.trimmed">
+            <span class="batch-tag" data-testid="batch-target-trimmed">已裁剪</span>
+            <span class="batch-reason">页签 {{ row.trim_key }} 已裁剪：{{ row.trim_reason }}；要抽凭请先恢复该表</span>
+          </template>
+          <template v-else>
+            <span class="batch-tag">{{ row.population_status_label || (row.ready ? '待预检' : '未映射科目') }}</span>
+            <span class="batch-reason">{{ row.population_reason || row.message }}</span>
+          </template>
           <el-button
             v-for="action in (row.actions || [])"
             :key="action.kind"
@@ -108,7 +127,15 @@
       </el-table-column>
     </el-table>
     <section v-if="samplingMode !== 'uniform' && selected.length" class="batch-plans" data-testid="batch-plan-list">
-      <div class="batch-plans-head">每表参数（已选 {{ selected.length }} 张）</div>
+      <div class="batch-plans-head">
+        每表参数（已选 {{ selected.length }} 张）
+        <span class="batch-bulk-risk">全部表风险
+          <el-select :model-value="bulkRisk" size="small" placeholder="逐表设置" style="width: 100px" :disabled="running"
+            data-testid="batch-bulk-risk" @update:model-value="(v: Risk) => applyBulkRisk(v)">
+            <el-option v-for="(label, value) in RISK_LABELS" :key="value" :label="label" :value="value" />
+          </el-select>
+        </span>
+      </div>
       <div v-for="t in selected" :key="t.item_id" class="batch-plan-item">
         <div class="batch-plan-line">
           <span class="batch-plan-name">{{ t.wp_code }} {{ t.sheet_name }}</span>
@@ -198,9 +225,10 @@ import VoucherSamplingLedgerDialog from './VoucherSamplingLedgerDialog.vue'
 import BatchPlanEditor from './BatchPlanEditor.vue'
 import BatchPreviewSamples from './BatchPreviewSamples.vue'
 import {
-  buildPlan, draftChanged, draftFromTarget, planSummary, randomSeed, resolvedBrief, usesTopN, workload,
-  type PlanDraft, type PlanTarget, type SamplingMode, type Scale,
+  RISK_LABELS, buildPlan, draftChanged, draftFromTarget, isWalkthrough, planSummary, randomSeed, resolvedBrief,
+  usesTopN, workload, type PlanDraft, type PlanTarget, type Risk, type SamplingMode, type Scale,
 } from './batchPlanModel'
+import { formatAmount } from '@/utils/formatAmount'
 
 const SCALES: Scale[] = ['0.5', '1', '1.5']
 
@@ -225,6 +253,10 @@ interface Target extends PlanTarget {
   population_reason?: string
   actions?: PopulationAction[]
   requires_final_population_mode?: boolean
+  /** 所在页签的裁剪清单键与裁剪状态（已裁剪 ⇒ ready=false，不可勾选） */
+  trim_key?: string
+  trimmed?: boolean
+  trim_reason?: string | null
 }
 
 interface PopulationMode {
@@ -276,6 +308,11 @@ const scale = ref<Scale>('1')
 /** 每表参数草稿与打开时的基线（基线用于判断改没改，截止日改没改） */
 const drafts = ref<Record<string, PlanDraft>>({})
 let baselines: Record<string, PlanDraft> = {}
+/** 实际执行的重要性（打开弹窗即读，R7）；未读到前不显示提示 */
+const performanceMateriality = ref<number | null>(null)
+const materialityLoaded = ref(false)
+/** 「全部表风险」是一次性动作：选了就写到已选的每张表，之后仍可逐表改（显示回「逐表设置」） */
+const bulkRisk = ref<Risk | ''>('')
 /** 改了参数、预检结果已作废的表（R5.4 / R5.6） */
 const staleItems = ref<string[]>([])
 const editing = ref<string[]>([])
@@ -326,7 +363,7 @@ async function undoThisBatch() {
 const targetStatusCounts = computed(() => {
   const counts: Record<string, number> = {}
   for (const target of targets.value) {
-    const key = target.population_status || (target.ready ? 'pending_precheck' : 'unmapped')
+    const key = target.trimmed ? 'trimmed' : target.population_status || (target.ready ? 'pending_precheck' : 'unmapped')
     counts[key] = (counts[key] ?? 0) + 1
   }
   return counts
@@ -336,6 +373,7 @@ const summaryText = computed(() => {
   const c = targetStatusCounts.value
   const parts = [`共 ${targets.value.length} 张抽凭表`]
   if (c.pending_precheck) parts.push(`待预检 ${c.pending_precheck} 张`)
+  if (c.trimmed) parts.push(`所在页签已裁剪 ${c.trimmed} 张`)
   if (c.unmapped) parts.push(`未映射科目 ${c.unmapped} 张`)
   if (c.no_ledger) parts.push(`无项目本级明细账 ${c.no_ledger} 张`)
   if (c.no_ledger_rows) parts.push(`明细账无该科目分录 ${c.no_ledger_rows} 张`)
@@ -394,6 +432,14 @@ function onPlanChange(itemId: string, draft: PlanDraft) {
   if (!resultRows(job.value!).some(r => r.item_id === itemId)) return
   if (!staleItems.value.includes(itemId)) staleItems.value = [...staleItems.value, itemId]
   receipt.value = '有表的参数已改，这些表需重新预检后才能确认写入'
+}
+
+/** 整批设风险（R7.2）：写到已选的每张表（穿行测试没有风险参数），与逐表改同一路径，预检结果照样作废 */
+function applyBulkRisk(risk: Risk) {
+  const items = selected.value.filter(t => !isWalkthrough(t) && drafts.value[t.item_id])
+  for (const t of items) onPlanChange(t.item_id, { ...drafts.value[t.item_id], risk })
+  bulkRisk.value = ''
+  if (items.length && !staleItems.value.length) receipt.value = `已把 ${items.length} 张表的风险设为${RISK_LABELS[risk]}`
 }
 
 function detach() {
@@ -527,6 +573,7 @@ async function load() {
   openSamples.value = []
   previewAt.value = ''
   previewFromLatest.value = false
+  materialityLoaded.value = false
   try {
     const res = await http.get(`/api/projects/${props.projectId}/sampling/batch-targets`)
     if (token !== generation) return
@@ -534,6 +581,8 @@ async function load() {
     previewFromLatest.value = data.latest_job?.operation === 'voucher_sampling_preview'
     if (data.latest_job) track(data.latest_job, false)
     targets.value = data.targets || []
+    performanceMateriality.value = data.materiality?.performance ?? null
+    materialityLoaded.value = !!data.materiality
     baselines = Object.fromEntries(targets.value.map(t => [t.item_id, draftFromTarget(t)]))
     drafts.value = Object.fromEntries(targets.value.map(t => [t.item_id, draftFromTarget(t)]))
     population.value = data.population_mode || {
@@ -728,7 +777,8 @@ async function run() {
   overflow: auto;
   font-size: 13px;
 }
-.batch-plans-head { margin-bottom: 4px; font-weight: 600; }
+.batch-plans-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; font-weight: 600; }
+.batch-bulk-risk { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; font-size: 13px; }
 .batch-plan-item { padding: 4px 0; border-bottom: 1px solid var(--gt-color-border-lighter, #ebeef5); }
 .batch-plan-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .batch-plan-line .batch-reason { display: inline; margin: 0; }

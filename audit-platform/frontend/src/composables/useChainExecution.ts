@@ -118,7 +118,12 @@ export function summarizePushStep(summary: any): string {
   if (summary.kept) parts.push(`保留 ${summary.kept} 项`)
   if (summary.skipped) parts.push(`跳过 ${summary.skipped} 项`)
   const top = Array.isArray(summary.top_skip_reasons) ? summary.top_skip_reasons[0] : null
+  // 写进已裁剪页签的格：照常写入，只如实列出（spec trim-refresh-sampling-defect-closure R2.2）
+  const trimmed = Number(summary.trimmed_write_count) || 0
+  const trimmedSheets = Array.isArray(summary.trimmed_writes)
+    ? [...new Set(summary.trimmed_writes.map((t: any) => t?.sheet_code).filter(Boolean))].join('、') : ''
   return parts.join('，') + (top?.reason ? `；跳过最多的原因：${top.reason}（${top.count} 项）` : '')
+    + (trimmed ? `；${trimmed} 格写进了已裁剪的页签${trimmedSheets ? `（${trimmedSheets} 等）` : ''}` : '')
 }
 
 /** 跳过原因分层标签（后端 skip_classification.CATEGORY_LABELS 同口径） */

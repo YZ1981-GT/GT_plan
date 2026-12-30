@@ -11,6 +11,24 @@
               程序表、底稿目录、审定表、披露表固定保留。</span>
           </template>
         </el-alert>
+        <el-alert v-if="plan.classification.parent_warning" type="warning" :closable="false" show-icon
+                  class="gt-cct__alert" :title="plan.classification.parent_warning" data-testid="cct-parent-warning" />
+        <el-alert v-for="(note, i) in plan.hints?.notes ?? []" :key="`note-${i}`" type="info" :closable="false"
+                  show-icon class="gt-cct__alert" :title="note" data-testid="cct-hint-note" />
+        <el-alert v-if="hintItems.length" type="warning" :closable="false" show-icon class="gt-cct__alert"
+                  :title="`按本项目数据建议保留、当前勾选为裁剪的表 ${hintItems.length} 张`" data-testid="cct-hint-alert">
+          <template #default>
+            <ul class="gt-cct__hint-list">
+              <li v-for="s in hintItems.slice(0, 10)" :key="s.key">{{ s.key }} {{ s.names[0] }}：{{ s.keep_hint }}</li>
+              <li v-if="hintItems.length > 10">另有 {{ hintItems.length - 10 }} 张</li>
+            </ul>
+            <el-button size="small" type="primary" plain :disabled="busy" data-testid="cct-hint-restore"
+                       @click="onRestoreByHints">按建议恢复</el-button>
+          </template>
+        </el-alert>
+        <p v-if="zeroAccounts.length" class="gt-cct__muted gt-cct__zero-line" data-testid="cct-all-zero">
+          期初期末余额与本期发生额全为 0 的科目 {{ zeroAccounts.length }} 个，可在程序裁剪页整科目裁剪：{{ zeroText }}
+        </p>
         <p v-if="plan.applied.count" class="gt-cct__applied" data-testid="cct-applied">
           已执行 C 类裁剪：底稿表 {{ plan.applied.sheet_count }} 张、专项程序行 {{ plan.applied.program_row_count }} 条<template
             v-if="plan.applied.c_class_rows.length">，整行裁剪程序行 {{ plan.applied.c_class_rows.length }} 条</template><template
@@ -37,7 +55,8 @@
                       :class="{ 'is-active': acc.code === activeCode }" :data-testid="`cct-account-${acc.code}`"
                       @click="activeCode = acc.code">
                 <span class="gt-cct__account-name">{{ acc.code }} {{ acc.name }}<em v-if="!isDefault(acc, selected)"
-                      class="gt-cct__changed" title="与默认处理不同">已改</em></span>
+                      class="gt-cct__changed" title="与默认处理不同">已改</em><em v-if="acc.all_zero"
+                      class="gt-cct__zero" title="期初期末余额与本期发生额全为 0">全为 0</em></span>
                 <span class="gt-cct__account-count">裁 {{ counts[acc.code]?.trimmed ?? 0 }} / 共 {{ counts[acc.code]?.total ?? 0 }}</span>
               </button>
             </div>
@@ -56,7 +75,12 @@
                 <template #default="{ row }">{{ row.names.join(' / ') }}</template>
               </el-table-column>
               <el-table-column label="类型" prop="category_label" width="112" />
-              <el-table-column label="说明" prop="note" min-width="170" show-overflow-tooltip />
+              <el-table-column label="说明" min-width="170" show-overflow-tooltip>
+                <template #default="{ row }">
+                  <span v-if="row.keep_hint" class="gt-cct__keep-hint" :data-testid="`cct-keep-hint-${row.key}`">
+                    建议保留：{{ row.keep_hint }}</span><span v-if="row.keep_hint && row.note">；</span>{{ row.note }}
+                </template>
+              </el-table-column>
               <el-table-column label="当前状态" width="112">
                 <template #default="{ row }">
                   <el-tooltip v-if="trimmedElsewhere(row)" :content="row.lock_reason || ''" placement="top">
@@ -152,7 +176,7 @@ import { CYCLE_LABELS } from '@/components/workpaper/generation/generationPlanMo
 import {
   accountCounts, accountsOf, applyResultText, changeCounts, initialSelection, isDefault, previewSummaryLines,
   requestKeys, resetToDefault, riskyTrimLines, setTrim, statusText, trimmedElsewhere, willTrim, type CClassTrimItem,
-  filterCycles, sheetsMatching,
+  filterCycles, sheetsMatching, allZeroAccounts, hintRestoreItems, restoreByHints,
 } from '@/components/workpaper/composables/cClassTrimSelection'
 import {
   confirmTrimRecycle, describeRecycleResult, trimApplyConflictMessage,
@@ -200,6 +224,13 @@ const eligibilityType = computed(() => {
   return c.defaulted ? 'warning' : 'info'
 })
 const canApply = computed(() => !!plan.value?.classification.eligible && !!reason.value.trim() && !busy.value)
+// 按项目数据给的建议（R4）：建议保留但勾选为裁剪的表、全为 0 的科目
+const hintItems = computed(() => hintRestoreItems(plan.value, selected.value))
+const zeroAccounts = computed(() => allZeroAccounts(plan.value))
+const zeroText = computed(() => {
+  const codes = zeroAccounts.value.map((a) => `${a.code} ${a.name}`)
+  return codes.length > 12 ? `${codes.slice(0, 12).join('、')} 等` : codes.join('、')
+})
 const appliedAt = computed(() => {
   const at = plan.value?.applied.last_applied_at
   return at ? new Date(at).toLocaleString('zh-CN', { hour12: false }) : ''
@@ -240,6 +271,10 @@ function onResetAccount(): void {
 
 function onResetAll(): void {
   selected.value = resetToDefault(selected.value, accounts.value)
+}
+
+function onRestoreByHints(): void {
+  selected.value = restoreByHints(plan.value, selected.value)
 }
 
 function rowClass({ row }: { row: CClassTrimItem }): string {
@@ -323,6 +358,10 @@ async function run(next: 'apply' | 'revert'): Promise<void> {
 .gt-cct__changed {
   margin-left: 4px; font-style: normal; font-size: 11px; color: var(--el-color-warning);
 }
+.gt-cct__zero { margin-left: 4px; font-style: normal; font-size: 11px; color: var(--gt-color-text-tertiary); }
+.gt-cct__keep-hint { color: var(--el-color-warning-dark-2); }
+.gt-cct__hint-list { margin: 2px 0 6px; padding-left: 18px; line-height: 1.6; }
+.gt-cct__zero-line { margin: 0 0 8px; }
 .gt-cct__cycle-title {
   padding: 6px 10px 2px; font-size: 12px; font-weight: 700; color: var(--gt-color-text-secondary);
 }

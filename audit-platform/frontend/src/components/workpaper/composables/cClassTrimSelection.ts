@@ -149,6 +149,23 @@ export function riskyTrimLines(plan: CClassTrimPlan, selected: ReadonlySet<strin
   return [`以下 ${items.length} 张表默认保留，现改为裁剪，请确认：`, ...lines]
 }
 
+/** 按项目数据建议保留、但当前勾选为裁剪的表（spec trim-refresh-sampling-defect-closure R4）。 */
+export function hintRestoreItems(plan: CClassTrimPlan | null | undefined, selected: ReadonlySet<string>): CClassTrimSheet[] {
+  return accountsOf(plan).flatMap((a) => a.sheets).filter((s) => !!s.keep_hint && !s.locked && selected.has(s.key))
+}
+
+/** 「按建议恢复」：去掉上面这些表的裁剪勾选，其余不动。 */
+export function restoreByHints(plan: CClassTrimPlan | null | undefined, selected: ReadonlySet<string>): Set<string> {
+  const next = new Set(selected)
+  for (const s of hintRestoreItems(plan, selected)) next.delete(s.key)
+  return next
+}
+
+/** 期初期末余额与本期发生额全为 0 的科目（只提示可在程序裁剪页整科目裁剪）。 */
+export function allZeroAccounts(plan: CClassTrimPlan | null | undefined): CClassTrimAccount[] {
+  return accountsOf(plan).filter((a) => a.all_zero === true)
+}
+
 function hit(text: string | null | undefined, kw: string): boolean {
   return String(text ?? '').toUpperCase().includes(kw)
 }

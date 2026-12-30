@@ -232,4 +232,10 @@ describe('associateCandidates — 附件管理「关联到底稿」候选取底�
     expect(associateCandidates(many, 'F')).toHaveLength(20)
     expect(associateCandidates(many, 'F', 5)).toHaveLength(5)
   })
+
+  it('整张已裁剪的底稿不作为候选（spec trim-refresh-sampling-defect-closure R8）', () => {
+    const items = [...indexItems, { id: 'idx-f1', wp_id: 'wp-f16', wp_code: 'F1-6', wp_name: '关联方', trimmed: true },
+      { id: 'idx-f2', wp_id: 'wp-f2', wp_code: 'F2', wp_name: '存货', trimmed: false }]
+    expect(associateCandidates(items, 'F').map((c) => c.wpCode)).toEqual(['F3', 'F4', 'F2'])
+  })
 })
