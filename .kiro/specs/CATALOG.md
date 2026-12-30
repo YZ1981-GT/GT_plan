@@ -898,7 +898,7 @@
 | 📦已归档 | [`trial-balance-cross-comparison`](_archive/05-business-features/trial-balance-cross-comparison/requirements.md) | 6/6 | Requirements Document |
 | 📦已归档 | [`trial-balance-version-timemachine`](_archive/05-business-features/trial-balance-version-timemachine/requirements.md) | 8/8 | Requirements Document |
 | 📦已归档 | [`voucher-check-sampling-integration`](_archive/05-business-features/voucher-check-sampling-integration/requirements.md) ⧉cycle | 14/14 | Requirements Document |
-| 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 7/11 | 需求：凭证附件识别、核对建议与 AI 记录 |
+| 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 13/14 | 需求：凭证附件识别、核对建议与 AI 记录 |
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
@@ -1000,7 +1000,7 @@
 | 📦已归档 | [`sampling-compliance-closure`](_archive/05-business-features/sampling-compliance-closure/requirements.md) ⧉cycle | 25/25 | Requirements Document |
 | 📦已归档 | [`sampling-evaluation-and-governance-closure`](_archive/05-business-features/sampling-evaluation-and-governance-closure/requirements.md) ⧉cycle+platform | 19/19 | Requirements Document |
 | 📦已归档 | [`voucher-check-sampling-integration`](_archive/05-business-features/voucher-check-sampling-integration/requirements.md) ⧉cycle | 14/14 | Requirements Document |
-| 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 7/11 | 需求：凭证附件识别、核对建议与 AI 记录 |
+| 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 13/14 | 需求：凭证附件识别、核对建议与 AI 记录 |
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
@@ -1041,7 +1041,7 @@
 | 📦已归档 | [`phase13-word-export`](_archive/01-phase-foundation/phase13-word-export/requirements.md) | 119/119 | Phase 13: 审计报告·报表·附注生成与导出 - 需求文档 |
 | 📦已归档 | [`phase16-evidence-package-and-versionline`](_archive/01-phase-foundation/phase16-evidence-package-and-versionline/requirements.md) | 126/126 | Phase 16: 取证包与版本链闭环 - 需求文档 |
 | 📦已归档 | [`platform-evidence-knowledge-ai-governance`](_archive/04-infra-architecture/platform-evidence-knowledge-ai-governance/requirements.md) ⧉attachment+platform | 101/101 | 需求文档：附件证据、知识库与 AI 治理闭环 |
-| 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 7/11 | 需求：凭证附件识别、核对建议与 AI 记录 |
+| 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 13/14 | 需求：凭证附件识别、核对建议与 AI 记录 |
 | 📦已归档 | [`wp-evidence-collection`](_archive/05-business-features/wp-evidence-collection/requirements.md) ⧉cycle | 19/19 | 需求文档：审计证据收集体系（wp-evidence-collection） |
 
 [↑ 返回概览](#top)
