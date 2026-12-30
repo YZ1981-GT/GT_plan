@@ -77,14 +77,11 @@ async def test_p1_leaf_filter_no_double_count():
 
 # ─── Property 2: Persist_First ─────────────────────────────────────────────
 
-def test_p2_persist_first():
+async def test_p2_persist_first():
     """种子填充仅空表时写入（Req1.3）— 由前端 vitest shouldSeedDetailRows 覆盖，
     此处仅验证后端不产出影响 Persist_First 的副作用键。"""
     # 后端 detail 载荷不含 _force/_overwrite 等旁路键
-    import asyncio
-    out = asyncio.get_event_loop().run_until_complete(
-        h1._build_h1_detail_prefill(_ctx(_FakeDb([_BalRow()])))
-    )
+    out = await h1._build_h1_detail_prefill(_ctx(_FakeDb([_BalRow()])))
     assert "_force" not in out
     assert "_overwrite" not in out
 

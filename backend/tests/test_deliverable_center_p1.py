@@ -330,14 +330,34 @@ def test_property_51_report_date_equals_floor_is_compliant():
     assert result["floor_date"] == floor.isoformat()
 
 
-def test_onlyoffice_disabled_without_secret(monkeypatch):
-    """Property 54: OnlyOffice 不可用降级 — 无密钥时禁用"""
+def test_onlyoffice_disabled_without_url(monkeypatch):
+    """Property 54: OnlyOffice 不可用降级 — 未配置服务地址时禁用。
+
+    启用条件按现行产品决策（a60198b6a）只看 ONLYOFFICE_URL：只配密钥、不配地址也不启用。
+    配了密钥时缺 token 的回调仍被拒。
+    """
     from app.core.config import settings
 
-    monkeypatch.setattr(settings, "ONLYOFFICE_JWT_SECRET", "")
+    monkeypatch.setattr(settings, "ONLYOFFICE_URL", "")
+    monkeypatch.setattr(settings, "ONLYOFFICE_JWT_SECRET", "test-secret-key")
     svc = OnlyOfficeCallbackService(db=None)  # type: ignore[arg-type]
     assert svc.enabled is False
     assert svc.verify_callback_jwt(None, {}) is False
+
+
+def test_onlyoffice_enabled_with_url_but_no_secret_pins_current_decision(monkeypatch):
+    """钉住现行决策：配了服务地址、没配 JWT 密钥 ⇒ 仍启用，回调校验直通（开发环境不配密钥）。
+
+    需求 29.1/29.3 要求回调必须校验 JWT，这里是已知缺口（spec trim-review-followup-closure D1
+    选择保持现状）。以后改成「地址 + 密钥」才启用（fail-closed）时本例会红，提醒同步改测试。
+    """
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "ONLYOFFICE_URL", "http://oo.test")
+    monkeypatch.setattr(settings, "ONLYOFFICE_JWT_SECRET", "")
+    svc = OnlyOfficeCallbackService(db=None)  # type: ignore[arg-type]
+    assert svc.enabled is True
+    assert svc.verify_callback_jwt(None, {}) is True
 
 
 def test_onlyoffice_jwt_rejects_invalid(monkeypatch):

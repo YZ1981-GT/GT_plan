@@ -69,7 +69,7 @@ async def test_deleted_project_is_forbidden_for_member_and_admin(monkeypatch: py
         rls = AsyncMock()
         monkeypatch.setattr("app.services.custom_query.ownership_guard.set_rls_context", rls)
         monkeypatch.setattr(
-            "app.services.custom_query.ownership_guard.audit_logger.log_action", AsyncMock(return_value={})
+            "app.services.audit_logger_enhanced.AuditLoggerEnhanced.log_action", AsyncMock(return_value={})
         )
         for user in (member, admin):
             with pytest.raises(HTTPException) as exc:
@@ -369,7 +369,7 @@ async def test_real_postgres_deleted_project_is_forbidden_to_admin(
     pg_rollback_session.add(deleted)
     await pg_rollback_session.flush()
     monkeypatch.setattr(
-        "app.services.custom_query.ownership_guard.audit_logger.log_action", AsyncMock(return_value={})
+        "app.services.audit_logger_enhanced.AuditLoggerEnhanced.log_action", AsyncMock(return_value={})
     )
     admin = SimpleNamespace(id=uuid.uuid4(), role=SimpleNamespace(value="admin"))
     with pytest.raises(HTTPException) as exc:

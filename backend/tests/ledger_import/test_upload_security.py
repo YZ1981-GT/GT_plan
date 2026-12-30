@@ -111,7 +111,7 @@ def audit_log_calls(monkeypatch):
         return kwargs
 
     mock = AsyncMock(side_effect=_capture)
-    monkeypatch.setattr(audit_logger_enhanced.audit_logger, "log_action", mock)
+    monkeypatch.setattr(type(audit_logger_enhanced.audit_logger), "log_action", mock)
     return calls
 
 

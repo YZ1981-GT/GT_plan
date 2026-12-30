@@ -12,6 +12,7 @@ After all batches are applied, this test should PASS.
 **Validates: Requirements 1.1, 1.2, 2.1, 2.2**
 """
 
+import os
 import subprocess
 import re
 import sys
@@ -34,6 +35,10 @@ def test_bug_condition_test_suite_health():
          "--ignore=backend/tests/test_preservation_property.py"],
         capture_output=True,
         text=True,
+        # 子进程按 UTF-8 写、父进程按 UTF-8 读：输出含中文时按 GBK 解码会让读线程报错、拿到空输出
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         timeout=300,  # 5 minutes max for full suite
         cwd=".",
     )

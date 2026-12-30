@@ -5,7 +5,6 @@ Tests: render strategy (normal, empty, JSON parse failure, missing context).
 
 from __future__ import annotations
 
-import asyncio
 import json
 from unittest.mock import AsyncMock, MagicMock
 
@@ -64,7 +63,7 @@ def _row(item_id, conclusion=None, remark=None):
 class TestRenderNormal:
     """Normal render with populated data."""
 
-    def test_normal_render_returns_all_keys(self):
+    async def test_normal_render_returns_all_keys(self):
         ch6_data = [{"risk": "存货跌价", "response": "盘点", "result": "无异常", "conclusion": "已复核"}]
         ch8_data = [{"item": "营业收入", "amount": 1000000.0, "note": "同比增长10%"}]
         rows = [
@@ -77,7 +76,7 @@ class TestRenderNormal:
             _row("a171-signature-0-date", conclusion="2024-06-30"),
         ]
         ctx = _make_ctx(checklist_rows=rows)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result is not None
         assert set(result.keys()) == {"chapters", "signature_table", "cross_references", "project_context"}
@@ -109,24 +108,24 @@ class TestRenderNormal:
         assert result["signature_table"][0]["name"] == "张三"
         assert result["signature_table"][0]["date"] == "2024-06-30"
 
-    def test_project_context_filled(self):
+    async def test_project_context_filled(self):
         ctx = _make_ctx(client_name="ABC有限公司", audit_year=2025)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result["project_context"]["client_name"] == "ABC有限公司"
         assert result["project_context"]["audit_period"] == "2025年度"
 
-    def test_16_chapters_all_present(self):
+    async def test_16_chapters_all_present(self):
         ctx = _make_ctx()
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert len(result["chapters"]) == 16
         for i in range(1, 17):
             assert str(i) in result["chapters"]
 
-    def test_chapter_types_correct(self):
+    async def test_chapter_types_correct(self):
         ctx = _make_ctx()
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         textarea_nums = [1, 2, 3, 4, 5, 7, 13, 14, 15, 16]
         for num in textarea_nums:
@@ -142,38 +141,38 @@ class TestRenderNormal:
 class TestRenderEmpty:
     """Empty checklist_responses — all defaults."""
 
-    def test_empty_returns_16_chapters(self):
+    async def test_empty_returns_16_chapters(self):
         ctx = _make_ctx(checklist_rows=[])
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result is not None
         assert len(result["chapters"]) == 16
 
-    def test_empty_textarea_chapters_have_none_content(self):
+    async def test_empty_textarea_chapters_have_none_content(self):
         ctx = _make_ctx(checklist_rows=[])
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         for num in [1, 2, 3, 4, 5, 7, 13, 14, 15, 16]:
             assert result["chapters"][str(num)]["content"] is None
 
-    def test_empty_table_chapters_have_empty_rows(self):
+    async def test_empty_table_chapters_have_empty_rows(self):
         ctx = _make_ctx(checklist_rows=[])
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result["chapters"]["6"]["rows"] == []
         assert result["chapters"]["8"]["rows"] == []
 
-    def test_empty_yn_chapters_have_none_answer(self):
+    async def test_empty_yn_chapters_have_none_answer(self):
         ctx = _make_ctx(checklist_rows=[])
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         for num in [9, 10, 11, 12]:
             assert result["chapters"][str(num)]["answer"] is None
             assert result["chapters"][str(num)]["explanation"] is None
 
-    def test_empty_signature_table_has_10_rows(self):
+    async def test_empty_signature_table_has_10_rows(self):
         ctx = _make_ctx(checklist_rows=[])
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert len(result["signature_table"]) == 10
         for i, row in enumerate(result["signature_table"]):
@@ -185,17 +184,17 @@ class TestRenderEmpty:
 class TestJsonParseFailure:
     """Table JSON parse failures gracefully degrade."""
 
-    def test_invalid_json_returns_empty_rows(self):
+    async def test_invalid_json_returns_empty_rows(self):
         rows = [_row("a171-ch6-table", remark="not valid json{")]
         ctx = _make_ctx(checklist_rows=rows)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result["chapters"]["6"]["rows"] == []
 
-    def test_non_array_json_returns_empty_rows(self):
+    async def test_non_array_json_returns_empty_rows(self):
         rows = [_row("a171-ch8-table", remark=json.dumps({"key": "value"}))]
         ctx = _make_ctx(checklist_rows=rows)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result["chapters"]["8"]["rows"] == []
 
@@ -203,7 +202,7 @@ class TestJsonParseFailure:
 class TestMissingContext:
     """Missing project context handled gracefully."""
 
-    def test_missing_project_row(self):
+    async def test_missing_project_row(self):
         db = AsyncMock()
         cr_result = MagicMock()
         cr_result.fetchall.return_value = []
@@ -218,7 +217,7 @@ class TestMissingContext:
         ctx.db = db
         ctx.project_id = "proj-001"
 
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
         assert result is not None
         assert result["project_context"]["client_name"] == ""
         assert result["project_context"]["audit_period"] == ""
@@ -227,22 +226,22 @@ class TestMissingContext:
 class TestCrossReferences:
     """Cross-reference loading for B50, A13, A1-15."""
 
-    def test_cross_refs_absent(self):
+    async def test_cross_refs_absent(self):
         ctx = _make_ctx(xref_rows=[])
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result["cross_references"]["b50_wp_id"] is None
         assert result["cross_references"]["a13_wp_id"] is None
         assert result["cross_references"]["a115_wp_id"] is None
 
-    def test_cross_refs_present(self):
+    async def test_cross_refs_present(self):
         xref_rows = [
             MagicMock(wp_code="B50", wp_id="wp-b50-uuid"),
             MagicMock(wp_code="A13", wp_id="wp-a13-uuid"),
             MagicMock(wp_code="A1-15", wp_id="wp-a115-uuid"),
         ]
         ctx = _make_ctx(xref_rows=xref_rows)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result["cross_references"]["b50_wp_id"] == "wp-b50-uuid"
         assert result["cross_references"]["a13_wp_id"] == "wp-a13-uuid"
@@ -252,14 +251,14 @@ class TestCrossReferences:
 class TestSignatureData:
     """Signature table data loading."""
 
-    def test_signature_partial_fill(self):
+    async def test_signature_partial_fill(self):
         rows = [
             _row("a171-signature-0-name", conclusion="编制人姓名"),
             _row("a171-signature-4-name", conclusion="合伙人姓名"),
             _row("a171-signature-4-date", conclusion="2024-12-31"),
         ]
         ctx = _make_ctx(checklist_rows=rows)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result["signature_table"][0]["name"] == "编制人姓名"
         assert result["signature_table"][0]["date"] is None

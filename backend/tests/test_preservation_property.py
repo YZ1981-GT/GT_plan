@@ -11,6 +11,7 @@ currently-passing tests or modify production code.
 **Validates: Requirements 3.1, 3.2, 3.3, 3.4, 3.5, 3.6**
 """
 
+import os
 import subprocess
 import re
 import sys
@@ -35,6 +36,10 @@ def test_preservation_no_regression():
          "--ignore=backend/tests/test_preservation_property.py"],
         capture_output=True,
         text=True,
+        # 子进程按 UTF-8 写、父进程按 UTF-8 读：输出含中文时按 GBK 解码会让读线程报错、拿到空输出
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         timeout=300,
         cwd=".",
     )

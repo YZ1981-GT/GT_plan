@@ -232,7 +232,7 @@ async def test_apply_writes_one_operation_log_per_change(world, monkeypatch):
     from unittest.mock import AsyncMock
 
     log = AsyncMock()
-    monkeypatch.setattr(svc.audit_logger, "log_action", log)
+    monkeypatch.setattr(type(svc.audit_logger), "log_action", log)
     keys = _defaults()
     pv = await _preview(world, keys)
     await _apply(world, keys, pv, request_id="req-log")

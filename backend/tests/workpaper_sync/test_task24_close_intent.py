@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import sys
 import uuid
@@ -1295,6 +1296,10 @@ def test_mutation_interface_nodeids_still_exist() -> None:
          "-p", "no:cacheprovider"],
         capture_output=True,
         text=True,
+        # 子进程按 UTF-8 写、父进程按 UTF-8 读：输出含中文时按 GBK 解码会让读线程报错、stdout 变 None
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         cwd=str(_REPO),
     )
     collected = proc.stdout

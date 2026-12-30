@@ -10,7 +10,6 @@ contains chapters/variant/signature/project_context and structure is complete.
 
 from __future__ import annotations
 
-import asyncio
 import json
 from unittest.mock import AsyncMock, MagicMock
 
@@ -177,10 +176,10 @@ class TestProperty7RenderOutputStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(responses=checklist_responses_strategy())
-    def test_render_output_has_required_top_level_keys(self, responses):
+    async def test_render_output_has_required_top_level_keys(self, responses):
         """Render output contains chapters, variant, signature, project_context."""
         ctx = _make_ctx(responses)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result is not None
         expected_keys = {"chapters", "variant", "signature", "project_context"}
@@ -190,10 +189,10 @@ class TestProperty7RenderOutputStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(responses=checklist_responses_strategy())
-    def test_chapters_contains_all_13_chapter_ids(self, responses):
+    async def test_chapters_contains_all_13_chapter_ids(self, responses):
         """Chapters dict has keys ch1 through ch13."""
         ctx = _make_ctx(responses)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result is not None
         chapters = result["chapters"]
@@ -206,10 +205,10 @@ class TestProperty7RenderOutputStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(responses=checklist_responses_strategy())
-    def test_variant_is_standard_or_simplified(self, responses):
+    async def test_variant_is_standard_or_simplified(self, responses):
         """Variant field is either 'standard' or 'simplified'."""
         ctx = _make_ctx(responses)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result is not None
         assert result["variant"] in ("standard", "simplified"), (
@@ -218,10 +217,10 @@ class TestProperty7RenderOutputStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(responses=checklist_responses_strategy())
-    def test_signature_has_all_required_fields(self, responses):
+    async def test_signature_has_all_required_fields(self, responses):
         """Signature dict contains all 5 required fields."""
         ctx = _make_ctx(responses)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result is not None
         signature = result["signature"]
@@ -234,10 +233,10 @@ class TestProperty7RenderOutputStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(responses=checklist_responses_strategy())
-    def test_project_context_has_required_fields(self, responses):
+    async def test_project_context_has_required_fields(self, responses):
         """Project context dict contains client_name, industry, audit_period, firm_name."""
         ctx = _make_ctx(responses)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result is not None
         pc = result["project_context"]
@@ -251,10 +250,10 @@ class TestProperty7RenderOutputStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(responses=checklist_responses_strategy())
-    def test_variant_matches_input_response(self, responses):
+    async def test_variant_matches_input_response(self, responses):
         """Variant value in output matches the b14-meta-variant input."""
         ctx = _make_ctx(responses)
-        result = asyncio.get_event_loop().run_until_complete(render(ctx))
+        result = await render(ctx)
 
         assert result is not None
 

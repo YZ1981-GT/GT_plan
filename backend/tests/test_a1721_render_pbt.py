@@ -11,7 +11,6 @@ Property 5: KAM add/remove consistency — For any sequence of add/remove
 
 from __future__ import annotations
 
-import asyncio
 import json
 from unittest.mock import AsyncMock, MagicMock
 
@@ -90,7 +89,7 @@ st_add_remove_ops = st.lists(
 
 @settings(max_examples=5)
 @given(kam_list=st_kam_list)
-def test_property2_kam_json_roundtrip(kam_list):
+async def test_property2_kam_json_roundtrip(kam_list):
     """Property 2: KAM JSON saved to remark, reloading returns equivalent object.
 
     **Validates: Requirements 8**
@@ -102,7 +101,7 @@ def test_property2_kam_json_roundtrip(kam_list):
         rows.append(_row(f"a1721-kam{i}", remark=json.dumps(kam)))
 
     ctx = _make_ctx(rows)
-    result = asyncio.get_event_loop().run_until_complete(render(ctx))
+    result = await render(ctx)
 
     assert result is not None
     loaded_kams = result["kams"]
@@ -123,7 +122,7 @@ def test_property2_kam_json_roundtrip(kam_list):
 
 @settings(max_examples=5)
 @given(ops=st_add_remove_ops)
-def test_property5_kam_add_remove_consistency(ops):
+async def test_property5_kam_add_remove_consistency(ops):
     """Property 5: For any sequence of add/remove, kams length and notes length are consistent.
 
     We simulate by building a final set of KAM indices after operations,
@@ -158,7 +157,7 @@ def test_property5_kam_add_remove_consistency(ops):
         rows.append(_row(f"a1721-notes-{idx}", remark=f"附注 {idx}"))
 
     ctx = _make_ctx(rows)
-    result = asyncio.get_event_loop().run_until_complete(render(ctx))
+    result = await render(ctx)
 
     assert result is not None
 

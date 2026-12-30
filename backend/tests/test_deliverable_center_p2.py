@@ -11,7 +11,7 @@ import pytest_asyncio
 from sqlalchemy.dialects.sqlite.base import SQLiteTypeCompiler
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.models.audit_log_models import AuditLogEntry
+from app.models.audit_log_models import AuditChainHead, AuditLogEntry
 from app.models.base import Base, ProjectStatus, ProjectType, UserRole
 from app.models.core import Project, User
 from app.models.phase13_models import (
@@ -38,6 +38,8 @@ _DELIVERABLE_TABLES = [
     WordExportTaskVersion.__table__,
     AuditReport.__table__,
     AuditLogEntry.__table__,
+    # 哈希链头是独立表（audit-log-chain-integrity）：append_audit_log 在同一会话里写它
+    AuditChainHead.__table__,
     ExportJob.__table__,
     ExportJobItem.__table__,
 ]

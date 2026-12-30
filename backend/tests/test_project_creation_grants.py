@@ -323,11 +323,12 @@ async def test_denied_authorization_audit_contains_only_code_digest(db, monkeypa
     await db.commit()
     captured: list[dict] = []
 
-    async def capture(**kwargs):
+    async def capture(_self, **kwargs):
         captured.append(kwargs)
         return kwargs
 
-    monkeypatch.setattr(audit_logger, "log_action", capture)
+    # 单例的方法在类上替换：在实例上替换的话，撤销时会把方法写成实例属性留在单例上，遮住后续用例打在类上的桩
+    monkeypatch.setattr(type(audit_logger), "log_action", capture)
     with pytest.raises(Exception):
         await authorize_creation_codes(db, manager, [CHILD], entrypoint="batch_validate")
     assert len(captured) == 1

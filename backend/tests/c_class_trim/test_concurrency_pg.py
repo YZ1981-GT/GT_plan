@@ -55,7 +55,7 @@ def _engine(search_path: str | None = None):
 
 @pytest.fixture
 async def world(monkeypatch):
-    monkeypatch.setattr(svc.audit_logger, "log_action", AsyncMock())  # 操作日志走队列，不进共享库
+    monkeypatch.setattr(type(svc.audit_logger), "log_action", AsyncMock())  # 操作日志走队列，不进共享库
     admin = _engine()
     schema = f"tmp_cct_{uuid.uuid4().hex[:10]}"
     try:

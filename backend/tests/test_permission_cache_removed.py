@@ -56,7 +56,7 @@ import app.core.redis as core_redis
 import app.deps as deps
 from app.core.database import get_db
 from app.core.redis import get_redis
-from app.deps import get_current_user
+from app.deps import get_current_user, get_current_user_stream
 from app.models.core import User
 from app.routers import wp_cross_check
 from app.services.wp_cross_check_service import CrossCheckService
@@ -450,7 +450,7 @@ async def test_http_gate_unaffected_by_redis_outage(
         observed, seconds = await _post_rule(world, client)
     _record_seconds(request, healthy=healthy_seconds, outage=seconds)
     world.assert_not_replaced("archive_guard", "eqcr_query")
-    assert set(client.app.dependency_overrides) == {get_current_user, get_db}  # 真实 get_current_user 不在请求路径上
+    assert set(client.app.dependency_overrides) == {get_current_user, get_current_user_stream, get_db}  # 真实 get_current_user 不在请求路径上
     assert healthy == HTTP_EXPECTED[key]
     assert observed == healthy
     assert observed[0] < 500

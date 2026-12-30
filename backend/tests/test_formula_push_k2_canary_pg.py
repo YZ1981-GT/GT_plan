@@ -34,7 +34,7 @@ from app.core.database import engine
 from app.services.formula_push import engine as push
 from app.services.formula_push import bindings as bindings_registry
 from app.services.formula_push import sources as push_sources
-from tests.formula_hub._pg_harness import is_disposable_database
+from tests.formula_hub._pg_harness import DISPOSABLE_DB_ENV, SNAPSHOT_PREFIX, is_disposable_database
 
 _BACKEND = Path(__file__).resolve().parents[1]
 _V169 = _BACKEND / "migrations" / "V169__formula_push_engine.sql"
@@ -60,6 +60,15 @@ async def _run_sql_file(conn, path: Path) -> None:
 async def _scenario(monkeypatch) -> dict:
     if engine.dialect.name != "postgresql":
         pytest.skip(f"K2 canary 需要 PostgreSQL，当前方言为 {engine.dialect.name}")
+    # 库名检查放在任何 DDL 之前（ADR-FHIC-25）：配置错时不先建 schema / 类型再失败。
+    # 取引擎实际连接的库名：未设 DATABASE_URL 时引擎用代码默认的 audit_platform。
+    name = engine.url.database or ""
+    if name != "audit_platform" and not is_disposable_database(name):
+        pytest.fail(
+            f"K2 canary 含 DDL，只连 audit_platform / {SNAPSHOT_PREFIX} 快照库 / {DISPOSABLE_DB_ENV} 点名的一次性库，"
+            f"当前库名 {name or '未知'}（跑只有表结构的一次性库时同时设 {DISPOSABLE_DB_ENV}=<库名>）",
+            pytrace=False,
+        )
 
     await engine.dispose(close=False)
     schema = f"tmp_formula_push_k2_{uuid.uuid4().hex[:10]}"

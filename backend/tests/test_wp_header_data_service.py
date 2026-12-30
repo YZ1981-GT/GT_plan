@@ -2,7 +2,6 @@
 
 验证表头数据返回正确字段映射，项目不存在时返回空表头。
 """
-import asyncio
 import uuid
 from datetime import date
 
@@ -26,7 +25,7 @@ _TABLES = [User.__table__, Project.__table__, WpIndex.__table__]
 
 
 @pytest.fixture
-def db_session():
+async def db_session():
     """为每个测试创建独立内存 DB"""
     async def _make():
         engine = create_async_engine(TEST_DB_URL, echo=False)
@@ -34,9 +33,9 @@ def db_session():
             await conn.run_sync(Base.metadata.create_all, tables=_TABLES)
         factory = async_sessionmaker(engine, expire_on_commit=False)
         return factory, engine
-    factory, engine = asyncio.get_event_loop().run_until_complete(_make())
+    factory, engine = await _make()
     yield factory
-    asyncio.get_event_loop().run_until_complete(engine.dispose())
+    await engine.dispose()
 
 
 @pytest.mark.asyncio

@@ -15,6 +15,7 @@ Bug Condition (formal):
   isBugCondition(X) = X.failed_count > 50 OR X.error_count > 0
 """
 
+import os
 import subprocess
 import re
 import sys
@@ -29,6 +30,10 @@ def _run_full_suite() -> dict:
         [sys.executable, "-m", "pytest", "backend/tests/", "--tb=no", "-q"],
         capture_output=True,
         text=True,
+        # 子进程按 UTF-8 写、父进程按 UTF-8 读：输出含中文时按 GBK 解码会让读线程报错、拿到空输出
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         timeout=600,  # 10 minutes max
         cwd=".",
     )

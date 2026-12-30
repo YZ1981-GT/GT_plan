@@ -19,12 +19,13 @@ word-exports 整组（一键生成全套等）、交付中心（``deliverable._g
 （``tests/authz_world.py``）真发。身份是世界里的真实用户、成员行与委派：成员行取 ``ROLE_MAP`` 对委派角色给出的值
 （未登记角色取 ``UNMAPPED_ROLE``），并带一条该角色的现行委派；EQCR 由真实的 ``eqcr`` 现行委派给出（``_guard_action``
 经 ``is_project_eqcr`` 读委派表与人员库）。判定由生产的 ``require_project_access`` / ``assert_project_permission`` /
-``_guard_action`` 作出，门禁、归档守卫与 EQCR 判定都不替换。端点另读的交付件、执行记录、报表三张表
+``_guard_action`` 作出，门禁、归档守卫与 EQCR 判定都不替换。端点另读的交付件、执行记录、报表、交付件快照四张表
 在世界里补建（只建表，外键只留指向已建表的）。业务层打桩并计数 —— 被拦下的请求一次业务调用都不能有，放行的请求
 恰好调到它该调的那几个。
 """
 from __future__ import annotations
 
+import asyncio
 import io
 import uuid
 from types import SimpleNamespace
@@ -36,12 +37,12 @@ from sqlalchemy import event
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateTable
 
-import app.services.deliverable_note_consistency as note_consistency
+import app.services.note_export_confirmation_api as note_export_confirmation_api
 import app.services.ai_task_executor as ai_task_executor
 import app.services.note_ai_fact_pack as note_ai_fact_pack
 from app.models.base import PermissionLevel, ProjectUserRole
 from app.models.chain_execution import ChainExecution
-from app.models.phase13_models import WordExportTask
+from app.models.phase13_models import DeliverableSnapshot, WordExportTask
 from app.models.report_models import FinancialReport
 from app.services.formula_hub import refresh_jobs
 from app.routers import (
@@ -56,7 +57,8 @@ from app.services.eqcr_resolver import is_project_eqcr
 from app.services.export_job_service import ExportJobService
 from app.services.export_package_service import ExportPackageService
 from app.services.llm_client import LLMInvocationResult, LLMInvocationStatus
-from app.services.full_deliverables_executor import FullDeliverablesExecutor
+from app.services.deliverable_readiness_service import DeliverableReadinessService, ReadinessResult
+from app.services.full_deliverables_executor import FullDeliverablesExecutor, FullDeliverablesResult
 from app.services.note_trim_sort_service import NoteTrimSortService
 from app.services.note_word_exporter import NoteExportMeta, NoteWordExporter
 from app.services.reference_doc_service import ReferenceDocService
@@ -85,11 +87,12 @@ _INCONSISTENT = {
 _ROUTERS = (word_export.router, deliverable.router, note_export.router, chain_workflow.router,
             chain_workflow.batch_router, note_ai.router, deliverable_lineage.router, disclosure_notes.router)
 # 端点另读的表：交付件归属与门控（deliverable_lineage）、版本对比（chain_workflow.compare）
-_EXTRA_TABLES = (WordExportTask.__table__, ChainExecution.__table__, FinancialReport.__table__)
+_EXTRA_TABLES = (WordExportTask.__table__, ChainExecution.__table__, FinancialReport.__table__,
+                 DeliverableSnapshot.__table__)  # 三件套出具落不可变快照
 
 
 def _create_extra_tables(session) -> None:
-    """在世界的连接上补建三张表（外键只留指向已建表的；PG 上先在临时 schema 内建枚举类型）。"""
+    """在世界的连接上补建 ``_EXTRA_TABLES``（外键只留指向已建表的；PG 上先在临时 schema 内建枚举类型）。"""
     conn = session.connection()
     known = WORLD_TABLE_NAMES | {table.name for table in _EXTRA_TABLES}
     for table in _EXTRA_TABLES:
@@ -103,7 +106,7 @@ def _create_extra_tables(session) -> None:
 
 
 async def _furnish(world: AuthzWorld) -> None:
-    """补建三张表，并在目标项目上建交付件 TASK（编辑中的报告正文）。"""
+    """补建 ``_EXTRA_TABLES``，并在目标项目上建交付件 TASK（编辑中的报告正文）。"""
     await world.db.run_sync(_create_extra_tables)
     creator = await world.user()
     world.db.add(WordExportTask(id=TASK, project_id=PID, doc_type="audit_report", status="editing",
@@ -143,11 +146,16 @@ def _stub_business(world: AuthzWorld) -> dict[str, ServiceStub]:
     tasks, orch = word_export.ExportTaskService, type(chain_workflow.chain_orchestrator)
     hub_job = {"job_id": EXEC, "status": "queued", "created": True, "steps": ["recalc_tb"]}
     targets = {
-        "check_note_consistency": (note_consistency, "check_note_consistency", _INCONSISTENT),
+        # 交付中心生成附注经 prepare_confirmed_note_export 调用，名字绑定在 note_export_confirmation_api 里
+        "check_note_consistency": (note_export_confirmation_api, "check_note_consistency", _INCONSISTENT),
         "get_job": (ExportJobService, "get_job", job),
         "get_job_items": (ExportJobService, "get_job_items", []),
         "retry_failed": (ExportJobService, "retry_failed", 0),
-        "run_full_deliverables": (FullDeliverablesExecutor, "run", SimpleNamespace(job_id=JOB)),
+        "trio_readiness": (DeliverableReadinessService, "check",
+                           ReadinessResult(status="ready", snapshot={"digest": "d" * 64, "payload": {}})),
+        "create_trio_job": (ExportJobService, "create_job", SimpleNamespace(id=JOB, project_id=PID)),
+        "run_trio": (FullDeliverablesExecutor, "run_trio",
+                     FullDeliverablesResult(job_id=JOB, status="succeeded", done=3, failed=0)),
         # 两个下载入口走 export_with_meta（spec note-word-export-entry-unification：统一模式 + 导出提醒）
         "export_note_word": (NoteWordExporter, "export_with_meta", (io.BytesIO(b"PK\x03\x04 docx"), NoteExportMeta())),
         "export_package": (ExportPackageService, "export_package", io.BytesIO(b"PK\x03\x04 zip")),
@@ -202,10 +210,32 @@ def _member_row(identity: Identity) -> tuple[str, str]:
     return identity.member.role.value, identity.member.permission_level.value
 
 
+#: 单个请求的上限（秒）。全链路进度流是 SSE：门禁回归放行后流会一直推 keepalive，不设上限整轮测试会挂住
+_SEND_TIMEOUT = 15
+
+
 async def _send(world: AuthzWorld, user, method: str, path: str, body):
-    async with world.client(*_ROUTERS, user=user) as client:
-        response = await client.request(method.upper(), path, **({"json": body} if body is not None else {}))
-    return response, client
+    async def _request():
+        async with world.client(*_ROUTERS, user=user) as client:
+            response = await client.request(method.upper(), path, **({"json": body} if body is not None else {}))
+        return response, client
+
+    try:
+        return await asyncio.wait_for(_request(), timeout=_SEND_TIMEOUT)
+    except TimeoutError:
+        pytest.fail(f"{method.upper()} {path}：{_SEND_TIMEOUT} 秒内没有响应（流式端点放行后一直推送，检查门禁是否失效）")
+
+
+async def _send_allowed(world: AuthzWorld, user, name: str, method: str, path: str, body):
+    """放行身份的请求：附注下载入口按前端流程走「409 待确认 → 带令牌重发」，D1 确认门禁不替换、不跳过。"""
+    resp, client = await _send(world, user, method, path, body)
+    if name not in _D1_CONFIRMED:
+        return resp, client
+    detail = resp.json().get("detail") if resp.status_code == 409 else None
+    assert isinstance(detail, dict) and detail.get("error_code") == "D1_NOTE_EXPORT_CONFIRMATION_REQUIRED", (
+        f"{name}：首次请求应为 D1 待确认 409，实得 {resp.status_code} {resp.text}")
+    client.assert_passed(GUARD, times=1)  # 成员门禁在 D1 确认之前
+    return await _send(world, user, method, path, {**(body or {}), "confirmation_token": detail["confirmation_token"]})
 
 
 _P = f"/api/projects/{PID}"
@@ -213,8 +243,8 @@ _N = f"/api/disclosure-notes/{PID}"
 _CASE_ARGS = ("name", "method", "path", "body", "calls")
 # (说明, METHOD, 路径, 请求体, 放行时各业务桩的调用次数)
 _GENERATE = [  # 生成交付件：_guard_action（review 及以上 + 角色矩阵 + EQCR 只读）
-    ("一键生成全套", "post", f"{_P}/word-exports/full-deliverables", {"year": 2025, "confirm_inconsistent": True},
-     {"run_full_deliverables": 1, "get_job": 1, "get_job_items": 1}),
+    ("一键出具三件套", "post", f"{_P}/deliverables/trio?year=2025", None,
+     {"trio_readiness": 1, "create_trio_job": 1, "run_trio": 1}),
     ("生成附注（word-exports）", "post", f"{_P}/word-exports/disclosure-notes/generate", None,
      {"create_task": 1, "update_status": 2}),
     ("重试失败项", "post", f"{_P}/word-exports/jobs/{JOB}/retry", None, {"get_job": 1, "retry_failed": 1}),
@@ -256,7 +286,15 @@ _VIEW = [  # 查看 / AI 预览：readonly 及以上
     ("交付件章节状态", "get", f"{_P}/deliverables/{TASK}/section-states", None, {"get_section_states": 1}),
 ]
 _LINEAGE = [c for c in _GENERATE + _VIEW if f"/deliverables/{TASK}/" in c[2]]
-_ALL = _GENERATE + _PREPARE + _VIEW + [("全链路进度流", "get", f"{_P}/workflow/progress/{EXEC}", None, {})]
+# 旧一键全套入口 bb29a49f6 起退役：先过 _guard_action（外人 403），成员 / admin 得 410 + 替代入口，业务 0 次
+_RETIRED = [("旧一键全套（已退役）", "post", f"{_P}/word-exports/full-deliverables",
+             {"year": 2025, "confirm_inconsistent": True}, {})]
+_RETIRED_DETAIL = {"detail": {"code": "LEGACY_FULL_DELIVERABLES_RETIRED",
+                              "message": "旧一键全套入口已退役，请刷新页面后使用正式三件套",
+                              "replacement": f"/api/projects/{PID}/deliverables/trio?year=2025"}}
+# 两个附注下载入口（e0032122d / 4b044e612 起）：D1 勾稽有待确认项 ⇒ 409 + 确认令牌，带令牌重发才导出
+_D1_CONFIRMED = frozenset({"导出附注 Word", "附注编辑器导出 Word"})
+_ALL = _GENERATE + _PREPARE + _VIEW + _RETIRED + [("全链路进度流", "get", f"{_P}/workflow/progress/{EXEC}", None, {})]
 # 生成交付件：非 EQCR 的四种成员行取值各取一个别名 ——（qc, review）（partner, edit）（manager, edit）（auditor, edit）
 _GENERATORS = ("qc", "partner", "manager", "auditor")
 
@@ -328,7 +366,7 @@ async def test_team_member_can_generate_deliverables(world, name, method, path, 
     stubs = _stub_business(world)
     identity = await _delegated(world, alias)
     assert _member_row(identity) == EXPECTED_ROLE_MAP[alias]
-    resp, client = await _send(world, identity.user, method, path, body)
+    resp, client = await _send_allowed(world, identity.user, name, method, path, body)
     assert resp.status_code == 200, f"{name}：{alias} {_member_row(identity)} 被拒 {resp.status_code} {resp.text}"
     assert _counts(stubs) == calls, name
     client.assert_passed(GUARD, times=1)
@@ -357,7 +395,7 @@ async def test_admin_bypasses_membership(world, name, method, path, body, calls)
     """全局 admin、不是本项目成员：照常放行。"""
     stubs = _stub_business(world)
     identity = await world.admin_non_member()
-    resp, _ = await _send(world, identity.user, method, path, body)
+    resp, _ = await _send_allowed(world, identity.user, name, method, path, body)
     assert resp.status_code == 200, f"{name}：admin 被拒 {resp.status_code} {resp.text}"
     assert _counts(stubs) == calls, name
 
@@ -516,7 +554,7 @@ async def test_guard_blocks_outsider_only_for_missing_membership(world) -> None:
         client.assert_passed(GUARD, times=1)
         client.assert_passed(GATE, times=1)
         await world.member(level, role, user=outsider.user)
-        allowed, _ = await _send(world, outsider.user, method, path, body)
+        allowed, _ = await _send_allowed(world, outsider.user, name, method, path, body)
         assert allowed.status_code == 200, f"{name}：补成员行后仍 {allowed.status_code}，说明拦人的不是成员校验"
         assert _counts(stubs) == calls, name
         _reset(stubs)
@@ -573,3 +611,15 @@ async def test_note_ai_without_year_is_422_after_membership(world) -> None:
         (args, _kwargs), = stubs["load_context"].calls
         assert args[2] == 2024, f"{name}：取数年度为 {args[2]!r}，应为项目审计年度 2024"
         _reset(stubs)
+
+
+@pytest.mark.parametrize("alias", (*_GENERATORS, "admin"))
+async def test_legacy_full_deliverables_is_retired_after_membership(world, alias) -> None:
+    """旧一键全套入口：成员 / admin 先过 ``_guard_action``，再得 410 与替代入口（trio），业务 0 次。"""
+    stubs = _stub_business(world)
+    identity = await (world.admin_non_member() if alias == "admin" else _delegated(world, alias))
+    name, method, path, body, _calls = _RETIRED[0]
+    resp, client = await _send(world, identity.user, method, path, body)
+    assert (resp.status_code, resp.json()) == (410, _RETIRED_DETAIL), f"{name}：{alias} {resp.status_code} {resp.text}"
+    assert _counts(stubs) == {}, name
+    client.assert_passed(GUARD, times=1)

@@ -8,7 +8,6 @@ Property 4: response schema has all 9 top-level keys with correct types.
 
 from __future__ import annotations
 
-import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -105,7 +104,7 @@ st_client_name = st.text(min_size=1, max_size=20, alphabet=st.characters(categor
     chapter_contents=st_chapter_contents,
     recipient=st_recipient,
 )
-def test_property3_chapters_exactly_16_sequential(chapter_contents, recipient):
+async def test_property3_chapters_exactly_16_sequential(chapter_contents, recipient):
     """Property 3: chapters array SHALL contain exactly 16 entries with sequential numbers 1-16.
 
     **Validates: Requirements 10**
@@ -117,7 +116,7 @@ def test_property3_chapters_exactly_16_sequential(chapter_contents, recipient):
         chapter_contents=chapter_contents,
     )
     ctx = _make_ctx(rows)
-    result = asyncio.get_event_loop().run_until_complete(render(ctx))
+    result = await render(ctx)
 
     assert result is not None
     chapters = result["chapters"]
@@ -143,7 +142,7 @@ def test_property3_chapters_exactly_16_sequential(chapter_contents, recipient):
     fee_amounts=st_fee_amounts,
     client_name=st_client_name,
 )
-def test_property4_response_schema_9_keys(chapter_contents, fee_amounts, client_name):
+async def test_property4_response_schema_9_keys(chapter_contents, fee_amounts, client_name):
     """Property 4: response SHALL contain all 9 top-level keys with correct types.
 
     **Validates: Requirements 10**
@@ -163,7 +162,7 @@ def test_property4_response_schema_9_keys(chapter_contents, fee_amounts, client_
         sign_date="2024-06-01",
     )
     ctx = _make_ctx(rows, client_name=client_name)
-    result = asyncio.get_event_loop().run_until_complete(render(ctx))
+    result = await render(ctx)
 
     assert result is not None
 

@@ -8,7 +8,6 @@ Property 12: Render strategy response structure
 
 from __future__ import annotations
 
-import asyncio
 import os
 import tempfile
 from dataclasses import dataclass, field
@@ -165,7 +164,7 @@ class TestProperty5ResponseMerge:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(data=structure_with_placeholders_strategy())
-    def test_all_responses_merged_as_current_value(self, data):
+    async def test_all_responses_merged_as_current_value(self, data):
         """Every stored checklist_response value appears as current_value on its placeholder."""
         wp_code, structure, responses = data
         ctx = _make_ctx(wp_code, structure, responses)
@@ -176,7 +175,7 @@ class TestProperty5ResponseMerge:
             "app.services.wp_docx_template_parser.get_cached_structure",
             return_value=structure,
         ):
-            result = asyncio.get_event_loop().run_until_complete(render(ctx))
+            result = await render(ctx)
 
         assert result is not None
         ts = result["template_structure"]
@@ -197,7 +196,7 @@ class TestProperty5ResponseMerge:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(data=structure_with_placeholders_strategy())
-    def test_filled_responses_dict_matches_stored_values(self, data):
+    async def test_filled_responses_dict_matches_stored_values(self, data):
         """filled_responses dict contains exactly the stored field_id→value pairs."""
         wp_code, structure, responses = data
         ctx = _make_ctx(wp_code, structure, responses)
@@ -208,7 +207,7 @@ class TestProperty5ResponseMerge:
             "app.services.wp_docx_template_parser.get_cached_structure",
             return_value=structure,
         ):
-            result = asyncio.get_event_loop().run_until_complete(render(ctx))
+            result = await render(ctx)
 
         assert result is not None
         filled = result["filled_responses"]
@@ -233,7 +232,7 @@ class TestProperty12RenderStrategyResponseStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(data=structure_with_placeholders_strategy())
-    def test_response_has_three_top_level_keys(self, data):
+    async def test_response_has_three_top_level_keys(self, data):
         """Response dict contains template_structure, filled_responses, sign_status."""
         wp_code, structure, responses = data
         ctx = _make_ctx(wp_code, structure, responses)
@@ -244,7 +243,7 @@ class TestProperty12RenderStrategyResponseStructure:
             "app.services.wp_docx_template_parser.get_cached_structure",
             return_value=structure,
         ):
-            result = asyncio.get_event_loop().run_until_complete(render(ctx))
+            result = await render(ctx)
 
         assert result is not None
         expected_keys = {"template_structure", "filled_responses", "sign_status"}
@@ -254,7 +253,7 @@ class TestProperty12RenderStrategyResponseStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(data=structure_with_placeholders_strategy())
-    def test_template_structure_has_required_subkeys(self, data):
+    async def test_template_structure_has_required_subkeys(self, data):
         """template_structure contains placeholders, paragraphs, tables, metadata."""
         wp_code, structure, responses = data
         ctx = _make_ctx(wp_code, structure, responses)
@@ -265,7 +264,7 @@ class TestProperty12RenderStrategyResponseStructure:
             "app.services.wp_docx_template_parser.get_cached_structure",
             return_value=structure,
         ):
-            result = asyncio.get_event_loop().run_until_complete(render(ctx))
+            result = await render(ctx)
 
         assert result is not None
         ts = result["template_structure"]
@@ -281,7 +280,7 @@ class TestProperty12RenderStrategyResponseStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(data=structure_with_placeholders_strategy())
-    def test_filled_responses_is_dict_and_sign_status_exists(self, data):
+    async def test_filled_responses_is_dict_and_sign_status_exists(self, data):
         """filled_responses is a dict of field_id→value, sign_status key exists."""
         wp_code, structure, responses = data
         ctx = _make_ctx(wp_code, structure, responses)
@@ -292,7 +291,7 @@ class TestProperty12RenderStrategyResponseStructure:
             "app.services.wp_docx_template_parser.get_cached_structure",
             return_value=structure,
         ):
-            result = asyncio.get_event_loop().run_until_complete(render(ctx))
+            result = await render(ctx)
 
         assert result is not None
         assert isinstance(result["filled_responses"], dict)
@@ -301,7 +300,7 @@ class TestProperty12RenderStrategyResponseStructure:
 
     @settings(max_examples=5, suppress_health_check=[HealthCheck.function_scoped_fixture])
     @given(data=structure_with_placeholders_strategy())
-    def test_each_placeholder_has_current_value_key(self, data):
+    async def test_each_placeholder_has_current_value_key(self, data):
         """Every placeholder in template_structure has a 'current_value' key."""
         wp_code, structure, responses = data
         ctx = _make_ctx(wp_code, structure, responses)
@@ -312,7 +311,7 @@ class TestProperty12RenderStrategyResponseStructure:
             "app.services.wp_docx_template_parser.get_cached_structure",
             return_value=structure,
         ):
-            result = asyncio.get_event_loop().run_until_complete(render(ctx))
+            result = await render(ctx)
 
         assert result is not None
         for p in result["template_structure"]["placeholders"]:

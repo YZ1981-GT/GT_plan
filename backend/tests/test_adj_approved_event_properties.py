@@ -33,9 +33,8 @@ class TestAdjApprovedEventProperties:
         assert inspect.iscoroutinefunction(handle_adjustment_review_revoked)
         assert callable(register_adjustment_approved_recalc_handler)
 
-    def test_handler_tolerates_missing_fields(self):
+    async def test_handler_tolerates_missing_fields(self):
         """P8 前置：handler 对缺字段不抛（幂等的基础——空触发无副作用）。"""
-        import asyncio
 
         from app.services.adjustment_approved_recalc_handler import (
             handle_adjustment_approved,
@@ -48,9 +47,8 @@ class TestAdjApprovedEventProperties:
             account_codes = None
 
         # 两个事件 handler 都必须对不完整事件安全早退。
-        loop = asyncio.get_event_loop()
-        loop.run_until_complete(handle_adjustment_approved(_EmptyEvent()))
-        loop.run_until_complete(handle_adjustment_review_revoked(_EmptyEvent()))
+        await handle_adjustment_approved(_EmptyEvent())
+        await handle_adjustment_review_revoked(_EmptyEvent())
 
 
 class TestWithdrawalSemanticGuard:

@@ -30,7 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.config import settings as app_settings
 from app.core.database import get_db
 from app.deps import get_current_user
-from app.models.audit_log_models import AuditLogEntry
+from app.models.audit_log_models import AuditChainHead, AuditLogEntry
 from app.models.base import Base, ProjectStatus, ProjectType, UserRole
 from app.models.core import Project, User
 from app.models.phase13_models import (
@@ -53,6 +53,8 @@ _TABLES = [
     WordExportTask.__table__,
     WordExportTaskVersion.__table__,
     AuditLogEntry.__table__,
+    # 哈希链头是独立表（audit-log-chain-integrity）：append_audit_log 在同一会话里写它
+    AuditChainHead.__table__,
 ]
 
 ONLYOFFICE_SECRET = "test-onlyoffice-secret"
@@ -162,13 +164,16 @@ def _build_client(db: AsyncSession, user_id: uuid.UUID) -> AsyncClient:
 
 # Feature: audit-report-deliverable-center, Property 54: OnlyOffice 不可用降级
 @pytest.mark.asyncio
-@given(health_ok=st.booleans(), secret_present=st.booleans())
+@given(health_ok=st.booleans(), url_present=st.booleans(), secret_present=st.booleans())
 @settings(max_examples=5, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
 async def test_property_54_onlyoffice_unavailable_degradation(
-    db_session, monkeypatch, health_ok, secret_present
+    db_session, monkeypatch, health_ok, url_present, secret_present
 ):
-    """Property 54: 健康检查失败（或未配置）时编辑降级为只读，
+    """Property 54: 未配置服务地址或健康检查失败时编辑降级为只读，
     而预览/下载/版本端点仍可正常响应。
+
+    启用条件按现行产品决策（a60198b6a）只看 ONLYOFFICE_URL，JWT 密钥是可选鉴权：
+    enabled 恒等于「配了地址」，available 恒等于「配了地址且健康探测通过」，与密钥有无无关。
 
     Validates: Requirements 28.1
     """
@@ -179,6 +184,11 @@ async def test_property_54_onlyoffice_unavailable_degradation(
         monkeypatch.setattr("app.services.deliverable_service.STORAGE_ROOT", Path(tmp))
         seed = await _seed(db_session, with_file=True, tmp_dir=Path(tmp))
 
+        monkeypatch.setattr(
+            app_settings,
+            "ONLYOFFICE_URL",
+            "http://oo.test" if url_present else "",
+        )
         monkeypatch.setattr(
             app_settings,
             "ONLYOFFICE_JWT_SECRET",
@@ -197,17 +207,12 @@ async def test_property_54_onlyoffice_unavailable_degradation(
 
         pid, tid, vno = seed["project_id"], seed["task_id"], seed["version_no"]
         async with _build_client(db_session, seed["user_id"]) as client:
-            # 健康端点：当密钥缺失或健康探测失败时，available 必为 False（编辑降级信号）
+            # 健康端点：未配地址或健康探测失败时，available 必为 False（编辑降级信号）
             health = await client.get(f"/api/projects/{pid}/deliverables/onlyoffice/health")
             assert health.status_code == 200
             hbody = health.json()
-            edit_available = hbody["available"]
-            if not secret_present:
-                assert hbody["enabled"] is False
-                assert edit_available is False
-            else:
-                assert hbody["enabled"] is True
-                assert edit_available is health_ok
+            assert hbody["enabled"] is url_present
+            assert hbody["available"] is (url_present and health_ok)
 
             # 不变式：无论 OnlyOffice 是否可用，核心端点都正常响应
             versions = await client.get(
@@ -280,12 +285,14 @@ async def _count_security_logs(db: AsyncSession) -> int:
 @pytest.mark.asyncio
 @given(valid=st.booleans())
 @settings(max_examples=5, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
-async def test_property_55_callback_jwt_auth(db_session, monkeypatch, valid):
+async def test_property_55_callback_jwt_auth(db_session, monkeypatch, tmp_path, valid):
     """Property 55: 合法 JWT → 接受并创建新版本；
     非法 JWT → 401 拒绝且写入一条安全日志。
 
     Validates: Requirements 29.1, 29.2, 29.3
     """
+    # 合法回调经 render_and_store 落盘新版本：存储根指向临时目录，不写真实 backend/storage。
+    monkeypatch.setattr("app.services.deliverable_service.STORAGE_ROOT", tmp_path)
     seed = await _seed(db_session, with_file=False)
     pid, tid = seed["project_id"], seed["task_id"]
 

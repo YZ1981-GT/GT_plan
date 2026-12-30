@@ -13,7 +13,6 @@ Properties: Property 9, Property 11
 
 from __future__ import annotations
 
-import asyncio
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -121,12 +120,10 @@ def _make_log(wp, vouchers):
 
 
 class TestRecordExtractionLogWiring:
-    def test_insert_sets_batch_governance_fields(self):
+    async def test_insert_sets_batch_governance_fields(self):
         wp = uuid4()
         db = _FakeSession()
-        res = asyncio.get_event_loop().run_until_complete(
-            LedgerSamplingService.record_extraction_log(db, _make_log(wp, ["V1", "V2"]))
-        )
+        res = await LedgerSamplingService.record_extraction_log(db, _make_log(wp, ["V1", "V2"]))
         assert res.get("batch_id")  # 生成了 batch_id
         assert len(db.store) == 1
         rec = db.store[0]
@@ -138,22 +135,17 @@ class TestRecordExtractionLogWiring:
             wp, "voucher", "append", ["V1", "V2"]
         )
 
-    def test_duplicate_fill_is_idempotent(self):
+    async def test_duplicate_fill_is_idempotent(self):
         wp = uuid4()
         db = _FakeSession()
-        loop = asyncio.get_event_loop()
-        r1 = loop.run_until_complete(
-            LedgerSamplingService.record_extraction_log(db, _make_log(wp, ["V1", "V2"]))
-        )
+        r1 = await LedgerSamplingService.record_extraction_log(db, _make_log(wp, ["V1", "V2"]))
         # 相同凭证集合重复回填 → 命中既有，不重复插入
-        r2 = loop.run_until_complete(
-            LedgerSamplingService.record_extraction_log(db, _make_log(wp, ["V2", "V1"]))
-        )
+        r2 = await LedgerSamplingService.record_extraction_log(db, _make_log(wp, ["V2", "V1"]))
         assert len(db.store) == 1  # 未重复插入
         assert r2.get("idempotent") is True
         assert r2["id"] == r1["id"]
 
-    def test_no_voucher_nos_no_idempotency_key(self):
+    async def test_no_voucher_nos_no_idempotency_key(self):
         # 无 filled_voucher_nos → 不派生幂等键（向后兼容，key 为 NULL 不参与去重）
         wp = uuid4()
         db = _FakeSession()
@@ -167,14 +159,12 @@ class TestRecordExtractionLogWiring:
             filled_count=0,
             fill_mode="append",
         )
-        asyncio.get_event_loop().run_until_complete(
-            LedgerSamplingService.record_extraction_log(db, log)
-        )
+        await LedgerSamplingService.record_extraction_log(db, log)
         assert len(db.store) == 1
         assert db.store[0].idempotency_key is None
         assert db.store[0].batch_id is not None  # batch_id 仍生成
 
-    def test_invalid_status_rejected(self):
+    async def test_invalid_status_rejected(self):
         wp = uuid4()
         db = _FakeSession()
         log = _make_log(wp, ["V1"])
@@ -182,6 +172,4 @@ class TestRecordExtractionLogWiring:
         import pytest
 
         with pytest.raises(ValueError):
-            asyncio.get_event_loop().run_until_complete(
-                LedgerSamplingService.record_extraction_log(db, log)
-            )
+            await LedgerSamplingService.record_extraction_log(db, log)

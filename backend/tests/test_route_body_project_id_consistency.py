@@ -195,6 +195,8 @@ def test_mutation_deleting_one_production_comparison_is_red() -> None:
     try:
         env = os.environ.copy()
         env.pop("DATABASE_URL", None)
+        # 子进程输出含中文：子进程按 UTF-8 写、父进程按 UTF-8 读，否则 Windows 上读线程按 GBK 解码报错、输出变空串
+        env["PYTHONIOENCODING"] = "utf-8"
         result = subprocess.run(
             [
                 sys.executable,
@@ -210,6 +212,8 @@ def test_mutation_deleting_one_production_comparison_is_red() -> None:
             env=env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
         evidence = ((result.stdout or "") + (result.stderr or ""))[-4000:]
@@ -273,12 +277,16 @@ def _delete_route_production_comparison(original: bytes, route_path: str) -> byt
 def _run_guard_or_behavior_test(args: list[str]) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.pop("DATABASE_URL", None)
+    # 同上：子进程编码与父进程解码同为 UTF-8
+    env["PYTHONIOENCODING"] = "utf-8"
     return subprocess.run(
         [sys.executable, "-m", "pytest", *args, "-q", "-p", "no:playwright"],
         cwd=_ROOT,
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
 

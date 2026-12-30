@@ -543,35 +543,56 @@ class TestProperty9ExcludeExtractedDedup:
 
 @pytest.mark.asyncio
 async def test_amount_bounds_delegate_to_typed_line_amount(monkeypatch):
-    """任务 40：上下限都复用 typed helper，原有 GREATEST SQL 形态保持不变。"""
+    """任务 40：上下限共用一次 typed helper 产出的表达式，GREATEST SQL 形态保持不变；
+    抽凭口径（amount_basis="magnitude"）改走 ledger_line_magnitude，不调有符号 helper。"""
     from app.models.audit_platform_models import TbLedger
 
     calls: list[sa.Table] = []
+    magnitude_calls: list[sa.Table] = []
     real = ledger_module.ledger_line_amount
+    real_magnitude = ledger_module.ledger_line_magnitude
 
     def _spy(table: sa.Table):
         calls.append(table)
         return real(table)
 
+    def _spy_magnitude(table: sa.Table):
+        magnitude_calls.append(table)
+        return real_magnitude(table)
+
     monkeypatch.setattr(ledger_module, "ledger_line_amount", _spy)
+    monkeypatch.setattr(ledger_module, "ledger_line_magnitude", _spy_magnitude)
     active = sa.and_(
         TbLedger.project_id == uuid.uuid4(),
         TbLedger.year == 2025,
         TbLedger.is_deleted == sa.false(),
     )
     monkeypatch.setattr(ledger_module, "get_active_filter", AsyncMock(return_value=active))
-    query = await LedgerSamplingService.build_ledger_query(
-        db=AsyncMock(),
-        project_id=uuid.uuid4(),
-        year=2025,
-        filters=LedgerQueryFilters(
-            date_start=date(2025, 1, 1),
-            date_end=date(2025, 12, 31),
-            account_codes=[],
-            amount_threshold=Decimal("100"),
-            amount_max=Decimal("200"),
-        ),
-    )
-    sql = str(query.compile(dialect=sa.dialects.postgresql.dialect())).lower()
-    assert calls == [TbLedger.__table__, TbLedger.__table__]
+
+    async def _sql(**extra) -> str:
+        query = await LedgerSamplingService.build_ledger_query(
+            db=AsyncMock(),
+            project_id=uuid.uuid4(),
+            year=2025,
+            filters=LedgerQueryFilters(
+                date_start=date(2025, 1, 1),
+                date_end=date(2025, 12, 31),
+                account_codes=[],
+                amount_threshold=Decimal("100"),
+                amount_max=Decimal("200"),
+                **extra,
+            ),
+        )
+        return str(query.compile(dialect=sa.dialects.postgresql.dialect())).lower()
+
+    sql = await _sql()
+    assert calls == [TbLedger.__table__]  # 表达式只建一次，上下限复用
+    assert magnitude_calls == []
     assert sql.count("greatest(") == 2 and sql.count("coalesce(") == 4
+    assert "abs(" not in sql
+
+    calls.clear()
+    sql = await _sql(amount_basis="magnitude")
+    assert calls == []  # 抽凭口径不走有符号 helper
+    assert magnitude_calls == [TbLedger.__table__]
+    assert sql.count("abs(") == 4  # 上下限两处比较，各含 |借|、|贷| 两个 abs

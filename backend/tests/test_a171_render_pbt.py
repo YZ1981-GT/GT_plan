@@ -10,7 +10,6 @@ Property 5: 渲染策略返回结构 — response contains 16 chapters with corr
 
 from __future__ import annotations
 
-import asyncio
 import json
 from unittest.mock import AsyncMock, MagicMock
 
@@ -100,7 +99,7 @@ st_client_name = st.text(min_size=1, max_size=20, alphabet=st.characters(categor
     ch6_rows=st_ch6_rows,
     ch8_rows=st_ch8_rows,
 )
-def test_property2_table_json_roundtrip(ch6_rows, ch8_rows):
+async def test_property2_table_json_roundtrip(ch6_rows, ch8_rows):
     """Property 2: table data saved as JSON to remark, reloading returns equivalent rows.
 
     **Validates: Requirements 10**
@@ -112,7 +111,7 @@ def test_property2_table_json_roundtrip(ch6_rows, ch8_rows):
         rows.append(_row("a171-ch8-table", remark=json.dumps(ch8_rows)))
 
     ctx = _make_ctx(rows)
-    result = asyncio.get_event_loop().run_until_complete(render(ctx))
+    result = await render(ctx)
 
     assert result is not None
 
@@ -154,7 +153,7 @@ def test_property2_table_json_roundtrip(ch6_rows, ch8_rows):
     yn_explanation=st_explanation,
     client_name=st_client_name,
 )
-def test_property5_response_schema(textarea_contents, ch6_rows, yn_answer, yn_explanation, client_name):
+async def test_property5_response_schema(textarea_contents, ch6_rows, yn_answer, yn_explanation, client_name):
     """Property 5: response contains 16 chapters with correct types, signature_table(10), project_context.
 
     **Validates: Requirements 10**
@@ -175,7 +174,7 @@ def test_property5_response_schema(textarea_contents, ch6_rows, yn_answer, yn_ex
         rows.append(_row(f"a171-ch{ch_num}-yn", conclusion=yn_answer, remark=yn_explanation))
 
     ctx = _make_ctx(rows, client_name=client_name)
-    result = asyncio.get_event_loop().run_until_complete(render(ctx))
+    result = await render(ctx)
 
     assert result is not None
 

@@ -1,14 +1,14 @@
 """权限世界夹具的自测（partner-manager-edit-permission 任务 3.1；design §8.2、D11；需求 12.1、12.2、12.4）。
 
-一、世界本身：恰好六张表；三个部分唯一索引与 PG 同语义；Redis 客户端是本世界独占、初始为空的 fakeredis；可选
-    ``extra_tables`` 补建的表排在六张表之后、按外键依赖排序，外键只留指向本次所建表的（SQLite 与 PG 两版）。
+一、世界本身：恰好七张表；三个部分唯一索引与 PG 同语义；Redis 客户端是本世界独占、初始为空的 fakeredis；可选
+    ``extra_tables`` 补建的表排在七张表之后、按外键依赖排序，外键只留指向本次所建表的（SQLite 与 PG 两版）。
 二、八种身份的数据按需求 12.2 / 12.4 原文逐项核对（读库，不读 Identity 对象）；「是否 EQCR」由真实 ``is_project_eqcr`` 判定。
 三、八种身份 × 三个级别经真实 ``assert_project_permission`` 的结论，期望按需求原文与该函数的现行口径写死；每个用例一个独立的世界。
 四、经 HTTP 真发请求：生产注册的 ``wp_cross_check`` 路由 ``POST …/cross-check/rules/custom``（路由级 readonly 门禁 + 端点级 edit
     门禁，业务 service 打桩计数）。放行（桩恰 1 次且 200）、拒绝（0 次）、归档 423、admin 放行、未登录 401；每个请求都核对
     生产门禁的代码确实执行过。选这个端点是因为本 spec 不改它的门禁级别，自测不会随后续任务改口径。
 五、「门禁 is 生产对象」自检及其反向对照（反向对照只注入查找函数或换一个不经门禁的应用，不替换任何门禁）。
-六、PG 同构版（``pg_only``）：临时 schema 隔离、同样六张表与结论、HTTP 放行与拒绝，结束后不留对象。
+六、PG 同构版（``pg_only``）：临时 schema 隔离、同样七张表与结论、HTTP 放行与拒绝，结束后不留对象。
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ import app.deps as deps
 import app.services.eqcr_resolver as eqcr_resolver
 from app.core.database import get_db
 from app.core.redis import get_redis
-from app.deps import get_current_user
+from app.deps import get_current_user, get_current_user_stream
 from app.models.audit_platform_models import TrialBalance
 from app.models.base import PermissionLevel, ProjectStatus, ProjectUserRole
 from app.models.core import Project, ProjectUser, User
@@ -144,10 +144,10 @@ def test_identity_registry_matches_requirements() -> None:
     assert [key for key in IDENTITY_LABELS if not callable(getattr(AuthzWorld, key, None))] == []
 
 
-async def test_world_has_exactly_the_six_tables(world: AuthzWorld) -> None:
+async def test_world_has_exactly_the_seven_tables(world: AuthzWorld) -> None:
     names = (await world.db.execute(text("SELECT name FROM sqlite_master WHERE type = 'table'"))).scalars().all()
     assert set(names) == WORLD_TABLE_NAMES == {
-        "users", "projects", "project_users", "staff_members", "project_assignments", "disclosure_notes",
+        "users", "sys_dept", "projects", "project_users", "staff_members", "project_assignments", "disclosure_notes",
     }
     target = (await world.db.execute(
         select(Project.status, Project.consol_lock, Project.is_deleted).where(Project.id == TARGET_PROJECT_ID)
@@ -162,13 +162,13 @@ async def test_world_has_exactly_the_six_tables(world: AuthzWorld) -> None:
 _EXTRA = (WorkingPaper.__table__, TrialBalance.__table__, WpIndex.__table__)
 
 
-async def test_extra_tables_are_built_after_the_six_with_in_world_foreign_keys(monkeypatch) -> None:
+async def test_extra_tables_are_built_after_the_seven_with_in_world_foreign_keys(monkeypatch) -> None:
     async with sqlite_world(monkeypatch, extra_tables=_EXTRA) as world:
         names = set((await world.db.execute(text("SELECT name FROM sqlite_master WHERE type = 'table'"))).scalars())
         assert names == WORLD_TABLE_NAMES | {"working_paper", "trial_balance", "wp_index"}
         built = world_tables(_EXTRA)
         assert [t.name for t in built[: len(WORLD_TABLE_NAMES)]] == [
-            "users", "projects", "project_users", "staff_members", "project_assignments", "disclosure_notes",
+            "users", "sys_dept", "projects", "project_users", "staff_members", "project_assignments", "disclosure_notes",
         ]
         order = [t.name for t in built]
         assert order.index("wp_index") < order.index("working_paper")
@@ -293,7 +293,7 @@ async def test_http_edit_member_is_allowed_through_production_gates(world: Authz
         TARGET_PROJECT_ID, RULE_BODY["description"], RULE_BODY["formula"], {})
     client.assert_passed(GATE, times=2)
     client.assert_passed(GATE_CLOSURE, times=2)
-    assert set(client.app.dependency_overrides) == {get_current_user, get_db}
+    assert set(client.app.dependency_overrides) == {get_current_user, get_current_user_stream, get_db}
     assert world.rls_calls == [str(TARGET_PROJECT_ID), str(TARGET_PROJECT_ID)]
 
 
@@ -346,6 +346,7 @@ def test_gate_snapshot_is_the_production_code_of_this_tree() -> None:
     assert app_dir == Path(__file__).resolve().parents[1] / "app"
     assert PRODUCTION_GATES == (
         "app.deps.require_project_access",
+        "app.deps.require_project_access_stream",
         "app.deps.assert_project_permission",
         "app.services.eqcr_resolver.is_project_eqcr",
         "app.routers.deliverable._guard_action",
@@ -370,6 +371,8 @@ def test_gate_snapshot_is_the_production_code_of_this_tree() -> None:
         "app.deps.assert_project_permission",
         "app.deps.require_project_access",
         "app.deps.require_project_access.<locals>.dependency",
+        "app.deps.require_project_access_stream",
+        "app.deps.require_project_access_stream.<locals>.dependency",
         "app.routers.deliverable._guard_action",
         "app.routers.query_builder.require_query_builder_access",
         "app.services.custom_query.builder_access.builder_admission",

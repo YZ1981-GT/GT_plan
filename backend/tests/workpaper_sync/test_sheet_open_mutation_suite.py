@@ -181,7 +181,8 @@ def _run_guards() -> tuple[int, list[str]]:
             sys.executable, "-m", "pytest", *GUARD_TESTS,
             "-q", "-p", "no:playwright", "--no-header", "--tb=no", "-rf",
         ],
-        cwd=REPO, capture_output=True, text=True, errors="replace", env=env,
+        # 子进程已按 UTF-8 写（PYTHONIOENCODING），父进程也按 UTF-8 读，否则中文按 GBK 解成乱码
+        cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
     )
     out = (proc.stdout or "") + (proc.stderr or "")
     failed = [
@@ -233,7 +234,7 @@ def _regenerate_projection() -> None:
     }
     proc = subprocess.run(
         [sys.executable, str(GEN), "--apply"],
-        cwd=REPO, capture_output=True, text=True, errors="replace", env=env,
+        cwd=REPO, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
     )
     # 🔴 不检查 rc 会让「变异让生成器崩掉」的情形留下**旧产物** ⇒ 之后每一次跑
     # `test_generated_projection_is_current` 都红（阴性对照也跟着红，看起来像守卫

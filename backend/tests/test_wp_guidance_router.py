@@ -38,6 +38,14 @@ class _Db:
     async def execute(self, _statement, _params=None):
         return _Result((self.working_paper, self.wp_index))
 
+    # fetch_project_audit_year 先按方言分派（真 AsyncSession.get_bind 是同步的）；
+    # 非 PG 走 ORM 取项目，这里查不到 ⇒ 年度缺失 ⇒ 没有项目级自定义说明。
+    def get_bind(self):
+        return SimpleNamespace(dialect=SimpleNamespace(name="sqlite"))
+
+    async def get(self, _model, _ident):
+        return None
+
 
 def _render_sheet(code: str | None, name: str, component_type: str = "d-form-table") -> dict:
     return {

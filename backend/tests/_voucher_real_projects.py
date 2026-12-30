@@ -10,12 +10,18 @@ import pytest
 import sqlalchemy as sa
 
 
-async def project_by_name(db, needle: str) -> uuid.UUID:
-    rows = (await db.execute(sa.text(
-        "SELECT id FROM projects WHERE name LIKE :n AND NOT coalesce(is_deleted, false)"), {"n": f"%{needle}%"}
-    )).scalars().all()
+async def project_by_name(db, needle: str, *, include_deleted: bool = False) -> uuid.UUID:
+    """名字含 needle 的项目恰好 1 个时返回其 id，否则带原因跳过。
+
+    include_deleted=True 时连回收站里（软删除）的项目一起找：个别用例依赖的历史年度项目已软删、数据仍在。
+    """
+    sql = "SELECT id FROM projects WHERE name LIKE :n"
+    if not include_deleted:
+        sql += " AND NOT coalesce(is_deleted, false)"
+    rows = (await db.execute(sa.text(sql), {"n": f"%{needle}%"})).scalars().all()
     if len(rows) != 1:
-        pytest.skip(f"名字含「{needle}」的未删除项目应恰好 1 个，实得 {len(rows)} 个（数据依赖）")
+        scope = "项目（含回收站）" if include_deleted else "未删除项目"
+        pytest.skip(f"名字含「{needle}」的{scope}应恰好 1 个，实得 {len(rows)} 个（数据依赖）")
     return rows[0]
 
 

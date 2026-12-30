@@ -52,7 +52,6 @@
 from __future__ import annotations
 
 import importlib
-import os
 import sys
 import uuid
 from collections.abc import AsyncIterator, Callable, Iterable
@@ -72,8 +71,8 @@ from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.engine import Connection
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool, StaticPool
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
 from sqlalchemy.schema import (
     AddConstraint, CreateIndex, CreateTable, ForeignKeyConstraint, Index, Table, sort_tables,
 )
@@ -84,7 +83,7 @@ import app.core.redis as core_redis
 import app.deps as deps
 import app.services.eqcr_resolver as eqcr_resolver
 from app.core.database import get_db
-from app.deps import get_current_user
+from app.deps import get_current_user, get_current_user_stream
 from app.models.base import PermissionLevel, ProjectStatus, ProjectUserRole, UserRole
 from app.models.core import Department, Project, ProjectUser, User
 from app.models.report_models import DisclosureNote
@@ -120,6 +119,7 @@ SUPPLEMENTARY_IDENTITIES: tuple[str, ...] = ("archived_edit_member", "qc_review_
 # 不可替换的生产门禁（需求 12.1 第三项）。新增门禁形态时在此登记，并把它所在的模块加进 _GUARDED_MODULES。
 PRODUCTION_GATES: tuple[str, ...] = (
     "app.deps.require_project_access",
+    "app.deps.require_project_access_stream",
     "app.deps.assert_project_permission",
     "app.services.eqcr_resolver.is_project_eqcr",
     "app.routers.deliverable._guard_action",
@@ -142,7 +142,7 @@ _GUARDED_MODULES: frozenset[str] = frozenset({
 })
 REPLACEABLE_POINTS: frozenset[str] = frozenset({"rls", "archive_guard", "eqcr_query"})
 _REPLACEABLE_NAMES: frozenset[str] = frozenset(
-    {"set_rls_context", "_check_project_not_archived", "_count_project_eqcr_assignments", "get_current_user", "get_db"}
+    {"set_rls_context", "_check_project_not_archived", "_count_project_eqcr_assignments", "get_current_user", "get_current_user_stream", "get_db"}
 )
 _APP_DIR = Path(app.__file__).resolve().parent
 
@@ -295,7 +295,8 @@ def _is_gate_callable(obj: Any) -> bool:
 
 def assert_world_overrides(api: FastAPI) -> None:
     """``dependency_overrides`` 只允许当前用户与数据库会话；替换门禁的 override 会静默失效，替换判定则测不到判定。"""
-    extra = [key for key in api.dependency_overrides if key is not get_current_user and key is not get_db]
+    allowed = (get_current_user, get_current_user_stream, get_db)
+    extra = [key for key in api.dependency_overrides if not any(key is a for a in allowed)]
     if extra:
         labels = sorted(
             f"{getattr(key, '__module__', '?')}.{getattr(key, '__qualname__', key)!s}"
@@ -732,6 +733,9 @@ class AuthzWorld:
                 return user
 
             api.dependency_overrides[get_current_user] = _user
+            # 流式 / 文件响应端点的鉴权（require_project_access_stream 内层）直接调用 get_current_user，
+            # 只 override get_current_user 会被 HTTPBearer 判 401（a6c1fa93a 起）
+            api.dependency_overrides[get_current_user_stream] = _user
         if replace_rls:
             self.replace_rls()
         async with AsyncClient(transport=ASGITransport(app=api), base_url="http://authz-world") as http:
@@ -760,41 +764,5 @@ async def sqlite_world(
         await engine.dispose()
 
 
-def pg_engine() -> AsyncEngine:
-    """连真 PG 的引擎：连接串只取进程环境变量 ``DATABASE_URL``（不读 .env、不回显）；SSL 参数与 ``app.core.database`` 同口径。"""
-    from app.core.config import settings
-
-    url = os.environ.get("DATABASE_URL", "")
-    if "postgresql" not in url:
-        raise RuntimeError("PG 版权限世界只取进程环境变量 DATABASE_URL，且须指向 PostgreSQL（仅供 pg_only 用例）")
-    connect_args = {"ssl": False} if settings.DB_DISABLE_SSL else {}
-    return create_async_engine(url, poolclass=NullPool, connect_args=connect_args)
-
-
-@asynccontextmanager
-async def pg_world(
-    monkeypatch: pytest.MonkeyPatch, *, extra_tables: Iterable[Table] = (),
-) -> AsyncIterator[AuthzWorld]:
-    """真 PG 版权限世界：同一事务内建临时 schema，``search_path`` 只含它，结束整体回滚（``extra_tables`` 同 SQLite 版）。"""
-    engine = pg_engine()
-    schema = f"authz_world_{uuid.uuid4().hex[:12]}"
-    try:
-        async with engine.connect() as conn:
-            outer = await conn.begin()
-            try:
-                await conn.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
-                # 只含临时 schema：不带 schema 的表名、类型名不可能解析到 public 的正式对象
-                await conn.exec_driver_sql(f'SET LOCAL search_path TO "{schema}"')
-                await conn.run_sync(create_world_schema, tuple(extra_tables))
-                async with AsyncSession(
-                    bind=conn, expire_on_commit=False, join_transaction_mode="create_savepoint",
-                ) as session:
-                    world = await AuthzWorld.create(session, monkeypatch, schema=schema)
-                    try:
-                        yield world
-                    finally:
-                        await world.redis.aclose()
-            finally:
-                await outer.rollback()
-    finally:
-        await engine.dispose()
+# 真 PG 版拆在伴生模块（行数门），这里转出，调用方导入路径不变
+from tests.authz_world_pg import pg_engine, pg_world  # noqa: E402,F401
