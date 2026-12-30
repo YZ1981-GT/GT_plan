@@ -57,3 +57,33 @@
 - [x] 13. 收尾（2026-12-30：INDEX 活跃行改 13/13；CATALOG 重生成 `--check` 无漂移；INDEX 统计行守卫 `test_statistics_line_matches_the_live_counts` 在新 spec 入库前必红（Active 8 vs 已入库 6，属预期，其余 26 例通过）；memory 活跃 spec 行更新；未提交，等用户决定）
   - INDEX / CATALOG；memory；向用户报告
   - _需求：—_
+
+## 复盘遗留（2026-12-30 追加，R4）
+
+- [x] 14. A14-2 编制指引：复合键跳过拷贝残留页签 + 模板重名守卫（2026-12-30：`wp_code_overrides.json` 加 `A14-2-A14-2企业层面控制缺陷评价   ` → skip；守卫 `test_template_sheet_name_collision.py` 3 例（扫 372 个模板只剩这一组，`_reference` 参考示例不在扫描面），去掉该键变异打红；顺带修 `test_wp_guidance_router.py` 3 例 HEAD 即红（替身 `_Db` 缺同步 `get_bind`，11-23 `fetch_project_audit_year` 改按方言分派后就红）。运行中后端 5 个项目 A14-2：render-config 页签只剩真实页 + 示例页，编制指引按页签 / 整本 / 不带参数均 200）
+  - 运行中后端实测 A14-2 按页签 / 整本编制指引 200
+  - _需求：R4.1_
+
+- [x] 15. 0 字节底稿文件按缺失处理（render-config + `resolve_wp_file`）（2026-12-30：`_resolve_template_path`、`resolve_wp_file` 加「大小 > 0」，OnlyOffice 工作副本 `_resolve_wp_file` 遇 0 字节且有模板时丢弃重拷；`test_zero_byte_workpaper_file.py` 3 例，变异 3/3 打红；运行中后端和平药房 A16-1 / A16-2 `render-config?force_component_type=word-template` 返回模板结构（125 段 3 表 / 113 段 4 表），原先 `html_data: null`。存量 25 个 0 字节文件不动）
+  - pytest：0 字节实例回退模板库；和平药房 A16-1 结构化视图实测
+  - _需求：R4.2_
+
+- [x] 16. L2 披露页签：L2-2 明细保存后打开披露页签自动同步；去掉 `NO_EDIT_PATH`（2026-12-30：新 `l2DetailEditSignal.ts`（按底稿计数、按 `(底稿, 上市/国企)` 消费）；`useL2FormData._doSave` PUT 成功且含 `L2-L2-2-rows` 时计数，`useL2ImportExport.importData` 成功导入 L2-2 / 整本时计数；两版披露页签 `watchL2DetailWrites` → `autoSync.noteUserEdit()`；`NO_EDIT_PATH` 清空（原理由里「手动同步照常」不实：两页都没有同步按钮）。vitest：`disclosureDeferUntilEdit.spec` 加 L2 行为 3 例 + `l2DetailEditSignal.spec` 2 例，30 例通过；变异 l2 8/8 打红）
+  - vitest：只打开 0 同步；保存明细后打开 1 次；再打开不再同步
+  - _需求：R4.3_
+
+- [x] 17. 未保存带入数据提示与保存入口：`stagedPrefill.ts` + 标题栏提示 + D4 先接（2026-12-30：`sync/stagedPrefill.ts`（`useStagedPrefill` → `mark / clear / active`，登记随 scope 注销，另登记写入屏障 flusher；`saveStagedPrefill` 逐条补存后调 `flushPendingWrites` 等防抖，期间屏障里的暂存 flusher 不重复补存；失败按「标签：原因」汇总）；`views/workpaper-editor/StagedPrefillBanner.vue` 挂在 HTML 分支标题栏下（只读不显示，离开不拦截）；D4 `rowListUnsaved` 改为登记，`flushPendingSave` 回到 pending-only 形态（写入屏障覆盖棘轮要求）。vitest `stagedPrefill.spec` 6 例 + D4 1 例）
+  - vitest：登记 / 注销、标签响应式、保存调 flush 与屏障、失败汇总
+  - _需求：R4.4_
+
+- [x] 18. 各宿主接入 `useStagedPrefill`（K / G·H·I / B·C·D·F·N 三组）+ 结构守卫（2026-12-30：47 处登记——K1 审定 / K1-8 测算 / K1 两版附注 / K2 / K3 / K7~K13 审定 / K12·K13 两版附注 / N4、G8~G14 与 H10 试算表取数、G12·G13·G14·G1·G2·I3 附注回填、H1-1 / H1-2 / H10-3、H1-13 / H8-9 / I1-9 分配表、D1-15、D4、B22A、B50、C 循环偏差页、F1-4、K1-2 / F1-2 辅助余额种子（种子函数加 `onStaged` 回调，宿主 setup 里登记）；只在确有带入值且与库里不同时 mark。没接：G6（暂存在 `G6TabDisclosureSOE` 自己的 `applySourceRows`，本轮未改）、G1-2 / G3-2（无暂存值）、CControlTestSubPage（打开不计算）。B50 / K7 宿主补传只读与底稿 id 后才登记。新测试 `stagedPrefillK.spec` 51 例、`stagedPrefillGHI.spec` 65 例、`stagedPrefillBCDF.spec` 23 例、`stagedPrefillAuxSeed.spec` 4 例；结构守卫 `stagedPrefillCoverage.spec`（清单 47 个文件双向对账、mark / clear 都在）。`vitest related` 65 个改动文件 → 203 文件 3473 例 0 失败；全量 vue-tsc 0 错误；变异 staged 19/19 打红）
+  - _需求：R4.4_
+
+- [x] 19. B50 真实保存核实（写后按备份还原）（2026-12-30：医疗器械 B50 浏览器实测「保存带入的数据」第一次 422（B50 结论白名单缺页面下拉取值）⇒ `checklist_responses.py` 补齐，`test_checklist_conclusion_options_whitelisted.py` 加 B50 22 passed；重测 PUT 200、库里 3 行 `project_id=52c04ed1…`、保存后与刷新后提示都消失。同轮发现并修：①B50 / B22A / B22B 两张 / B22C 五个宿主按 `saving` 由真变假排快照，422 后照样建「无变更」快照 ⇒ composable 加 `savedCount`、宿主 `watch(savedCount)`；②B22B 控制矩阵旧格式迁移打开即整表保存 ⇒ 改登记暂存（宿主传只读判定，只读不登记）；③后端 `create_snapshot` 对 `auto` 类型与上一份内容相同时不再新建（G8/G10/G12/G14/H10 等编辑即排快照的宿主一并兜住）。测试 `bHostSavedCount.spec` 14 例、`test_version_trail_auto_dedupe.py` 10 例；变异前端 bsave 15/15、后端 snap 4/4 打红；`vitest related` 10 个改动文件 → 118 文件 2049 例 0 失败；全量 vue-tsc 0 错误。测完按备份 `tmp_page_4xx_autosave/b50_restore_backup.jsonl` 删 3 行 + 4 个快照，B50 回到 0 行、快照只剩巡检留下的 34d9004d（任务 20 处理）；测试前 B50 只有 1 个快照，没有旧快照被挤掉）
+  - _需求：R4.5_
+
+- [x] 20. 医疗器械旧巡检写入清理（备份 → 删除 → 统一刷新）（2026-12-30：删前复核窗口 03:40~05:10 内 checklist_responses 426 行全是巡检账号插入、窗口后没人再改、更早的行没被改；workpaper_snapshots 18 个全是该账号的 `auto`。整行备份 `tmp_page_4xx_autosave/yl_cleanup_backup.jsonl`（444 行）后一个事务删除，窗口内剩 0。随后经运行中后端 `execute-full-chain` 跑统一刷新（任务 74351e66，五步全部完成，14 秒；附注同步 44 节，公式推送 written 2 / unchanged 331）。刷新后窗口内的附注与公式推送状态都已重写；值来源剩 12 条是巡检建的 H1-1 明细行（行已删、刷新因「明细表还没有行」跳过 H1），备份 `yl_cleanup_prov_backup.jsonl` 后删除。没动：附注校验历史 3 条（每次校验追加的记录）；K12 底稿 `updated_at` 与一条已发布的 `workpaper.saved` 事件（巡检切在线编辑时的投影保存）。K1 被挤掉的旧快照无法恢复。刷新回执里 K1「坏账准备审定合计 0.00 与试算表 1231-03 差 6,175,325.43」是删掉巡检写的 K1-1 行后的真实状态（K1 没人编制过））
+  - _需求：R4.6_
+
+- [x] 21. 验证与收尾：后端相关测试、`vitest related`、全量类型检查、变异、浏览器、INDEX / CATALOG / memory（2026-12-31：后端按改动模块挑 414 个测试文件，主工作区与 HEAD worktree 同条件（不存在的 PG 库）各跑一遍做失败集合差集：新增红 1 条 `test_k10_integration::test_k10_ai_generate_route_registered`，把同一份 `.env` 放进 HEAD worktree 也红 ⇒ 环境差异、与本批无关；HEAD 预存红 legacy_baseline 3 / OnlyOffice 回调 4 / 版本回滚权限 3 未修。前端 `vitest related` 两轮（65 个文件 → 203 文件 3473 例；B 类 10 个文件 → 118 文件 2049 例）0 失败，全量 vue-tsc 0 错误。变异：l2 8/8、staged 19/19、bsave 15/15、后端 zero 3/3、snap 4/4。浏览器（写请求全部拦截、不进共享库）：B50 打开 0 写、模拟 422 后不建快照且提示仍在、成功后建 1 个快照且提示消失；四川物流 B22A / B22B / B22C 打开 0 写；运行中后端对 B50 连发两次 `auto` 快照返回同一 id（测完删除，B50 回到 0 个快照）。INDEX 本 spec 行改 21/21，CATALOG 在推送 worktree 里重生成，memory 已更新）
+  - _需求：R3_

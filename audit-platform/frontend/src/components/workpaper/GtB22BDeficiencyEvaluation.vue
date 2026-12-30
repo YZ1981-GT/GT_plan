@@ -64,6 +64,7 @@ const {
   allResponses,
   loading,
   saving,
+  savedCount,
   materialityLevel,
   loadAll,
   loadMaterialityLevel,
@@ -152,9 +153,8 @@ provide('getThreadDot', getThreadDot)
 provide('getRowDot', getRowDot)
 
 // 保存完成 → 触发版本快照
-watch(saving, (isSaving, wasSaving) => {
-  if (wasSaving && !isSaving) scheduleAutoSnapshot?.()
-})
+// 按保存成功次数触发：保存失败不建快照
+watch(savedCount, () => { scheduleAutoSnapshot?.() })
 
 // ─── Local state ─────────────────────────────────────────────────────────────
 

@@ -18,6 +18,7 @@
  * Item IDs: "K9-1-row-{idx}-{field}"
  */
 import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { eventBus } from '@/utils/eventBus'
 import {
@@ -157,6 +158,12 @@ export function useK9Adjudication(params: UseK9AdjudicationParams) {
   const hasSeededPrefill = ref(false)
   /** 打开时按预填建了行、还没保存过：第一次 _persist 时补存审定合计 */
   let seededUnsaved = false
+  /** 标题栏提示「有带入数据未保存」；点「保存带入的数据」或切在线编辑前走 _persist 补存（R4.4） */
+  const staged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'K9 审定表',
+    flush: () => { if (!isReadonly?.value) _persist() },
+  })
 
   // ─── Load ──────────────────────────────────────────────────────────────────
 
@@ -178,6 +185,7 @@ export function useK9Adjudication(params: UseK9AdjudicationParams) {
       if (!hasSeededPrefill.value && onSave && !isReadonly?.value) {
         hasSeededPrefill.value = true
         seededUnsaved = true
+        staged.mark()
       }
     } else {
       rows.value = _buildDefaultRows()
@@ -503,6 +511,7 @@ export function useK9Adjudication(params: UseK9AdjudicationParams) {
 
   function _persist(): void {
     if (!onSave) return
+    staged.clear()
     onSave(ROWS_KEY, rows.value)
     if (seededUnsaved) {
       seededUnsaved = false

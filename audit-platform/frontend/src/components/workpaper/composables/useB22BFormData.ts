@@ -34,6 +34,8 @@ export function useB22BFormData(wpId: Ref<string>, projectId: Ref<string>) {
   const allResponses = ref<Map<string, ChecklistResponse>>(new Map())
   const loading = ref(false)
   const saving = ref(false)
+  /** 保存成功次数：宿主据此建版本快照（只看 saving 由真变假会把失败的保存也算上） */
+  const savedCount = ref(0)
   const materialityLevel = ref<number | null>(null)
 
   let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -109,6 +111,7 @@ export function useB22BFormData(wpId: Ref<string>, projectId: Ref<string>) {
           wp_ref: item.wp_ref || null,
         })),
       })
+      savedCount.value += 1
     } catch (err: any) {
       const msg = err?.message || ''
       if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
@@ -187,6 +190,7 @@ export function useB22BFormData(wpId: Ref<string>, projectId: Ref<string>) {
     allResponses,
     loading,
     saving,
+    savedCount,
     materialityLevel,
     // 方法
     loadAll,

@@ -52,6 +52,7 @@ const projectIdRef = toRef(props, 'projectId')
 const {
   loading,
   saving,
+  savedCount,
   overallNote,
   blocks,
   overallHasSignificant,
@@ -127,9 +128,8 @@ const { getThreadDot, getRowDot } = useWorkpaperReviewThreads(wpIdRef as any)
 provide('getThreadDot', getThreadDot)
 provide('getRowDot', getRowDot)
 
-watch(saving, (isSaving, wasSaving) => {
-  if (wasSaving && !isSaving) scheduleAutoSnapshot?.()
-})
+// 按保存成功次数触发：保存失败不建快照
+watch(savedCount, () => { scheduleAutoSnapshot?.() })
 
 // ─── Local state ────────────────────────────────────────────────────────────
 

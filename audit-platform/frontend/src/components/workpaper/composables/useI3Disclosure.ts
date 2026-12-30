@@ -13,11 +13,13 @@
  * Task: 3.6
  * Requirements: 9.1-9.3
  */
-import { ref, computed, watch, onMounted, onUnmounted, getCurrentInstance, type Ref } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, getCurrentInstance, inject, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { I3_CGU_AUTOFILL_DESCRIPTION } from './i3NoteSectionMap'
 import { roundCents } from '@/utils/decimal'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
+import { WorkpaperRuntimeContextKey } from './useWorkpaperScaffold'
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export type I3DisclosureVariant = 'listed' | 'soe'
@@ -1009,17 +1011,33 @@ export function useI3Disclosure(
   /** 挂载回填期间（staging）的保存只登记、不发出；登记项在下一次真实保存时先补发（同键以本次为准）。 */
   let staging = false
   const staged = new Map<string, () => void>()
+  /**
+   * 有登记项时在 stagedPrefill 登记：标题栏提示「有带入数据未保存」，点「保存带入的数据」补发全部登记项
+   * （spec page-4xx-and-open-without-write R4.4）。只读取自 Runtime Boundary：本组合式函数不收只读态，宿主保存也不判只读。
+   */
+  const runtime = getCurrentInstance() ? inject(WorkpaperRuntimeContextKey, null) : null
+  const prefillStaged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: variant.value === 'listed' ? 'I3 附注（上市）' : 'I3 附注（国企）',
+    flush: () => { if (!runtime?.readonly.value) _flushStaged() },
+  })
+
+  /** 补发登记项（`skipId` 是本次正要保存的键，不重复存） */
+  function _flushStaged(skipId?: string): void {
+    if (!staged.size) return
+    const pending = [...staged.entries()].filter(([id]) => id !== skipId)
+    staged.clear()
+    prefillStaged.clear()
+    for (const [, fn] of pending) fn()
+  }
 
   function _save(itemId: string, value: unknown, again: () => void): void {
     if (staging) {
       staged.set(itemId, again)
+      prefillStaged.mark()
       return
     }
-    if (staged.size) {
-      const pending = [...staged.entries()].filter(([id]) => id !== itemId)
-      staged.clear()
-      for (const [, fn] of pending) fn()
-    }
+    _flushStaged(itemId)
     options?.onSave?.(itemId, value)
   }
 

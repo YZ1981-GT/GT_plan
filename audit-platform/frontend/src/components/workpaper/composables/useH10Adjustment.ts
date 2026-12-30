@@ -1,9 +1,11 @@
 /**
  * useH10Adjustment — H10-3 调整分录（AJE/RJE 回写 H10-1）
  */
-import { computed, watch, type Ref, type ComputedRef } from 'vue'
+import { computed, getCurrentInstance, inject, watch, type Ref, type ComputedRef } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { eventBus } from '@/utils/eventBus'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
+import { WorkpaperRuntimeContextKey } from './useWorkpaperScaffold'
 import { H10_ACCOUNT_CODE } from './h10Constants'
 import {
   aggregateH10AdjustmentAjeRje,
@@ -73,6 +75,18 @@ export function useH10Adjustment(opts: {
 }) {
   const rows = computed(() => parseRows(opts.allResponses.value.get(ITEM_ID_ROWS)?.remark))
 
+  /**
+   * 打开底稿那次只放进本地 Map、还没保存的聚合结果（overlay 与 H10-1 行调整）。登记在 stagedPrefill：
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」按正常回写保存并通知 H10-1（spec page-4xx-and-open-without-write R4.4）。
+   * 本组合式函数不收 wpId ⇒ 取 Runtime Boundary（GtWpRenderer）提供的底稿 id。
+   */
+  const runtime = getCurrentInstance() ? inject(WorkpaperRuntimeContextKey, null) : null
+  const staged = useStagedPrefill({
+    wpId: () => runtime?.wpId.value,
+    label: 'H10-3 调整分录',
+    flush: () => { if (!opts.isReadonly.value) syncWriteback(rows.value) },
+  })
+
   const balanceOk = computed(() =>
     isDebitCreditBalanced(rows.value.map((r) => r.debitAmount), rows.value.map((r) => r.creditAmount)),
   )
@@ -122,7 +136,11 @@ export function useH10Adjustment(opts: {
       store = patchH10AdjRow(store, g.rowKey, { currentAje: g.currentAje, currentRje: g.currentRje })
     }
     save(ITEM_ID_ADJ_ROWS, JSON.stringify(store))
-    if (!persist) return
+    if (!persist) {
+      staged.mark()
+      return
+    }
+    staged.clear()
 
     const totalAje = grouped.reduce((s, g) => s + g.currentAje, 0)
     const totalRje = grouped.reduce((s, g) => s + g.currentRje, 0)

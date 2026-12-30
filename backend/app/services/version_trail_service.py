@@ -184,7 +184,8 @@ class VersionTrailService:
         # Step 4: 自动生成 change_summary（若无 caller 提供且有前一快照）
         if not change_summary:
             prev_query = sa.text(
-                "SELECT data_json FROM workpaper_snapshots "
+                "SELECT id, snapshot_type, description, change_summary, item_count, "
+                "data_size_bytes, user_id, created_at, data_json FROM workpaper_snapshots "
                 "WHERE workpaper_id = :workpaper_id "
                 "ORDER BY created_at DESC LIMIT 1"
             )
@@ -196,6 +197,19 @@ class VersionTrailService:
                 if isinstance(prev_data, list) and isinstance(data_json, list):
                     diff = VersionTrailService.compute_diff_pure(prev_data, data_json)
                     change_summary = diff.summary
+                    # 编辑后自动快照内容与上一份相同（保存失败、改了又改回）就不再建：
+                    # 每张底稿只留 5 份，空快照会把真正的旧版本挤掉（spec page-4xx-and-open-without-write R4.5）
+                    if snapshot_type == "auto" and not (diff.added or diff.deleted or diff.modified):
+                        return SnapshotMeta(
+                            id=prev_row["id"],
+                            snapshot_type=prev_row["snapshot_type"],
+                            description=prev_row["description"],
+                            change_summary=prev_row["change_summary"],
+                            item_count=prev_row["item_count"],
+                            data_size_bytes=prev_row["data_size_bytes"],
+                            user_id=prev_row["user_id"],
+                            created_at=prev_row["created_at"],
+                        )
 
         # Step 5: 生命周期清理
         await VersionTrailService.enforce_lifecycle(db, workpaper_id)

@@ -348,6 +348,7 @@ import {
 } from '../../composables/useK1BadDebtCalcSheet'
 import { K1_CONCLUSION_TEMPLATES } from '../../composables/useK1AuditRows'
 import { useK1ImportExport } from '../../composables/useK1ImportExport'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import {
   K1RowNavigationKey,
   buildK1PortfolioDeeplinkHint,
@@ -431,11 +432,27 @@ function persist() {
   publishCrossSheetKeys()
 }
 
+/**
+ * 测算合计只进了内存且与库里不同：标题栏提示，点「保存带入的数据」或切在线编辑前只补存这一格（R4.4）。
+ * 库里没有、算出 0 = 测算表还是空的，不提示。
+ */
+const calcTotalStaged = useStagedPrefill({
+  wpId: () => props.wpId,
+  label: 'K1 坏账准备测算',
+  flush: () => { if (!props.isReadonly) publishCrossSheetKeys() },
+})
+
 /** persist=false：打开页签只更新内存供跨页签勾稽，下次 persist() 随测算一起保存（spec page-4xx-and-open-without-write R2） */
 function publishCrossSheetKeys(persist = true) {
   const total = calc.grandTotal.value.expected
+  const prev = props.allResponses.get(CROSS_SHEET_PROVISION_KEY)?.remark
   props.allResponses.set(CROSS_SHEET_PROVISION_KEY, { item_id: CROSS_SHEET_PROVISION_KEY, remark: String(total) })
-  if (persist) emit('save', CROSS_SHEET_PROVISION_KEY, { remark: String(total) })
+  if (persist) {
+    emit('save', CROSS_SHEET_PROVISION_KEY, { remark: String(total) })
+    calcTotalStaged.clear()
+  } else if (prev == null || prev === '' ? total !== 0 : String(prev) !== String(total)) {
+    calcTotalStaged.mark()
+  }
 }
 
 function onConclusionOption(val: string) {

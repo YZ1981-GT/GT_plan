@@ -69,6 +69,7 @@
         </div>
       </div>
 
+      <StagedPrefillBanner v-if="useHtmlRenderer" :wp-id="wpId" :readonly="!effectiveCanEdit" />
       <!-- HTML 渲染器路由分发（A/B/C/D/E/H/skip 优先级最高） -->
       <GtWpRenderer
         ref="wpRendererRef"
@@ -449,6 +450,7 @@ import CellFormulaDetail from '@/components/CellFormulaDetail.vue'
 import TimeMachineDrawer from '@/components/time_machine/TimeMachineDrawer.vue'
 import UniverEditorCore from './workpaper-editor/UniverEditorCore.vue'
 import EditorBanners from './workpaper-editor/EditorBanners.vue'
+import StagedPrefillBanner from './workpaper-editor/StagedPrefillBanner.vue'
 import CycleDialogHost from './workpaper-editor/CycleDialogHost.vue'
 import VersionHistoryDrawer from './workpaper-editor/VersionHistoryDrawer.vue'
 import AuditNavDialog from './workpaper-editor/AuditNavDialog.vue'

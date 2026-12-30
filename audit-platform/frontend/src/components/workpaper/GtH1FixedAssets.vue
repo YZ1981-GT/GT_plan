@@ -363,8 +363,11 @@ const H1_SYNC_ENTRY_ID = 'xlsx/gt-h1-fixed-assets'
 import {
   buildDetailSeedRows,
   seedH1DetailRows,
+  H1_DETAIL_ROWS_ITEM,
   type H1FourTablePrefill,
 } from './composables/h1FourTablePrefill'
+import { useStagedPrefill } from './sync/stagedPrefill'
+import { registerPendingFlusher } from './sync/pendingWrites'
 import { resolveH1ProjectContext } from './composables/h1ProjectContext'
 import CycleTabProcedure from './shared/CycleTabProcedure.vue'
 import { pickHTbSourceCodes } from './composables/hCycleAccountScope'
@@ -564,6 +567,22 @@ const fourTablePrefill = computed<H1FourTablePrefill | null>(() => {
 provide('h1FourTablePrefill', fourTablePrefill)
 
 /**
+ * 打开底稿时放进本地 Map、还没保存的 H1-2 四表种子行。登记在 stagedPrefill：标题栏提示「有带入数据未保存」，
+ * 点「保存带入的数据」按 Map 当前明细整表保存并立即发出（spec page-4xx-and-open-without-write R4.4）。
+ * H1-2 第一次编辑经 persistResponse 整表保存时清除。
+ */
+const detailSeedStaged = useStagedPrefill({
+  wpId: () => props.wpId,
+  label: 'H1-2 固定资产明细',
+  flush: async () => {
+    if (isReadonly.value) return
+    const raw = allResponses.value.get(H1_DETAIL_ROWS_ITEM)?.remark
+    if (raw) persistResponse(H1_DETAIL_ROWS_ITEM, raw)
+    await flushPendingSaves()
+  },
+})
+
+/**
  * 四表取数 → H1-2 种子行（Persist_First，Req1.3 / Req6.2）
  * - 默认仅在 H1-2 明细为空时写入，绝不覆盖审计师已录数据
  * - force=true（「重新取数」）覆盖取数行，保留手工新增行
@@ -571,13 +590,15 @@ provide('h1FourTablePrefill', fourTablePrefill)
 function seedDetailFromFourTable(force = false, persist = true): number {
   if (isReadonly.value) return 0
   // 打开底稿时 persist=false：只放进内存，H1-2 第一次编辑整表保存（spec page-4xx-and-open-without-write R2）
-  return seedH1DetailRows({
+  const seeded = seedH1DetailRows({
     responses: allResponses.value,
     seeds: buildDetailSeedRows(fourTablePrefill.value),
     force,
     persist,
     persistResponse,
   })
+  if (!persist && !force && seeded > 0) detailSeedStaged.mark()
+  return seeded
 }
 provide('h1SeedDetailFromFourTable', seedDetailFromFourTable)
 
@@ -674,6 +695,8 @@ function persistResponse(
   }
   allResponses.value.set(itemId, updated)
   if (isReadonly.value) return
+  // H1-2 整表保存（第一次编辑 / 「重新取数」/ 保存带入的数据）带走了内存里的种子行
+  if (itemId === H1_DETAIL_ROWS_ITEM) detailSeedStaged.clear()
   const payload = { item_id: itemId, conclusion, remark: updated.remark ?? null }
   _pending.set(itemId, payload)
   const prev = _saveTimers.get(itemId)
@@ -721,6 +744,8 @@ async function flushPendingSaves(): Promise<void> {
   _pending.clear()
   await _putResponses(items)
 }
+// 「保存带入的数据」逐个补存后经写入屏障等防抖：子页签（H1-1 / H1-13 等）补存走本宿主 800ms 防抖，这里让它立即发出并等写完
+registerPendingFlusher(flushPendingSaves)
 
 // ─── provide for child components ────────────────────────────────────────────
 // openReviewDialog 由 Runtime Boundary(GtWpRenderer) 统一 provide，子组件 inject 命中祖先

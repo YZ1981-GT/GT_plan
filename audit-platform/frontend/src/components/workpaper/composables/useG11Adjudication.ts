@@ -26,6 +26,7 @@ import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { G11_ITEM_IDS } from './g11StorageContract'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 export interface G11AdjudicationRow {
   rowKey: string
@@ -80,6 +81,15 @@ export function useG11Adjudication(opts: {
   const aiLoading = ref(false)
   const publishing = ref(false)
   const collapsedGroups = ref<Record<string, boolean>>({})
+  /**
+   * 打开页签从试算表取到、还没保存的试算平衡表数（loadTrialBalanceFromApi(false)）。登记在 stagedPrefill：
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」与「刷新TB」一样保存（spec page-4xx-and-open-without-write R4.4）。
+   */
+  const tbStaged = useStagedPrefill({
+    wpId: () => opts.wpId.value,
+    label: 'G11 审定表',
+    flush: () => updateTrialBalance(trialBalanceAmount.value),
+  })
 
   const detail = useG11DetailAnalysis({
     allResponses: opts.allResponses,
@@ -92,6 +102,8 @@ export function useG11Adjudication(opts: {
   }, { immediate: true })
   watch(() => opts.allResponses.value.get(ITEM_ID_TB)?.remark, (v) => {
     trialBalanceAmount.value = parseNum(v)
+    // 已存值覆盖了内存里的取数结果
+    tbStaged.clear()
   }, { immediate: true })
   watch(() => opts.allResponses.value.get(ITEM_ID_NOTE)?.conclusion, (v) => {
     auditNote.value = v ?? ''
@@ -215,6 +227,7 @@ export function useG11Adjudication(opts: {
 
   function updateTrialBalance(value: number): void {
     if (opts.isReadonly.value) return
+    tbStaged.clear()
     trialBalanceAmount.value = value
     opts.debouncedSave(ITEM_ID_TB, { remark: String(value) })
   }
@@ -344,7 +357,10 @@ export function useG11Adjudication(opts: {
       if (amount == null) return
       // 打开页签取数只更新显示（spec page-4xx-and-open-without-write R2）
       if (persist) updateTrialBalance(amount)
-      else trialBalanceAmount.value = amount
+      else {
+        trialBalanceAmount.value = amount
+        if (amount !== parseNum(opts.allResponses.value.get(ITEM_ID_TB)?.remark)) tbStaged.mark()
+      }
     } catch { /* optional */ }
   }
 

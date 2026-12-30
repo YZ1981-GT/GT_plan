@@ -12,6 +12,7 @@ import { ref, computed, watch, onScopeDispose, type Ref, type ComputedRef } from
 import type { ChecklistItem, ChecklistResponse } from './useD1FormData'
 import http from '@/utils/http'
 import { registerPendingFlusher } from '../sync/pendingWrites'
+import { useStagedPrefill } from '../sync/stagedPrefill'
 import { calcAuditedAmount, calcBadDebtEndBalance, parseNum } from './useD1FormulaEngine'
 import { readD1BadDebtTotal } from './d1AdjudicationModel'
 
@@ -486,31 +487,68 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
     if (pendingTotal) scheduleCrossSpecTotals()
   }
 
-  function persistCrossSpecTotals(): void {
-    const total = pendingTotal
-    pendingTotal = null
-    if (!total) return
-    // 只写真变了的合计：打开本页时 hydrate 也会触发合计变化，原先每次打开都回写三条同值记录
-    const items = [
+  /**
+   * 用户写之前合计只记在 pendingTotal：登记在 stagedPrefill，标题栏提示「有带入数据未保存」，
+   * 点「保存带入的数据」或切在线编辑前补存这三条（R4.4）。
+   */
+  const totalsStaged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'D1-15 坏账准备测算',
+    flush: async () => { if (!isReadonly.value) await persistCrossSpecTotals() },
+  })
+
+  /** 与库里不同的合计条目（只写真变了的：打开本页时 hydrate 也会触发合计变化） */
+  function changedTotalItems(total: SumRow): ChecklistItem[] {
+    return [
       { item_id: ECL_ITEM_IDS.totalShouldProvision, remark: String(total.shouldProvision), conclusion: null },
       { item_id: ECL_ITEM_IDS.totalActualProvision, remark: String(total.actualProvision), conclusion: null },
       { item_id: ECL_ITEM_IDS.totalDifference, remark: String(total.difference), conclusion: null },
     ].filter((it) => allResponses.value.get(it.item_id)?.remark !== it.remark)
-    if (items.length > 0) saveImmediate(items)
+  }
+
+  async function persistCrossSpecTotals(): Promise<void> {
+    const total = pendingTotal
+    pendingTotal = null
+    if (!total) {
+      totalsStaged.clear()
+      return
+    }
+    const items = changedTotalItems(total)
+    if (items.length > 0) {
+      try {
+        await saveImmediate(items)
+      } catch (error) {
+        // 没存上：放回待存（期间没有更新的合计时），提示条保留
+        if (!pendingTotal) pendingTotal = total
+        throw error
+      }
+    }
+    totalsStaged.clear()
   }
 
   function scheduleCrossSpecTotals(): void {
     if (crossSpecTimer) clearTimeout(crossSpecTimer)
     crossSpecTimer = setTimeout(() => {
       crossSpecTimer = null
-      persistCrossSpecTotals()
+      // 失败已由 saveImmediate 提示、合计放回待存；这里只防未处理的 rejection
+      void persistCrossSpecTotals().catch(() => undefined)
     }, 2000)
   }
 
   watch(grandTotalRow, (newTotal) => {
     if (isReadonly.value) return
     pendingTotal = newTotal
-    if (userWrote) scheduleCrossSpecTotals()
+    if (userWrote) {
+      scheduleCrossSpecTotals()
+      return
+    }
+    // 用户写之前只记下：与库里不同才算「带入未保存」（库里没有的合计按 0 比，空白页不提示）
+    const staged = changedTotalItems(newTotal).some((it) => {
+      const stored = allResponses.value.get(it.item_id)?.remark
+      return !((stored === undefined || stored === null || stored === '') && Number(it.remark) === 0)
+    })
+    if (staged) totalsStaged.mark()
+    else totalsStaged.clear()
   }, { deep: true })
 
   /** 切在线编辑前 / 卸载时强制落盘：有挂起的防抖就清掉并立即保存（与 D4 flushPendingSave 同角色；
@@ -525,7 +563,7 @@ export function useD1EclCalc(options: UseD1EclCalcOptions) {
     if (crossSpecTimer) {
       clearTimeout(crossSpecTimer)
       crossSpecTimer = null
-      persistCrossSpecTotals()
+      void persistCrossSpecTotals()
     }
   }
   registerPendingFlusher(flushPendingSave)

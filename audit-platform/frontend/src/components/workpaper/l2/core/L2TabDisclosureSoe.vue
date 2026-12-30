@@ -82,6 +82,7 @@ import { useL2Disclosure } from '../../composables/useL2Disclosure'
 import { useDisclosureAutoSync } from '../../composables/useDisclosureAutoSync'
 import { buildL2SyncPayload } from '../../composables/l2NoteSectionMap'
 import { buildL2DisclosureSnapshot, buildL2SyncRequestBody } from '../../composables/l2DisclosureSync'
+import { watchL2DetailWrites } from '../../composables/l2DetailEditSignal'
 import { eventBus } from '@/utils/eventBus'
 import { api } from '@/services/apiProxy'
 import { ElMessage } from 'element-plus'
@@ -133,6 +134,14 @@ watch(
   () => { autoSync.scheduleAutoSync(syncToDisclosureNotes) },
   { deep: true },
 )
+
+// 本页无录入控件：L2-2 明细在本窗口里被用户保存 / 导入过，才放行同步（spec page-4xx-and-open-without-write R4.3）
+watchL2DetailWrites({
+  wpId: () => props.wpId,
+  variant: 'soe',
+  onWritten: () => autoSync.noteUserEdit(),
+  reload: loadData,
+})
 
 onBeforeUnmount(() => autoSync.cancelPending())
 

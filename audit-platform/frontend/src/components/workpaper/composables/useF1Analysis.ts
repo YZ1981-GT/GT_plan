@@ -20,6 +20,7 @@ import {
 import type { ChecklistResponse } from './useF1FormData'
 import type { useF1CrossSheet } from './useF1CrossSheet'
 import { formatAgingAmountHint } from './agingPresets'
+import { useStagedPrefill } from '../sync/stagedPrefill'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -494,10 +495,24 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
   let hydrating = false
   /** 打开时从试算表带入、还没保存的锚点：重新载入后再放一次，第一次用户保存时随整包存下 */
   let unsavedTbPrefill: { inventoryBalance?: number; payableBalance?: number } | null = null
+  /**
+   * 登记在 stagedPrefill：标题栏提示「有带入数据未保存」，点「保存带入的数据」或切在线编辑前
+   * 立即存一次整包（不走防抖：切在线编辑时防抖计时器会落在投影读取之后）（R4.4）。
+   */
+  const tbPrefillStaged = useStagedPrefill({
+    wpId: () => options.wpId.value,
+    label: 'F1-4 分析表',
+    flush: async () => {
+      if (isReadonly.value || !unsavedTbPrefill) return
+      unsavedTbPrefill = null
+      await options.saveImmediate(ITEM_ID_PACK, { remark: JSON.stringify(pack.value) })
+    },
+  })
 
   function persist(): void {
     if (hydrating || isReadonly.value) return
     unsavedTbPrefill = null
+    tbPrefillStaged.clear()
     debouncedSave(ITEM_ID_PACK, { remark: JSON.stringify(pack.value) })
   }
 
@@ -905,8 +920,10 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
     const r = applyTbAnchors(ctx)
     if (r.inventoryFilled || r.payableFilled) {
       // persist=false：打开页面时的自动带入，只进内存
-      if (opts?.persist === false) unsavedTbPrefill = ctx
-      else persist()
+      if (opts?.persist === false) {
+        unsavedTbPrefill = ctx
+        tbPrefillStaged.mark()
+      } else persist()
     }
     return r
   }

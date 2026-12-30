@@ -267,6 +267,15 @@ def _resolve_wp_file(
         except OSError as exc:
             logger.warning("无法删除伪 docx OO 缓存 %s: %s", target, exc)
 
+    # 0 字节工作副本不可能可读（xlsx / docx 都是 zip）⇒ 丢弃后按首次打开从模板重拷
+    # （spec page-4xx-and-open-without-write R4.2）
+    if target.exists() and target.stat().st_size == 0 and template_path and template_path.exists():
+        try:
+            target.unlink()
+            logger.warning("已丢弃 0 字节 OO 工作副本: %s", target)
+        except OSError as exc:
+            logger.warning("无法删除 0 字节 OO 工作副本 %s: %s", target, exc)
+
     if target.exists():
         # 共享缓存文件按当前请求的目标 sheet 重设可见性/活动 sheet
         # （否则首次复制时锁定的 sheet 永久生效，切换 sheet 后 OO 打开错误页）。

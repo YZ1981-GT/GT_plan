@@ -11,6 +11,7 @@
 import { ref, computed, watch, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import type { ChecklistItem } from './useH1FormData'
 import {
   calcAuditedAmount,
@@ -203,6 +204,15 @@ export function useH1Adjudication(
   const prefillApplied = ref(false)
   /** 自动预填只在内存、尚未随用户编辑保存 */
   let prefillUnsaved = false
+  /**
+   * 同 prefillUnsaved，登记在 stagedPrefill：标题栏提示「有带入数据未保存」，点「保存带入的数据」三块行清单一起保存
+   * （spec page-4xx-and-open-without-write R4.4）。
+   */
+  const prefillStaged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'H1-1 审定表',
+    flush: () => { if (!options?.isReadonly?.value) _persist() },
+  })
   /** spec: tb-writeback-explicit-publish-gate Task 10 —— 显式发布到 TB 的进行中标志 */
   const publishing = ref(false)
 
@@ -640,7 +650,10 @@ export function useH1Adjudication(
     }
     // 打开时的自动预填只放内存，随第一次编辑整块保存（spec page-4xx-and-open-without-write R2）
     if (persist) _persist()
-    else prefillUnsaved = true
+    else {
+      prefillUnsaved = true
+      prefillStaged.mark()
+    }
     prefillApplied.value = true
     return {
       applied: true,
@@ -744,6 +757,7 @@ export function useH1Adjudication(
     const save = options?.onSave
     if (!save) return
     prefillUnsaved = false
+    prefillStaged.clear()
     save(`${ITEM_PREFIX}-cost-rows`, costRows.value.filter((r) => !r.isSubtotal))
     save(`${ITEM_PREFIX}-dep-rows`, depRows.value.filter((r) => !r.isSubtotal))
     save(`${ITEM_PREFIX}-impair-rows`, impairRows.value.filter((r) => !r.isSubtotal))
@@ -781,6 +795,7 @@ export function useH1Adjudication(
     // 重新载入会冲掉只在内存里的预填：允许再预填一次
     if (prefillUnsaved) {
       prefillUnsaved = false
+      prefillStaged.clear()
       prefillApplied.value = false
       autoPrefill()
     }

@@ -69,6 +69,7 @@ const {
   allResponses,
   loading,
   saving,
+  savedCount,
   loadAll,
   saveImmediate,
   saveDebouncedText,
@@ -79,7 +80,7 @@ const {
   getField,
   setFieldImmediate,
   stage,
-} = useB50FormData(wpIdRef, toRef(props, 'projectId'))
+} = useB50FormData(wpIdRef, toRef(props, 'projectId'), () => isReadonly.value)
 
 const {
   accounts,
@@ -1022,12 +1023,10 @@ watch(isApproved, (val) => {
   if (val) emit('completed')
 })
 
-// Watch saving → emit save on successful saves + 触发版本自动快照（debounced）
-watch(saving, (isSaving, wasSaving) => {
-  if (wasSaving && !isSaving) {
-    emit('save')
-    try { scheduleAutoSnapshot?.() } catch { /* noop */ }
-  }
+// 保存成功 → emit save + 版本自动快照（debounced）。按成功次数触发：保存失败（422 等）不建「无变更」快照
+watch(savedCount, () => {
+  emit('save')
+  try { scheduleAutoSnapshot?.() } catch { /* noop */ }
 })
 /**
  * 同步能力单源（spec workpaper-html-onlyoffice-bidirectional-writeback-closure

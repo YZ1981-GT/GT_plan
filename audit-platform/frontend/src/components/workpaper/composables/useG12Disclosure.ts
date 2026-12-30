@@ -34,6 +34,8 @@ import type { ChecklistResponse } from './useF1FormData'
 
 import { api } from '@/services/apiProxy'
 
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
+
 
 
 export interface G12DisclosureRow {
@@ -197,9 +199,31 @@ export function useG12Disclosure(opts: {
 
   const aiLoading = ref(false)
 
+  /**
+
+   * 打开页签时由 G12-1 / G12-2 回填、还没保存的披露行（挂载时 applyAdjudicationPatch 只改内存）。登记在 stagedPrefill：
+
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」整块保存（spec page-4xx-and-open-without-write R4.4）。
+
+   */
+
+  const staged = useStagedPrefill({
+
+    wpId: () => opts.wpId.value,
+
+    label: opts.variant === 'listed' ? 'G12 附注（上市）' : 'G12 附注（国企）',
+
+    flush: () => { if (!opts.isReadonly.value) persist() },
+
+  })
+
 
 
   function loadFromStore(): void {
+
+    // 重读已存行（或模板空行）会冲掉内存里的回填 ⇒ 不再算暂存
+
+    staged.clear()
 
     const raw = opts.allResponses.value.get(itemId)?.remark
 
@@ -284,6 +308,8 @@ export function useG12Disclosure(opts: {
 
 
   function persist(): void {
+
+    staged.clear()
 
     opts.debouncedSave(itemId, {
 
@@ -398,6 +424,10 @@ export function useG12Disclosure(opts: {
     if (patch.changed) {
 
       rows.value = patch.rows.map((r) => enrichRow(r, opts.variant))
+
+      // 只改了内存：登记暂存；调用方随后保存（syncFromG12Adjudication → persist）即清除
+
+      staged.mark()
 
     }
 

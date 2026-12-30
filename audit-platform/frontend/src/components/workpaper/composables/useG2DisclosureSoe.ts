@@ -6,9 +6,11 @@
  * - 从 G2-1 / G2-2 自动取数；表③期末合计应与表①「减：坏账准备」勾稽
  * - 发布 disclosure:note-text-updated；支持 sync-from-workpaper 写入附注模块
  */
-import { ref, computed, watch, onMounted, onBeforeUnmount, getCurrentInstance, type Ref } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, getCurrentInstance, inject, type Ref } from 'vue'
 import type { ChecklistResponse } from './useF1FormData'
 import { G2_ACCOUNT_CODE } from './g2NoteSectionMap'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
+import { WorkpaperRuntimeContextKey } from './useWorkpaperScaffold'
 import {
   buildDefaultClassRows,
   buildDefaultEclRows,
@@ -63,20 +65,37 @@ export function useG2DisclosureSoe(opts: {
   const adjudicatedPrior = ref<number | null>(null)
   const lastSyncHint = ref('')
 
+  /**
+   * 打开页签时由 G2-1 / G2-2 灌进、还没保存的披露行（initFromResponses 只改内存）。登记在 stagedPrefill：
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」整表保存（spec page-4xx-and-open-without-write R4.4）。
+   * 本组合式函数不收 wpId ⇒ 取 Runtime Boundary（GtWpRenderer）提供的底稿 id；离屏实例没有组件实例，不 inject。
+   */
+  const runtime = getCurrentInstance() ? inject(WorkpaperRuntimeContextKey, null) : null
+  const staged = useStagedPrefill({
+    wpId: () => runtime?.wpId.value,
+    label: 'G2 附注（国企）',
+    flush: () => persistRows(),
+  })
+
+  function rowsPayload(): string {
+    return serializeSoeDisclosure({
+      classRows: classRows.value,
+      overdueRows: overdueRows.value,
+      eclRows: eclRows.value,
+    })
+  }
+
   function persistRows() {
     if (isReadonly.value) return
-    debouncedSave(ITEM_ROWS, {
-      remark: serializeSoeDisclosure({
-        classRows: classRows.value,
-        overdueRows: overdueRows.value,
-        eclRows: eclRows.value,
-      }),
-    })
+    staged.clear()
+    debouncedSave(ITEM_ROWS, { remark: rowsPayload() })
   }
 
   function loadPersisted() {
     const parsed = parseSoeDisclosure(allResponses.value.get(ITEM_ROWS)?.remark)
     if (parsed) {
+      // 已存行覆盖了内存里的灌数 ⇒ 不再算暂存
+      staged.clear()
       classRows.value = parsed.classRows
       overdueRows.value = parsed.overdueRows
       eclRows.value = parsed.eclRows
@@ -205,6 +224,7 @@ export function useG2DisclosureSoe(opts: {
   /** 从 G2-1 / G2-2 取数填充分类与坏账 */
   function refreshFromSources(force = false, persist = true) {
     if (isReadonly.value && !force) return
+    const before = persist ? null : rowsPayload()
     const adjRaw =
       allResponses.value.get(ITEM_ADJ)?.remark
       ?? allResponses.value.get(ITEM_ADJ_LEGACY)?.remark
@@ -283,6 +303,8 @@ export function useG2DisclosureSoe(opts: {
 
     lastSyncHint.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
     if (persist) persistRows()
+    // 只改内存且确实改了行 ⇒ 登记暂存
+    else if (rowsPayload() !== before) staged.mark()
   }
 
   function handleAdjudicated(e: Event): void {

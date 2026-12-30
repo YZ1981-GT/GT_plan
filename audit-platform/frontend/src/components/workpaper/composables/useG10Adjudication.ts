@@ -25,6 +25,7 @@ import {
   calcBookFromParts,
 } from './useG10FormulaEngine'
 import { resolveG10TbRow, g10TbRowBalance, g10TbResolvedCode } from './g10TbResolve'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import {
   buildG10AdjudicationProcedureSummary,
   G10A_ADJUDICATION_MARK_KEY,
@@ -102,12 +103,23 @@ export function useG10Adjudication(opts: {
   const aiLoading = ref(false)
   const collapsedGroups = ref<Record<string, boolean>>({})
   const procedureMarking = ref(false)
+  /**
+   * 打开页签从试算表取到、还没保存的试算平衡表数（loadTrialBalanceFromApi(false)）。登记在 stagedPrefill：
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」与「刷新TB」一样保存（spec page-4xx-and-open-without-write R4.4）。
+   */
+  const tbStaged = useStagedPrefill({
+    wpId: () => opts.wpId.value,
+    label: 'G10 审定表',
+    flush: () => updateTrialBalance(trialBalanceAmount.value),
+  })
 
   watch(() => opts.allResponses.value.get(ITEM_ID_ROWS)?.remark, (j) => {
     rowStore.value = parseG10AdjStore(j)
   }, { immediate: true })
   watch(() => opts.allResponses.value.get(ITEM_ID_TB)?.remark, (v) => {
     trialBalanceAmount.value = parseNum(v)
+    // 已存值覆盖了内存里的取数结果
+    tbStaged.clear()
   }, { immediate: true })
   watch(() => opts.allResponses.value.get(ITEM_ID_NOTE)?.conclusion, (v) => {
     auditNote.value = v ?? ''
@@ -339,6 +351,7 @@ export function useG10Adjudication(opts: {
 
   function updateTrialBalance(value: number): void {
     if (opts.isReadonly.value) return
+    tbStaged.clear()
     trialBalanceAmount.value = value
     opts.debouncedSave(ITEM_ID_TB, { remark: String(value) })
   }
@@ -485,7 +498,10 @@ export function useG10Adjudication(opts: {
         tbResolvedCode.value = g10TbResolvedCode(hit)
         // 打开页签取数只更新显示；「刷新TB」才保存（spec page-4xx-and-open-without-write R2）
         if (persist) updateTrialBalance(g10TbRowBalance(hit))
-        else trialBalanceAmount.value = g10TbRowBalance(hit)
+        else {
+          trialBalanceAmount.value = g10TbRowBalance(hit)
+          if (trialBalanceAmount.value !== parseNum(opts.allResponses.value.get(ITEM_ID_TB)?.remark)) tbStaged.mark()
+        }
         tbFetchStatus.value = 'found'
         return true
       }

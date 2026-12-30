@@ -27,6 +27,7 @@ import { G13_NOTE_SECTION } from './g13NoteSectionMap'
 import type { G13SyncSnapshot } from './g13DisclosureSyncPayload'
 import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 export interface G13DisclosureRow {
   rowKey: string
@@ -142,8 +143,19 @@ export function useG13Disclosure(options: {
   const aiLoading = ref(false)
   /** 强制显示模板空行（编制期补数）；有数据后默认隐藏空项 */
   const showEmptyRows = ref(false)
+  /**
+   * 打开页签时由 G13-2 明细 / G13-1 上期回填、还没保存的披露行（pullLatestAdjudicated({ persist: false })）。
+   * 登记在 stagedPrefill：标题栏提示「有带入数据未保存」，点「保存带入的数据」整块保存（spec page-4xx-and-open-without-write R4.4）。
+   */
+  const staged = useStagedPrefill({
+    wpId: () => options.wpId.value,
+    label: variant === 'listed' ? 'G13 附注（上市）' : 'G13 附注（国企）',
+    flush: () => { if (!options.isReadonly.value) persist() },
+  })
 
   function loadFromStore(): void {
+    // 重读已存行（或模板空行）会冲掉内存里的回填 ⇒ 不再算暂存
+    staged.clear()
     const raw = options.allResponses.value.get(itemId)?.remark
     if (raw) {
       try {
@@ -281,6 +293,7 @@ export function useG13Disclosure(options: {
   }
 
   function persist(): void {
+    staged.clear()
     options.debouncedSave(itemId, {
       remark: JSON.stringify(rows.value.map((r) => ({
         rowKey: r.rowKey, label: r.label, currentAmount: r.currentAmount,
@@ -474,6 +487,7 @@ export function useG13Disclosure(options: {
 
     const result = mergePatchResults(applyDetailPatch(), applyPriorPatch())
     persistPatch(result, opts.persist !== false)
+    if (opts.persist === false && result.sourceFound && result.changed) staged.mark()
     return result
   }
 

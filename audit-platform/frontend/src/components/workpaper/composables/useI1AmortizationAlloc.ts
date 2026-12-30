@@ -13,6 +13,7 @@
  * Spec: .kiro/specs/i1-intangible-assets/ | Requirements: 10.1-10.4, 11.7
  */
 import { ref, computed, watch, type Ref } from 'vue'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -272,17 +273,31 @@ export function useI1AmortizationAlloc(params: {
   amortizationByAsset?: Ref<Record<string, number> | undefined>
   onSave?: (itemId: string, value: any) => void
   onPublishEvent?: (event: string, payload: any) => void
+  /** 所属底稿 id：登记「带入但未保存」提示用；不传则不显示提示 */
+  wpId?: Ref<string>
+  /** 只读态：「保存带入的数据」不补存 */
+  isReadonly?: Ref<boolean>
 }) {
   const { allResponses, onSave: rawSave, onPublishEvent } = params
 
   /** 打开时自动拉到、还没保存的对方底稿数（随本页第一次用户写一起保存） */
   let pendingCounterpart: CounterpartSnapshot | null = null
+  /**
+   * 同 pendingCounterpart，登记在 stagedPrefill：标题栏提示「有带入数据未保存」，点「保存带入的数据」补存
+   * （spec page-4xx-and-open-without-write R4.4）。
+   */
+  const counterpartStaged = useStagedPrefill({
+    wpId: () => params.wpId?.value,
+    label: 'I1-9 摊销分配',
+    flush: () => { if (!params.isReadonly?.value) flushPending() },
+  })
 
   /** 补存打开时只进了内存的改动；`skipId` 是本次正要保存的键（不重复存） */
   function flushPending(skipId?: string): void {
     if (!pendingCounterpart) return
     const snap = pendingCounterpart
     pendingCounterpart = null
+    counterpartStaged.clear()
     if (skipId !== I1_ALLOC_COUNTERPART_KEY) rawSave?.(I1_ALLOC_COUNTERPART_KEY, snap)
   }
 
@@ -334,6 +349,7 @@ export function useI1AmortizationAlloc(params: {
     }
     // 库里已有（别处保存过）就以库为准
     pendingCounterpart = null
+    counterpartStaged.clear()
     try {
       const parsed = JSON.parse(raw) as CounterpartSnapshot
       counterpartSnapshot.value = parsed ?? {}
@@ -663,8 +679,10 @@ export function useI1AmortizationAlloc(params: {
     counterpartSnapshot.value = next
     counterpartPulledAt.value = next._pulledAt!
     // persist=false：打开页面时的自动拉取，只进内存
-    if (opts?.persist === false) pendingCounterpart = next
-    else onSave?.(I1_ALLOC_COUNTERPART_KEY, next)
+    if (opts?.persist === false) {
+      pendingCounterpart = next
+      counterpartStaged.mark()
+    } else onSave?.(I1_ALLOC_COUNTERPART_KEY, next)
   }
 
   // ─── Persist ───────────────────────────────────────────────────────────────

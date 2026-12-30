@@ -21,6 +21,7 @@
 import { ref, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import { type DecisionTreeState, createEmptyState, evaluateDecisionTree } from './useDeviationDecisionTree'
 import { eventBus } from '@/utils/eventBus'
 import { CYCLE_CONFIG } from '@/components/workpaper/composables/useCControlTest'
@@ -195,6 +196,17 @@ export function useCControlTestData(
 
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   let pendingSave = false
+  /**
+   * 打开 / 切到 Cx-2 时补的槽位与默认控制点只在内存（见 ensureDeviationSlots）：标题栏提示
+   * 「有带入数据未保存」，点「保存带入的数据」或切在线编辑前整表保存一次（R4.4）。
+   */
+  const slotsStaged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'C 循环偏差评价',
+    flush: async () => {
+      if (!(await persistAll())) throw new Error('保存失败')
+    },
+  })
 
   // ─── selfLoad ──────────────────────────────────────────────────────────────
 
@@ -517,12 +529,13 @@ export function useCControlTestData(
 
   // ─── persistAll (PUT) ──────────────────────────────────────────────────────
 
-  async function persistAll(): Promise<void> {
-    if (isReadonly.value) return
-    if (!wpId.value) return
+  /** 整表保存；存上（或只读 / 没有可存的）返回 true，失败已提示、返回 false */
+  async function persistAll(): Promise<boolean> {
+    if (isReadonly.value) return true
+    if (!wpId.value) return false
 
     const items = serializeAll()
-    if (items.length === 0) return
+    if (items.length === 0) return true
 
     saving.value = true
     try {
@@ -530,11 +543,15 @@ export function useCControlTestData(
         project_id: projectId.value,
         items,
       })
+      // 整表序列化：打开时补的槽位也随之存下
+      slotsStaged.clear()
+      return true
     } catch (err: any) {
       const msg = err?.message || ''
       if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
         ElMessage.error('保存失败，数据已保留在本地')
       }
+      return false
     } finally {
       saving.value = false
     }
@@ -739,6 +756,7 @@ export function useCControlTestData(
     // 打开 / 切到 Cx-2 时补的槽位与默认控制点只放内存：persistAll 序列化整个 state，
     // 第一次用户写时随之保存（spec page-4xx-and-open-without-write R2）
     const rowCount = state.value.summaryRows.length
+    const before = state.value.deviationStates.length
     while (state.value.deviationStates.length < rowCount) {
       state.value.deviationStates.push(createEmptyState())
     }
@@ -749,6 +767,7 @@ export function useCControlTestData(
       state.value.controlPages.push(createEmptyControlPage())
       state.value.deviationStates.push(createEmptyState())
     }
+    if (state.value.deviationStates.length > before) slotsStaged.mark()
   }
 
   /** 更新偏差决策树步骤（即时保存） */

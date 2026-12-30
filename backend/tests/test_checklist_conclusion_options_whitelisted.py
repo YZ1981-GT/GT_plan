@@ -69,6 +69,19 @@ REGISTRY: tuple[Entry, ...] = (
     # 真实项目从未保存成功（page-load-recovery-overdue-new-window 逐张巡检发现）
     Entry("C", "../../composables/useCControlTestData.ts", "literal", "conclusion: step5Derived ? 'true' : 'false'",
           "C{n}-dev-{m}-step5", ("true", "false")),
+    # B50 风险评估：页面下拉写进 conclusion 的全部 {value,label} 选项。原先白名单只收 H/M/L、Y/N 与来源
+    # ⇒ 业务循环、类别、拟信赖程度、应对方案、风险因素类型 / 影响层次、来源「函证」一保存整批 422
+    # （spec page-4xx-and-open-without-write R4.5：打开 B50 后「保存带入的数据」实测 422）
+    Entry("B50-", "composables/useB50RiskMatrix.ts", "option_array", "CYCLE_OPTIONS", "B50-T3-cycle-{行}"),
+    Entry("B50-", "composables/useB50RiskMatrix.ts", "option_array", "CATEGORY_OPTIONS", "B50-T3-category-{行}"),
+    Entry("B50-", "composables/useB50RiskMatrix.ts", "option_array", "CONTROL_RELIANCE_OPTIONS",
+          "B50-T3-plan-{行}-reliance"),
+    Entry("B50-", "composables/useB50RiskMatrix.ts", "option_array", "APPROACH_OPTIONS", "B50-T3-plan-{行}-approach"),
+    Entry("B50-", "GtB50RiskAssessment.vue", "option_array", "SOURCE_OPTIONS", "B50-T1-factor-{n}-source"),
+    Entry("B50-", "GtB50RiskAssessment.vue", "option_array", "FACTOR_TYPE_OPTIONS", "B50-T1-factor-{n}-type"),
+    Entry("B50-", "GtB50RiskAssessment.vue", "option_array", "IMPACT_LAYER_OPTIONS", "B50-T1-factor-{n}-impact_layer"),
+    Entry("B50-", "GtB50RiskAssessment.vue", "option_array", "FS_RISK_CATEGORY_OPTIONS", "B50-T2-fs-{n}-category"),
+    Entry("B50-", "composables/useB50Approval.ts", "literal", "conclusion: 'Y'", "B50-approval-sign", ("Y",)),
 )
 
 # 扫描命中但不是「把新值写进 conclusion」的文件
@@ -157,6 +170,11 @@ def frontend_values(entry: Entry) -> set[str]:
         m = re.search(rf"\bconst {entry.name}\b[^=]*=\s*\[(.*?)\]", text, flags=re.S)
         assert m, f"{entry.file} 找不到数组常量 {entry.name}"
         vals = set(_STR.findall(m.group(1)))
+    elif entry.kind == "option_array":
+        # `[{ value: 'D', label: '收入与应收循环' }, …]`：只取 value（label 是显示文字）
+        m = re.search(rf"\bconst {entry.name}\b[^=]*=\s*\[(.*?)\]", text, flags=re.S)
+        assert m, f"{entry.file} 找不到选项数组 {entry.name}"
+        vals = set(re.findall(r"value:\s*'([^'\\]*)'", m.group(1)))
     elif entry.kind == "type_union":
         m = re.search(rf"\btype {entry.name}\s*=\s*([^\n]+)", text)
         assert m, f"{entry.file} 找不到类型 {entry.name}"
@@ -222,6 +240,9 @@ def _scan_files() -> list[Path]:
             files.append(p)
     # C 循环控制测试宿主（REGISTRY 里 C 前缀登记的 writer_file）
     files.append(WP_SRC / "GtCControlTest.vue")
+    # B50 风险评估：页面与两个写 conclusion 的 composable
+    files += [WP_SRC / "GtB50RiskAssessment.vue", WP_SRC / "composables/useB50RiskMatrix.ts",
+              WP_SRC / "composables/useB50Approval.ts"]
     return files
 
 

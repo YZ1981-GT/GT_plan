@@ -480,6 +480,7 @@ const {
   tbData: computed(() => props.tbData),
   // 🔴 账龄段必须透传：不传则 K1-1 固定 5 年段，项目配 3 年段时与 K1-2 档位不一致
   agingSegments: agingConfig.segments,
+  isReadonly: toRef(props, 'isReadonly'),
   onSave: (itemId, value) => emit('save', itemId, value),
 })
 

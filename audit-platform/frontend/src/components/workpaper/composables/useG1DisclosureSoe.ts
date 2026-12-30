@@ -7,8 +7,10 @@
  * - 从 G1-1（G1-1-rows）自动取 carrying 审定数
  * - 发布 disclosure:note-text-updated；支持 sync-from-workpaper 写入附注模块
  */
-import { ref, computed, watch, onMounted, onBeforeUnmount, getCurrentInstance, type Ref } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, getCurrentInstance, inject, type Ref } from 'vue'
 import { parseNum } from './useG1TraFinFormulaEngine'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
+import { WorkpaperRuntimeContextKey } from './useWorkpaperScaffold'
 import type { ChecklistResponse } from './useF1FormData'
 import { G1_ACCOUNT_CODE } from './g1NoteSectionMap'
 import {
@@ -58,8 +60,21 @@ export function useG1DisclosureSoe(opts: {
   const adjudicatedPrior = ref<number | null>(null)
   const lastSyncHint = ref('')
 
+  /**
+   * 打开页签时由 G1-1 灌进、还没保存的披露行（initFromResponses 只改内存）。登记在 stagedPrefill：
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」整表保存（spec page-4xx-and-open-without-write R4.4）。
+   * 本组合式函数不收 wpId ⇒ 取 Runtime Boundary（GtWpRenderer）提供的底稿 id；离屏实例没有组件实例，不 inject。
+   */
+  const runtime = getCurrentInstance() ? inject(WorkpaperRuntimeContextKey, null) : null
+  const staged = useStagedPrefill({
+    wpId: () => runtime?.wpId.value,
+    label: 'G1 附注（国企）',
+    flush: () => persistRows(),
+  })
+
   function persistRows() {
     if (isReadonly.value) return
+    staged.clear()
     debouncedSave(ITEM_ROWS, {
       remark: serializeSoeRows(tradingRows.value, derivativeRows.value),
     })
@@ -68,6 +83,8 @@ export function useG1DisclosureSoe(opts: {
   function loadPersisted() {
     const parsed = parseSoePersisted(allResponses.value.get(ITEM_ROWS)?.remark)
     if (parsed) {
+      // 已存行覆盖了内存里的灌数 ⇒ 不再算暂存
+      staged.clear()
       tradingRows.value = parsed.trading
       derivativeRows.value = parsed.derivative
     }
@@ -205,6 +222,7 @@ export function useG1DisclosureSoe(opts: {
 
   /** 从 G1-1 审定表回填披露金额（覆盖未手工改写的自动格） */
   function refreshFromAdjudication(force = false, persist = true) {
+    const before = persist ? null : serializeSoeRows(tradingRows.value, derivativeRows.value)
     const raw = allResponses.value.get(ITEM_ADJ_ROWS)?.remark
     const amounts = extractSoeAmountsFromAdjStore(raw)
     const nextTrading = buildDefaultTradingRows(amounts)
@@ -258,6 +276,8 @@ export function useG1DisclosureSoe(opts: {
     }
 
     if (persist) persistRows()
+    // 只改内存且确实改了行 ⇒ 登记暂存
+    else if (serializeSoeRows(tradingRows.value, derivativeRows.value) !== before) staged.mark()
     lastSyncHint.value = new Date().toLocaleTimeString('zh-CN')
     publishNoteText({ source: 'adjudication' })
   }

@@ -592,10 +592,18 @@ def _unpack_sheet_schema(schema_data: dict | None, sheet_name: str) -> dict | No
 
 
 def _resolve_template_path(working_paper, wp_code: str) -> str | None:
-    """模板文件路径：优先 file_path，否则回退 wp_templates 库。"""
+    """模板文件路径：优先 file_path，否则回退 wp_templates 库。
+
+    0 字节实例文件按缺失处理（xlsx / docx 都是 zip，0 字节不可能可读）：和平药房 2026-06-18
+    批量生成过 24 个 0 字节占位文件，原先命中 is_file() 就不回退，A16-1 等结构化视图一律
+    「模板解析失败」（spec page-4xx-and-open-without-write R4.2）。
+    """
     fp = working_paper.file_path
-    if fp and Path(fp).is_file():
-        return fp
+    try:
+        if fp and Path(fp).is_file() and Path(fp).stat().st_size > 0:
+            return fp
+    except OSError:
+        pass
     try:
         from app.services.wp_template_init_service import find_template_file_any
         t = find_template_file_any(wp_code)

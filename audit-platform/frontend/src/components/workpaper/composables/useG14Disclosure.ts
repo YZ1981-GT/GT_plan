@@ -23,6 +23,7 @@ import { G14_NOTE_SECTION } from './g14NoteSectionMap'
 import type { G14SyncSnapshot } from './g14DisclosureSyncPayload'
 import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 export interface G14DisclosureRow {
   rowKey: string
@@ -111,8 +112,19 @@ export function useG14Disclosure(options: {
   const aiLoading = ref(false)
   /** 强制显示模板空行（编制期补数）；有数据后默认隐藏空项 */
   const showEmptyRows = ref(false)
+  /**
+   * 打开页签时由 G14-2 明细 / G14-1 上期回填、还没保存的披露行（pullLatestAdjudicated({ persist: false })）。
+   * 登记在 stagedPrefill：标题栏提示「有带入数据未保存」，点「保存带入的数据」整块保存（spec page-4xx-and-open-without-write R4.4）。
+   */
+  const staged = useStagedPrefill({
+    wpId: () => options.wpId.value,
+    label: variant === 'listed' ? 'G14 附注（上市）' : 'G14 附注（国企）',
+    flush: () => { if (!options.isReadonly.value) persist() },
+  })
 
   function loadFromStore(): void {
+    // 重读已存行（或模板空行）会冲掉内存里的回填 ⇒ 不再算暂存
+    staged.clear()
     const raw = options.allResponses.value.get(itemId)?.remark
     if (raw) {
       try {
@@ -127,6 +139,14 @@ export function useG14Disclosure(options: {
       } catch { /* fallback */ }
     }
     rows.value = defaultRows(variant)
+  }
+
+  /** 披露行的保存载荷（persist 与「回填是否改了行」共用） */
+  function rowsPayload(): string {
+    return JSON.stringify(rows.value.map((r) => ({
+      rowKey: r.rowKey, label: r.label, currentAmount: r.currentAmount,
+      priorAmount: r.priorAmount, remark: r.remark,
+    })))
   }
 
   function loadPrefs(): void {
@@ -230,12 +250,8 @@ export function useG14Disclosure(options: {
   }
 
   function persist(): void {
-    options.debouncedSave(itemId, {
-      remark: JSON.stringify(rows.value.map((r) => ({
-        rowKey: r.rowKey, label: r.label, currentAmount: r.currentAmount,
-        priorAmount: r.priorAmount, remark: r.remark,
-      }))),
-    })
+    staged.clear()
+    options.debouncedSave(itemId, { remark: rowsPayload() })
     options.debouncedSave(noteItemId, { remark: noteText.value })
     publishNoteDebounced()
   }
@@ -336,6 +352,7 @@ export function useG14Disclosure(options: {
    * `pullLatestAdjudicated({ persist: false })`：同一回填只改内存、不保存（spec note-pull-followup-closure R1）。
    */
   function pullLatestAdjudicated(opts: { persist?: boolean } = {}): void {
+    const before = opts.persist === false ? rowsPayload() : null
     const amt = options.allResponses.value.get('G14-1-adjudicated-amount')?.conclusion
     if (amt != null) {
       adjudicatedAmount.value = parseNum(amt)
@@ -374,6 +391,8 @@ export function useG14Disclosure(options: {
         if (opts.persist !== false) persist()
       } catch { /* ignore */ }
     }
+    // 只改内存且确实改了行 ⇒ 登记暂存
+    if (before !== null && rowsPayload() !== before) staged.mark()
   }
 
   async function generateAiConclusion(): Promise<void> {

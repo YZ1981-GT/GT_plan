@@ -19,7 +19,7 @@ import type { Ref } from 'vue'
 import { api } from '@/services/apiProxy'
 import type { ChecklistResponse } from './useF1FormData'
 
-const F1_DETAIL_ITEM_ID = 'F1-det-rows'
+export const F1_DETAIL_ITEM_ID = 'F1-det-rows'
 
 /**
  * 纯函数：判定 F1-2 明细是否为空（可 seed）。
@@ -43,6 +43,8 @@ export interface UseF1DetailAutoSeedOptions {
   allResponses: Ref<Map<string, ChecklistResponse>>
   /** 重新拉取 checklist 全量，使跨 sheet / 附注级联刷新 */
   reloadAll: () => Promise<void>
+  /** 归集结果只写进内存（没落库）时调用：宿主据此登记「带入未保存」（spec page-4xx-and-open-without-write R4.4） */
+  onStaged?: () => void
 }
 
 /**
@@ -55,7 +57,7 @@ export interface UseF1DetailAutoSeedOptions {
 export async function autoSeedF1DetailFromAux(
   opts: UseF1DetailAutoSeedOptions,
 ): Promise<boolean> {
-  const { wpId, projectId, isReadonly, allResponses, reloadAll } = opts
+  const { wpId, projectId, isReadonly, allResponses, reloadAll, onStaged } = opts
   if (isReadonly.value) return false
   if (!wpId.value) return false
 
@@ -79,6 +81,7 @@ export async function autoSeedF1DetailFromAux(
         item_id: F1_DETAIL_ITEM_ID,
         remark: JSON.stringify(merged),
       } as ChecklistResponse)
+      onStaged?.()
       return true
     }
     await reloadAll()

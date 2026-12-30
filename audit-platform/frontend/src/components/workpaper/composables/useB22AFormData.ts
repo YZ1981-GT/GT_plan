@@ -15,6 +15,7 @@
 import { ref, computed, onScopeDispose, type Ref, type ComputedRef } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { useStagedPrefill } from '../sync/stagedPrefill'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -39,6 +40,8 @@ export function useB22AFormData(wpId: Ref<string>) {
   const allResponses = ref<Map<string, ChecklistResponse>>(new Map())
   const loading = ref(false)
   const saving = ref(false)
+  /** 保存成功次数：宿主据此建版本快照（只看 saving 由真变假会把失败的保存也算上） */
+  const savedCount = ref(0)
 
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   let pendingSave = false
@@ -97,8 +100,10 @@ export function useB22AFormData(wpId: Ref<string>) {
 
   // ─── Save ────────────────────────────────────────────────────────────────
 
-  async function doSave(items: ChecklistItem[]): Promise<void> {
-    if (!wpId.value || items.length === 0) return
+  /** 保存；成功（或没有可存的）返回 true，失败已提示、返回 false */
+  async function doSave(items: ChecklistItem[]): Promise<boolean> {
+    if (items.length === 0) return true
+    if (!wpId.value) return false
     saving.value = true
     try {
       // 注意：不要传 project_id（wpId 不是 project_id，传错会触发 422 project_mismatch）。
@@ -111,11 +116,14 @@ export function useB22AFormData(wpId: Ref<string>) {
           wp_ref: item.wp_ref || null,
         })),
       })
+      savedCount.value += 1
+      return true
     } catch (err: any) {
       const msg = err?.message || ''
       if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
         ElMessage.error('保存失败')
       }
+      return false
     } finally {
       saving.value = false
     }
@@ -124,13 +132,26 @@ export function useB22AFormData(wpId: Ref<string>) {
   /**
    * 打开时生成、还没保存的条目（旧 IT 数据迁移结果等）。只写 Map 并登记，
    * 本底稿第一次用户写时一起保存（spec page-4xx-and-open-without-write R2）。
+   * 只在可编辑时产生（宿主打开时 `!isReadonly` 才迁移；签字复核本身是一次立即保存，会先带走暂存）。
    */
   const staged = new Map<string, ChecklistItem>()
+  /** 标题栏提示「有带入数据未保存」，点「保存带入的数据」或切在线编辑前只存暂存条目（R4.4） */
+  const migrationStaged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'B22A 控制矩阵',
+    flush: saveStagedOnly,
+  })
   function stage(items: ChecklistItem[]): void {
     for (const it of items) {
       allResponses.value.set(it.item_id, { ...it })
       staged.set(it.item_id, it)
     }
+    if (items.length > 0) migrationStaged.mark()
+  }
+  /** 暂存已随保存带走（整表保存 / 取出） */
+  function dropStaged(): void {
+    staged.clear()
+    migrationStaged.clear()
   }
   /** 取出暂存条目（取 Map 当前值），排除本次已带上的 */
   function takeStaged(exclude: Set<string>): ChecklistItem[] {
@@ -140,8 +161,16 @@ export function useB22AFormData(wpId: Ref<string>) {
       const cur = allResponses.value.get(id)
       if (cur) out.push(cur)
     }
-    staged.clear()
+    dropStaged()
     return out
+  }
+  /** 只存暂存条目（不动防抖：防抖到点整表保存照常）；没存上就放回并抛错，提示条保留 */
+  async function saveStagedOnly(): Promise<void> {
+    const items = takeStaged(new Set())
+    if (await doSave(items)) return
+    for (const it of items) staged.set(it.item_id, it)
+    migrationStaged.mark()
+    throw new Error('保存失败')
   }
 
   /** 立即保存指定 items（Conclusion/Element_Score 变更、签字操作用） */
@@ -163,7 +192,7 @@ export function useB22AFormData(wpId: Ref<string>) {
     saveTimer = setTimeout(() => {
       saveTimer = null
       pendingSave = false
-      staged.clear()
+      dropStaged()
       const items = Array.from(allResponses.value.values())
       doSave(items)
     }, 2000)
@@ -177,7 +206,7 @@ export function useB22AFormData(wpId: Ref<string>) {
     }
     if (pendingSave) {
       pendingSave = false
-      staged.clear()
+      dropStaged()
       const items = Array.from(allResponses.value.values())
       doSave(items)
     }
@@ -280,6 +309,7 @@ export function useB22AFormData(wpId: Ref<string>) {
     allResponses,
     loading,
     saving,
+    savedCount,
     // 方法
     loadAll,
     loadPriorYear,

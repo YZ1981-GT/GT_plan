@@ -451,6 +451,8 @@ const {
   flushSeed,
 } = useK2Adjudication(allResponsesRef as any, {
   prefill: toRef(props, 'prefill') as any,
+  wpId: toRef(props, 'wpId'),
+  isReadonly: toRef(props, 'isReadonly'),
   onSave: (itemId: string, value: any) => {
     emit('save', itemId, value)
   },

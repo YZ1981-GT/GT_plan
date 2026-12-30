@@ -19,6 +19,7 @@
  */
 import { ref, computed, watch, onBeforeUnmount, type Ref, type ComputedRef } from 'vue'
 import { registerPendingFlusher } from '@/components/workpaper/sync/pendingWrites'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { D4_MAIN_REVENUE_STANDARD, D4_OTHER_REVENUE_STANDARD, isMainRevenueCode, isOtherRevenueCode } from './d4AccountScope'
 import { D4_ADJ_ROWS_SPEC, D4_ADJ_PREFIX } from './d4AdjudicationRows'
@@ -218,8 +219,13 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
   /**
    * 行清单在内存里变了、还没保存（打开时的派生行同步 / 旧格式迁移）。下一次保存（flushSave 读 Map 当前值）
    * 自然带上；切在线编辑前（flushPendingSave）单独落一次，在线编辑投影读 `D4-1-rows`（spec page-4xx-and-open-without-write R2）。
+   * 登记在 stagedPrefill：标题栏提示「有带入数据未保存」，点「保存带入的数据」也落这一份（R4.4）。
    */
-  let rowListUnsaved = false
+  const rowListStaged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'D4 审定表',
+    flush: () => { if (!readonly.value) flushSave() },
+  })
   const eventListeners: Array<{ event: string; handler: (e: Event) => void }> = []
 
   // ─── Dynamic rows state ──────────────────────────────────────────────
@@ -249,7 +255,7 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
       dynamicRows.value = migrated.rows
       // 迁移结果先放内存，随第一次保存（或切在线编辑）落库（spec page-4xx-and-open-without-write R2）
       putRowList(migrated.rows)
-      rowListUnsaved = true
+      rowListStaged.mark()
       // 迁移字段值
       for (const [key, val] of Object.entries(migrated.fieldValues)) {
         responses.set(key, { item_id: key, conclusion: null, remark: val } as any)
@@ -262,7 +268,7 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     dynamicRows.value = resolved.rows
     if (resolved.migrated) {
       putRowList(resolved.rows)
-      rowListUnsaved = true
+      rowListStaged.mark()
     }
   }
 
@@ -896,7 +902,7 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
       // 行清单重写（会把 stored + derivedSnapshot 一并刷进行对象，见 persistRowList/rowListReader）。
       // 只写内存：打开 / 上游变化不排保存，随下一次用户保存或切在线编辑落库（spec page-4xx-and-open-without-write R2）
       putRowList(dynamicRows.value)
-      rowListUnsaved = true
+      rowListStaged.mark()
     }
   }
 
@@ -923,7 +929,7 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     persistRowList(dynamicRows.value)
   }
 
-  // watch 派生源：D4-2/D4-3 变化 → 派生行重算 → 同步进 store（只写内存，见 rowListUnsaved）。
+  // watch 派生源：D4-2/D4-3 变化 → 派生行重算 → 同步进 store（只写内存，见 rowListStaged）。
   watch(
     [crossSheetMainRows, crossSheetOtherRows],
     () => { syncDerivedRowsIntoStore() },
@@ -1380,7 +1386,7 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
   }
 
   function flushSave(): void {
-    rowListUnsaved = false
+    rowListStaged.clear()
     try {
       const items = [
         allResponses.value.get(rowsItemId(D4_ADJ_ROWS_SPEC)),
@@ -1391,10 +1397,13 @@ export function useD4Adjudication(options: UseD4AdjudicationOptions) {
     } catch { /* silent */ }
   }
 
-  /** 切在线编辑前：冲刷防抖；没有防抖但派生行只在内存里时也落一次（投影读 `D4-1-rows`） */
+  /**
+   * 切在线编辑前：只冲刷防抖（写入屏障守卫要求 pending-only）。派生行只在内存里时由 `rowListStaged`
+   * 登记的屏障 flusher 补存（投影读 `D4-1-rows`）。
+   */
   function flushPendingSave(): void {
-    if (!debounceTimer && !(rowListUnsaved && !readonly.value)) return
-    if (debounceTimer) clearTimeout(debounceTimer)
+    if (!debounceTimer) return
+    clearTimeout(debounceTimer)
     debounceTimer = null
     flushSave()
   }

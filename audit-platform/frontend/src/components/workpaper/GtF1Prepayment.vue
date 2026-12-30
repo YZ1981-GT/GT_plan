@@ -208,7 +208,8 @@ import { useF1FormData } from './composables/useF1FormData'
 import { useF1CrossSheet } from './composables/useF1CrossSheet'
 import { useWorkpaperReviewThreads } from './composables/useWorkpaperReviewThreads'
 import { useF1AgingScope } from './composables/useF1AgingScope'
-import { autoSeedF1DetailFromAux } from './composables/useF1DetailAutoSeed'
+import { F1_DETAIL_ITEM_ID, autoSeedF1DetailFromAux } from './composables/useF1DetailAutoSeed'
+import { useStagedPrefill } from './sync/stagedPrefill'
 import { useF1DualMode } from './composables/useF1DualMode'
 import { WorkpaperRuntimeContextKey, type WorkpaperRuntimeContext } from './composables/useWorkpaperScaffold'
 import { useHostApplicableStandards } from './composables/hostApplicableStandards'
@@ -356,9 +357,31 @@ const formData = useF1FormData({
 const {
   allResponses,
   loadAll,
-  saveImmediate: rawSaveImmediate,
-  debouncedSave,
+  saveImmediate: formSaveImmediate,
+  debouncedSave: formDebouncedSave,
 } = formData
+
+/**
+ * 打开时四表库自动归集的 F1-2 明细只进内存（persist=false）：登记在 stagedPrefill，标题栏提示
+ * 「有带入数据未保存」，点「保存带入的数据」或切在线编辑前整表保存；F1-2 第一次编辑整表保存时清除（R4.4）。
+ */
+const detailSeedStaged = useStagedPrefill({
+  wpId: () => props.wpId,
+  label: 'F1-2 明细',
+  flush: async () => {
+    if (isReadonly.value) return
+    const raw = allResponses.value.get(F1_DETAIL_ITEM_ID)?.remark
+    if (raw) await formSaveImmediate(F1_DETAIL_ITEM_ID, { remark: raw })
+  },
+})
+function rawSaveImmediate(...args: Parameters<typeof formSaveImmediate>): ReturnType<typeof formSaveImmediate> {
+  if (args[0] === F1_DETAIL_ITEM_ID) detailSeedStaged.clear()
+  return formSaveImmediate(...args)
+}
+function debouncedSave(...args: Parameters<typeof formDebouncedSave>): void {
+  if (args[0] === F1_DETAIL_ITEM_ID) detailSeedStaged.clear()
+  formDebouncedSave(...args)
+}
 
 const runtime = inject(WorkpaperRuntimeContextKey, null)
 // 显式按运行时版本工具栏的子集声明：两个来源的 wrapSaveImmediate 泛型签名不同，联合类型上不可调用
@@ -528,6 +551,7 @@ async function selfLoad() {
       isReadonly,
       allResponses,
       reloadAll: () => loadAll(),
+      onStaged: () => detailSeedStaged.mark(),
     })
   } catch (err) {
     console.warn('[GtF1Prepayment] selfLoad failed:', err)

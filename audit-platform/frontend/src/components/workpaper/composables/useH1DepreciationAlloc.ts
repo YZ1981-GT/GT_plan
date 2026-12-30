@@ -15,6 +15,7 @@
 import { ref, computed, watch, type Ref } from 'vue'
 import type { ChecklistItem } from './useH1FormData'
 import type { CounterpartAmount, CounterpartField } from './h1DepAllocCounterpartPull'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -161,16 +162,28 @@ export function useH1DepreciationAlloc(
     crossSheetDepTotal?: Ref<number>
     onSave?: (itemId: string, value: any) => void
     onPublishEvent?: (event: string, payload: any) => void
+    /** 只读态：「保存带入的数据」不补存 */
+    isReadonly?: Ref<boolean>
   },
 ) {
   /** 打开时自动拉到、还没保存的对方底稿数（随本页第一次用户写一起保存） */
   let pendingCounterpart: CounterpartSnapshot | null = null
+  /**
+   * 同 pendingCounterpart，登记在 stagedPrefill：标题栏提示「有带入数据未保存」，点「保存带入的数据」补存
+   * （spec page-4xx-and-open-without-write R4.4）。
+   */
+  const counterpartStaged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'H1-13 折旧分配',
+    flush: () => { if (!options?.isReadonly?.value) flushPending() },
+  })
 
   /** 补存打开时只进了内存的改动；`skipId` 是本次正要保存的键（不重复存） */
   function flushPending(skipId?: string): void {
     if (!pendingCounterpart) return
     const snap = pendingCounterpart
     pendingCounterpart = null
+    counterpartStaged.clear()
     if (skipId !== COUNTERPART_KEY) options?.onSave?.(COUNTERPART_KEY, snap)
   }
 
@@ -222,6 +235,7 @@ export function useH1DepreciationAlloc(
     }
     // 库里已有（别处保存过）就以库为准
     pendingCounterpart = null
+    counterpartStaged.clear()
     try {
       const parsed = JSON.parse(raw) as CounterpartSnapshot
       counterpartSnapshot.value = parsed ?? {}
@@ -501,8 +515,10 @@ export function useH1DepreciationAlloc(
     }
     counterpartSnapshot.value = next
     counterpartPulledAt.value = next._pulledAt!
-    if (opts?.persist === false) pendingCounterpart = next
-    else save(COUNTERPART_KEY, next)
+    if (opts?.persist === false) {
+      pendingCounterpart = next
+      counterpartStaged.mark()
+    } else save(COUNTERPART_KEY, next)
   }
 
   // 兼容旧 API 命名

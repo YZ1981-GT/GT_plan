@@ -14,6 +14,7 @@
 import { ref, computed, onScopeDispose, type Ref, type ComputedRef } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
+import { useStagedPrefill } from '../sync/stagedPrefill'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -49,10 +50,20 @@ export interface Tab4State {
 
 // ─── Composable ──────────────────────────────────────────────────────────────
 
-export function useB50FormData(wpId: Ref<string>, projectId?: Ref<string | undefined>) {
+export function useB50FormData(
+  wpId: Ref<string>,
+  projectId?: Ref<string | undefined>,
+  /**
+   * 只读判定（含已审批）。传了才登记「带入未保存」提示：宿主打开时不论只读都会暂存预置默认值，
+   * 不知道只读就补存，只读查看者切在线编辑时会写库。
+   */
+  isReadonly?: () => boolean,
+) {
   const allResponses = ref<Map<string, ChecklistResponse>>(new Map())
   const loading = ref(false)
   const saving = ref(false)
+  /** 保存成功次数：宿主据此建版本快照（只看 saving 由真变假会把失败的保存也算上） */
+  const savedCount = ref(0)
 
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   let pendingSave = false
@@ -61,6 +72,10 @@ export function useB50FormData(wpId: Ref<string>, projectId?: Ref<string | undef
    * 第一次用户写时并进同一批保存（spec page-4xx-and-open-without-write R2.2）。
    */
   const staged = new Map<string, ChecklistItem>()
+  /** 标题栏提示「有带入数据未保存」，点「保存带入的数据」或切在线编辑前只存暂存值（R4.4） */
+  const presetStaged = isReadonly
+    ? useStagedPrefill({ wpId: () => wpId.value, label: 'B50 风险矩阵', flush: saveStagedOnly })
+    : null
 
   // ─── Load ────────────────────────────────────────────────────────────────
 
@@ -97,10 +112,19 @@ export function useB50FormData(wpId: Ref<string>, projectId?: Ref<string | undef
       staged.set(item.item_id, item)
       allResponses.value.set(item.item_id, { ...item })
     }
+    if (items.length > 0 && !isReadonly?.()) presetStaged?.mark()
   }
 
-  async function doSave(items: ChecklistItem[]): Promise<void> {
-    if (!wpId.value || items.length === 0) return
+  /** 只存暂存值（不动防抖：防抖到点整表保存照常）；只读不写；没存上抛错，提示条保留 */
+  async function saveStagedOnly(): Promise<void> {
+    if (isReadonly?.() || staged.size === 0) return
+    if (!(await doSave([]))) throw new Error('保存失败')
+  }
+
+  /** 保存（暂存值一并带上）；成功（或没有可存的）返回 true，失败已提示、返回 false */
+  async function doSave(items: ChecklistItem[]): Promise<boolean> {
+    if (items.length === 0 && staged.size === 0) return true
+    if (!wpId.value) return false
     // 暂存值先并进来；同一条目以本次用户写为准
     const stagedIds = [...staged.keys()]
     const batch = new Map<string, ChecklistItem>(staged)
@@ -117,12 +141,16 @@ export function useB50FormData(wpId: Ref<string>, projectId?: Ref<string | undef
           wp_ref: item.wp_ref || null,
         })),
       })
+      savedCount.value += 1
       for (const id of stagedIds) staged.delete(id)
+      if (staged.size === 0) presetStaged?.clear()
+      return true
     } catch (err: any) {
       const msg = err?.message || ''
       if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
         ElMessage.error('保存失败')
       }
+      return false
     } finally {
       saving.value = false
     }
@@ -246,6 +274,7 @@ export function useB50FormData(wpId: Ref<string>, projectId?: Ref<string | undef
     allResponses,
     loading,
     saving,
+    savedCount,
     // 方法
     loadAll,
     saveImmediate,

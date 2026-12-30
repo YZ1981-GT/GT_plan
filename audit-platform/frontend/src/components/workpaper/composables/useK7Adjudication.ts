@@ -25,6 +25,7 @@ import {
   calcSubtotal,
 } from './useK7FormulaEngine'
 import { newRowIdentity } from './shared/rowIdentity'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -68,6 +69,10 @@ export interface UseK7AdjudicationParams {
   allResponses: Ref<Map<string, any>>
   prefill?: Ref<Array<{ name: string; code?: string; opening_balance: number; closing_balance: number }> | undefined>
   saveResponse: (field: string, value: any) => Promise<void>
+  /** 所属底稿（标题栏「有带入数据未保存」提示按它归属；不传则提示条不显示） */
+  wpId?: Readonly<Ref<string>>
+  /** 只读时「保存带入的数据」不写 */
+  isReadonly?: Readonly<Ref<boolean>>
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -108,6 +113,15 @@ export function useK7Adjudication(params: UseK7AdjudicationParams) {
   const rows = ref<K7AdjRow[]>([])
   const auditConclusion = ref('')
   const hasSeededPrefill = ref(false)
+  /**
+   * 预填行只进了内存：标题栏提示，点「保存带入的数据」或切在线编辑前走 _persist 补存（R4.4）。
+   * 宿主没传 wpId 时不补存：此时也拿不到只读标志，保持原来「只随用户编辑保存」的行为。
+   */
+  const staged = useStagedPrefill({
+    wpId: () => params.wpId?.value,
+    label: 'K7 审定表',
+    flush: () => { if (params.wpId?.value && !params.isReadonly?.value) _persist() },
+  })
 
   // ─── Load ──────────────────────────────────────────────────────────────────
 
@@ -137,6 +151,7 @@ export function useK7Adjudication(params: UseK7AdjudicationParams) {
       }))
       hasSeededPrefill.value = true
       // 预填只放内存：打开不写库，第一次编辑时随行清单一起保存审定合计（spec page-4xx-and-open-without-write R2）
+      staged.mark()
       auditConclusion.value = getVal(allResponses.value, 'K7-1-audit-conclusion')
       return
     }
@@ -324,6 +339,7 @@ export function useK7Adjudication(params: UseK7AdjudicationParams) {
   // ─── Persist ───────────────────────────────────────────────────────────────
 
   function _persist(): void {
+    staged.clear()
     saveResponse(ITEM_ID_ROWS, { remark: JSON.stringify(rows.value) })
     // 同步审定合计到 allResponses 供 CrossSheet computed 链使用
     saveResponse('K7-1-audited-total', { remark: String(grandTotal.value.audited) })

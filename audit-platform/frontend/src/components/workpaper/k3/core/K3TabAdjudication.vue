@@ -363,6 +363,7 @@ import { useAdjudicationBringIn } from '../../composables/useAdjudicationBringIn
 import AdjudicationBringInDialog from '@/components/adjustment/AdjudicationBringInDialog.vue'
 import http from '@/utils/http'
 import { roundCents } from '@/utils/decimal'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 const props = defineProps<{
   wpId: string
@@ -386,6 +387,21 @@ const tbDataRef = computed(() => props.tbData)
 // 动态账龄段（与K3-2明细表共享同一项目配置）
 const { segments: agingSegments } = useAgingConfig(toRef(props, 'projectId'), 'K3')
 
+/**
+ * 预填格 / 审定合计只进了内存：标题栏提示「有带入数据未保存」，点「保存带入的数据」或切在线编辑前补存（R4.4）。
+ * 须先于 useK3Adjudication 声明：它的预填 watch 在 setup 期立即执行并回调 onSeedStaged。
+ */
+const staged = useStagedPrefill({
+  wpId: () => props.wpId,
+  label: 'K3 审定表',
+  flush: () => {
+    if (props.isReadonly) return
+    noteUserWrite()
+    // 已有过用户写之后、重新载入又放进内存的预填格
+    flushSeed()
+  },
+})
+
 const {
   byNatureRows,
   byAgingRows,
@@ -402,6 +418,7 @@ const {
   prefill: toRef(props, 'prefill') as any,
   saveResponse: handleSaveItem,
   agingSegments,
+  onSeedStaged: () => staged.mark(),
 })
 
 const { writebackTB, debouncedSave } = useK3FormData({
@@ -455,6 +472,11 @@ const AUDITED_TOTAL_ID = 'K3-1-audited-total'
 let userWrote = false
 /** 合计在内存里变过、还没保存（setup 时预填已算出合计、watch 看不到这次变化，先比一次已存值） */
 let totalUnsaved = props.allResponses.get(AUDITED_TOTAL_ID)?.remark !== String(natureSubtotal.value.audited)
+/** 内存里的合计与原值不同才提示（原值为空、合计为 0 = 没有带入数据） */
+function markTotalIfBrought(prev: unknown, total: number) {
+  if (prev == null || prev === '' ? total !== 0 : String(prev) !== String(total)) staged.mark()
+}
+markTotalIfBrought(props.allResponses.get(AUDITED_TOTAL_ID)?.remark, natureSubtotal.value.audited)
 function saveAuditedTotal(total: number) {
   props.allResponses.set(AUDITED_TOTAL_ID, { item_id: AUDITED_TOTAL_ID, conclusion: null, remark: String(total) })
   debouncedSave(AUDITED_TOTAL_ID, { remark: String(total) })
@@ -467,6 +489,7 @@ function noteUserWrite() {
     totalUnsaved = false
     saveAuditedTotal(natureSubtotal.value.audited)
   }
+  staged.clear()
 }
 
 watch(
@@ -475,8 +498,10 @@ watch(
     if (userWrote) {
       saveAuditedTotal(total)
     } else {
+      const prev = props.allResponses.get(AUDITED_TOTAL_ID)?.remark
       props.allResponses.set(AUDITED_TOTAL_ID, { item_id: AUDITED_TOTAL_ID, conclusion: null, remark: String(total) })
       totalUnsaved = true
+      markTotalIfBrought(prev, total)
     }
   },
   { immediate: false },

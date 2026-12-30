@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import { useD4Adjudication } from '../useD4Adjudication'
 import { flushPendingWrites } from '../../sync/pendingWrites'
+import { saveStagedPrefill, stagedPrefillLabels } from '../../sync/stagedPrefill'
 import type { ChecklistResponse } from '../useD4FormData'
 
 vi.mock('element-plus', () => ({
@@ -82,6 +83,20 @@ describe('D4-1 打开不写库', () => {
       await flushPendingWrites()
       expect(batches).toHaveLength(1)
     } finally { dispose() }
+  })
+
+  it('标题栏提示：打开后登记「D4 审定表」有带入未保存；点保存落一次后消失（R4.4）', async () => {
+    const { batches, dispose } = setup()
+    try {
+      await nextTick()
+      expect(stagedPrefillLabels('wp1')).toEqual(['D4 审定表'])
+      expect(stagedPrefillLabels('wp-other')).toEqual([])
+      await saveStagedPrefill('wp1')
+      expect(batches).toHaveLength(1)
+      expect(batches[0]).toContain('D4-1-rows')
+      expect(stagedPrefillLabels('wp1')).toEqual([])
+    } finally { dispose() }
+    expect(stagedPrefillLabels('wp1'), '页签卸载后登记应注销').toEqual([])
   })
 
   it('用户第一次编辑：保存里带着派生行', async () => {

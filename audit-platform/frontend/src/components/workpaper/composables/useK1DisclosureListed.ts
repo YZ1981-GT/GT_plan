@@ -54,9 +54,29 @@ import {
 import type { K1StageMovementRow } from './useK1BadDebt'
 import { handleDisclosureSyncError } from './disclosureSyncError'
 import { roundCents } from '@/utils/decimal'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+/**
+ * 披露载荷里全部非零数值（排序后拼接）。打开时取数前后相同 ⇒ 源底稿没有可带入的数据
+ * （只换出了空表骨架；行 id 每次新生成，不能整份比较）。上市 / 国企两版共用。
+ */
+export function k1DisclosureAmountSignature(value: unknown): string {
+  const out: number[] = []
+  const walk = (v: unknown): void => {
+    if (typeof v === 'number') {
+      if (Number.isFinite(v) && Math.abs(v) >= 0.005) out.push(v)
+    } else if (Array.isArray(v)) {
+      v.forEach(walk)
+    } else if (v && typeof v === 'object') {
+      Object.values(v).forEach(walk)
+    }
+  }
+  walk(value)
+  return out.sort((a, b) => a - b).join(',')
 }
 
 export function useK1DisclosureListed(opts: {
@@ -74,6 +94,12 @@ export function useK1DisclosureListed(opts: {
   const noteText = ref('')
 
   const payload = ref<K1ListedDisclosurePayloadV2>(emptyK1ListedPayload())
+  /** 打开时从源底稿取的数只进了内存：标题栏提示，点「保存带入的数据」或切在线编辑前整份保存（R4.4） */
+  const staged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'K1 附注（上市）',
+    flush: () => persistPayload(),
+  })
 
   const noteTarget = computed(() => resolveK1NoteSectionTarget('listed'))
   const isApplicable = computed(() =>
@@ -193,6 +219,7 @@ export function useK1DisclosureListed(opts: {
 
   function persistPayload(): void {
     if (isReadonly.value) return
+    staged.clear()
     onSave?.(K1_DISC_STORAGE_KEY, serializeK1ListedPayload(payload.value))
   }
 
@@ -250,6 +277,7 @@ export function useK1DisclosureListed(opts: {
    */
   function fillFromSources(force = false, persist = true): boolean {
     if (isReadonly.value && !force) return false
+    const before = persist ? '' : k1DisclosureAmountSignature(payload.value)
     payload.value = autoFillFromK1Sources(
       { ...payload.value },
       allResponses.value,
@@ -258,6 +286,7 @@ export function useK1DisclosureListed(opts: {
     )
     lastSyncHint.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
     if (persist) persistPayload()
+    else if (k1DisclosureAmountSignature(payload.value) !== before) staged.mark()
     return true
   }
 

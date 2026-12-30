@@ -276,7 +276,8 @@ import { useChecklistPersistence } from '@/composables/workpaper/useChecklistPer
 import { collectChecklistResponses, toChecklistPatch } from '@/composables/workpaper/checklistPersistenceHelpers'
 import { k1PushNotice, k1PushedItemIds, type K1PushNotice } from './composables/k1FormulaPushNotice'
 import { subscribeProjectEvent } from '@/services/sse/projectEventStream'
-import { autoSeedK1DetailFromAux } from './composables/useK1DetailAutoSeed'
+import { K1_DETAIL_ITEM_ID, autoSeedK1DetailFromAux } from './composables/useK1DetailAutoSeed'
+import { useStagedPrefill } from './sync/stagedPrefill'
 import {
   WorkpaperRuntimeContextKey,
   type WorkpaperRuntimeContext,
@@ -398,6 +399,20 @@ const wpIdRef = computed(() => props.wpId)
 const projectIdRef = computed<string | undefined>(() => props.projectId || undefined)
 const persistence = useChecklistPersistence({ wpId: wpIdRef, projectId: projectIdRef })
 const allResponses = persistence.responses
+
+/**
+ * 打开时四表库自动归集的 K1-2 明细只进内存（persist=false）：登记在 stagedPrefill，标题栏提示
+ * 「有带入数据未保存」，点「保存带入的数据」或切在线编辑前整表保存；K1-2 第一次编辑整表保存时清除（R4.4）。
+ */
+const detailSeedStaged = useStagedPrefill({
+  wpId: () => props.wpId,
+  label: 'K1-2 明细',
+  flush: async () => {
+    if (isReadonly.value) return
+    const raw = allResponses.value.get(K1_DETAIL_ITEM_ID)?.remark
+    if (raw) await persistence.save(K1_DETAIL_ITEM_ID, { remark: raw })
+  },
+})
 const runtime = inject<WorkpaperRuntimeContext | null>(WorkpaperRuntimeContextKey, null)
 
 // ─── 公式推送提示条（SSE formula.pushed）────────────────────────────────────
@@ -564,6 +579,7 @@ async function handleChildSave(itemId: string, value: unknown): Promise<void> {
   if (!props.wpId) return
   try {
     await persistence.save(itemId, toChecklistPatch(value))
+    if (itemId === K1_DETAIL_ITEM_ID) detailSeedStaged.clear()
     runtime?.version.scheduleAutoSnapshot()
     emit('save')
   } catch (error) {
@@ -655,6 +671,7 @@ async function selfLoad(): Promise<void> {
       wpId: props.wpId,
       allResponses: allResponses.value,
       reload: () => persistence.load(),
+      onStaged: () => detailSeedStaged.mark(),
     })
   }
 }

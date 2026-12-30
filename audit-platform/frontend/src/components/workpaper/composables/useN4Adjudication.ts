@@ -19,6 +19,7 @@
  * Item IDs: "N4-1-rows", "N4-1-audited-total", "N4-1-audit-note", "N4-1-audit-conclusion"
  */
 import { ref, computed, watch, type Ref, type ComputedRef } from 'vue'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   parseNum,
@@ -127,6 +128,12 @@ export function useN4Adjudication(params: UseN4AdjudicationParams) {
    * 没存过行清单时要把它再填回去，否则用户保存别的字段时预填数会消失。
    */
   let memorySeed: TbSeedSource | null = null
+  /** 静默带入的数只进了内存：标题栏提示，点「保存带入的数据」或切在线编辑前走 _persist 保存行清单（R4.4） */
+  const staged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'N4 审定表',
+    flush: () => { if (!isReadonly?.value) _persist() },
+  })
 
   function initFromResponses(): void {
     const raw = _getJson(ROWS_KEY)
@@ -134,7 +141,10 @@ export function useN4Adjudication(params: UseN4AdjudicationParams) {
       rows.value = raw.map(_normalizeRow)
     } else {
       rows.value = _buildDefaultRows()
-      if (memorySeed && _fillFromTb(memorySeed).filled > 0) for (const r of rows.value) _recalcRow(r)
+      if (memorySeed && _fillFromTb(memorySeed).filled > 0) {
+        for (const r of rows.value) _recalcRow(r)
+        staged.mark()
+      }
     }
     auditNote.value = _getString(`${ITEM_PREFIX}-audit-note`)
     auditConclusion.value = _getString(`${ITEM_PREFIX}-audit-conclusion`)
@@ -212,6 +222,7 @@ export function useN4Adjudication(params: UseN4AdjudicationParams) {
       for (const r of rows.value) _recalcRow(r)
       if (opts.persist === false) {
         memorySeed = source
+        staged.mark()
       } else {
         isChanged.value = true
         _persist()
@@ -418,6 +429,7 @@ export function useN4Adjudication(params: UseN4AdjudicationParams) {
 
   function _persist(): void {
     if (!onSave) return
+    staged.clear()
     onSave(ROWS_KEY, rows.value)
   }
 

@@ -73,3 +73,45 @@
 - 后端：迁移在一次性 PG 库上跑通 + 守卫；经理看板裁剪测试（照 `test_wp_progress_overdue_trim.py`）。
 - 前端：`vitest related` 覆盖改动文件；区域类型检查 0 错误。
 - 浏览器：拦截巡检医疗器械全量 + 和平药房全量，写库请求 0、4xx 只剩登记的正常项。共享库指纹（两项目 `checklist_responses` 行数与最大更新时间、`workpaper_snapshots` 行数）巡检前后一致。
+
+## 5 复盘遗留修复（R4）
+
+### 5.1 A14-2
+
+根因：`guidance_runtime_facts.normalize_render_sheet_facts` 用去掉全部空白的页签名做身份判重，A14-2 的两张页签归一后同名 ⇒ `ValueError` ⇒ 按页签 422、整本 503。带尾随空格那张是 A14-4 拷贝残留（`a7_a15_xlsx_audit.json`、`A14-2.yaml` 注释都记过），7 张 A14-2 底稿在 checklist_responses 都是 0 行。
+
+修法：`wp_code_overrides.json` 加复合键 `A14-2-A14-2企业层面控制缺陷评价   ` → `skip`（render-config 已有的 `{wp_code}-{sheet_name}` 判据），不改编制指引的「歧义一律拒绝」规则。不选「改判重规则」：身份链上 10 处都绑归一名，改动面大且会放松全平台的歧义拒绝；不选「改模板页签名」：要重新种子化归类表、已有实例对不上。守卫扫模板库全部 xlsx（`xl/workbook.xml` 读页签名，跳过 `_reference`），归一后重名的组里至多一张未被跳过。
+
+### 5.2 空底稿文件
+
+`_resolve_template_path` 与 `resolve_wp_file` 只判 `is_file()`，0 字节也算命中 ⇒ 不回退模板库。两处都加「大小 > 0」：xlsx / docx 都是 zip，0 字节不可能是有效文件。WOPI 写入（`_resolve_put_target`）在「已存在」分支拿不到路径时走「首次保存」分支，归一后仍是同一路径，可正常覆盖写。存量 25 个 0 字节文件不动（行为与「文件不存在」的 482 张一致）。
+
+### 5.3 L2 披露页签
+
+宿主按页签 `v-if` 渲染，披露页签与 L2-2 明细不会同时挂载 ⇒ 需要跨页签的编辑信号。`useL2FormData` 模块级记「每张底稿 L2-2 明细保存成功的次数」，`_doSave` 的 PUT 成功且条目含 `L2-L2-2-rows` 时加一；披露页签按 `(底稿, 版本)` 记已同步到的次数，挂载时和次数变化时若有新的保存，就 `noteUserEdit()`（挂载后再变化时先重新载入）。只在内存里，刷新页面后要靠平台刷新同步，与其他页签一致。
+
+### 5.4 未保存的带入数据
+
+新模块 `components/workpaper/sync/stagedPrefill.ts`：
+
+- `useStagedPrefill({ wpId, label, flush })` 返回 `{ mark, clear, active }`。宿主在把带入值写进内存时 `mark()`，在自己的补存函数里 `clear()`。登记随 effect scope 注销；同时登记一个写入屏障 flusher（有暂存时调 `flush`），切在线编辑时先保存。
+- `stagedPrefillLabels(wpId)`：当前有暂存的宿主标签（响应式，版本号 + 各登记的 `active`）。
+- `saveStagedPrefill(wpId)`：依次调有暂存的 `flush`，再 `flushPendingWrites()` 等防抖与在途写入结束；失败汇总原因抛出。
+
+外壳：`views/workpaper-editor/StagedPrefillBanner.vue`，挂在 HTML 渲染分支的标题栏下方。WorkpaperEditor 只加一行引用（行数门）。
+
+接入的宿主（每处只在既有暂存点加 `mark()`、在既有补存函数里加 `clear()`）：K1 审定 / K1-8 测算 / K1 两版附注 / K2 / K3 / K7~K13 审定 / K12·K13 两版附注、N4、G8~G14 与 H10 审定的试算表取数、G12·G13·G14·G1·G2·G6·I3 附注回填、H1-1 / H1-2、H10-3、D1-15、D4、B22A、B22B 控制矩阵旧格式迁移、B50、C2~C15 偏差页、F1-4、F1 / K1 辅助余额种子、H1-13 / H8-9 / I1-9 分配表。不接：只改显示、不需要保存的派生值（D3/D5/D6/D7 派生格、H3-12 被审计单位、C24 序时账、F2 裁空行、M5）。
+
+> 实施后更新（2026-12-30）：G6 没接（暂存在 `G6TabDisclosureSOE` 自己的 `applySourceRows` 里，本轮未改）；G1-2 / G3-2 明细没有暂存值、`CControlTestSubPage` 打开不计算，不需要接。B22B 控制矩阵的旧格式迁移原先打开就整表保存，任务 19 核实 B50 时发现，改为登记暂存。
+
+守卫：清单里每个文件都调 `useStagedPrefill(`，且 `mark(` 与 `clear(` 都出现。
+
+### 5.5 B50 真实保存暴露的问题（任务 19）
+
+1. 「保存带入的数据」第一次就 422：`checklist_responses.py` 的 B50 结论白名单原先只收 H/M/L、Y/N 和风险因素来源，页面下拉还写业务循环（D~N、`pervasive`）、类别、拟信赖程度、应对方案、风险因素类型、影响层次、来源「函证」，一保存整批 422。白名单按页面选项补齐；守卫 `test_checklist_conclusion_options_whitelisted.py` 加 B50（选项读前端常量数组）。
+2. 保存失败也建快照：B50 / B22A / B22B 两张 / B22C 五个宿主监听 `saving` 由真变假排自动快照，422 后照样建出「无变更」快照，挤掉旧版本。composable 加 `savedCount`（PUT 成功才加一），宿主改 `watch(savedCount)`。
+3. 其他宿主（G8 / G10 / G12 / G14 / H10 等）在编辑时就排快照、不看保存结果，逐个改面太大。后端 `VersionTrailService.create_snapshot` 统一兜住：`snapshot_type='auto'`（编辑后自动快照）且与上一份内容相同（按 item_id 比较 conclusion / remark / wp_ref）时不再新建、不做生命周期清理，返回上一份的元数据。手动、导入前、抽凭、签字、状态变更快照不受影响。
+
+### 5.6 数据清理
+
+医疗器械（52c04ed1）12-30 03:44~05:03 的写入只有插入、没有改动更早的行：checklist_responses 426 行（C24 316 + 其余 17 张 110）、workpaper_snapshots 18 个；同窗口还有 2 次离屏附注刷新（改了 44 节附注、626 条值来源）。删检查表行与快照前整行写 jsonl 备份；删后跑统一刷新，附注与值来源按清理后的数据重算。

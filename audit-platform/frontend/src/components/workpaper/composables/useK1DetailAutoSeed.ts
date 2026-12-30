@@ -60,8 +60,10 @@ export async function autoSeedK1DetailFromAux(opts: {
   wpId: string
   allResponses: Map<string, any>
   reload: () => Promise<void>
+  /** 归集结果只写进内存（没落库）时调用：宿主据此登记「带入未保存」（spec page-4xx-and-open-without-write R4.4） */
+  onStaged?: () => void
 }): Promise<AutoSeedK1DetailResult> {
-  const { wpId, allResponses, reload } = opts
+  const { wpId, allResponses, reload, onStaged } = opts
   if (!wpId || !shouldAutoSeedK1Detail(allResponses)) {
     return { imported: 0, skipped: true }
   }
@@ -80,6 +82,7 @@ export async function autoSeedK1DetailFromAux(opts: {
           item_id: K1_DETAIL_ITEM_ID,
           remark: JSON.stringify(body.merged_rows),
         })
+        onStaged?.()
       } else {
         await reload()
       }

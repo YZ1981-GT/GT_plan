@@ -27,6 +27,7 @@ import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
 import { eventBus } from '@/utils/eventBus'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 export interface H10AdjudicationRow {
   rowKey: string
@@ -69,6 +70,15 @@ export function useH10Adjudication(opts: {
   const auditConclusion = ref('')
   const aiLoading = ref(false)
   const collapsedGroups = ref<Record<string, boolean>>({})
+  /**
+   * 打开页签从试算表取到、还没保存的试算平衡表数（loadTrialBalanceFromApi(false)）。登记在 stagedPrefill：
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」与「刷新TB」一样保存（spec page-4xx-and-open-without-write R4.4）。
+   */
+  const tbStaged = useStagedPrefill({
+    wpId: () => opts.wpId.value,
+    label: 'H10 审定表',
+    flush: () => updateTrialBalance(trialBalanceAmount.value),
+  })
 
   const detail = useH10Detail({
     allResponses: opts.allResponses,
@@ -81,6 +91,8 @@ export function useH10Adjudication(opts: {
   }, { immediate: true })
   watch(() => opts.allResponses.value.get(ITEM_ID_TB)?.remark, (v) => {
     trialBalanceAmount.value = parseNum(v)
+    // 已存值覆盖了内存里的取数结果
+    tbStaged.clear()
   }, { immediate: true })
   watch(() => opts.allResponses.value.get(ITEM_ID_NOTE)?.conclusion, (v) => {
     auditNote.value = v ?? ''
@@ -223,6 +235,7 @@ export function useH10Adjudication(opts: {
 
   function updateTrialBalance(value: number): void {
     if (opts.isReadonly.value) return
+    tbStaged.clear()
     trialBalanceAmount.value = value
     opts.debouncedSave(ITEM_ID_TB, { remark: String(value) })
   }
@@ -442,7 +455,10 @@ export function useH10Adjudication(opts: {
       if (!pl.found) return
       // 打开页签取数只更新显示；「刷新TB」才保存（spec page-4xx-and-open-without-write R2）
       if (persist) updateTrialBalance(pl.credit - pl.debit)
-      else trialBalanceAmount.value = pl.credit - pl.debit
+      else {
+        trialBalanceAmount.value = pl.credit - pl.debit
+        if (trialBalanceAmount.value !== parseNum(opts.allResponses.value.get(ITEM_ID_TB)?.remark)) tbStaged.mark()
+      }
     } catch { /* optional */ }
   }
 

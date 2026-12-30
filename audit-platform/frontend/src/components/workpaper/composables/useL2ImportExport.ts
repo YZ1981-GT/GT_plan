@@ -20,6 +20,7 @@
 import { ref, type Ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import http from '@/utils/http'
+import { noteL2DetailWritten } from './l2DetailEditSignal'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -234,6 +235,9 @@ export function useL2ImportExport(options: UseL2ImportExportOptions) {
         rowCount: data?.imported_count ?? data?.row_count ?? 0,
         warning: data?.warning,
       }
+
+      // 导入明细也算用户写：披露页签打开时放行一次附注同步（spec page-4xx-and-open-without-write R4.3）
+      if (!sheet || sheet === 'L2-2') noteL2DetailWritten(wpId.value)
 
       let msg = `成功导入 ${result.rowCount} 行数据`
       if (result.warning) {

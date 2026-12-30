@@ -23,6 +23,7 @@ import {
 import { useG14Detail, type G14DetailRow } from './useG14Detail'
 import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 export interface G14AdjudicationRow {
   rowKey: string
@@ -79,6 +80,15 @@ export function useG14Adjudication(options: UseG14AdjudicationOptions) {
   const publishing = ref(false)
   /** none | found | missing | error */
   const tbFetchStatus = ref<'none' | 'found' | 'missing' | 'error'>('none')
+  /**
+   * 打开页签从试算表取到、还没保存的试算平衡表数（loadTrialBalanceFromApi()）。登记在 stagedPrefill：
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」与「从 TB 取数」一样保存（spec page-4xx-and-open-without-write R4.4）。
+   */
+  const tbStaged = useStagedPrefill({
+    wpId: () => options.wpId.value,
+    label: 'G14 审定表',
+    flush: () => updateTrialBalance(trialBalanceAmount.value),
+  })
 
   const detail = useG14Detail({
     allResponses: options.allResponses,
@@ -93,7 +103,8 @@ export function useG14Adjudication(options: UseG14AdjudicationOptions) {
   )
   watch(
     () => options.allResponses.value.get(ITEM_ID_TB)?.remark,
-    (v) => { trialBalanceAmount.value = parseNum(v) },
+    // 已存值覆盖了内存里的取数结果 ⇒ 不再算暂存
+    (v) => { trialBalanceAmount.value = parseNum(v); tbStaged.clear() },
     { immediate: true },
   )
   watch(
@@ -264,6 +275,7 @@ export function useG14Adjudication(options: UseG14AdjudicationOptions) {
 
   function updateTrialBalance(value: number): void {
     if (options.isReadonly.value) return
+    tbStaged.clear()
     trialBalanceAmount.value = value
     options.debouncedSave(ITEM_ID_TB, { remark: String(value) })
   }
@@ -303,7 +315,10 @@ export function useG14Adjudication(options: UseG14AdjudicationOptions) {
       if (amount != null) {
         // 打开页签取数只更新显示；点「从 TB 取数」才保存（spec page-4xx-and-open-without-write R2）
         if (manual) updateTrialBalance(amount)
-        else trialBalanceAmount.value = amount
+        else {
+          trialBalanceAmount.value = amount
+          if (amount !== parseNum(options.allResponses.value.get(ITEM_ID_TB)?.remark)) tbStaged.mark()
+        }
         tbFetchStatus.value = 'found'
         if (manual) ElMessage.success(`已从试算表取数 6702：${amount.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`)
         return true

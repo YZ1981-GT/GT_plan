@@ -48,6 +48,7 @@ import {
   type DynamicAdjRow,
   type DynamicRowPrefillItem,
 } from './shared/dynamicAdjudicationRows'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -103,6 +104,10 @@ export function useK2Adjudication(
     onSave?: (itemId: string, value: any) => void
     /** 删除行时清理该行全部字段键（未提供则只从本地 Map 移除） */
     onRemove?: (itemIds: string[]) => void
+    /** 所属底稿（标题栏「有带入数据未保存」提示按它归属） */
+    wpId?: Readonly<Ref<string>>
+    /** 只读时「保存带入的数据」不写 */
+    isReadonly?: Readonly<Ref<boolean>>
   },
 ) {
   // ─── State ─────────────────────────────────────────────────────────────────
@@ -126,6 +131,12 @@ export function useK2Adjudication(
   let pendingRowDefs = false
   /** 暂存对应的那张 Map */
   let stagedMap: Map<string, any> | null = null
+  /** 标题栏提示「有带入数据未保存」；点「保存带入的数据」或切在线编辑前走 flushSeed 补存（R4.4） */
+  const staged = useStagedPrefill({
+    wpId: () => options?.wpId?.value,
+    label: 'K2 审定表',
+    flush: () => { if (!options?.isReadonly?.value) flushSeed() },
+  })
 
   // ─── 行清单加载 / 持久化 ───────────────────────────────────────────────────
 
@@ -138,6 +149,7 @@ export function useK2Adjudication(
     })
     if (stage) {
       pendingRowDefs = true
+      staged.mark()
       return
     }
     pendingRowDefs = false
@@ -150,6 +162,7 @@ export function useK2Adjudication(
 
   /** 用户第一次写之前调用：把打开时只进了内存的改动补存（取 Map 里的当前值） */
   function flushSeed(): void {
+    staged.clear()
     if (pendingRowDefs) persistRowDefs()
     if (pendingSeedIds.size === 0) return
     const ids = [...pendingSeedIds]
@@ -169,6 +182,8 @@ export function useK2Adjudication(
       stagedMap = allResponses.value
       pendingSeedIds.clear()
       pendingRowDefs = false
+      // 暂存随旧 Map 作废；新 Map 上的迁移 / 预填重放时再登记
+      staged.clear()
     }
     const stored = deserializeRows(readRaw(allResponses.value, ROWS_ITEM_ID))
     if (stored.length > 0) {
@@ -279,8 +294,10 @@ export function useK2Adjudication(
         if (current === Number(value)) continue
       }
       allResponses.value.set(itemId, { item_id: itemId, conclusion: null, remark: value })
-      if (stage) pendingSeedIds.add(itemId)
-      else options?.onSave?.(itemId, value)
+      if (stage) {
+        pendingSeedIds.add(itemId)
+        staged.mark()
+      } else options?.onSave?.(itemId, value)
       touched = true
     }
     return touched

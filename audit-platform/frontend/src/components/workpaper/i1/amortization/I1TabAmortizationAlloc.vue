@@ -523,6 +523,8 @@ const {
 } = useI1AmortizationAlloc({
   allResponses: allResponsesRef,
   amortizationByAsset: amortByAssetRef,
+  wpId: toRef(props, 'wpId'),
+  isReadonly: toRef(props, 'isReadonly'),
   onSave(itemId, value) {
     emit('save', itemId, value)
   },

@@ -143,6 +143,7 @@ import { useRouter } from 'vue-router'
 import { buildNoteJumpRoute, type DisclosureVariant } from '@/views/composables/noteDisclosureReverseJump'
 import http from '@/utils/http'
 import { useDisclosureAutoSync } from '../../composables/useDisclosureAutoSync'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import { K13_NOTE_SECTION, buildK13SyncPayload } from '../../composables/k13NoteSectionMap'
 import {
   K13_DISCLOSURE_CATEGORIES,
@@ -240,9 +241,12 @@ function persistDynamicRow(row: DisclosureRow): void {
  * @source 订阅审定事件 + 调整创建事件 K13（buildAdjAuditedMap、applyAutoFill）
  */
 function applyAutoFill(silent = false, persist = true): void {
+  const before = new Map(disclosureRows.value.map((r) => [r, amountKey(r)]))
   const res = applyK13AutoFill(disclosureRows.value, props.allResponses, VARIANT, persist
     ? { onFixedFilled: handleRowChange, onDynamicFilled: persistDynamicRow }
     : { onFixedFilled: (row) => stagedRows.add(row), onDynamicFilled: (row) => stagedDynamic.add(row) })
+  // 取到的数与读回的已存值相同 ⇒ 没有新带入的数据，不提示（新追加的动态行不在 before 里，算带入）
+  if (!persist && [...stagedRows, ...stagedDynamic].some((r) => before.get(r) !== amountKey(r))) staged.mark()
   if (!res) {
     if (!silent) ElMessage.warning('未找到 K13-1 审定表数据，请先编制审定表')
     return
@@ -281,10 +285,20 @@ const stagedDynamic = new Set<DisclosureRow>()
 function flushStagedRows(except?: DisclosureRow): void {
   const rows = [...stagedRows]
   stagedRows.clear()
+  staged.clear()
   for (const r of rows) if (r !== except) saveRow(r)
   const dyn = [...stagedDynamic]
   stagedDynamic.clear()
   for (const r of dyn) if (r !== except) persistDynamicRow(r)
+}
+/** 回填行与已存值不同：标题栏提示「有带入数据未保存」，点「保存带入的数据」或切在线编辑前补存（R4.4） */
+const staged = useStagedPrefill({
+  wpId: () => props.wpId,
+  label: 'K13 附注（国企）',
+  flush: () => { if (!props.isReadonly) flushStagedRows() },
+})
+function amountKey(row: DisclosureRow): string {
+  return `${row.currentAmount}|${row.priorAmount}`
 }
 
 /** 逐行保存（不排同步） */

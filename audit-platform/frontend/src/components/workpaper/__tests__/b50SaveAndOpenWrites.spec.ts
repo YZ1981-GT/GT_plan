@@ -132,7 +132,8 @@ describe('GtB50RiskAssessment 接线', () => {
 
   it('载入后先按已存数据重建矩阵，再暂存预置默认值；保存带项目 id', () => {
     expect(src).toMatch(/await loadAll\(\)\s*\n\s*reloadFromData\(\)\s*\n\s*ensurePresetCycleDefaults\(\)/)
-    expect(src).toContain("useB50FormData(wpIdRef, toRef(props, 'projectId'))")
+    // 第三个参数：只读判定（含已审批），「带入未保存」提示据此登记（R4.4）
+    expect(src).toContain("useB50FormData(wpIdRef, toRef(props, 'projectId'), () => isReadonly.value)")
     expect(src).toContain('useB50RiskMatrix(tab3Data, saveImmediate, stage)')
   })
 })

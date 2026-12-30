@@ -35,8 +35,8 @@
 4. 以上都不中且 `allow_template_fallback=True` → `find_template_file_any(wp_code)`
 5. 全不中 → `verdict='missing'`
 
-**恒定后置条件**：返回的 `path` 要么是 `None`，要么 `path.is_file()` 为真。
-绝不返回目录（这是本模块存在的首要理由，`Property 4` 钉死）。
+**恒定后置条件**：返回的 `path` 要么是 `None`，要么 `path.is_file()` 为真且非空。
+绝不返回目录（这是本模块存在的首要理由，`Property 4` 钉死）；0 字节文件按缺失处理。
 
 ## 设计约束
 
@@ -245,7 +245,9 @@ def resolve_wp_file(
     for candidate in _candidates(str(file_path)):
         tried.append(str(candidate))
         try:
-            hit = candidate.is_file()
+            # 0 字节按缺失：xlsx / docx 都是 zip，空文件不可能可读（和平药房 24 个 0 字节占位文件，
+            # spec page-4xx-and-open-without-write R4.2）。
+            hit = candidate.is_file() and candidate.stat().st_size > 0
         except OSError as err:  # 权限 / 路径过长等
             logger.debug("resolve_wp_file: 候选路径检查失败 %s: %s", candidate, err)
             continue

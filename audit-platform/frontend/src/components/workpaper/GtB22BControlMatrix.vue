@@ -54,19 +54,19 @@ const emit = defineEmits<{
 
 const wpIdRef = toRef(props, 'wpId')
 const projectIdRef = toRef(props, 'projectId')
+const isReadonly = computed(() => !!props.readonly)
 
 const {
   rows,
   loading,
   saving,
+  savedCount,
   loadAll,
   addRow,
   removeRow,
   updateField,
   pullFromB22A,
-} = useB22BControlMatrix(wpIdRef, projectIdRef)
-
-const isReadonly = computed(() => !!props.readonly)
+} = useB22BControlMatrix(wpIdRef, projectIdRef, () => isReadonly.value)
 
 // ─── 版本链 + 双模式 + 复核对话 ───────────────────────────────────────────────
 
@@ -117,9 +117,8 @@ provide('getThreadDot', getThreadDot)
 provide('getRowDot', getRowDot)
 
 // 保存完成 → 触发版本快照
-watch(saving, (isSaving, wasSaving) => {
-  if (wasSaving && !isSaving) scheduleAutoSnapshot?.()
-})
+// 按保存成功次数触发：保存失败不建快照
+watch(savedCount, () => { scheduleAutoSnapshot?.() })
 
 // ─── 行操作 ──────────────────────────────────────────────────────────────────
 

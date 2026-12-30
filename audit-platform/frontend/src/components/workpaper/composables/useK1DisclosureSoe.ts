@@ -52,6 +52,8 @@ import {
 import type { K1StageMovementRow } from './useK1BadDebt'
 import { handleDisclosureSyncError } from './disclosureSyncError'
 import { roundCents } from '@/utils/decimal'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
+import { k1DisclosureAmountSignature } from './useK1DisclosureListed'
 
 function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -73,6 +75,12 @@ export function useK1DisclosureSoe(opts: {
   const noteText = ref('')
 
   const payload = ref<K1SoeDisclosurePayloadV2>(emptyK1SoePayload())
+  /** 打开时从源底稿取的数只进了内存：标题栏提示，点「保存带入的数据」或切在线编辑前整份保存（R4.4） */
+  const staged = useStagedPrefill({
+    wpId: () => wpId.value,
+    label: 'K1 附注（国企）',
+    flush: () => persistPayload(),
+  })
 
   const noteTarget = computed(() => resolveK1NoteSectionTarget('soe'))
   const isApplicable = computed(() => isK1DisclosureApplicable('soe', _standards()))
@@ -179,6 +187,7 @@ export function useK1DisclosureSoe(opts: {
 
   function persistPayload(): void {
     if (isReadonly.value) return
+    staged.clear()
     onSave?.(K1_SOE_DISC_STORAGE_KEY, serializeK1SoePayload(payload.value))
   }
 
@@ -221,6 +230,7 @@ export function useK1DisclosureSoe(opts: {
    */
   function fillFromSources(force = false, persist = true): boolean {
     if (isReadonly.value && !force) return false
+    const before = persist ? '' : k1DisclosureAmountSignature(payload.value)
     payload.value = autoFillSoeFromK1Sources(
       { ...payload.value },
       allResponses.value,
@@ -229,6 +239,7 @@ export function useK1DisclosureSoe(opts: {
     )
     lastSyncHint.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
     if (persist) persistPayload()
+    else if (k1DisclosureAmountSignature(payload.value) !== before) staged.mark()
     return true
   }
 

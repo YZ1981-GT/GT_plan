@@ -453,14 +453,17 @@ async def _do_batch_save(
                         detail=f"A1-11 conclusion 值必须为 Y/N/NA/A/B/C 或 null，收到: '{item.conclusion}'",
                     )
             elif item.item_id.startswith("B50-"):
+                # 须覆盖 B50 页面写进 conclusion 的全部下拉值（守卫 test_checklist_conclusion_options_whitelisted）
                 allowed = (
                     "H", "M", "L",
                     "Y", "N", "NA",
-                    "B22A", "B23", "industry", "discussion",
-                    "prior_audit", "management_interview", "other",
-                    "b2_predecessor",
+                    "B22A", "B23", "confirmation", "industry", "discussion",
+                    "prior_audit", "management_interview", "other", "b2_predecessor",
                     "control_env", "management_integrity",
                     "economic_env", "industry_factor",
+                    "D", "E", "F", "G", "I", "J", "K", "pervasive", "scot", "amount_only",
+                    "high", "medium", "low", "none", "substantive", "combined",
+                    "fraud", "error", "going_concern", "fs", "assertion", "both",
                 )
                 if item.conclusion not in allowed:
                     raise HTTPException(

@@ -45,6 +45,7 @@ import {
   type K14WritebackResult,
 } from './k1AdjK11Writeback'
 import { roundCents } from '@/utils/decimal'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 export type { K14WritebackScope, K14WritebackResult }
 export { applyK14NetsToK11 }
@@ -156,6 +157,8 @@ export interface UseK1AdjudicationOpts {
    * K1-1 与 K1-2 档位不一致（R5 / Property 5）。
    */
   agingSegments?: Ref<AgingSegment[]> | ComputedRef<AgingSegment[]>
+  /** 只读时「保存带入的数据」不写（标题栏提示仍显示） */
+  isReadonly?: Readonly<Ref<boolean>>
   onSave?: (itemId: string, value: any) => void
 }
 
@@ -184,10 +187,17 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
   // 打开时的默认组合名称 / 四表预填只写本地 Map 并登记，本表第一次用户写时补存（取 Map 当前值）。
   const stagedIds = new Set<string>()
   let staging = false
+  /** 四表预填只进了内存：标题栏提示「有带入数据未保存」，点「保存带入的数据」或切在线编辑前补存（R4.4） */
+  const staged = useStagedPrefill({
+    wpId: () => opts.wpId.value,
+    label: 'K1 审定表',
+    flush: () => { if (!opts.isReadonly?.value) flushStaged() },
+  })
   function flushStaged(): void {
     if (!stagedIds.size || !rawOnSave) return
     const ids = [...stagedIds]
     stagedIds.clear()
+    staged.clear()
     for (const id of ids) {
       const r = allResponses.value.get(id)
       if (r) rawOnSave(id, { remark: r.remark })
@@ -201,9 +211,9 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     flushStaged()
     rawOnSave(itemId, value)
   })
-  function withoutSaving(fn: () => void): void {
+  function withoutSaving<T>(fn: () => T): T {
     staging = true
-    try { fn() } finally { staging = false }
+    try { return fn() } finally { staging = false }
   }
 
   const auditNote = ref('')
@@ -878,10 +888,12 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
 
   /** 打开审定表：补默认组合名称、套用四表预填，只写内存（第一次用户写时随之保存） */
   function prefillOnOpen(prefill?: K1AdjudicationPrefill | null): void {
-    withoutSaving(() => {
+    const wrote = withoutSaving(() => {
       ensurePortfolioLabels()
-      if (prefill) applyAdjudicationPrefill(prefill)
+      return prefill ? applyAdjudicationPrefill(prefill) : false
     })
+    // 只补了默认组合名称不提示（下游读不到时本就回退默认名）；四表预填写了数才算「带入未保存」
+    if (wrote && stagedIds.size > 0) staged.mark()
   }
 
   // ─── Audit Note/Conclusion ─────────────────────────────────────────────────

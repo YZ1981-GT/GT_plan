@@ -161,6 +161,8 @@ export function useB22CDesignEffectiveness(wpId: Ref<string>, projectId: Ref<str
   const allResponses = ref<Map<string, ChecklistResponse>>(new Map())
   const loading = ref(false)
   const saving = ref(false)
+  /** 保存成功次数：宿主据此建版本快照（只看 saving 由真变假会把失败的保存也算上） */
+  const savedCount = ref(0)
 
   const overallNote = ref<string>('')
 
@@ -304,6 +306,7 @@ export function useB22CDesignEffectiveness(wpId: Ref<string>, projectId: Ref<str
           wp_ref: item.wp_ref || null,
         })),
       })
+      savedCount.value += 1
     } catch (err: any) {
       const msg = err?.message || ''
       if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
@@ -689,6 +692,7 @@ export function useB22CDesignEffectiveness(wpId: Ref<string>, projectId: Ref<str
     allResponses,
     loading,
     saving,
+    savedCount,
     overallNote,
     blockState,
     indicatorChecks,

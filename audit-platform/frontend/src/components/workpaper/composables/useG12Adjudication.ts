@@ -16,6 +16,7 @@ import { useG12HedgeDetail } from './useG12HedgeDetail'
 import { G12_AJE_ADJ_OVERLAY_ID } from './useG12Adjustment'
 import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 const ITEM_PRIOR = 'G12-adj-prior'
 const ITEM_TB = 'G12-adj-tb'
@@ -45,6 +46,15 @@ export function useG12Adjudication(opts: {
   const tbLoading = ref(false)
   const publishing = ref(false)
   const hedge = useG12HedgeDetail({ allResponses: opts.allResponses, debouncedSave: opts.debouncedSave, isReadonly: opts.isReadonly })
+  /**
+   * 打开页签从试算表取到、还没保存的试算平衡表数（loadTrialBalanceFromApi()）。登记在 stagedPrefill：
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」与「从 TB 取数」一样保存（spec page-4xx-and-open-without-write R4.4）。
+   */
+  const tbStaged = useStagedPrefill({
+    wpId: () => opts.wpId.value,
+    label: 'G12 审定表',
+    flush: () => updateTrialBalance(trialBalanceAmount.value),
+  })
 
   watch(() => opts.allResponses.value.get(ITEM_PRIOR)?.remark, (j) => {
     try { priorStore.value = j ? JSON.parse(j) : {} } catch { priorStore.value = {} }
@@ -52,7 +62,8 @@ export function useG12Adjudication(opts: {
   watch(() => opts.allResponses.value.get(G12_AJE_ADJ_OVERLAY_ID)?.remark, (j) => {
     try { ajeOverlay.value = j ? JSON.parse(j) : {} } catch { ajeOverlay.value = {} }
   }, { immediate: true })
-  watch(() => opts.allResponses.value.get(ITEM_TB)?.remark, (v) => { trialBalanceAmount.value = parseNum(v) }, { immediate: true })
+  // 已存值覆盖了内存里的取数结果 ⇒ 不再算暂存
+  watch(() => opts.allResponses.value.get(ITEM_TB)?.remark, (v) => { trialBalanceAmount.value = parseNum(v); tbStaged.clear() }, { immediate: true })
   watch(() => opts.allResponses.value.get(ITEM_NOTE)?.conclusion, (v) => { auditNote.value = v ?? '' }, { immediate: true })
   watch(() => opts.allResponses.value.get(ITEM_MAIN_REASON)?.conclusion, (v) => { auditMainReason.value = v ?? '' }, { immediate: true })
   watch(() => opts.allResponses.value.get(ITEM_CASE_DESC)?.conclusion, (v) => { auditCaseDesc.value = v ?? '' }, { immediate: true })
@@ -136,7 +147,7 @@ export function useG12Adjudication(opts: {
     opts.debouncedSave(ITEM_PRIOR, { remark: JSON.stringify(priorStore.value) })
   }
 
-  function updateTrialBalance(v: number) { if (!opts.isReadonly.value) { trialBalanceAmount.value = v; opts.debouncedSave(ITEM_TB, { remark: String(v) }) } }
+  function updateTrialBalance(v: number) { if (!opts.isReadonly.value) { tbStaged.clear(); trialBalanceAmount.value = v; opts.debouncedSave(ITEM_TB, { remark: String(v) }) } }
   function updateAuditNote(v: string) { if (!opts.isReadonly.value) { auditNote.value = v; opts.debouncedSave(ITEM_NOTE, { conclusion: v }) } }
   function updateAuditMainReason(v: string) { if (!opts.isReadonly.value) { auditMainReason.value = v; opts.debouncedSave(ITEM_MAIN_REASON, { conclusion: v }) } }
   function updateAuditCaseDesc(v: string) { if (!opts.isReadonly.value) { auditCaseDesc.value = v; opts.debouncedSave(ITEM_CASE_DESC, { conclusion: v }) } }
@@ -154,7 +165,10 @@ export function useG12Adjudication(opts: {
       if (amount != null) {
         // 打开页签取数只更新显示；点「从 TB 取数」才保存（spec page-4xx-and-open-without-write R2）
         if (showMessage) updateTrialBalance(amount)
-        else trialBalanceAmount.value = amount
+        else {
+          trialBalanceAmount.value = amount
+          if (amount !== parseNum(opts.allResponses.value.get(ITEM_TB)?.remark)) tbStaged.mark()
+        }
         if (showMessage) ElMessage.success('已从试算平衡表取数（6103）')
       } else if (showMessage) {
         ElMessage.warning('试算平衡表中未找到 6103 科目')

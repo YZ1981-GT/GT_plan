@@ -448,6 +448,7 @@ const {
   allResponses: allResponsesRef,
   crossSheetByCategory: byCategoryRef,
   crossSheetDepTotal: depTotalRef,
+  isReadonly: toRef(props, 'isReadonly'),
   onSave(itemId, value) {
     emit('save', itemId, value)
   },

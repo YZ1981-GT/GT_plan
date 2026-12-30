@@ -388,6 +388,9 @@ const openReviewDialog = inject<((id: string, label?: string) => void) | undefin
 const adj = useK7Adjudication({
   allResponses: allResponsesRef,
   prefill: toRef(props, 'prefill') as any,
+  // 「带入未保存」提示按底稿登记、只读时不补存（spec page-4xx-and-open-without-write R4.4）
+  wpId: toRef(props, 'wpId'),
+  isReadonly: toRef(props, 'isReadonly'),
   saveResponse: async (field: string, value: any) => {
     emit('save', field, value)
   },

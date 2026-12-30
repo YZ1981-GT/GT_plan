@@ -16,6 +16,7 @@
 import { ref, computed, watch, type Ref } from 'vue'
 
 import { exportMultiSheetData, readSheetObjects } from '@/composables/useExcelIO'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import type {
   H8CounterpartAmount,
   H8CounterpartField,
@@ -196,6 +197,8 @@ export function useH8DepreciationAlloc(params: {
   crossSheetDepTotal?: Ref<number>
   onSave?: (itemId: string, value: any) => void
   onPublishEvent?: (event: string, payload: any) => void
+  /** 只读态：「保存带入的数据」不补存 */
+  isReadonly?: Ref<boolean>
 }) {
   const { allResponses, onSave: rawSave, onPublishEvent } = params
 
@@ -204,6 +207,19 @@ export function useH8DepreciationAlloc(params: {
   let pendingCounterpart: CounterpartSnapshot | null = null
   /** 旧比例结构迁移后还没保存 */
   let pendingRows = false
+  /**
+   * 上面两项任一在内存里就登记在 stagedPrefill：标题栏提示「有带入数据未保存」，点「保存带入的数据」补存
+   * （spec page-4xx-and-open-without-write R4.4）。
+   */
+  const pendingStaged = useStagedPrefill({
+    wpId: () => params.wpId.value,
+    label: 'H8-9 折旧分配',
+    flush: () => { if (!params.isReadonly?.value) flushPending() },
+  })
+  function syncPendingStaged(): void {
+    if (pendingCounterpart || pendingRows) pendingStaged.mark()
+    else pendingStaged.clear()
+  }
 
   /** 补存打开时只进了内存的改动；`skipId` 是本次正要保存的键（不重复存） */
   function flushPending(skipId?: string): void {
@@ -216,6 +232,7 @@ export function useH8DepreciationAlloc(params: {
       pendingRows = false
       if (skipId !== ROWS_KEY) _persist()
     }
+    syncPendingStaged()
   }
 
   const onSave = rawSave
@@ -337,6 +354,7 @@ export function useH8DepreciationAlloc(params: {
 
     _loadCounterpartSnapshot()
     _syncFromH88()
+    syncPendingStaged()
   }
 
   // ─── Computed: 列合计 ──────────────────────────────────────────────────────
@@ -533,8 +551,10 @@ export function useH8DepreciationAlloc(params: {
     counterpartSnapshot.value = next
     counterpartPulledAt.value = next._pulledAt!
     // persist=false：打开页面时的自动拉取，只进内存
-    if (opts?.persist === false) pendingCounterpart = next
-    else onSave?.(COUNTERPART_KEY, next)
+    if (opts?.persist === false) {
+      pendingCounterpart = next
+      syncPendingStaged()
+    } else onSave?.(COUNTERPART_KEY, next)
   }
 
   /** 手工覆盖对方底稿数（拉取不到「使用权资产折旧」行时） */

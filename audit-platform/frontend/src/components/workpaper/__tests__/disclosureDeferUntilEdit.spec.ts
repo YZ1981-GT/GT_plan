@@ -52,6 +52,9 @@ import { useD5CrossSheet } from '../composables/useD5CrossSheet'
 import D5TabDisclosure from '../d5/D5TabDisclosure.vue'
 import G3TabDisclosureListed from '../g3-dividend-receivable/G3TabDisclosureListed.vue'
 import G3TabDisclosureSOE from '../g3-dividend-receivable/G3TabDisclosureSOE.vue'
+import L2TabDisclosureListed from '../l2/core/L2TabDisclosureListed.vue'
+import L2TabDisclosureSoe from '../l2/core/L2TabDisclosureSoe.vue'
+import { noteL2DetailWritten, resetL2DetailWriteSignal } from '../composables/l2DetailEditSignal'
 
 const J = JSON.stringify
 const SYNC_URL = '/api/projects/p1/disclosure-notes/sync-from-workpaper'
@@ -402,11 +405,11 @@ describe('披露页签宿主重载不回写：D5 已质押/已背书表、G3 审
 
 const WP_ROOT = resolve(__dirname, '..')
 
-/** 没有用户编辑入口的纯派生页签：只挂起、永不自动同步（手动「同步到附注」照常） */
-const NO_EDIT_PATH: Record<string, string> = {
-  'l2/core/L2TabDisclosureListed.vue': '表内数据全由 L2-1 / L2-2 现算（useL2Disclosure），本页无录入控件；原先的自动同步只在打开页签时触发',
-  'l2/core/L2TabDisclosureSoe.vue': '同上市版：表内数据全由 L2-1 / L2-2 现算，本页无录入控件',
-}
+/**
+ * 没有用户编辑入口的纯派生页签：只挂起、永不自动同步，须写原因。
+ * L2 两版原先登记在此；现以「L2-2 明细在本窗口被用户写过」为编辑信号（l2DetailEditSignal，R4.3），已移出。
+ */
+const NO_EDIT_PATH: Record<string, string> = {}
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -509,5 +512,59 @@ describe('结构守卫：watch 驱动的自动同步必须等用户编辑', () =
       function onSave() { autoSync.scheduleAutoSync(sync) }
     </script>`)
     expect(good).toEqual({ scheduleInWatch: 1, deferOptionTrue: true, editEntry: 1 })
+  })
+})
+
+// ── L2：本页无录入控件，以「L2-2 明细在本窗口被用户写过」为编辑信号（R4.3） ──────────
+
+const L2_RESP = [
+  { item_id: 'L2-L2-2-rows', remark: J([{ source: '短期借款', audited: 1000, adjustedBegin: 400 }]), conclusion: null },
+]
+
+describe('L2 披露页签：只打开不同步，明细被用户写过后打开同步一次', () => {
+  beforeEach(() => {
+    for (const fn of Object.values(h)) fn.mockReset()
+    resetL2DetailWriteSignal()
+    h.apiGet.mockImplementation(async (url: string) => (url.includes('checklist-responses') ? L2_RESP : {}))
+    h.apiPost.mockResolvedValue({ rows_synced: 2 })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  })
+
+  const syncCount = () => h.apiPost.mock.calls.filter(([url]) => url === SYNC_URL).length
+  async function openAndWait(Comp: unknown): Promise<void> {
+    const w = mount(Comp as any, {
+      props: { wpId: 'wp-L2', projectId: 'p1', isReadonly: false },
+      global: { stubs: { 'el-button': true, 'el-table': true, 'el-table-column': true, 'el-empty': true } },
+    })
+    await flushPromises()
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+    w.unmount()
+  }
+
+  it.each([['listed', L2TabDisclosureListed], ['soe', L2TabDisclosureSoe]] as const)('%s', async (_variant, Comp) => {
+    await openAndWait(Comp)
+    expect(syncCount(), '只打开就同步附注').toBe(0)
+
+    noteL2DetailWritten('wp-L2')
+    await openAndWait(Comp)
+    expect(syncCount(), '明细被用户写过后打开应同步一次').toBe(1)
+
+    await openAndWait(Comp)
+    expect(syncCount(), '没有新的明细写入，再打开不应再同步').toBe(1)
+  })
+
+  it('另一版本的页签各自消费一次；别的底稿的写入不放行', async () => {
+    noteL2DetailWritten('wp-other')
+    await openAndWait(L2TabDisclosureListed)
+    expect(syncCount()).toBe(0)
+    noteL2DetailWritten('wp-L2')
+    await openAndWait(L2TabDisclosureListed)
+    await openAndWait(L2TabDisclosureSoe)
+    expect(syncCount()).toBe(2)
   })
 })

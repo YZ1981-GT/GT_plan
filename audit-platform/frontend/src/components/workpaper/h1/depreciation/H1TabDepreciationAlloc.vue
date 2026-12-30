@@ -359,6 +359,7 @@ const {
 } = useH1DepreciationAlloc(toRef(props, 'wpId'), toRef(props, 'projectId'), allResponsesRef as any, {
   crossSheetByCategory: byCategoryRef as any,
   crossSheetDepTotal: depTotalRef as any,
+  isReadonly: toRef(props, 'isReadonly'),
   onSave(itemId, value) {
     saveResponse(itemId, value)
   },

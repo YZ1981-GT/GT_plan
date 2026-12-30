@@ -92,6 +92,7 @@ const {
   allResponses,
   loading,
   saving,
+  savedCount,
   loadAll,
   loadPriorYear,
   saveImmediate,
@@ -857,12 +858,10 @@ watch(isReviewed, (val) => {
   if (val) emit('completed')
 })
 
-// Watch saving → emit save + version snapshot
-watch(saving, (isSaving, wasSaving) => {
-  if (wasSaving && !isSaving) {
-    emit('save')
-    scheduleAutoSnapshot?.()
-  }
+// 保存成功 → emit save + 版本快照（按成功次数触发：保存失败不建快照）
+watch(savedCount, () => {
+  emit('save')
+  scheduleAutoSnapshot?.()
 })
 
 // Watch deficiency list → emit change

@@ -21,6 +21,7 @@ import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { eventBus } from '@/utils/eventBus'
 import { L2_GROSS_FALLBACK_STANDARD } from './l2AccountScope'
+import { L2_DETAIL_ROWS_ITEM, noteL2DetailWritten } from './l2DetailEditSignal'
 
 /** 审定表 sheet 名（含子码 L2-1，供后端 extract_determination_wp_code 解出） */
 const DETERMINATION_SHEET_NAME = '审定表L2-1'
@@ -121,6 +122,8 @@ export function useL2FormData(options: UseL2FormDataOptions) {
           remark: item.remark || null,
         })),
       })
+      // 披露页签据此在打开时放行一次附注同步（l2DetailEditSignal，spec page-4xx-and-open-without-write R4.3）
+      if (items.some((item) => item.item_id === L2_DETAIL_ROWS_ITEM)) noteL2DetailWritten(wpId.value)
     } catch (err: any) {
       const msg = err?.message || ''
       if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {

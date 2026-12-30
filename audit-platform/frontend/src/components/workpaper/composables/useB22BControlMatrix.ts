@@ -24,6 +24,7 @@ import { ElMessage } from 'element-plus'
 import { api } from '@/services/apiProxy'
 import { resolveWorkpaperByCode } from '@/services/resolveWorkpaperByCode'
 import { newRowIdentity } from './shared/rowIdentity'
+import { useStagedPrefill } from '../sync/stagedPrefill'
 import {
   CONTROL_FREQUENCY_OPTIONS,
   CONTROL_PERFORMER_OPTIONS,
@@ -149,13 +150,26 @@ function tabToElement(tab: number, isIT: boolean): string {
 export function useB22BControlMatrix(
   wpId: Ref<string>,
   projectId: Ref<string>,
+  /** 只读判定：传了才登记「带入未保存」（不知道只读就补存，只读查看者切在线编辑时会写库） */
+  isReadonly?: () => boolean,
 ) {
   const rows = ref<ControlPoint[]>([])
   const loading = ref(false)
   const saving = ref(false)
+  /** 保存成功次数：宿主据此建版本快照（只看 saving 由真变假会把失败的保存也算上） */
+  const savedCount = ref(0)
 
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   let pendingSave = false
+
+  /** legacy 下标键迁移出的行只在内存里：标题栏提示，点「保存带入的数据」整表保存（R4.4） */
+  const migrationStaged = isReadonly
+    ? useStagedPrefill({
+        wpId: () => wpId.value,
+        label: 'B22B 控制矩阵',
+        flush: async () => { if (!isReadonly()) await saveImmediate() },
+      })
+    : null
 
   // ─── 持久化：item_id 构造 ────────────────────────────────────────────────
 
@@ -201,7 +215,7 @@ export function useB22BControlMatrix(
         return
       }
 
-      // ═══ 形态② legacy 下标键 → 迁移（只改键形状不改值，落库一次）═══════
+      // ═══ 形态② legacy 下标键 → 迁移（只改键形状不改值，随第一次保存落库）═══
       const loaded: ControlPoint[] = []
       for (let n = 0; n < count; n++) {
         const row = emptyControlPoint()
@@ -215,10 +229,9 @@ export function useB22BControlMatrix(
         loaded.push(row)
       }
       rows.value = loaded
-      if (loaded.length > 0) {
-        // 迁移结果立即固化（否则下次载入仍走 legacy 分支、身份反复重建）
-        void doSave(buildAllItems())
-      }
+      // 迁移结果只放内存（打开不写库，spec page-4xx-and-open-without-write R2）：legacy 身份是确定性串，
+      // 下次载入重新迁移结果相同；第一次用户写整表保存时带上，标题栏「保存带入的数据」也可单独保存（R4.4）
+      if (loaded.length > 0 && !isReadonly?.()) migrationStaged?.mark()
     } catch {
       ElMessage.warning('数据加载失败，可手动填写')
     } finally {
@@ -241,6 +254,9 @@ export function useB22BControlMatrix(
           wp_ref: null,
         })),
       })
+      savedCount.value += 1
+      // 整表一条行数组：任一次成功保存都带上了迁移结果
+      migrationStaged?.clear()
     } catch (err: any) {
       const msg = err?.message || ''
       if (msg !== 'canceled' && err?.code !== 'ERR_CANCELED') {
@@ -539,6 +555,7 @@ export function useB22BControlMatrix(
     rows,
     loading,
     saving,
+    savedCount,
     registerRows,
     // 方法
     loadAll,

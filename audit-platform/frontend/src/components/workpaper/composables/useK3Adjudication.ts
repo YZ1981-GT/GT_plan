@@ -57,6 +57,8 @@ export interface UseK3AdjudicationParams {
   saveResponse: Function
   /** 动态账龄段（from useAgingConfig） */
   agingSegments?: Ref<AgingSegment[]>
+  /** 预填格只写进了内存（宿主据此登记标题栏「有带入数据未保存」提示） */
+  onSeedStaged?: () => void
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -280,6 +282,7 @@ export function useK3Adjudication(params: UseK3AdjudicationParams) {
       put(`${prefix}-begin`, String(p.opening_balance))
       put(`${prefix}-unadj`, String(p.closing_balance))
     }
+    params.onSeedStaged?.()
   }
 
   /** 本页签第一次用户写时调用：把打开时预填进内存的格补存（取 Map 里的当前值） */

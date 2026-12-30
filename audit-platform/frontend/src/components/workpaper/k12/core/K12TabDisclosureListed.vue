@@ -154,6 +154,7 @@ import { generateK12AiText } from '../../composables/useK12AiText'
 import WpAmountInput from '../../shared/WpAmountInput.vue'
 import http from '@/utils/http'
 import { useDisclosureAutoSync } from '../../composables/useDisclosureAutoSync'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 import { K12_NOTE_SECTION, buildK12SyncPayload } from '../../composables/k12NoteSectionMap'
 import {
   K12_DISCLOSURE_CATEGORIES as CATEGORIES,
@@ -219,7 +220,10 @@ function loadSavedData(): void {
  * @source 订阅审定事件 6301（applyAutoFill）
  */
 function applyAutoFill(silent = false, persist = true): void {
+  const before = new Map(disclosureRows.value.map((r) => [r, amountKey(r)]))
   const res = applyK12AutoFill(disclosureRows.value, props.allResponses, persist ? handleRowChange : (row) => stagedRows.add(row))
+  // 取到的数与读回的已存值相同 ⇒ 没有新带入的数据，不提示
+  if (!persist && [...stagedRows].some((r) => before.get(r) !== amountKey(r))) staged.mark()
   if (res === 'missing') {
     if (!silent) ElMessage.warning('未找到 K12-1 审定表数据，请先编制审定表')
     return
@@ -253,7 +257,17 @@ const stagedRows = new Set<DisclosureRow>()
 function flushStagedRows(except?: DisclosureRow): void {
   const rows = [...stagedRows]
   stagedRows.clear()
+  staged.clear()
   for (const r of rows) if (r !== except) saveRow(r)
+}
+/** 回填行与已存值不同：标题栏提示「有带入数据未保存」，点「保存带入的数据」或切在线编辑前补存（R4.4） */
+const staged = useStagedPrefill({
+  wpId: () => props.wpId,
+  label: 'K12 附注（上市）',
+  flush: () => { if (!props.isReadonly) flushStagedRows() },
+})
+function amountKey(row: DisclosureRow): string {
+  return `${row.currentAmount}|${row.priorAmount}`
 }
 
 /** 逐行保存（不排同步） */

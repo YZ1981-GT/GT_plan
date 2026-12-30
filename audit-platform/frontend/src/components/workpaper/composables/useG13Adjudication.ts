@@ -25,6 +25,7 @@ import { G13_AJE_ADJ_OVERLAY_ID } from './g13AdjStorage'
 import type { ChecklistResponse } from './useF1FormData'
 import { api } from '@/services/apiProxy'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useStagedPrefill } from '@/components/workpaper/sync/stagedPrefill'
 
 export interface G13AdjudicationRow {
   rowKey: string
@@ -106,6 +107,15 @@ export function useG13Adjudication(options: UseG13AdjudicationOptions) {
   const auditConclusion = ref('')
   const aiLoading = ref(false)
   const publishing = ref(false)
+  /**
+   * 打开页签从试算表取到、还没保存的试算平衡表数（loadTrialBalanceFromApi(false)）。登记在 stagedPrefill：
+   * 标题栏提示「有带入数据未保存」，点「保存带入的数据」与手填试算表数一样保存（spec page-4xx-and-open-without-write R4.4）。
+   */
+  const tbStaged = useStagedPrefill({
+    wpId: () => options.wpId.value,
+    label: 'G13 审定表',
+    flush: () => updateTrialBalance(trialBalanceAmount.value),
+  })
 
   const detail = useG13Detail({
     allResponses: options.allResponses,
@@ -139,7 +149,8 @@ export function useG13Adjudication(options: UseG13AdjudicationOptions) {
   )
   watch(
     () => options.allResponses.value.get(ITEM_ID_TB)?.remark,
-    (v) => { trialBalanceAmount.value = parseNum(v) },
+    // 已存值覆盖了内存里的取数结果 ⇒ 不再算暂存
+    (v) => { trialBalanceAmount.value = parseNum(v); tbStaged.clear() },
     { immediate: true },
   )
   watch(
@@ -292,6 +303,7 @@ export function useG13Adjudication(options: UseG13AdjudicationOptions) {
   function updateTrialBalance(value: number): void {
     if (options.isReadonly.value) return
     userEdited = true
+    tbStaged.clear()
     trialBalanceAmount.value = value
     options.debouncedSave(ITEM_ID_TB, { remark: String(value) })
   }
@@ -321,7 +333,10 @@ export function useG13Adjudication(options: UseG13AdjudicationOptions) {
       if (amount == null) return
       // 打开页签取数只更新显示（spec page-4xx-and-open-without-write R2）
       if (persist) updateTrialBalance(amount)
-      else trialBalanceAmount.value = amount
+      else {
+        trialBalanceAmount.value = amount
+        if (amount !== parseNum(options.allResponses.value.get(ITEM_ID_TB)?.remark)) tbStaged.mark()
+      }
     } catch { /* TB 可选 */ }
   }
 
