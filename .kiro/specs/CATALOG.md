@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **885** = 活跃 **13** + 已归档 **872**；
+> **统计**：全部 spec **886** = 活跃 **14** + 已归档 **872**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -20,7 +20,7 @@
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 38 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 115 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 531 | `backend/app/services/auto_data_resolvers` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 532 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 30 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 30 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
@@ -441,7 +441,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（531 个）
+## A~S 循环底稿业务（科目/程序/检查表）（532 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -574,6 +574,7 @@
 | 📦已归档 | [`b50-risk-assessment`](_archive/13-2026-06-29-batch/b50-risk-assessment/requirements.md) ⧉platform | 41/41 | Requirements Document |
 | 📦已归档 | [`b50-workpaper-rework`](_archive/05-business-features/b50-workpaper-rework/requirements.md) | 10/10 | Requirements Document |
 | 📦已归档 | [`b60-dedicated-component`](_archive/05-business-features/b60-dedicated-component/requirements.md) | 37/37 | Requirements Document |
+| 🟢活跃 | [`b60-hour-budget-excel-roundtrip`](b60-hour-budget-excel-roundtrip/requirements.md) | 8/8 | B60-1 工时表 Excel 导出导入往返 |
 | 📦已归档 | [`bad-debt-sheet-enhancement`](_archive/05-business-features/bad-debt-sheet-enhancement/requirements.md) | 24/35 | Requirements Document |
 | 📦已归档 | [`c-cycle-sync-foundation-and-first-canary`](_archive/16-workpaper-sync-cycle-lanes/c-cycle-sync-foundation-and-first-canary/requirements.md) ⧉cycle | 28/37 | C 循环双向回写地基与首张 canary — 需求 |
 | 📦已归档 | [`c-cycle-workpapers`](_archive/10-A~S-workpaper-all-cycles-complete/c-cycle-workpapers/requirements.md) | 42/42 | C 类底稿（控制测试）— 需求文档 |
