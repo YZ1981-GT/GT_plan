@@ -93,6 +93,18 @@
     "xlsx/j3/gt-j3-share-based-payment": {
       "rc": 0,
       "state": "already_consistent"
+    },
+    "xlsx/gt-g1-trading-financial-assets": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-g9-other-noncurrent-financial": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-h5-oil-gas-assets": {
+      "rc": 0,
+      "state": "already_consistent"
     }
   }
 }

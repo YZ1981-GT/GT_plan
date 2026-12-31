@@ -9,10 +9,12 @@
 - [x] 4. 通用往返验证 `verify_entry_oo_roundtrip.py`：在一条已一致入口上跑通，并证明能报失败
   - _需求：R1.3_
   - 记录（2026-12-31）：D2 应收明细在测试项目首版发布后往返通过（116 个合成字段、3 张表各补 2 行）；`--inject-fault drop_field / alter_value` 两种改坏都由等值门报红。单测 9 例，变异 12/12。补了物化退役骨架身份传给抽回（同提交路径），否则骨架复用时假报丢行
-- [-] 5. 名义双向 27 条：发布 → 结构预检 → 注册预检 → 往返；通过的补证据，失败的修或降回待裁决
+- [x] 5. 名义双向 27 条：发布 → 结构预检 → 注册预检 → 往返；通过的补证据，失败的修或降回待裁决
   - _需求：R2_
   - 中期记录（2026-12-31）：23/27 四步全过（证据 `evidence/roundtrip/`、`nominal-runtime-readiness.json` 23 条 runtime_ready、`nominal-structure-precheck.json` 23 条 already_consistent）。过程中修的缺陷：①9 条缺 wp_code 裁决行（K4/K5/K6/J3/M6/N1/N2/N3/N5）补登，清册里的幻影码随之换成真码 ②11 条契约已改、bundle 没重发（G1/G10/G12/G13/G4/G6/G8/G9/K4/K5/L4）在测试项目重发定义链 ③J3、J2 空载荷常量名写成 `EMPTY_PAYLOAD`，平台读 `EMPTY_STORE_PAYLOAD` ④G11~G14 与 H 循环公共 attach 不挂兄弟 binding，第二张受管表（审定表 / 公允价值表）写进去读不回来。守卫 `test_phase1_provider_wiring_guards.py`（变异 6/6）
   - 剩余 4 条：G1、G9、H5 受管 sheet 有横向共享公式组，新增行时物化按设计拒绝（`excel_row_shift_shared_formula_orientation_unsupported`），按 L7 先例净化模板（展开共享公式）后重发；K6 模板内嵌 Word 对象被 OOXML 安全门拒绝，属安全策略，降回待裁决并写阻断项
+  - 后续记录（2026-12-31）：26/27 四步全过（G1/G9/H5 补齐，`nominal-runtime-readiness.json` 26 条 runtime_ready、`nominal-structure-precheck.json` 26 条 already_consistent、往返 G1 88 / G9 96 / H5 18 个合成字段通过）。G1/G9/H5 用新脚本 `sanitize_template_shared_formulas.py` 只在受管 sheet 展开共享公式（219/225/614 个成员，openpyxl 逐格 0 diff、结构哈希不变），provider 改 `TEMPLATE_SHA256` 并留 `PRE_SANITIZE_TEMPLATE_SHA256`，重生成三份契约，同步 G/H slice、`prev3_prefill_locator.json`、模板快照基线与总字节；测试项目重发定义链后按模板重发一代（revision 2）。单测 9 例、变异 9/9；相关既有测试对 HEAD 差集新增红 0。K6 未降级：降级要重生成清册，而 `generate_workpaper_sync_manifest.py --check` 在 HEAD 即红（挂点摘要与 overlay 复核值不符，属并发会话的 B60 改动），不由本任务改 `approved_source_digest`；降级方案与解除条件见 `evidence/k6-demotion-blocked.json`
+  - 收口记录（2026-12-31）：清册复核门按 `evidence/source-digest-review-2026-12-31-b60-io.json` 放行（HEAD 并发会话 B60 提交 99b889c37 在模板顶部加隐藏文件框，两个挂点序号各 +1、行号下移，197→197、能力事实变化 0），`approved_source_digest` d0fcde1b→8b928a4d；K6 撤回 overlay 双向 override 降回 pending（沿用 K slice 阻断项，K 测试事实登记安全门原因，同 K10 先例），unadjudicated 77→78。结论：26 条名义双向坐实、1 条降级。K 相关 32 个测试文件对 HEAD 差集新增红 0
 - [ ] 6. T1 批 A（只差发布）：D7、G4/G6 预期信用损失、H2、H4、I5、K10、N5
   - _需求：R3_
 - [ ] 7. T1 批 B（结构漂移）：D5、D6、H3、H9、I1、I3、M6、N1、N2、N3

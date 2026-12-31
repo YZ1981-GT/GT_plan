@@ -1,0 +1,33 @@
+{
+  "reviewed_at": "2026-12-31",
+  "trigger": "并发会话提交 99b889c37（spec b60-hour-budget-excel-roundtrip：B60-1 工时表 Excel 导出导入）在 GtB60Bundle.vue 模板顶部加了一个隐藏的文件选择 <input>，三个子组件改用函数 ref ⇒ 两个同步挂点的模板节点序号各 +1、行号下移 35，挂点 id（由序号派生）随之变化，discovery.sourceDigest 变更，清册生成器 --check 在 HEAD 即红",
+  "decision": "approved",
+  "approved_source_digest_before": "d0fcde1b91f4b38630b73961ff47d3c299cdb6b63eb96392b07061377d2bc9c7",
+  "approved_source_digest_after": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d",
+  "base_commit": "20eac7e0c",
+  "method": "在 HEAD 20eac7e0c 的分离 worktree 里现算 discovery，内存把 approved 换成现算值后调 build_manifest()，与磁盘 manifest 逐 entry 全字段对拍（tmp_wpsync_phase1/review_digest.py，结果 review_digest.json）；另读 69139d27a..99b889c37 的 GtB60Bundle.vue 差异确认模板改动内容",
+  "result": {
+    "entries": "197 -> 197",
+    "added": [],
+    "removed": [],
+    "stats_equal": true,
+    "capability_facts_changed": 0,
+    "changed_entries": [
+      {"entry_id": "xlsx/b60/gt-b60-bundle", "fields": ["mounts"]}
+    ],
+    "changed_mounts": [
+      {
+        "component": "GtOnlyOfficeSheet",
+        "mount_id": "mount_6a171acf6064551f7f79 → mount_1e72c8300e71719615c2（由序号派生）",
+        "change": "模板节点序号 29 → 30、行号 563-567 → 598-602；sheet-name=\"B60\"、:wp-id=\"props.wpId\" 不变"
+      },
+      {
+        "component": "WorkpaperSyncEditorHost",
+        "mount_id": "mount_be43ec9d6b37293bf354 → mount_a33457a7879befc7168e（由序号派生）",
+        "change": "模板节点序号 40 → 41、行号 606-611 → 641-646；条件 v-if=\"syncOoDescriptor\" 与 :descriptor / :bridge 不变；挂点属性里 ref=\"syncEditorHostRef\" 变为 :ref=\"setSyncEditorHostRef\"（字符串 ref 在 v-for 里会收成数组，函数 ref 取单个实例），不参与能力判定"
+      }
+    ],
+    "template_change": "新增 <input ref=\"b601ImportInput\" type=\"file\" accept=\".xlsx\" style=\"display: none\"> 位于 .gt-b60-bundle 根节点首个子节点，非同步挂点；挂点前多一个节点是序号 +1 的唯一原因"
+  },
+  "verdict": "零能力损失，可批准"
+}

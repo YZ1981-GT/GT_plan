@@ -91,7 +91,10 @@ EXPECTED_XLSX_COUNT = 351
 #:    2026-12-11 D3 预收账款执行 ``scripts/fix/fix_d3_template_footer_defects.py --apply``（该脚本
 #:    2026-09-30 入库但从未执行）：D3-6 合计行 C17:F17 SUM(12:14)→SUM(12:16)（原漏加两行受管行）、
 #:    D3-5 A14 补「合计」，+29 B。
-EXPECTED_TOTAL_BYTES = 45_357_853
+#:    2026-12-31 G1 / G9 / H5 受管 sheet 共享公式展开（`sanitize_template_shared_formulas.py`，
+#:    spec workpaper-sync-phase1-bidirectional-acceptance 任务 5，真 OO 往返新增行被横向共享组拒）：
+#:    G1 157,253 → 137,070 / G9 76,973 → 77,129 / H5 169,576 → 172,160，合计 -17,443 B，数量不变。
+EXPECTED_TOTAL_BYTES = 45_340_410
 
 #: 允许与基线不符的**未提交工作树改动**（不是永久豁免）。
 #:

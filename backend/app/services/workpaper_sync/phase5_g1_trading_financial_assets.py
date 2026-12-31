@@ -103,8 +103,14 @@ ADAPTER_ID: Final[str] = "g1.trading_financial_assets_detail"
 WP_CODES: Final[frozenset[str]] = frozenset({"G1T"})
 EXPECTED_PROFILE_ID: Final[str] = "xlsx.editable.shared.single.room_service_wired.v1"
 TEMPLATE_RELATIVE_PATH: Final[str] = "G/G1 交易性金融资产.xlsx"
-#: 逐字取 slice `authoritative_templates.files`（完整 64 位；实测 157,253 B）
+#: 🔴 净化后 sha（2026-12-31，`sanitize_template_shared_formulas.py` 把受管 sheet 明细表G1-2 的
+#: 219 个共享公式成员展开为逐格显式公式，openpyxl 逐格 0 diff；实测 137,070 B）。
+#: 净化前原始值见 PRE_SANITIZE_TEMPLATE_SHA256（真 OO 往返新增行时 materialize 对横向共享组
+#: 抛 excel_row_shift_shared_formula_orientation_unsupported，故净化后重发定义链）。
 TEMPLATE_SHA256: Final[str] = (
+    "5a8b855824eb9bc919909d0b9e97d77591a6efac6375462b9ed2d6dc630346c5"
+)
+PRE_SANITIZE_TEMPLATE_SHA256: Final[str] = (
     "eba510b3b7cef68a0e3ea1a16eaa1262468bee11fccbee47a39ff513c33fba73"
 )
 

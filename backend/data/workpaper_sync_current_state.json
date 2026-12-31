@@ -2,20 +2,20 @@
   "adjudication_source_digest": "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a",
   "counts": {
     "capabilities": {
-      "bidirectional": 68
+      "bidirectional": 67
     },
     "counterparts": {
       "None": 5,
       "exists": 140
     },
-    "declared_adapters": 68,
+    "declared_adapters": 67,
     "delivered_contracts": 92,
     "entries": 197,
     "independent": 145,
-    "legacy_fake_bidirectional": 58,
+    "legacy_fake_bidirectional": 59,
     "parent_duplicates": 52,
-    "pending": 77,
-    "statically_registrable": 68
+    "pending": 78,
+    "statically_registrable": 67
   },
   "deletion_plan": {
     "available": true,
@@ -3193,11 +3193,19 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": "k6.held_for_sale_adjustment",
-      "adjudication_state": "terminal",
-      "capability": "bidirectional",
-      "capability_target": null,
-      "capability_target_blocked_by": [],
+      "adapter_id": null,
+      "adjudication_state": "pending",
+      "capability": null,
+      "capability_target": "bidirectional",
+      "capability_target_blocked_by": [
+        "BP-1",
+        "BP-2",
+        "BP-3",
+        "BP-5",
+        "BP-7",
+        "BP-8",
+        "BP-9"
+      ],
       "contract_id": "k6.held_for_sale_adjustment",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-k6-held-for-sale",
@@ -3205,11 +3213,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtK6HeldForSale.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "adapter_registered",
+      "migration_state": "legacy_fake_bidirectional",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_k6_held_for_sale",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": null
+      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-5', 'BP-7', 'BP-8', 'BP-9']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
     },
     {
       "acceptance_state": "unknown",
@@ -4552,9 +4560,9 @@
       "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-12', 'BP-2', 'BP-3', 'BP-4', 'BP-5', 'BP-7', 'BP-8']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
     }
   ],
-  "manifest_digest": "db21579636efb05c584cc5020d16202c8dec0cf9dfc675d5354a053c5fe1ad32",
-  "overlay_digest": "dd8adcee589af3293de0f0e6026ec5d75c59552f35dafbfa21695b21f5422269",
-  "report_digest": "ada18d43f48cf37edac96b5791ea7c6d2935d3b6ca86bd6c7a00c81141ade178",
+  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
+  "overlay_digest": "930d5f622e09256c5b42cc084888f99f6fec9ae686024fee1f14bcafa9654ccc",
+  "report_digest": "36c59b1dd4be35147e5c5a0fe99b226be182f5cc9f14cb6d8c61264025c22db0",
   "runtime_scope": {
     "database_queried": false,
     "meaning": "runtime_readiness/acceptance_state are unknown, not failed or passed",
@@ -4562,8 +4570,8 @@
   },
   "schema_version": "workpaper-sync-current-state:v1",
   "snapshot_date": "2026-12-31",
-  "source_digest": "d0fcde1b91f4b38630b73961ff47d3c299cdb6b63eb96392b07061377d2bc9c7",
-  "source_review_ref": ".kiro/specs/trim-review-retro-improvements/evidence/source-digest-review-2026-12-31-b60.json",
+  "source_digest": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d",
+  "source_review_ref": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/source-digest-review-2026-12-31-b60-io.json",
   "spec": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure",
   "wp_code_adjudication_digest": "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"
 }

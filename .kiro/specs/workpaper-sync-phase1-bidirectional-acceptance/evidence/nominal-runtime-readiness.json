@@ -1,7 +1,7 @@
 {
-  "candidate_count": 23,
+  "candidate_count": 26,
   "counts": {
-    "runtime_ready": 23
+    "runtime_ready": 26
   },
   "database_mutated": false,
   "entries_filter": [
@@ -27,7 +27,10 @@
     "xlsx/gt-m3-treasury-stock",
     "xlsx/gt-m7-special-reserve",
     "xlsx/gt-m8-general-risk-reserve",
-    "xlsx/j3/gt-j3-share-based-payment"
+    "xlsx/j3/gt-j3-share-based-payment",
+    "xlsx/gt-g1-trading-financial-assets",
+    "xlsx/gt-g9-other-noncurrent-financial",
+    "xlsx/gt-h5-oil-gas-assets"
   ],
   "include_terminal": true,
   "manifest_digest": "db21579636efb05c584cc5020d16202c8dec0cf9dfc675d5354a053c5fe1ad32",
@@ -35,6 +38,12 @@
   "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
   "real_onlyoffice_executed": false,
   "results": [
+    {
+      "adapter_id": "g1.trading_financial_assets_detail",
+      "bundle_sha256": "8d56188ba36eb95c13a17fc3d38b1d1cd1fa8b9018c6ec2338fdc0bb1d97f298",
+      "entry_id": "xlsx/gt-g1-trading-financial-assets",
+      "verdict": "runtime_ready"
+    },
     {
       "adapter_id": "g10.trading_liabilities_detail",
       "bundle_sha256": "86ca1a8f15aa86145b6366bd3f4b35a5d07ba5ba19e02a11b14bb6faae5d6db3",
@@ -69,6 +78,18 @@
       "adapter_id": "g8.other_equity_detail",
       "bundle_sha256": "4b69a7e604ad002d85e189bea20ef7d50e80a220c125f39a322de02f1a206e8f",
       "entry_id": "xlsx/gt-g8-other-equity-instruments",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "g9.other_noncurrent_detail",
+      "bundle_sha256": "ef1954a67aacbedb1a9eade88b472cfb017d0425aa1ec7729ab592a747535c8c",
+      "entry_id": "xlsx/gt-g9-other-noncurrent-financial",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h5.oil_gas_assets_detail",
+      "bundle_sha256": "331c743c0eeabd43e0aa08207cb56c3b1cb8c60eaaaa29cb632018f28860a295",
+      "entry_id": "xlsx/gt-h5-oil-gas-assets",
       "verdict": "runtime_ready"
     },
     {

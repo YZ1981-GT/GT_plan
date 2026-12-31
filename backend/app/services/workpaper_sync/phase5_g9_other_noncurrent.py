@@ -120,8 +120,14 @@ ADAPTER_ID: Final[str] = "g9.other_noncurrent_detail"
 WP_CODES: Final[frozenset[str]] = frozenset({"G9O"})
 EXPECTED_PROFILE_ID: Final[str] = "xlsx.editable.shared.single.room_service_wired.v1"
 TEMPLATE_RELATIVE_PATH: Final[str] = "G/G9 其他非流动金融资产.xlsx"
-#: 逐字取 slice `authoritative_templates.files`（完整 64 位；76,973 B）
+#: 🔴 净化后 sha（2026-12-31，`sanitize_template_shared_formulas.py` 把受管 sheet 明细表G9-2 的
+#: 225 个共享公式成员展开为逐格显式公式，openpyxl 逐格 0 diff；实测 77,129 B）。
+#: 净化前原始值见 PRE_SANITIZE_TEMPLATE_SHA256（真 OO 往返新增行时 materialize 对横向共享组
+#: 抛 excel_row_shift_shared_formula_orientation_unsupported，故净化后重发定义链）。
 TEMPLATE_SHA256: Final[str] = (
+    "8dd349af6119cd16636483ac2d6c6340b7bc317ccfdb480f0a61f65dfa7fd485"
+)
+PRE_SANITIZE_TEMPLATE_SHA256: Final[str] = (
     "8eb68bfc0491c0d92e7820d697e4facfcb109e936347adad4ec35cafaf86b65c"
 )
 

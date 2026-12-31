@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "61398fbae162ecc42500ade1f39897954786bb04f2e8e3d0fc56da94fca4aaa9",
+  "instrumentation_definition_sha256": "d23a9d0b59b42356d2cdcd5fbbd7da16e337885fc8f4a9270d526d024f127366",
   "review": {
     "authority_root": "backend/wp_templates",
     "carrier": {
@@ -515,7 +515,7 @@
   "template": {
     "normalized_structure_hash": "71b583cfa669b39eb083660ce3a1320c798c9ef70f9ce6932d0dcc1803d8b238",
     "relative_path": "H/H5 油气资产.xlsx",
-    "template_sha256": "4fc5ec55eba9418d5651398da617fa666f0b0719799cf1e802f52c55a62e5612"
+    "template_sha256": "fecaf4ed68cb734a289782757ba8c903f05d1a981e1c457ed0618c068a796fcf"
   },
-  "template_definition_sha256": "96a279d3741eab356553fd4e045b0aa19327a2a15d0b5d5f2421cc520899c9af"
+  "template_definition_sha256": "8c0a2d82aa116e29aa372934de2e71a3c3f954cfcd3f91aa2255093cdb0695c1"
 }

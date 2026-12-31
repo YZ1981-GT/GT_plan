@@ -76,8 +76,15 @@ ADAPTER_ID: Final[str] = "h5.oil_gas_assets_detail"
 WP_CODES: Final[frozenset[str]] = frozenset({"H5O"})
 EXPECTED_PROFILE_ID: Final[str] = "xlsx.editable.shared.single.room_service_wired.v1"
 TEMPLATE_RELATIVE_PATH: Final[str] = "H/H5 油气资产.xlsx"
-#: 2026-10-01 安全净化后实测（169,576 B）：Equation.3 OLE 已转静态预览。
+#: 🔴 二次净化后 sha（2026-12-31，`sanitize_template_shared_formulas.py` 把受管 sheet 明细表H5-2 的
+#: 614 个共享公式成员展开为逐格显式公式，openpyxl 逐格 0 diff；实测 172,160 B）。
+#: PRE_SANITIZE_TEMPLATE_SHA256 是 2026-10-01 安全净化（Equation.3 OLE 转静态预览）后、展开共享公式前
+#: 的值（真 OO 往返新增行时 materialize 对横向共享组抛
+#: excel_row_shift_shared_formula_orientation_unsupported，故净化后重发定义链）。
 TEMPLATE_SHA256: Final[str] = (
+    "fecaf4ed68cb734a289782757ba8c903f05d1a981e1c457ed0618c068a796fcf"
+)
+PRE_SANITIZE_TEMPLATE_SHA256: Final[str] = (
     "4fc5ec55eba9418d5651398da617fa666f0b0719799cf1e802f52c55a62e5612"
 )
 

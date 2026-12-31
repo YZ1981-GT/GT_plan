@@ -2183,8 +2183,8 @@
       },
       {
         "name": "G1 交易性金融资产.xlsx",
-        "size": 157253,
-        "sha256": "eba510b3b7cef68a0e3ea1a16eaa1262468bee11fccbee47a39ff513c33fba73",
+        "size": 137070,
+        "sha256": "5a8b855824eb9bc919909d0b9e97d77591a6efac6375462b9ed2d6dc630346c5",
         "in_runtime_index": true,
         "belongs_to_entry": "xlsx/gt-g1-trading-financial-assets",
         "normalized_structure_hash": "87035257394c948e26fd84be009345a0d905bbac2487b52fcf5de7d3ca3f8941"
@@ -2299,8 +2299,8 @@
       },
       {
         "name": "G9 其他非流动金融资产.xlsx",
-        "size": 76973,
-        "sha256": "8eb68bfc0491c0d92e7820d697e4facfcb109e936347adad4ec35cafaf86b65c",
+        "size": 77129,
+        "sha256": "8dd349af6119cd16636483ac2d6c6340b7bc317ccfdb480f0a61f65dfa7fd485",
         "in_runtime_index": true,
         "belongs_to_entry": "xlsx/gt-g9-other-noncurrent-financial",
         "normalized_structure_hash": "feeb5155c4fe931a7e5bd9c62be1647b1b780c506996718241ebdb8493f084a1"

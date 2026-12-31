@@ -1,0 +1,24 @@
+{
+  "schema_version": "phase1-k6-demotion:v2",
+  "generated_at": "2026-12-31",
+  "entry_id": "xlsx/gt-k6-held-for-sale",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "wp_id": "243434eb-1024-438f-ae89-efbb6838d474",
+  "first_publication": {
+    "tool": "backend/scripts/fix/fix_projection_first_publication.py --apply --project-id <测试项目> --entry xlsx/gt-k6-held-for-sale",
+    "state": "blocked_ooxml_gate",
+    "error_code": "ooxml_security_rejected",
+    "gate": "embedded_objects",
+    "rejected_parts": ["xl/embeddings/Microsoft_Word___.docx"],
+    "stopped_at": "substrate_instrumented"
+  },
+  "verdict": "安全策略不放宽（design §4：修不了就降回待裁决并写阻断项）",
+  "applied": {
+    "overlay": "撤回 backend/data/workpaper_sync_entry_overlay.json 里 file_glob=GtK6HeldForSale.vue 的双向 override（2026-10-08 c0713ac80 写入，库里从无 K6 的 published representation）",
+    "manifest": "重生成后 K6 回到 pending：capability=null、adjudication_source=workpaper_sync_k_cycle_manifest_slice.json、capability_target=bidirectional、blocked_by=BP-1/2/3/5/7/8/9（沿用 K slice 原有阻断项，同 K10 先例）；unadjudicated 77→78",
+    "test_facts": "backend/tests/workpaper_sync/k_foundation_facts.py：K_BIDIRECTIONAL_ENTRIES 去掉 6，K_PUBLISH_BLOCKED 登记 K6 原因（与 K10 同一处）",
+    "slice_not_changed_because": "K slice 是冻结的规划期事实，阻断项词表只收 BP-1~BP-9（test_task53 校验），K10 被安全门拒时也只登记在测试事实里"
+  },
+  "prerequisite": "清册生成器复核门（approved_source_digest）先按 source-digest-review-2026-12-31-b60-io.json 复核放行",
+  "unblock": "模板去掉该内嵌对象（需业务确认可删）或安全门对该对象有经评审的放行规则，之后重跑首版发布、结构预检、注册预检与往返，再恢复 overlay override"
+}

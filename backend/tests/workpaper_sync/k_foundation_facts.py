@@ -549,12 +549,21 @@ K_REVIEWED_CONTRACTS: dict[int, str] = {
     13: "k13.non_operating_expense_adjustment",
 }
 #: 已发布首版 representation 且 manifest 翻成 bidirectional 的 entry。
-#: 现算核对：manifest 里 `capability == "bidirectional"` 的 K entry 恰是这 12 条（K10 仍被
+#: 现算核对：manifest 里 `capability == "bidirectional"` 的 K entry 恰是这 11 条（K6 / K10 被
 #: OOXML 安全门拒，见 `K_PUBLISH_BLOCKED`）。
-K_BIDIRECTIONAL_ENTRIES: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13)
+#: 🔴 2026-12-31 去掉 K6：第一期验收（spec workpaper-sync-phase1-bidirectional-acceptance）在
+#:    【测试】项目上实发首版被安全门拒，库里从无它的 published representation，原「双向」是名义的。
+K_BIDIRECTIONAL_ENTRIES: tuple[int, ...] = (1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13)
 #: 契约已 reviewed、但**首版发布被 OOXML 安全门拒绝**的 entry 及原因（不是代码缺陷，
 #: 是安全策略裁决：`workpaper_sync_limits.json` 的 `allow_embedded_objects=false`）。
 K_PUBLISH_BLOCKED: dict[int, str] = {
+    6: (
+        "K6 权威模板 `K/K6 持有待售资产和负债.xlsx` 嵌入了 1 个 Word 对象"
+        "（xl/embeddings/Microsoft_Word___.docx），OOXML 安全门 embedded_objects 拒绝 ⇒ "
+        "首版发布停在 substrate_instrumented（2026-12-31 第一期验收在【测试】项目实测）。"
+        "overlay 里 2026-10-08 写的双向 override 已撤回，manifest 回到 pending。"
+        "解除需安全策略裁决（放行嵌入对象或剥离后重发模板），不在本 spec 内放宽。"
+    ),
     10: (
         "K10 权威模板 `K/K10 其他收益.xlsx` 的 `明细表K10-2` 嵌入了 2 个 Word 对象"
         "（xl/embeddings/Microsoft_Word___.docx / Microsoft_Word___1.docx），"

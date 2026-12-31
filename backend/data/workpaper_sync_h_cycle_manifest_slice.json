@@ -1496,8 +1496,8 @@
       },
       {
         "name": "H5 油气资产.xlsx",
-        "size": 169576,
-        "sha256": "4fc5ec55eba9418d5651398da617fa666f0b0719799cf1e802f52c55a62e5612",
+        "size": 172160,
+        "sha256": "fecaf4ed68cb734a289782757ba8c903f05d1a981e1c457ed0618c068a796fcf",
         "normalized_structure_hash": "71b583cfa669b39eb083660ce3a1320c798c9ef70f9ce6932d0dcc1803d8b238",
         "in_runtime_index": true,
         "belongs_to_entry": "xlsx/gt-h5-oil-gas-assets"

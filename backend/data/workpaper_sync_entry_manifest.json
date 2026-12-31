@@ -1009,17 +1009,17 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_6a171acf6064551f7f79",
+          "mountId": "mount_1e72c8300e71719615c2",
           "runtimeCardinality": "single",
           "sheetExpression": "sheet-name=\"B60\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 17,
-            "endLine": 567,
+            "endLine": 602,
             "startColumn": 15,
-            "startLine": 563
+            "startLine": 598
           },
-          "templateNodeOrdinal": 29,
+          "templateNodeOrdinal": 30,
           "wpExpression": ":wp-id=\"props.wpId\""
         },
         {
@@ -1032,11 +1032,11 @@
               "raw": "v-if=\"syncOoDescriptor\""
             },
             {
-              "argument": null,
-              "expression": "syncEditorHostRef",
-              "kind": "attribute",
-              "name": "ref",
-              "raw": "ref=\"syncEditorHostRef\""
+              "argument": "ref",
+              "expression": "setSyncEditorHostRef",
+              "kind": "directive",
+              "name": "bind",
+              "raw": ":ref=\"setSyncEditorHostRef\""
             },
             {
               "argument": "descriptor",
@@ -1063,18 +1063,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_be43ec9d6b37293bf354",
+          "mountId": "mount_a33457a7879befc7168e",
           "needsOverlayRule": false,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 19,
-            "endLine": 611,
+            "endLine": 646,
             "startColumn": 17,
-            "startLine": 606
+            "startLine": 641
           },
-          "templateNodeOrdinal": 40,
+          "templateNodeOrdinal": 41,
           "wpExpression": null
         }
       ],
@@ -25964,11 +25964,22 @@
       }
     },
     {
-      "adapter_id": "k6.held_for_sale_adjustment",
-      "adjudication_source": "reviewed_overlay",
-      "adjudication_state": "terminal",
-      "canonical_resolver": "workpaper_sync_published_representation",
-      "capability": "bidirectional",
+      "adapter_id": null,
+      "adjudication_source": "workpaper_sync_k_cycle_manifest_slice.json",
+      "adjudication_state": "pending",
+      "canonical_resolver": "legacy_sheet_onlyoffice_router",
+      "capability": null,
+      "capability_target": "bidirectional",
+      "capability_target_blocked_by": [
+        "BP-1",
+        "BP-2",
+        "BP-3",
+        "BP-5",
+        "BP-7",
+        "BP-8",
+        "BP-9"
+      ],
+      "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-k6-held-for-sale",
@@ -25976,8 +25987,12 @@
       "evidence": {
         "browser_case": null,
         "contract_test": null,
-        "legacy_reasons": [],
-        "review_status": "published_representation_verified"
+        "legacy_reasons": [
+          "template_only_open",
+          "no_durable_forcesave_ack",
+          "missing_adapter"
+        ],
+        "review_status": "source_inventory_reviewed"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtK6HeldForSale.vue",
       "html_counterpart_source_refs": [
@@ -25987,9 +26002,9 @@
         "backend/app/routers/checklist_responses.py#L84"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "checklist_responses_k6_adjustment_rows",
+      "html_store": "unresolved",
       "independent_entry": true,
-      "migration_state": "adapter_registered",
+      "migration_state": "legacy_fake_bidirectional",
       "mount_components": [
         "GtOnlyOfficeSheet"
       ],
@@ -36774,11 +36789,11 @@
       }
     }
   ],
-  "manifest_digest": "db21579636efb05c584cc5020d16202c8dec0cf9dfc675d5354a053c5fe1ad32",
-  "overlay_digest": "dd8adcee589af3293de0f0e6026ec5d75c59552f35dafbfa21695b21f5422269",
+  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
+  "overlay_digest": "930d5f622e09256c5b42cc084888f99f6fec9ae686024fee1f14bcafa9654ccc",
   "profile_source_digest": "cafeb1ee880093e953e846b0e7b2e9b14c294dbf4304f3daab2c414852321dbc",
   "schema_version": 1,
-  "source_digest": "d0fcde1b91f4b38630b73961ff47d3c299cdb6b63eb96392b07061377d2bc9c7",
+  "source_digest": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d",
   "stats": {
     "by_component": {
       "GtOnlyOfficeSheet": 224,
@@ -36787,7 +36802,7 @@
       "WorkpaperWordEditor": 4
     },
     "capability_counts": {
-      "bidirectional": 112
+      "bidirectional": 111
     },
     "dispatcher_count": 1,
     "editability_counts": {
@@ -36796,7 +36811,7 @@
     "entry_count": 197,
     "host_count": 195,
     "independent_entry_count": 145,
-    "legacy_fake_bidirectional_count": 58,
+    "legacy_fake_bidirectional_count": 59,
     "mount_count": 338,
     "parent_duplicate_count": 52,
     "room_model_counts": {
@@ -36811,7 +36826,7 @@
       "xlsx.editable.shared.none.room_service_wired.v1": 1,
       "xlsx.editable.shared.single.room_service_wired.v1": 189
     },
-    "unadjudicated_count": 77,
+    "unadjudicated_count": 78,
     "unreachable_count": 0
   },
   "wp_code_adjudication_digest": "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"

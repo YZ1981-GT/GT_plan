@@ -571,7 +571,7 @@ MUTATIONS: list[Mutation] = [
     # ═══════════════════════════════════════════════════════════════════════
     Mutation(
         id="M27", side="be", path=SLICE, kind="replace",
-        anchor='        "sha256": "eba510b3b7cef68a0e3ea1a16eaa1262468bee11fccbee47a39ff513c33fba73",',
+        anchor='        "sha256": "5a8b855824eb9bc919909d0b9e97d77591a6efac6375462b9ed2d6dc630346c5",',
         new='        "sha256": "fba510b3b7cef68a0e3ea1a16eaa1262468bee11fccbee47a39ff513c33fba73",',
         want=f"{_P28}::test_authoritative_templates_digests_recompute",
         wants=(f"{_P28}::test_every_entry_template_ref_is_registered_with_digest",),

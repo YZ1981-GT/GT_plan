@@ -48,7 +48,7 @@ export interface WorkpaperSyncManifestEntry {
   hasBrowserEvidence: boolean
 }
 
-export const WORKPAPER_SYNC_MANIFEST_DIGEST = "db21579636efb05c584cc5020d16202c8dec0cf9dfc675d5354a053c5fe1ad32"
+export const WORKPAPER_SYNC_MANIFEST_DIGEST = "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1"
 
 export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a"
 
@@ -64,7 +64,7 @@ export const WORKPAPER_SYNC_MANIFEST_STATS = {
     "WorkpaperWordEditor": 4
   },
   "capability_counts": {
-    "bidirectional": 112
+    "bidirectional": 111
   },
   "dispatcher_count": 1,
   "editability_counts": {
@@ -73,7 +73,7 @@ export const WORKPAPER_SYNC_MANIFEST_STATS = {
   "entry_count": 197,
   "host_count": 195,
   "independent_entry_count": 145,
-  "legacy_fake_bidirectional_count": 58,
+  "legacy_fake_bidirectional_count": 59,
   "mount_count": 338,
   "parent_duplicate_count": 52,
   "room_model_counts": {
@@ -88,7 +88,7 @@ export const WORKPAPER_SYNC_MANIFEST_STATS = {
     "xlsx.editable.shared.none.room_service_wired.v1": 1,
     "xlsx.editable.shared.single.room_service_wired.v1": 189
   },
-  "unadjudicated_count": 77,
+  "unadjudicated_count": 78,
   "unreachable_count": 0
 } as const
 
@@ -6218,11 +6218,19 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "terminal",
-    "capability": "bidirectional",
-    "capabilityTarget": null,
-    "capabilityTargetBlockedBy": [],
-    "capabilityVerdictStage": null,
+    "adjudicationState": "pending",
+    "capability": null,
+    "capabilityTarget": "bidirectional",
+    "capabilityTargetBlockedBy": [
+      "BP-1",
+      "BP-2",
+      "BP-3",
+      "BP-5",
+      "BP-7",
+      "BP-8",
+      "BP-9"
+    ],
+    "capabilityVerdictStage": "step_4_blocked_by_step_3_result_exists",
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-k6-held-for-sale",
@@ -6238,9 +6246,13 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "adapter_registered",
+    "migrationState": "legacy_fake_bidirectional",
     "parentEntryId": null,
-    "reasonCodes": [],
+    "reasonCodes": [
+      "template_only_open",
+      "no_durable_forcesave_ack",
+      "missing_adapter"
+    ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
     "scenarioProfileId": "xlsx.editable.shared.single.room_service_wired.v1",

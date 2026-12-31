@@ -1,5 +1,5 @@
 {
-  "baseline_digest": "2ed41b45f0823eda182469139b42627da68514a3265b33caef32e2817befe7bb",
+  "baseline_digest": "8262b92cb80ec7424c0d7006f5a37f5e7578bea44593544051ba05ce0fb760a7",
   "entries": [
     {
       "capability": null,
@@ -378,7 +378,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
-        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue": "1909a5fad10976756bb2bda8619dd68bb1c26d34bbab8e08875e48e06c197a30",
+        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue": "a58a0a681a9590a6b06c98a9cc12b8136bf184f7201ba3e63aec6c5186f40f3e",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -386,7 +386,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
             "kind": "segmented_mode_switch",
-            "line": 504,
+            "line": 537,
             "snippet": "<el-segmented"
           }
         ],
@@ -6696,25 +6696,27 @@
       }
     },
     {
-      "capability": "bidirectional",
+      "capability": null,
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-k6-held-for-sale",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": false,
+        "missing_adapter": true,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": false,
+        "pending_mode_switch_visible": true,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtK6HeldForSale.vue",
       "independent_entry": true,
-      "migration_state": "adapter_registered",
+      "migration_state": "legacy_fake_bidirectional",
       "reason_codes": [
+        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
+        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -9587,19 +9589,19 @@
       }
     }
   ],
-  "manifest_digest": "db21579636efb05c584cc5020d16202c8dec0cf9dfc675d5354a053c5fe1ad32",
+  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
   "schema_version": 1,
-  "source_digest": "6bbb98da3fea01716cdda883f095e554fa7f601af16701e6c4f6bcb8f9895f88",
+  "source_digest": "b647b89101a634fb476f8ec7b638f49e6c6ece321119727cdeaabf2cd8db7db2",
   "stats": {
     "claimed_bidirectional_without_adapter_count": 0,
     "entry_count": 197,
     "html_reload_only_count": 16,
     "independent_entry_count": 145,
-    "missing_adapter_count": 77,
+    "missing_adapter_count": 78,
     "mode_switch_visible_count": 143,
     "no_durable_forcesave_ack_count": 145,
     "no_forcesave_command_count": 120,
-    "pending_mode_switch_visible_count": 75,
+    "pending_mode_switch_visible_count": 76,
     "single_mode_switch_visible_count": 0,
     "template_only_open_count": 85
   }

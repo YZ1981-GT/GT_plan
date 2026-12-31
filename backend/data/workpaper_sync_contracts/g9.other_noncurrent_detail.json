@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "fdc555ed2eeb21299a4e94a4f430087ef9c3bc78da11fafd81b84ad7b4efed09",
+  "instrumentation_definition_sha256": "5d007aab15a02cecb8bab5cbbd2f6010ac34198168e902c12cb611d54aef8eb8",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-g9-other-noncurrent-financial",
@@ -1404,7 +1404,7 @@
   "template": {
     "normalized_structure_hash": "feeb5155c4fe931a7e5bd9c62be1647b1b780c506996718241ebdb8493f084a1",
     "relative_path": "G/G9 其他非流动金融资产.xlsx",
-    "template_sha256": "8eb68bfc0491c0d92e7820d697e4facfcb109e936347adad4ec35cafaf86b65c"
+    "template_sha256": "8dd349af6119cd16636483ac2d6c6340b7bc317ccfdb480f0a61f65dfa7fd485"
   },
-  "template_definition_sha256": "04ae3d329f615d26490634d54cfedaac5008c51b672bb0406ca74ab5a8fc3241"
+  "template_definition_sha256": "9230cab44bf52b35440f9648732615bca61e13dc2a55efa6b7c5ffdbeeb699f1"
 }
