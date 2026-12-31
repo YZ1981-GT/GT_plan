@@ -1,5 +1,5 @@
 {
-  "baseline_digest": "27281b4dc008c5ff419773cd3fb632d1761bdd65a42b6845145dafa2759ff44b",
+  "baseline_digest": "0039e460bd0b2dee79fee68351825e93d3e2d38176b4972e7eafe03b56a29d44",
   "entries": [
     {
       "capability": null,
@@ -31,8 +31,8 @@
         "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA10Bundle.vue": "cd227fc1201651c0fee239d55e072b6f08f6d50dd1708a75de6a3a2715833db7",
-        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "b9f739230785150b62e2d634797639ee25064ed93836c484fb762852bd2eb702"
+        "audit-platform/frontend/src/components/workpaper/GtA10Bundle.vue": "b7b0774e1f3b634376760b3076804ad57198dd75a6a957333d84bafb7a336e6a",
+        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "6cb74a34abac735224509053fad39413944cbe8ce55290941f60eaf7d819df64"
       },
       "ui_characterization": {
         "evidence": [
@@ -82,8 +82,8 @@
         "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA12Bundle.vue": "5344ee7e26c61e3df4157639eaad37a437c11f2713674db53bfd39455876fa2a",
-        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "b9f739230785150b62e2d634797639ee25064ed93836c484fb762852bd2eb702"
+        "audit-platform/frontend/src/components/workpaper/GtA12Bundle.vue": "de9dcd741bbea02506f3522a36d519de7af6e3ddc23ae511d2d21943649f58e7",
+        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "6cb74a34abac735224509053fad39413944cbe8ce55290941f60eaf7d819df64"
       },
       "ui_characterization": {
         "evidence": [
@@ -133,8 +133,8 @@
         "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA16Bundle.vue": "4deb985b85a577d6333d9ba0934c1cf76a7ea13730becc238fc844a62f38ebbc",
-        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "b9f739230785150b62e2d634797639ee25064ed93836c484fb762852bd2eb702"
+        "audit-platform/frontend/src/components/workpaper/GtA16Bundle.vue": "42391f9cd976d90814b582090bfb9e2419d14cfe80cb1be2b482f1d6dc67d330",
+        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "6cb74a34abac735224509053fad39413944cbe8ce55290941f60eaf7d819df64"
       },
       "ui_characterization": {
         "evidence": [
@@ -184,15 +184,15 @@
         "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA17Bundle.vue": "2c416201b4d6bd5fed07b09cfb411c8ec924db87e5519b328320bb1a8e4b61bb",
-        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "b9f739230785150b62e2d634797639ee25064ed93836c484fb762852bd2eb702"
+        "audit-platform/frontend/src/components/workpaper/GtA17Bundle.vue": "c114076a6697ebcb3a3b204ad7ee7c11d8bbc4c677e7885ddd93fb6fa0643416",
+        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "6cb74a34abac735224509053fad39413944cbe8ce55290941f60eaf7d819df64"
       },
       "ui_characterization": {
         "evidence": [
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtA17Bundle.vue",
             "kind": "segmented_mode_switch",
-            "line": 709,
+            "line": 706,
             "snippet": "<el-segmented"
           },
           {
@@ -241,8 +241,8 @@
         "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtWpRenderer.vue": "b5fbf2f9b979586d1b46b199a305542e6d397bd19cfe7bc67077d0b5c1199a11",
-        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "b9f739230785150b62e2d634797639ee25064ed93836c484fb762852bd2eb702"
+        "audit-platform/frontend/src/components/workpaper/GtWpRenderer.vue": "8bddb8af39d7dd3e611639bff98488d2add09527b5ea63877e119769e2f5abb6",
+        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "6cb74a34abac735224509053fad39413944cbe8ce55290941f60eaf7d819df64"
       },
       "ui_characterization": {
         "evidence": [
@@ -292,7 +292,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/OnlyOfficeWordDialog.vue": "ab6d4f7272c5c05a9fd4b617af18d0015e091b7f0db62fac37e01d64c75dd464",
-        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "b9f739230785150b62e2d634797639ee25064ed93836c484fb762852bd2eb702"
+        "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue": "6cb74a34abac735224509053fad39413944cbe8ce55290941f60eaf7d819df64"
       },
       "ui_characterization": {
         "evidence": [
@@ -377,8 +377,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue": "6f8be6873c8ef2ae298399a4beaeada192b2f1318203d5fc912bb32d155213f6",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue": "3ceaa4267b24512c0ac1ee50e5d2e465342bf00fb243834400f6d1b935e6af22",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -416,7 +416,7 @@
         "audit-platform/frontend/src/components/workpaper/b60/GtB60DocxPane.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/b60/GtB60DocxPane.vue": "a236c691c507078d5471d05aea73ec7f02df54d9f5833ccf03fa942459be1699"
       },
       "ui_characterization": {
@@ -465,8 +465,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/CashFlowVerification.vue": "ed31cabaab09d0068970e07c3bbdb76298012b2da764664affdd536bbdb82454",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/CashFlowVerification.vue": "6442702f07d832b035b23c5292cf4af72e6fa57ca4b11546edadb68790838806",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [],
@@ -498,7 +498,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerPrice.vue": "a08d3527bbcd781b180c5816d4c3c882b447f7916d12c372179643fcfee608aa",
+        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerPrice.vue": "35ad3c0f8fec8f5bd0a75a9beccaa4e2ed4d2b78a721fc32560f8f7af129342d",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -506,7 +506,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerPrice.vue",
             "kind": "segmented_mode_switch",
-            "line": 366,
+            "line": 396,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -538,7 +538,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerStructure.vue": "d4c44365d5b5063c46fcebb5c60f3362a2a00232c56c74e256b0b29c9fc9a06e",
+        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerStructure.vue": "d5956332c0f633f134018762c63bbcd4906939169ca5c1f782b92ed492db3577",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -546,7 +546,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabCustomerStructure.vue",
             "kind": "segmented_mode_switch",
-            "line": 296,
+            "line": 322,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" />"
           }
         ],
@@ -578,7 +578,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabIndicator.vue": "3935f277f0c3d2143f57f0afdc7d1e492dc14f0bad785c2677491fc7ae346841",
+        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabIndicator.vue": "979bc8fd32df528cb32335a59d151d1950caaa55e0b7023aa129f2530c589351",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -586,7 +586,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabIndicator.vue",
             "kind": "segmented_mode_switch",
-            "line": 341,
+            "line": 318,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -618,7 +618,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabMarginMonthly.vue": "26a37398d3c7326154f5f3b494be8454b77b91d87003fa588a5c77fd35f8c147",
+        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabMarginMonthly.vue": "7914c6af1116af399997533299b7c54951948f4c8be11e96fa4e918b5bde52b8",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -626,7 +626,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabMarginMonthly.vue",
             "kind": "segmented_mode_switch",
-            "line": 452,
+            "line": 461,
             "snippet": "<el-segmented v-if=\"d4TEntrySync.presentation.value.showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" />"
           }
         ],
@@ -658,7 +658,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabProductMargin.vue": "8cf00c036e5e54f8075f6310365eedc340092daa6bd36be39420faf19cf0fc3d",
+        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabProductMargin.vue": "624f9b547e63ce5ca4f071251795df6946fd20894785329a7b0038178b356187",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -666,7 +666,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabProductMargin.vue",
             "kind": "segmented_mode_switch",
-            "line": 437,
+            "line": 446,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -698,7 +698,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabProductPrice.vue": "635daf45063011bab4eba4fdf957b4513fdad538ca88cfca551ca3015e09d9cb",
+        "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabProductPrice.vue": "7efd5a831a6337fe359d9d41dce4fab7e279083c30a94797d0fd02659f0dc4b0",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -706,7 +706,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/analysis/D4TabProductPrice.vue",
             "kind": "segmented_mode_switch",
-            "line": 283,
+            "line": 301,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -738,7 +738,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/core/D4TabAdjudication.vue": "dee8e93d3b1566fed3dca1b4a1858f9c053af90090609695216a01247de27a9c",
+        "audit-platform/frontend/src/components/workpaper/d4/core/D4TabAdjudication.vue": "fa3b640ddd8bb801849536aea35a28931d5b0c500037eb5c08df22ed7eac39e3",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -746,7 +746,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/core/D4TabAdjudication.vue",
             "kind": "segmented_mode_switch",
-            "line": 314,
+            "line": 324,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -818,7 +818,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCompleteness.vue": "ce4ef9adfca95cc15657b0cf2f378117432eb3c1f05997ab8eca4adf4303e5f8",
+        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCompleteness.vue": "3bf455ee2786003a22cc9efe814d5182b3df55f46871c89862e2daaef9566e60",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -826,7 +826,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCompleteness.vue",
             "kind": "segmented_mode_switch",
-            "line": 233,
+            "line": 242,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -898,7 +898,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCutoffBackward.vue": "a8656eff4981eddc037cb4a0a0bfdafbd67778eb66275e6c758818af27e941b5",
+        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCutoffBackward.vue": "4f423552b823630d45a3f67a65c1d746e00497172c7a6995b9b44b7d1c72e17b",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -906,7 +906,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCutoffBackward.vue",
             "kind": "segmented_mode_switch",
-            "line": 321,
+            "line": 396,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -938,7 +938,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCutoffForward.vue": "add86f0a7a5e63a786f128b88ba3ab6a31b1fa9e265f98ba27553ac0ac054065",
+        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCutoffForward.vue": "847b531a34796a48495b6cf0eebacac7dccf785a9b7defb18a810492daa91fbf",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -946,7 +946,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabCutoffForward.vue",
             "kind": "segmented_mode_switch",
-            "line": 326,
+            "line": 401,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -978,7 +978,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabDiscount.vue": "57efeadd3c935a9e0984801b70ff278fbaad8e32622be67b438fa125740b8e26",
+        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabDiscount.vue": "e0264123f860c89ae0c2ae03e1c8efe2647d44521a1a0965c0299901bcc41c28",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1018,7 +1018,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabErpCheck.vue": "b84609a4149b402d2e17f320c6791387281231693a837b23f13a5ca6bb8d5f22",
+        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabErpCheck.vue": "60a30f303b2678c949a41cf192c447a8c765451a6aeffbf66bde5ec4e1b2f81d",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1026,7 +1026,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabErpCheck.vue",
             "kind": "segmented_mode_switch",
-            "line": 245,
+            "line": 252,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" :disabled=\"syncBusy\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -1058,7 +1058,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabExport.vue": "61488d631e7915bf457b5bf1f35db4ac541f94915f903e242a5dad84d5bfb47b",
+        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabExport.vue": "f300d7c35e0753fa960928c447c02cd75e270eb9c43a34bab907bb6072ee012b",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1098,7 +1098,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabReturn.vue": "aac13b075fea5ee7d844cecd920ecc5136e32848d43671a784b3efa74c8688b5",
+        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabReturn.vue": "3448b327fe7b82106d29496629fed21f0e14ca630eec8eed21c35b37a19bdc38",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1138,7 +1138,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabVoucherCheck.vue": "f8ba36e44f2e085f6c74aac7b68ba8cd9ceb0d0785d2b972bf1714cbd273c481",
+        "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabVoucherCheck.vue": "f789546c4fb4d779a1609d47acaacdbe72372db2ea3453693a388a392ded9f6e",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1146,7 +1146,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/inspection/D4TabVoucherCheck.vue",
             "kind": "segmented_mode_switch",
-            "line": 469,
+            "line": 491,
             "snippet": "<el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -1298,7 +1298,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabFundFlow.vue": "0f5bda68975b5c20a0cce5ff0bb5bc40622ccacf73d6ed141f1bef811f45ce24",
+        "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabFundFlow.vue": "d9089ca735f2478a406ffc8c0263de681edb18a91ab6a0a4dcf2589ca2dcf770",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1306,7 +1306,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabFundFlow.vue",
             "kind": "segmented_mode_switch",
-            "line": 193,
+            "line": 202,
             "snippet": "<div class=\"toolbar\"><div class=\"toolbar-left\"><el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id"
           }
         ],
@@ -1338,7 +1338,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabInterviewDetail.vue": "94f8dbd2a2a2bc999f111db0956ed898a24640f1eb8194052bafad16f9002e5b",
+        "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabInterviewDetail.vue": "ae5011f01fcd9378f832bb25d8f133ee76f1f6a599865a77862c615a6a80f131",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1346,7 +1346,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabInterviewDetail.vue",
             "kind": "segmented_mode_switch",
-            "line": 214,
+            "line": 224,
             "snippet": "<div class=\"toolbar-left\"><el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id=\"D4_TAB_ENTRY_ID\" />"
           }
         ],
@@ -1378,7 +1378,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabInterviewSummary.vue": "9a9883fc166fa5fe1ab09049904c0ea60ca266df86998894be2628c19083bbe3",
+        "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabInterviewSummary.vue": "c22585b9b86c1d0a3a0ee3bb815cb4fbc767d4cc8bf4e90e576ca496ccef1bac",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1386,7 +1386,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/ipo/D4TabInterviewSummary.vue",
             "kind": "segmented_mode_switch",
-            "line": 205,
+            "line": 215,
             "snippet": "<div class=\"toolbar\"><div class=\"toolbar-left\"><el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /><GtEntrySyncCapabilityNotice :entry-id"
           }
         ],
@@ -1618,7 +1618,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/other/D4TabOtherCheck.vue": "5353256162f30a4899c31255da7ae57900757f1e455ab350ab8cbf811acbb9d2",
+        "audit-platform/frontend/src/components/workpaper/d4/other/D4TabOtherCheck.vue": "afc682b936182b3fa44e3535b3ff0ce14b30da43cad6f3ec3185821ed5204ae9",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1658,7 +1658,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/other/D4TabOtherContract.vue": "0a2098e425c4aa2488cce4d88457e92b337749101e5778afb151ded258e8fc71",
+        "audit-platform/frontend/src/components/workpaper/d4/other/D4TabOtherContract.vue": "27624316824954bb80def4496aa9472dada4cfc1ab3301fac3d5eb070bf4d34d",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1666,7 +1666,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/other/D4TabOtherContract.vue",
             "kind": "segmented_mode_switch",
-            "line": 196,
+            "line": 223,
             "snippet": "<div class=\"toolbar\"><div class=\"toolbar-left\"><el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /></div><div class=\"toolbar-right\"><el-b"
           }
         ],
@@ -1698,7 +1698,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/other/D4TabOtherCutoff.vue": "767c5b4ab10baff675d83e2d1d348a934f603798e2918980ff7a0a4510dfd375",
+        "audit-platform/frontend/src/components/workpaper/d4/other/D4TabOtherCutoff.vue": "a494f9707adfc8eb91a61ad3dc8722380a202665d47b5ae3f435eea1be3a1fb7",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1706,7 +1706,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/d4/other/D4TabOtherCutoff.vue",
             "kind": "segmented_mode_switch",
-            "line": 188,
+            "line": 215,
             "snippet": "<div class=\"toolbar\"><div class=\"toolbar-left\"><el-segmented v-if=\"showModeSwitch\" v-model=\"editorMode\" :options=\"modeOptions\" size=\"small\" /></div><div class=\"toolbar-right\"><el-b"
           }
         ],
@@ -1818,7 +1818,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/d4/related/D4TabRelatedPrice.vue": "86c4579d5541e1c4b5106f4f0e2201f94bd0504957d1b63f8eed62a1845e9837",
+        "audit-platform/frontend/src/components/workpaper/d4/related/D4TabRelatedPrice.vue": "df456ba367ab3e89df2bbb55329094b52ceee93205489640be98ddd7e754094a",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1861,7 +1861,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA101GovernanceCommunication.vue": "84063fe8f84b801035b35b19050cf52560cc1fe6b55d8e7eaf342853f65dfb16",
+        "audit-platform/frontend/src/components/workpaper/GtA101GovernanceCommunication.vue": "44b66c8ad918aae99cc1d8b84edf5a6bc61595cb5fd1763ed312cccd3c8b316b",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1904,7 +1904,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA111SubsequentEventsInquiry.vue": "3957e9fe091929c555b8112332ace3e999abb59e48b2b256eac942cf9989ebbc",
+        "audit-platform/frontend/src/components/workpaper/GtA111SubsequentEventsInquiry.vue": "adf7a48bebf89546b6e3546bfe1b9fcb8a0b6a2cee251d1c9eb98c56d1dc9cd5",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -1947,8 +1947,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA112DualChecklist.vue": "41f96d0c6692fb0be55cce11ab99bb1fe7861629653693cee1e6d5c0c6d360e6",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtA112DualChecklist.vue": "8c418accbeb32c14cc08c7ecf57c86ed66ee6c3546a51a68d91042e89d525fac",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -1991,7 +1991,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtA115DisclosureChecklist.vue": "075889c7299c770358afcb1c797c4a73ba83bf4d8bcdac80690431ca46eac2f8",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -2033,7 +2033,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA121LegalConfirmation.vue": "02191d00880b220633709c78880311c1613c91e1f1bdb9c27b5ccbd9e9819b85",
+        "audit-platform/frontend/src/components/workpaper/GtA121LegalConfirmation.vue": "6b7815fe4849646f734331ce808483afdc92bfeae73c5978a78bb913e9664316",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2076,7 +2076,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA171AuditSummary.vue": "4859a6f04642f9d6d75601f42f1302efaa250dc3df016d886a37e749716a6e0f",
+        "audit-platform/frontend/src/components/workpaper/GtA171AuditSummary.vue": "67fd96f9c0390c135989fb827e70f48c2895273f85ea14a7a477c797143e1aca",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2119,7 +2119,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA1721Kam.vue": "374b3e7f89a6afe16e31fe59fb51891211b5ce2e9b03900b56e1e9cb4ab4ae95",
+        "audit-platform/frontend/src/components/workpaper/GtA1721Kam.vue": "d51d2132eca38a32899c84f6eca92e415f569d6cd0bb0c7e8ff3222f32ae7b2d",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2162,7 +2162,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA173ConsultationRecord.vue": "f76aca7d483b2d20bb92c183035ad7f2f23ccb1b73ba5a2f37e3544a5502d6af",
+        "audit-platform/frontend/src/components/workpaper/GtA173ConsultationRecord.vue": "ddd10d77692022eccec345492030d442191dedf9ec9058f6da4dc80dcd7425e4",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2205,7 +2205,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA1731ConsultationExecution.vue": "c9bd95a391c71839f043436a2f97845c16694bc7677bf6e82e905758f995d817",
+        "audit-platform/frontend/src/components/workpaper/GtA1731ConsultationExecution.vue": "92ed6e71f28db1405722328f4c35303006da012b4c94e62b2fdd34675cf7ce6a",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2248,7 +2248,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA174DisagreementRecord.vue": "d6b874d64cc114fb7ddd49dc74b99dd481fddc41444bb0e6def58d8123fbda94",
+        "audit-platform/frontend/src/components/workpaper/GtA174DisagreementRecord.vue": "3858859fd7112a4af562e3f170463caf84aa0a2a032f5aecf1b5613004fc0d2a",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2291,7 +2291,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA176ClosingMeeting.vue": "802c91ad037c3b766c2bbc06c95523240a87c2ea063e36d2d88c6b22ae48159a",
+        "audit-platform/frontend/src/components/workpaper/GtA176ClosingMeeting.vue": "b07b9959a40c78cfcac22fae25d4f02f3cbfd0a509fad478345facb46aa13e9e",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2334,7 +2334,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA177IndependenceDeclaration.vue": "b5fff9e5e92d0630b087ed278cbababacdbee8242a285c7e8ae34d9ef833565b",
+        "audit-platform/frontend/src/components/workpaper/GtA177IndependenceDeclaration.vue": "2580f9ca9dc25bb4c7aeda7cd3f752f86a1b0c2d0485e2d26cdac3d50790641d",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2420,7 +2420,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA182RegulatoryCommunication.vue": "f5fa6503c582117dffb136fb866c715a65b479e9b15bef0071963a93351b4fa6",
+        "audit-platform/frontend/src/components/workpaper/GtA182RegulatoryCommunication.vue": "eff04a3ef72d86c48d22a3716a95f2316b05c8633eec9fc8e2ec4d11ea3999ff",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2463,7 +2463,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA271ItAuditMemo.vue": "2b0420f8e15f93d2c411a735fc76a4811137bee91db0f1fa962d45ab1cacbe0d",
+        "audit-platform/frontend/src/components/workpaper/GtA271ItAuditMemo.vue": "0103c5197077669884498e6e7f23c5e6f18bed0902de0d969154060862e76cc5",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2506,7 +2506,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA3ConsolidationConsole.vue": "7c9e971bbdce39c2a20801c357b7a3bc0a81029a383382bbff9626c0c59137e8",
+        "audit-platform/frontend/src/components/workpaper/GtA3ConsolidationConsole.vue": "6fd0e8a1412c6332fbe6920d60fd843800e465315eb1701e938284aee6c8c740",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2550,7 +2550,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtA38GoodwillImpairment.vue": "d9b8ccd0d7583bf32fb1cc2f63785565a7f4932be2563bdb5d1e87cef6ce196c",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -2593,7 +2593,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA51CashflowAudit.vue": "f34c539afbb04353a90986a66935e3d862dcdca82736c57c17c73125ad24eefc",
+        "audit-platform/frontend/src/components/workpaper/GtA51CashflowAudit.vue": "b27e7f107ba67d9d8addff46f30f9a0eaa9f3966a1f9eac1829e9c6d790df67e",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2636,7 +2636,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA81OtherInfoRepresentation.vue": "76c12c8a306e07fa69d9ff15ab86ddd99731ceaa02ffd66b7341e8c9c5556820",
+        "audit-platform/frontend/src/components/workpaper/GtA81OtherInfoRepresentation.vue": "d4a21de09b6d039a58f6adfc6115be978a6d5eeec87eded0917ac02e8fac6a45",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2679,7 +2679,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA91DeficiencyLetter.vue": "b46d28896fb4df2b837fcb49ec11e0c890c70961abebd917b495c764ec91d7cc",
+        "audit-platform/frontend/src/components/workpaper/GtA91DeficiencyLetter.vue": "9b66411801124f1e1cc2a7008bc5865886aa3cb3fdfe7aeeca83e9b3fd558a03",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2723,8 +2723,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtB1Evaluation.vue": "57f0fb180dd17c82a9d6bdbed1d36221604b52628b8dd7d9d77254899180b1b8",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtB1Evaluation.vue": "7e419cfc54f9b615c38f5d800f989ec75fcf16459360540851db169c93fe7258",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -2774,7 +2774,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtB1KaaCheck.vue": "16c00657e97bb5b6b7d34dded2de144f60e7f72f6541b1cbe61b31d58f8441a9",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -2824,7 +2824,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtB1RiskAssessment.vue": "f575bbd5f4e921a9d2238430cbec535406a9e688a251d80a293da86747eac1db",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -2874,7 +2874,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtB14DueDiligenceReport.vue": "9bb9443fefe88191f527ed654854b6c0b6af93973552a6d0485bcef36680aea8",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -2889,27 +2889,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-b22-a-control-matrix",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtB22AControlMatrix.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -2918,8 +2916,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtB22AControlMatrix.vue": "75ed382657714fcb70e0520e0b389cb5f8099fdb503c0f5d8ad6c3e2fe5d272d",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtB22AControlMatrix.vue": "893a2d3c34b0092491c28911ac63ac11843f40cd0f265526df9a28cd7925a168",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -2933,7 +2931,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22AControlMatrix.vue",
             "kind": "segmented_mode_switch",
-            "line": 876,
+            "line": 880,
             "snippet": "<el-segmented v-if=\"b22AEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"syncBusy\" />"
           },
           {
@@ -2975,8 +2973,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtB22BControlMatrix.vue": "6c31f11f3f88f246bb9d76d2726a9f86eefbd4ac115816e820de3f94a795779b",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtB22BControlMatrix.vue": "3530b910aea1d5f595b9deae3e6e177f09255169c2608319d6650c5fe9a49ebe",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -2989,13 +2987,13 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22BControlMatrix.vue",
             "kind": "segmented_mode_switch",
-            "line": 232,
+            "line": 233,
             "snippet": "<el-segmented v-if=\"b22BEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22BControlMatrix.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 255,
+            "line": 254,
             "snippet": "v-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -3031,27 +3029,27 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtB22BDeficiencyEvaluation.vue": "a2380244e7d942bc2b72ee6484d27faa279e236deb1e4ff9455cc9eb6c7c9909",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtB22BDeficiencyEvaluation.vue": "e5b909fd1570412dc6a110a1fa7cab1abb08255cf0491fb155a04191c5f26f05",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22BDeficiencyEvaluation.vue",
             "kind": "dual_mode_state",
-            "line": 33,
+            "line": 34,
             "snippet": "import { useWorkpaperEntryDualMode } from './composables/useWorkpaperEntryDualMode'"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22BDeficiencyEvaluation.vue",
             "kind": "segmented_mode_switch",
-            "line": 442,
+            "line": 443,
             "snippet": "<el-segmented v-if=\"b22BEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22BDeficiencyEvaluation.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 470,
+            "line": 471,
             "snippet": "v-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -3087,27 +3085,27 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtB22CDesignEffectiveness.vue": "1145f34576df3860b87a08a808e636a4bc8b153d74200fca841582f25fe51897",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtB22CDesignEffectiveness.vue": "26224525706ca06b8a8e326a5430aef8bafa67ced4a9ec84920985889eb76846",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22CDesignEffectiveness.vue",
             "kind": "dual_mode_state",
-            "line": 25,
+            "line": 26,
             "snippet": "import { useWorkpaperEntryDualMode } from './composables/useWorkpaperEntryDualMode'"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22CDesignEffectiveness.vue",
             "kind": "segmented_mode_switch",
-            "line": 274,
+            "line": 273,
             "snippet": "<el-segmented v-if=\"b22CEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22CDesignEffectiveness.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 295,
+            "line": 294,
             "snippet": "v-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -3143,8 +3141,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtB23ProcessControl.vue": "9b0a7d7d0df547395c923d5768338ca614cac0adf3ec30f38744a446ea22f80f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtB23ProcessControl.vue": "7dd9b220bab0426331c2029f7a29e188da2ee4d5f4a8129898dad4e66b3701e2",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -3187,21 +3185,21 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtB50RiskAssessment.vue": "0789303c4a2c2a350278605a935c141c06dee2bad0e4dcce7965e60c534331e5",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtB50RiskAssessment.vue": "90bd70ce9ff45bf091ac7422903cb10ef5e99672a21e9c6783139090998196ac",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB50RiskAssessment.vue",
             "kind": "dual_mode_state",
-            "line": 32,
+            "line": 33,
             "snippet": "import { useWorkpaperEntryDualMode, type WorkpaperRenderMode } from './composables/useWorkpaperEntryDualMode'"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB50RiskAssessment.vue",
             "kind": "segmented_mode_switch",
-            "line": 1024,
+            "line": 1034,
             "snippet": "<el-segmented v-if=\"b50REntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" />"
           }
         ],
@@ -3236,8 +3234,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtCControlTest.vue": "a9ae0019b1d4e5101b4fc1dc4eca84cef9fb67169e1cbe83fc1b186acdae0894",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtCControlTest.vue": "f9e760813382c30cb7333c89fb48f3065c27540a97bc6e8d2ffe591d62ca8519",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3281,8 +3279,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtC22ItgcBundle.vue": "17b8b73d410f1ca92d907d12849b7404e2f7980ff8e0c20f3a08952c2db7b931",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtC22ItgcBundle.vue": "9848b20329fc2698554aecd7e1407f9ba698d149cd900d2d7929e65588b8c99e",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -3337,8 +3335,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtCustomWpEditor.vue": "dbb5bcce91c5ee7c5061acbd0a0368df28c92ddbd656d14b3044567a5b5e30a5",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtCustomWpEditor.vue": "985a4ea2ff568586ea93bf9a1e42453f68709c8d5d6b6853cbe88eee87117bcc",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -3370,7 +3368,7 @@
       "entry_id": "xlsx/gt-d1-notes-receivable",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
-        "html_reload_only": false,
+        "html_reload_only": true,
         "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": false,
@@ -3382,6 +3380,7 @@
       "independent_entry": true,
       "migration_state": "adapter_registered",
       "reason_codes": [
+        "html_reload_only",
         "no_durable_forcesave_ack"
       ],
       "source_paths": [
@@ -3390,8 +3389,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD1NotesReceivable.vue": "5f013fd49b07f30432d8ef4a189e55bcd7fe41a009b53ebe893cc3ca124ffac9",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtD1NotesReceivable.vue": "ec6749d8278cd3717e8289a0bc8fe78ed1ff8dfc73d22c149d5d40941a38de08",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3444,8 +3443,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "d1461dd516d11d773a4a2bd395e2f6bdad0c91a9db8918a99c0cf5403e4d87ff",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "47027291492c16abf803513a3617d9622fce84c0704e6ed0369f2cf03f12e3da",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3465,7 +3464,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 204,
+            "line": 230,
             "snippet": "v-else-if=\"useOnlyOfficeFallback\""
           }
         ],
@@ -3498,7 +3497,7 @@
         "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "d1461dd516d11d773a4a2bd395e2f6bdad0c91a9db8918a99c0cf5403e4d87ff"
+        "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "47027291492c16abf803513a3617d9622fce84c0704e6ed0369f2cf03f12e3da"
       },
       "ui_characterization": {
         "evidence": [
@@ -3546,8 +3545,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue": "69ca253291a3726518e7516d678c44695c66a25b89cbd247c517d3f60519d848",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue": "c0b58689599c2761a5caf936a4cd803b575fa09387d95123b4c078d543e2ff69",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3555,19 +3554,19 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
             "kind": "dual_mode_state",
-            "line": 9,
+            "line": 18,
             "snippet": "<el-segmented v-if=\"d3PEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD3DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
             "kind": "segmented_mode_switch",
-            "line": 9,
+            "line": 18,
             "snippet": "<el-segmented v-if=\"d3PEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD3DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 26,
+            "line": 35,
             "snippet": "v-else-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -3600,8 +3599,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD4OperatingRevenue.vue": "d528c93ca2ce18361a419099c0138e8853e381632c420ab62afa14f365930e59",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtD4OperatingRevenue.vue": "7ddba2579d42a66b390303d9ed4b0c41749a7fa35107a5bab5db554fdde5a424",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3609,19 +3608,19 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD4OperatingRevenue.vue",
             "kind": "dual_mode_state",
-            "line": 11,
+            "line": 20,
             "snippet": "<el-segmented v-if=\"d4OEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD4DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD4OperatingRevenue.vue",
             "kind": "segmented_mode_switch",
-            "line": 11,
+            "line": 20,
             "snippet": "<el-segmented v-if=\"d4OEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD4DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD4OperatingRevenue.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 35,
+            "line": 44,
             "snippet": "v-else-if=\"renderMode === 'onlyoffice' && !isD4DedicatedSyncSheet && !isLegacyOoBlocked\""
           }
         ],
@@ -3656,8 +3655,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue": "7f48084eb61977db94879893c0df1a9979d0518c297dc66b18b3629a2ea0c9c7",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue": "5ad8e9534b3e247a6cfd0e24e788f5e9a08f28948f93acf6c17a46b04d51ac93",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3665,19 +3664,19 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
             "kind": "dual_mode_state",
-            "line": 9,
+            "line": 11,
             "snippet": "<el-segmented v-if=\"d5REntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD5DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
             "kind": "segmented_mode_switch",
-            "line": 9,
+            "line": 11,
             "snippet": "<el-segmented v-if=\"d5REntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD5DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 26,
+            "line": 28,
             "snippet": "v-else-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -3712,8 +3711,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue": "b7880e6dbae2561f1bf08793162d06be1fafc1bd071142aaf6171c73f7f163e7",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue": "36521c0e3d811c367562d584b0b3c8956c2332d6a4ae53bb0aff76967967246b",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3721,19 +3720,19 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
             "kind": "dual_mode_state",
-            "line": 9,
+            "line": 11,
             "snippet": "<el-segmented v-if=\"d6CEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD6DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
             "kind": "segmented_mode_switch",
-            "line": 9,
+            "line": 11,
             "snippet": "<el-segmented v-if=\"d6CEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD6DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 26,
+            "line": 28,
             "snippet": "v-else-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -3768,8 +3767,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue": "777fb88847b0b09661a8c5ab1fff9798645a3a09f3c3d4fde6fe03367625d3dd",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue": "7ec7625cf06f78144a3aa96aa0bd957647fea2c378c5b22b2648a2b432a1425a",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3777,19 +3776,19 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
             "kind": "dual_mode_state",
-            "line": 9,
+            "line": 10,
             "snippet": "<el-segmented v-if=\"d7CEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD7DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
             "kind": "segmented_mode_switch",
-            "line": 9,
+            "line": 10,
             "snippet": "<el-segmented v-if=\"d7CEntrySync.presentation.value.showModeSwitch\" v-model=\"renderMode\" :options=\"renderModeOptions\" size=\"small\" :disabled=\"isD7DetailSheet && syncBusy\" />"
           },
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 26,
+            "line": 27,
             "snippet": "v-else-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -3825,8 +3824,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtE1MonetaryFund.vue": "a5943adec821bfa24bd69cb00a422f82451aa18d34456f05ef86ad958488b551",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtE1MonetaryFund.vue": "729e99c94daa262add8b5fac3c536a7f29cf76cbc3c77fc2ed36ca7368ee4e70",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -3878,8 +3877,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtF1Prepayment.vue": "f8af8e15a8381df61db8917fc35249c670beb786137d9cab19f7785e56e6b461",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtF1Prepayment.vue": "95eb2985068056ad594c0662600b3ab69d21bd24404d2356506715af6427981b",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3933,7 +3932,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtF2InventoryMain.vue": "bb35e6cbf1fbd3edb47b6498c8db5a4268bc5baec3fde7fdebdc669a654a5da0",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -3987,7 +3986,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtF2InventorySpecial.vue": "6fdf0d292b07c1f3dee6d60ad8a723262e7d44007b19b9e4f2278cfcb686ca0c",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4041,7 +4040,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtF2InventoryValuation.vue": "14ea9d705c0cbe57c9138ff832327f5f5c9d804dfd3b24e6819351ee71efcb5d",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4095,7 +4094,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtF2StocktakeBundle.vue": "d581c2d83e59675bc0ded9395bc96c288735591ce71af068541c9c97ef6c175b",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4149,7 +4148,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtF3NotesPayable.vue": "6bc45cf34dbaf38ddec7129b7736b2ea4f4f159d49fbe4cc53f2e21ef94a3a04",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4203,7 +4202,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtF4AccountsPayable.vue": "ce55a280fe0eebb430fd65ff1760e09742509d67d3e2bfca7d42431efd52fe43",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4257,7 +4256,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtF5CostOfSales.vue": "0eadb33d3111b411f8ed2152902e1dee1a08efde108be1a9c87aa6fb47085e2f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4312,7 +4311,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG1TradingFinancialAssets.vue": "b2e37deffc25880e5424117f5c23b3073c1691c15dc6f43f6dca197e0b136556",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4362,7 +4361,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG10TradingFinancialLiabilities.vue": "c287ce467ac07e760dec199abd4a9ab802a1f33e3a9a88160f6f1e45bad8673f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4411,8 +4410,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtG11InvestmentIncome.vue": "3bae14cf3e17a3c29e30e250e1f1f218a6e2db546b6c52669c411dbe07f584a6",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtG11InvestmentIncome.vue": "cd907eecd498d8b2cf694ead85aca6da32a09415756869940f0114aef3cb54dd",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4462,7 +4461,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG12NetHedgeGains.vue": "25deb30cd261c6eee0f29a039bd55561c0243f343dda8331cf70e9aca943464d",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4512,7 +4511,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG13FairValueChanges.vue": "c6f1e4df4ddd22ab8b45a11436835fafcee8c475eebc6d05874eae2031d95217",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4562,7 +4561,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG14CreditImpairmentLoss.vue": "9f22469c3cb2c27b044972785d0bf21a09b22b59980a6141a71d9db2b90027a2",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4610,8 +4609,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtG2InterestReceivable.vue": "fdcdcd448978626abd6478847f6f2fec0d20957d2133b5dc99162f1fea96e028",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtG2InterestReceivable.vue": "8ef7512f354e3555f06fd3c230f71886ea2bee32b86fdca0ec5da0ab4f6cb70d",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4659,8 +4658,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtG3DividendReceivable.vue": "55064e417eb734b58ceee303c12135bb9f94c14f0578d693e2ae6a5c88b9fdd4",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtG3DividendReceivable.vue": "8f0e97dd8b5e076debfbad723b9aa9bcb2e7890c884d0d5871620c189f9c9c58",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4717,7 +4716,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentEcl.vue": "5c048ccff766edb7a38a20f5e3fb7f8cc7a93bc5e32f424707dee8cc858abaf4",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4766,7 +4765,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentMain.vue": "512a065504ce845cd677c0d3d489c284c959b5b86724bed400e018b96881535a",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4817,7 +4816,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentSppi.vue": "596664954c64a8a6240a84978660fcb21b148a2e47ffde0f74950c32d5200888",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4866,7 +4865,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG5LongTermReceivable.vue": "00c85e0480d143100a71b2d6e451bf9a268c40119808fc171d037e58d905c46f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -4916,8 +4915,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtG6OtherBondInvestmentEcl.vue": "72dd5f4f8b93419205bfc415fef286c767c11bbb18bd4b7c5f33d6bf4b85f2bf",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtG6OtherBondInvestmentEcl.vue": "0fc3c79d25d9ed49ac5053e606f097c7e7e28f9cbf43dd55b566ec4e5f4af2be",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -4970,8 +4969,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtG6OtherBondMain.vue": "3d8a3fe7d2a228f72f41a14e510374ee1c6d4c159de42c60876df868eda40a54",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtG6OtherBondMain.vue": "289ca4831624aedf5cfd6377995869c746a349a05860c03362fd36aa3449899f",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5021,8 +5020,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtG6OtherBondSppi.vue": "3e668d2c9a69da5cdbf2b2a2a1cc887b11707159f88151bff4a4fb242a3fda55",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtG6OtherBondSppi.vue": "883cf181cd472c8b8222eb93ce9dce4694ddab139877080965076c674a2f8604",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5072,8 +5071,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtG7EquityMethod.vue": "52686dc286f26dae8e1575cc812d37f233914d1d6b1fc3b458ad3b82040f12f8",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtG7EquityMethod.vue": "48f613e6dbbd47f57f124fc629d4f9e4ef587b024184db3799fb48523dd8486d",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -5128,8 +5127,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtG7EquitySubsidiary.vue": "507190bc6bbb2aafb6956ab3686f5755cc22b0e6ec4089245ff337000ba48fcb",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtG7EquitySubsidiary.vue": "27a51f4cb1f801cda321a282c31019b2b5a4803378f4943bf294282b8e29f768",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -5182,7 +5181,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG7LongTermEquityMain.vue": "28e3972ede6ee039aabd64c7dfa84bb80989bafe744314415850aebd07f1bab1",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5238,7 +5237,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG8OtherEquityInstruments.vue": "407a99fe8c4d287c9a5b6dc5781b0606a0f60fcc0b83c78a943d6b6d43939b92",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5288,7 +5287,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtG9OtherNoncurrentFinancial.vue": "2754352c0edceac185d6d969eedf4f38bd5687fd69dd4896f465b413f370a39f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5337,8 +5336,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtH1FixedAssets.vue": "629f10420279ce826fe670ce78412476c1ea907feedcf788c3a3a5f443d3bbfb",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtH1FixedAssets.vue": "de7527864dbb5cc1ee194e273b2459c6eaab398ac5df05f97187b50eb98a6e80",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5395,7 +5394,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtH10AssetDisposalIncome.vue": "e8535bd13bacaf2140edca0f66a0315578443e4188eb5a1aa9cbd1d23c2a1f9d",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5453,7 +5452,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtH2ConstructionInProgress.vue": "6efe31918a403ff5f463c9adf4ad7a001b800d7aca074f42c89a82b3ce6c8c29",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5511,7 +5510,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtH3InvestmentProperty.vue": "3a32a6b4e222c174b3b78f51e530dd78bc405947b9450e6c401afa6dd2ea23f1",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5568,8 +5567,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtH4EngineeringMaterials.vue": "9e7f64a1564daa78733c8fffb65e2a7779fa2ff2ab4e11f49a13b117ebab1da1",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtH4EngineeringMaterials.vue": "420c9511f756db996f31d51a1063cd0d54a78e606f9e5c6d5fc6724bfe086605",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5624,8 +5623,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtH5OilGasAssets.vue": "4a128b192629c4837b46eb785e5ebf79f5e134baeff8a4c6bc0fe4ffccf23ffa",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtH5OilGasAssets.vue": "ccfc47220ad80e1d2a551babd5975c09aa441331ba6450bfd6288e07ac137820",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5680,8 +5679,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtH6AssetDisposalClearing.vue": "939c65a4d9ca3b8056424147da23c1889e5e976a299282c7da570baba7e71a36",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtH6AssetDisposalClearing.vue": "28f011237baac14d85510c7d30626d4e428a0b6776ccaa8fd01dc88d859c7442",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5737,7 +5736,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtH7BiologicalAssets.vue": "0abdea8c61afdbbf4d5c5e3ad5d24a5862d17d826cf138eb08bde0775ddaab3f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5792,8 +5791,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtH8RightOfUseAssets.vue": "edd00971423e3bfc57ea1ebfb723708eaa3976c8d26e93f91ff30e75e8a6e4d0",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtH8RightOfUseAssets.vue": "63b44e818fc0daf2cb6642da0e21272b5ec6422d4a1416e984c5439a876bd4a2",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5850,8 +5849,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtH9LeaseLiabilities.vue": "a3cf4b4b5f144ef8930d01c4fe800f54911d9f83b5b955bb0bbe0adc2ef6fd89",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtH9LeaseLiabilities.vue": "86fcde719c8ff5f9a7a8d2e56670df338f53321a1fbeeae492dc32b1e4dc64f8",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -5907,8 +5906,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue": "1b2f2229aa3c03b982fcb4fecfb052366fc24c0593264dbe7d8d044c2fcb74e3",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue": "d184c0c9189dda3c1e108d8d08b26f4806becc40e5276a1ed167372a552b09f5",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -5961,8 +5960,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue": "6b6b40ae6c7d868a6a44a21fc5977d19c862adffaaa3229205b898e8a84e57b7",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue": "46bc54a3e9983ff57307ef19ae954c87a50e67ff16d1df22bdd89f0c3c5efcfd",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6017,8 +6016,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue": "f21fb35f0e7a84f421316c5a8833a9ef345e15a66b58084812e2be3523c5de7b",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue": "a3a93d807db5f95d14ef41326510f3a287789e331a769a32fcc71a5cb6da05fa",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6071,8 +6070,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue": "989db2ccd93c0e17caeb222b7b57a0f974b87d8deede38fb065f76afbf5f3bb5",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue": "c85f93e4137edd24c11ecbf024afaf591732cc9afe9d5eb2d9bd636fa3259dea",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6127,8 +6126,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue": "07a947c341f2f642bfa1860c5ea4fffbb4ad89e77c6b4d8f833b088791858004",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue": "6616cf793c62f506fa597df6b51cb5b95a1dc84c56527a3a0cad339be12abe77",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6181,8 +6180,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue": "f82eb886f176ca4bf659222adb1d69c2f1d9c987267a6910d3357d42306626e8",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue": "ab35a7ccb44acbd9654bf91bcd272575516d8dc45bdcc2840f0cefc631ece2da",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6235,8 +6234,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtK1OtherReceivables.vue": "469fffefe2455c3e48a879b4ba5955e67da955da974b326dffba621652bdf756",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtK1OtherReceivables.vue": "48b747c9275966f88e7a0bc866ffb54d7cc26a616439c71ecda1f1ae08cd8fda",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6292,7 +6291,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK10OtherIncome.vue": "3565da611b590243f2d22697bd636545d2e8e134c0b087243d6371b642edbdcd",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6346,7 +6345,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK11AssetImpairmentLoss.vue": "5046a229c80acb1ff213441c64d61eec0be7b24ecd1a4b2d5e7cf399c9d08840",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6400,7 +6399,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK12NonOperatingIncome.vue": "0f337904e70d3a66b13e430cffe1f2f37cc2c8342163455ef1ec3b276208475f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6454,7 +6453,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK13NonOperatingExpense.vue": "1c09b9fe68bcfb2d3ad6fb458abe5ae4c6f37ca7946b52393d024e7428985b51",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6507,8 +6506,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtK2OtherCurrentAssets.vue": "cbbbf89accc4f471fda7e3607cce74a3c2d7d62044815dbb96e2a43298490b00",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtK2OtherCurrentAssets.vue": "73da7a1d50742e82e59d5b2d6701ee5541e798551a5c277557f62d742458cb0b",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6562,7 +6561,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK3OtherPayables.vue": "821db7efbc6a48dba152598425a7e3447c04fa57836d6967bc1c91b6c4474058",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6615,8 +6614,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtK4OtherCurrentLiabilities.vue": "a0d491e9d1c2acdc6544e4680c3f6e36d2cbf9c9d59f2bff3ae2e511b7071a08",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtK4OtherCurrentLiabilities.vue": "7816a4597bc0ccc55ec63d36e43c98d1fbba7a238ab4862c12bd350712c84e55",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6670,7 +6669,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK5Provisions.vue": "0a1c15795cbb5f5f6e6f8eb2309154e0f27e2b574c97f821810e4b71afa46381",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6724,7 +6723,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK6HeldForSale.vue": "90689088dface3ccbf3ee05e83b025c856025f7da393abfc92c1515481f10c24",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6778,7 +6777,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK7DeferredIncome.vue": "a6770cefc306536cd02ed31421ba197805ca6de2005b9389d508bd6b703513bf",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6832,7 +6831,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK8SellingExpenses.vue": "59865f3323934e1314c6c4398bad6a7d2494f726751f7a0095fac9295fe63a65",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6886,7 +6885,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtK9AdminExpenses.vue": "55ff63ef2bd6f76405c7832bf52bff52999633c5c84f9ebc15cfadf315a6e814",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6939,8 +6938,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtL1ShortTermLoans.vue": "10b69979f0cd090d5366717342910a929390411e4edd661277e4210c6deae0cf",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtL1ShortTermLoans.vue": "deea0d95fe4709918016c738f9a554b804925fcf78f57ff13a9d7a394c731d17",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -6993,8 +6992,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtL2InterestPayable.vue": "bf1a4e009b179fe381e8818668fc7df358b7faa1756dc00d32ddd38a55bd3579",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtL2InterestPayable.vue": "2c41974b0642192293d0be8785b8e1e05b5a56c1b20aaa69333aeb9a56d94852",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7047,8 +7046,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtL3LongTermLoans.vue": "d0eda753dd6f1e1ee24f6fee43124eba597e9767f6fbf10b3b5633c7b11db704",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtL3LongTermLoans.vue": "d6dc1a431af497c6e43186cd0dfb2916c3ae2298610294653902158cbbae44a8",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7101,8 +7100,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtL4BondsPayable.vue": "6989c66c7dc2df263c638c383b4839a2df15441881e6790767eeeba37180cf8c",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtL4BondsPayable.vue": "89603d71fe7d73217833fa10370f1b083c16f0558293c0aad3e5057fe8664732",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7155,8 +7154,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtL5LongTermPayables.vue": "82d8069975c1e010d330157b2e00bbc59cc2c03077b0f95629ae621eb4f7a3b1",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtL5LongTermPayables.vue": "9210bda5d8af9c11f83ce6b49425bad7b505032910e2387d0d44f5dd981f967e",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7209,8 +7208,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtL6SpecialPayables.vue": "35617095ee78e3a1b04a4414a8544596692910cd0490a68094e14575ced61f2c",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtL6SpecialPayables.vue": "e3134f0be435bbbca4b02e0ae2e501e938f740047aa7549c55344f494d9e56ed",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7263,8 +7262,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtL7OtherNoncurrentLiabilities.vue": "204a3066b89ed147484d383931000f34bca9f4825889a24e23e764fdc625230c",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtL7OtherNoncurrentLiabilities.vue": "d2c0027da07a5e3e94ff5334c14d54348e88fa1dee5b19ad48fd766799182c7f",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7317,8 +7316,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtL8FinancialExpenses.vue": "f73d5d87cd12c4f003a51a9dce1e9d6d619c662e840f3990b69214cf76cdef32",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtL8FinancialExpenses.vue": "50ba4e25ed9264f3eeab63e931c11e76887e679b8dcfa8ac4925b445fdf50790",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7370,8 +7369,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM1DividendsPayable.vue": "b630533e4bb2445ef58f7257bdaf583158327b51dfbd4d5153f9c473367a76a2",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtM1DividendsPayable.vue": "f850d209c487ce06432d2d1fbbe15b2cc925090a2d1b43adb926f2bfe30ea904",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -7419,8 +7418,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM10OtherEquityInstruments.vue": "62c0851e41aa783ff76694032b9798aabcbbc04fa1ebf396c6c4dcdf4c98e2c2",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtM10OtherEquityInstruments.vue": "44adf9e69037c2f4d968e57389a1a9b1ce22429628626fe2bc9b3078f4f03052",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7467,8 +7466,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM2PaidInCapital.vue": "55da023122d6a481d0c749690b71cc26de3153971b41f51e92ed6877ccc47eff",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtM2PaidInCapital.vue": "4eb4692b21109e303990e60d9523e4ac96646dd1520dba760e62ebfe4fe03664",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7515,8 +7514,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM3TreasuryStock.vue": "d26493dca54117eae6bcf3b850365e8ce6ee33ffd0021fff6d3e4f8300ea7f35",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtM3TreasuryStock.vue": "39c893e1824b6a41db5b6a444722f5fd3cb2b4a4f8f6e64fbeec651bc0587634",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7563,8 +7562,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM4CapitalReserve.vue": "677320a598951c9d45f4f71327691792ec4058068f9d6821f399e8a0d7bc8e0f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtM4CapitalReserve.vue": "ee34aa1ad113aaf83da37c31a02f98a34985b8823a77d36b4000fefebf3bf2d6",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7610,8 +7609,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM5SurplusReserve.vue": "51c4a5f6f4080b99a445b4314256d194b8159df9719aa6e77c5f9c45a14e9486",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtM5SurplusReserve.vue": "6fe8cc9fb27c72f15ffb63635b9c2ff0b757bfc472e9209aef6ca9190666aec1",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -7661,8 +7660,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM6RetainedEarnings.vue": "2c144005aaf8f5898fd83bef4a1db82a94990d392e7325ff575bc0db91b6c6bf",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtM6RetainedEarnings.vue": "dedae53cba1babeb30a1284fd2a010bd1f682f427773be1e1dad8b9783b7060e",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7709,8 +7708,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM7SpecialReserve.vue": "8a2f6af23cc7d96da0a493dc82df56000d596ee79abc15f1cb8a15af0ba8b7e7",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtM7SpecialReserve.vue": "c8db57d6a28db47cda021bf522236300865f98c57d4bb01072b535bbbaaa3f32",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7756,8 +7755,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM8GeneralRiskReserve.vue": "5b29efb39c786d4bb51dbcc7ed99883eeb9bf9c3b63d889d26f3825d557c905d",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtM8GeneralRiskReserve.vue": "b09e064e3c8b0b8145b2d27ca64b93e08fab7eee0a69ce599bbf69552dc931d8",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -7804,8 +7803,8 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtM9OtherComprehensiveIncome.vue": "b2b0707625ce448353b2752134257af506e2492bf32082e78d98a8b8d47f0512",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtM9OtherComprehensiveIncome.vue": "625c3b51a120793f159f3a5f397ba8f85e90cafa4338a21dcb958fcce7241dd3",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -7856,7 +7855,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtN1DeferredTaxAssets.vue": "8a593e03078779b26310363e56b786fef90def170a8dbc9d05a41ac2dea48044",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7911,8 +7910,8 @@
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtN2TaxesPayable.vue": "9f1050787187ecb758c37177c57f86fd6775521f51ef0491aad3abe5c5fd819f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtN2TaxesPayable.vue": "813f89b84eae65f256ea5c223eb1b2d7bf1b8105cc700434da637daf057fc087",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -7968,7 +7967,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtN3DeferredTaxLiabilities.vue": "43d4fb69da6636aa9acda2f430d5becfbb3ab18546013dab1f136f8d7846ab67",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -8022,7 +8021,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtN4TaxesAndSurcharges.vue": "cfdaa2cffc1ea20016ba885a2073360fc69bc71b235bb8759005a765301b3aac",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -8078,7 +8077,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtN5IncomeTaxExpense.vue": "1702665e891b7c5570d13f078b9aee97ac5991466c36b3fc5be70d81a426ef2f",
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f"
       },
       "ui_characterization": {
         "evidence": [
@@ -8134,8 +8133,8 @@
         "audit-platform/frontend/src/components/workpaper/GtWpRenderer.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/GtWpRenderer.vue": "b5fbf2f9b979586d1b46b199a305542e6d397bd19cfe7bc67077d0b5c1199a11"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/GtWpRenderer.vue": "8bddb8af39d7dd3e611639bff98488d2add09527b5ea63877e119769e2f5abb6"
       },
       "ui_characterization": {
         "evidence": [
@@ -8178,7 +8177,7 @@
         "audit-platform/frontend/src/components/workpaper/h4/impairment/H4TabImpairment.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/h4/impairment/H4TabImpairment.vue": "e64f0388e3ebcabc92d0d5a35641544b37d0348947a6c0dde0ddb60957dbf96f"
       },
       "ui_characterization": {
@@ -8228,8 +8227,8 @@
         "audit-platform/frontend/src/components/workpaper/h4/impairment/H4TabRecoverable.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/h4/impairment/H4TabRecoverable.vue": "1fdf51d519483e9902505bac2b5c6bb43b418758126026eb3f7ed468c0b868cd"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/h4/impairment/H4TabRecoverable.vue": "57924e35a2348fcbf03e76ebfa99f249667170b947753f3086d739c9c27696aa"
       },
       "ui_characterization": {
         "evidence": [
@@ -8280,8 +8279,8 @@
         "audit-platform/frontend/src/components/workpaper/h8/impairment/H8TabRecoverable.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/h8/impairment/H8TabRecoverable.vue": "4037451ab53ffc887ef9ca25f775964b8ce9cb2d3e508d65abe8c8e1c4deb986"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/h8/impairment/H8TabRecoverable.vue": "420dc65d5e492e042ac59e6972356f2e99350316d88ba89a02a207c61d946c1c"
       },
       "ui_characterization": {
         "evidence": [
@@ -8332,8 +8331,8 @@
         "audit-platform/frontend/src/components/workpaper/h8/measurement/H8TabMeasurementAnnual.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/h8/measurement/H8TabMeasurementAnnual.vue": "30ed97215ca5075d18c5561d3bbfd05fca8c546e76dc94e746ca33d3566ed974"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/h8/measurement/H8TabMeasurementAnnual.vue": "fc25d081e4e07345636f0eb43b395a032969f99f59cd58d737a88d97e84e6ddf"
       },
       "ui_characterization": {
         "evidence": [
@@ -8372,8 +8371,8 @@
         "audit-platform/frontend/src/components/workpaper/h8/measurement/H8TabMeasurementMonthly.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/h8/measurement/H8TabMeasurementMonthly.vue": "9f72e0b07d0687ee6f275516657cc8d2998933256a4404613d7febd4db9d7562"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/h8/measurement/H8TabMeasurementMonthly.vue": "5a52b35e819e480a2731271ddf0d9dcfc382661ff1f7f81ef758d97b41c64dd6"
       },
       "ui_characterization": {
         "evidence": [
@@ -8414,7 +8413,7 @@
         "audit-platform/frontend/src/components/workpaper/j1/GtJ1EmployeeCompensation.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/j1/GtJ1EmployeeCompensation.vue": "a9e37fa05a3229e434c8409c15462ee5471a8bb2909901ae232be4409c8219ea"
       },
       "ui_characterization": {
@@ -8466,7 +8465,7 @@
         "audit-platform/frontend/src/components/workpaper/j1/inspection/J1TabGeneralCheck.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/j1/inspection/J1TabGeneralCheck.vue": "86420d942b95f80cdc92c3d4c8cc407db93cc0d8c0b30635abbf1c1b5ab4cd01"
       },
       "ui_characterization": {
@@ -8638,7 +8637,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/k11/core/K11TabAdjustment.vue": "28df4236d15ae8d1dd90f7619645930bc535e2f72830d39a86520272966c7501",
+        "audit-platform/frontend/src/components/workpaper/k11/core/K11TabAdjustment.vue": "f50bae443344f101336e1049f734ddfe15431f721c3ea45f203d41c2492b4edc",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -8758,7 +8757,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/k8/core/K8TabAdjustment.vue": "e93a3ea1d58746429b801a4c9779a45eb5ff217d653b57143504b16700d77b2d",
+        "audit-platform/frontend/src/components/workpaper/k8/core/K8TabAdjustment.vue": "8863886f41377acad39844af881c747983a0021ce28c1a2621e8f308d7a20e24",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -8798,7 +8797,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/k9/core/K9TabAdjustment.vue": "fd73d66de29d19d028a7cc8e34f2b036160c6e169a09a4da65275cfd5703dacb",
+        "audit-platform/frontend/src/components/workpaper/k9/core/K9TabAdjustment.vue": "a00312ea78e1352312b42a6f8f473a119e326b2763f953fa3c8e7a4db6c4ba54",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -8836,8 +8835,8 @@
         "audit-platform/frontend/src/components/workpaper/n1/calc/N1TabCalcTable.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/n1/calc/N1TabCalcTable.vue": "1bc0ee891edd0f959bce6ae37cf297fb7e99c3a25b2923db9364186ce3871f3c"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/n1/calc/N1TabCalcTable.vue": "a235227e0eb0b7f9fee732d3a406066f8479ded0e1ffb1eb0edde99ccf0a7c56"
       },
       "ui_characterization": {
         "evidence": [
@@ -8874,8 +8873,8 @@
         "audit-platform/frontend/src/components/workpaper/n1/core/N1TabAdjudication.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/n1/core/N1TabAdjudication.vue": "326cede54311fcc99ffeeeb4ba969bf08c400e1356b75e5f48b01e232184092b"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/n1/core/N1TabAdjudication.vue": "7ae30e2720c3706ef005d8885cdfdf26646d74c243f46493db898f8bdf4bc0eb"
       },
       "ui_characterization": {
         "evidence": [
@@ -8912,7 +8911,7 @@
         "audit-platform/frontend/src/components/workpaper/n1/core/N1TabAdjustment.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/n1/core/N1TabAdjustment.vue": "52492575c25d1624c232adbd5c97d8dc1531225120b152300bd4e460b1e9acc1"
       },
       "ui_characterization": {
@@ -8956,8 +8955,8 @@
         "audit-platform/frontend/src/components/workpaper/n1/core/N1TabDetail.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/n1/core/N1TabDetail.vue": "fb8cbeb1b6e9c4ba8bcfa8a9da8ab744a423df37d588cbac9cf28938e8ffbe9f"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/n1/core/N1TabDetail.vue": "9f8c538365225e00012838229684b623de520650add45ad98e5b63ba6af5748b"
       },
       "ui_characterization": {
         "evidence": [
@@ -9000,8 +8999,8 @@
         "audit-platform/frontend/src/components/workpaper/s12-cpa-expert/GtS12CpaExpert.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s12-cpa-expert/GtS12CpaExpert.vue": "82d36d1c29aa8877128397fcae3d1e0f8e5778f66af05a8a3de1cdf0f4f9f269"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s12-cpa-expert/GtS12CpaExpert.vue": "e090d9e4ed5467848ac54f94b8b992850d759ccc75e591a59a8b4101e8654702"
       },
       "ui_characterization": {
         "evidence": [
@@ -9056,8 +9055,8 @@
         "audit-platform/frontend/src/components/workpaper/s13-mgmt-expert/GtS13MgmtExpert.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s13-mgmt-expert/GtS13MgmtExpert.vue": "98a1febf840fc313835c792310e7f2f51140a393936e597f0f2ebb4d41abc126"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s13-mgmt-expert/GtS13MgmtExpert.vue": "0dff8d69fc49a8db89d75e62588c1c0cd19e73b3679db0ed023f23fabfec9c1a"
       },
       "ui_characterization": {
         "evidence": [
@@ -9112,8 +9111,8 @@
         "audit-platform/frontend/src/components/workpaper/s14-accounting-estimate/GtS14AccountingEstimate.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s14-accounting-estimate/GtS14AccountingEstimate.vue": "278f58abdfa79b4ee87e03188d0201afb32565a35ec5d8476d74f6a4bed32c0f"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s14-accounting-estimate/GtS14AccountingEstimate.vue": "62a2589d7ff0697da2f41ce7eaef5f9cd4409d41d02a73e57d8e6ca68eb1b96c"
       },
       "ui_characterization": {
         "evidence": [
@@ -9168,8 +9167,8 @@
         "audit-platform/frontend/src/components/workpaper/s15-eps-roe/GtS15EpsRoe.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s15-eps-roe/GtS15EpsRoe.vue": "cdebbc21dea8c82ae95738bac542e17761a16c3966c6d421689ede0cfe3ecb3b"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s15-eps-roe/GtS15EpsRoe.vue": "2caadb488f64c9f0d0c639bce97e75475900d1c73d401bf2477fcdcb8e0dd9e9"
       },
       "ui_characterization": {
         "evidence": [
@@ -9224,8 +9223,8 @@
         "audit-platform/frontend/src/components/workpaper/s20-revenue-deduction/GtS20RevenueDeduction.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s20-revenue-deduction/GtS20RevenueDeduction.vue": "d0f701bb6ec04d29c5207edfc281687245558d56ffc25860ac977a565e1b054b"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s20-revenue-deduction/GtS20RevenueDeduction.vue": "6c67922512326303a6cb10b5b2a49e713d9bdf0abd12c76ffda94469b0887441"
       },
       "ui_characterization": {
         "evidence": [
@@ -9280,8 +9279,8 @@
         "audit-platform/frontend/src/components/workpaper/s21-data-asset/GtS21DataAsset.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s21-data-asset/GtS21DataAsset.vue": "0a31d50946a6989e094f4f5fe9c3bce90ac52202a6cb80e2ec7a856a19ac1ce7"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s21-data-asset/GtS21DataAsset.vue": "8e96aa0649e9f4ed08de0289fb4acc4303ebe3e1e76a2a81a7b00adc51ef51a8"
       },
       "ui_characterization": {
         "evidence": [
@@ -9336,8 +9335,8 @@
         "audit-platform/frontend/src/components/workpaper/s3-policy-change/GtS3PolicyChange.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s3-policy-change/GtS3PolicyChange.vue": "187bf751c310251fbc12f2db7256238867d52bea1d6d60e8f02d5db2f5cb58de"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s3-policy-change/GtS3PolicyChange.vue": "f218f63ae76e29d0848574a54e436124cc809dbffae144f979213382fd116d2b"
       },
       "ui_characterization": {
         "evidence": [
@@ -9392,8 +9391,8 @@
         "audit-platform/frontend/src/components/workpaper/s4-nonmonetary-exchange/GtS4NonmonetaryExchange.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s4-nonmonetary-exchange/GtS4NonmonetaryExchange.vue": "eff0350c70278a11f89b273fdd6e6e515a2f5e237f03c7eeb0911a6bd327652a"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s4-nonmonetary-exchange/GtS4NonmonetaryExchange.vue": "64e67760ac3fc037f8596d86433d5caa8ded3c3fc52451282130d50b3b352da1"
       },
       "ui_characterization": {
         "evidence": [
@@ -9448,8 +9447,8 @@
         "audit-platform/frontend/src/components/workpaper/s5-debt-restructuring/GtS5DebtRestructuring.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s5-debt-restructuring/GtS5DebtRestructuring.vue": "c354482eb4aab62b88289ed30c53bf9d778e0a25307f1d2e3d6f87531936ab9d"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s5-debt-restructuring/GtS5DebtRestructuring.vue": "0566b24454242402c32b1e9008563f7b7eee811c4a09547256f08b3e9e49f6f7"
       },
       "ui_characterization": {
         "evidence": [
@@ -9504,8 +9503,8 @@
         "audit-platform/frontend/src/components/workpaper/s6-fund-occupation/GtS6FundOccupation.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/s6-fund-occupation/GtS6FundOccupation.vue": "61c665faf2cba057b69f8ed26503d9c2015ac503767044143d843c89edf3c925"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/s6-fund-occupation/GtS6FundOccupation.vue": "2a29540a45d8e1a83abd7cb3443f557e3bfd821390cdab66469f958ddace8cd1"
       },
       "ui_characterization": {
         "evidence": [
@@ -9560,8 +9559,8 @@
         "audit-platform/frontend/src/components/workpaper/shared/CycleStandaloneProcedureShell.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "3dfa2d92a181145757f367cda7e9cab530ece4afaed96df187894dd5820b8a39",
-        "audit-platform/frontend/src/components/workpaper/shared/CycleStandaloneProcedureShell.vue": "ee795f50da5505571c1aee3f6316529683f189b366605a9fdcc845dde68ffb65"
+        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
+        "audit-platform/frontend/src/components/workpaper/shared/CycleStandaloneProcedureShell.vue": "5874115d62b872091cbb007366f2e66dab097873ef5afa003ffd2bf3acebc403"
       },
       "ui_characterization": {
         "evidence": [
@@ -9588,19 +9587,19 @@
       }
     }
   ],
-  "manifest_digest": "a45714deb833e624b43faa0eaa44785027c24148784a2156ffe0c25f22fa7be6",
+  "manifest_digest": "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1",
   "schema_version": 1,
-  "source_digest": "95dc3d0cf0b3a787d7488657c232c49e720ee5009274ce38ebb9e7c30142dd91",
+  "source_digest": "8a8a7776595b8a167bd4b12669c2409b31ec5dc12d81d9c0dc17d1db4718235e",
   "stats": {
     "claimed_bidirectional_without_adapter_count": 0,
     "entry_count": 197,
-    "html_reload_only_count": 15,
+    "html_reload_only_count": 16,
     "independent_entry_count": 145,
-    "missing_adapter_count": 78,
+    "missing_adapter_count": 77,
     "mode_switch_visible_count": 143,
     "no_durable_forcesave_ack_count": 145,
     "no_forcesave_command_count": 120,
-    "pending_mode_switch_visible_count": 76,
+    "pending_mode_switch_visible_count": 75,
     "single_mode_switch_visible_count": 0,
     "template_only_open_count": 85
   }

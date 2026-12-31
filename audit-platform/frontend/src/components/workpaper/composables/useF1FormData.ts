@@ -185,6 +185,13 @@ export function useF1FormData(options: UseF1FormDataOptions) {
     await _queuePending([itemId]).catch(() => undefined)
   }
 
+  /** 同 saveImmediate，但失败时拒绝：「保存带入的数据」据此保留提示（spec page-4xx-and-open-without-write R5） */
+  async function saveImmediateStrict(itemId: string, data: Partial<ChecklistResponse>): Promise<void> {
+    _cancelDebounce(itemId)
+    _stageItem(itemId, data)
+    await _queuePending([itemId])
+  }
+
   /** 批量保存多个 items */
   async function saveBatch(items: Array<{ itemId: string; data: Partial<ChecklistResponse> }>): Promise<void> {
     // 🔴 同一批次不得重复提交相同 item_id：后端会**整批拒绝** → 该批全部数据丢失
@@ -247,6 +254,7 @@ export function useF1FormData(options: UseF1FormDataOptions) {
     loadAll,
     loadRelatedParties,
     saveImmediate,
+    saveImmediateStrict,
     saveBatch,
     debouncedSave,
     // syncBridge 须 await：等所有保存落库才允许读投影；失败保留 pending 并拒绝切 OO。

@@ -85,6 +85,20 @@ describe('stagedPrefill 登记表', () => {
     bad.stop(); good.stop()
   })
 
+  it('补存只排了防抖、随后的写入失败：提示保留，原因带出（R5）', async () => {
+    const a = host('wp1', 'K1 审定表')
+    a.handle.mark()
+    const scope = effectScope()
+    scopes.push(scope)
+    scope.run(() => registerPendingFlusher(() => { throw new Error('后端 422') }))
+    const err = await saveStagedPrefill('wp1').catch((e) => e)
+    expect(err).toBeInstanceOf(StagedPrefillSaveError)
+    expect((err as StagedPrefillSaveError).reasons).toEqual(['后端 422'])
+    expect(a.flush).toHaveBeenCalledTimes(1)
+    expect(stagedPrefillLabels('wp1')).toEqual(['K1 审定表'])
+    scope.stop(); a.stop()
+  })
+
   it('切在线编辑的写入屏障：有暂存才补存，没有不调', async () => {
     const a = host('wp1', 'K1 审定表')
     await flushPendingWrites()

@@ -54,6 +54,7 @@ const STAGED_HOSTS: readonly string[] = [
   'components/workpaper/composables/useK8Adjudication.ts',
   'components/workpaper/composables/useK9Adjudication.ts',
   'components/workpaper/composables/useN4Adjudication.ts',
+  'components/workpaper/g6-other-bond-investment-main/core/G6TabDisclosureSOE.vue',
   'components/workpaper/k1/impairment/K1TabBadDebtCalc.vue',
   'components/workpaper/k12/core/K12TabDisclosureListed.vue',
   'components/workpaper/k12/core/K12TabDisclosureSoe.vue',

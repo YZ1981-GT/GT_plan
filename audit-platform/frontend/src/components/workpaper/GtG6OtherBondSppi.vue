@@ -268,7 +268,12 @@ function onSheetImported(): void {
 async function handleG6SaveItems(e: Event): Promise<void> {
   const items = matchG6SaveItemsEvent(e, props.wpId)
   if (!items?.length) return
-  await formData.saveItemsFromEvent(items as ChecklistResponse[])
+  // 失败已由写队列提示并保留草稿；监听器里不再抛（否则成了未处理的 rejection），也不建快照
+  try {
+    await formData.saveItemsFromEvent(items as ChecklistResponse[])
+  } catch {
+    return
+  }
   scheduleAutoSnapshot()
 }
 

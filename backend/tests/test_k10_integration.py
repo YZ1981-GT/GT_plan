@@ -440,14 +440,27 @@ class TestK10AiGenerate:
 
     @pytest.mark.asyncio
     async def test_k10_ai_generate_route_registered(self):
-        """K10 AI生成路由已在 app 中注册."""
+        """K10 AI生成路由已在 app 中注册.
+
+        模型调用换成替身：`chat_completion` 选路由时自己开库会话查模型配置，配了 LLM 的 `.env`
+        下会连真实库（不经 get_db 覆盖），用例结果随环境变。AI 开关代码默认关（没有 `.env` 时 503），
+        这里显式打开，结果不随 `.env` 变。
+        """
+        from app.core.config import settings as app_settings
+
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as client:
-            resp = await client.post(
-                "/api/workpapers/test-wp/k10/ai-generate",
-                json={"section": "overall-opinion", "existingContent": ""},
-            )
+        fake_llm = AsyncMock(return_value="其他收益科目结论初稿")
+        with patch("app.routers.wp_render_strategies._k10_ai_generate.chat_completion", fake_llm), \
+                patch.object(app_settings, "WP_AI_SERVICE_ENABLED", True):
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                resp = await client.post(
+                    "/api/workpapers/test-wp/k10/ai-generate",
+                    json={"section": "overall-opinion", "existingContent": ""},
+                )
         assert resp.status_code != 404, "K10 ai-generate route not registered"
+        assert resp.status_code == 200
+        assert "其他收益科目结论初稿" in resp.text
+        fake_llm.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_k10_ai_invalid_section_returns_400(self):

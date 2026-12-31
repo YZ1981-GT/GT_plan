@@ -74,6 +74,8 @@ export interface UseF1AnalysisOptions {
   wpId: Ref<string>
   projectId: Ref<string>
   saveImmediate: (itemId: string, data: Partial<ChecklistResponse>) => Promise<void>
+  /** 失败时拒绝的保存（`useF1FormData.saveImmediateStrict`）；「保存带入的数据」用它判断成败，没传退回 saveImmediate */
+  saveImmediateStrict?: (itemId: string, data: Partial<ChecklistResponse>) => Promise<void>
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void
   crossSheet: ReturnType<typeof useF1CrossSheet>
   isReadonly: Ref<boolean>
@@ -504,8 +506,9 @@ export function useF1Analysis(options: UseF1AnalysisOptions) {
     label: 'F1-4 分析表',
     flush: async () => {
       if (isReadonly.value || !unsavedTbPrefill) return
+      await (options.saveImmediateStrict ?? options.saveImmediate)(ITEM_ID_PACK, { remark: JSON.stringify(pack.value) })
+      // 保存成功才丢掉暂存（失败时重新载入还要再放一次带入值）
       unsavedTbPrefill = null
-      await options.saveImmediate(ITEM_ID_PACK, { remark: JSON.stringify(pack.value) })
     },
   })
 

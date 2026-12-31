@@ -20,9 +20,8 @@ docx 落在读侧永不查看的位置，而 canonical 目录下只有 16 份。
 现在读写两侧统一走 `workpaper_sync.canonical_paths.onlyoffice_canonical_*`，故 docx
 与 xlsx 两个分支的期望路径**形态一致**。
 
-⚠️ 本文件当前另有一处**与本次改动无关的既存红**：它只 `include_router(router)`，
-而 callback 端点自 HEAD 起就注册在 `public_router` 上（`@public_router.post(...)`），
-因此全部用例在到达路径断言之前就拿到 404。修 404 属路由装配问题，不在 Task 58 范围。
+callback 端点注册在 `public_router` 上（`@public_router.post(...)`，机对机入口），测试 app 两个都挂；
+数据库替身按语句分派（`tests._onlyoffice_callback_db`）：回调加载底稿前会先查一次 binding 状态。
 """
 
 from __future__ import annotations
@@ -37,7 +36,8 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from app.core.config import settings as app_settings
-from app.routers.wp_onlyoffice_router import router
+from tests._onlyoffice_callback_db import callback_db
+from app.routers.wp_onlyoffice_router import public_router, router
 
 
 @pytest.mark.asyncio
@@ -64,14 +64,14 @@ async def test_word_template_callback_saves_docx(tmp_path, monkeypatch):
     fake_proj_result = MagicMock()
     fake_proj_result.scalar.return_value = False
 
-    fake_db = AsyncMock()
-    fake_db.execute = AsyncMock(side_effect=[fake_wp_result, fake_proj_result])
+    fake_db = callback_db(fake_wp_result, fake_proj_result)
     fake_db.commit = AsyncMock()
 
     new_content = b"PK\x03\x04word-template-docx-content"
 
     app = FastAPI()
     app.include_router(router)
+    app.include_router(public_router)
 
     async def _override_db():
         yield fake_db
@@ -142,14 +142,14 @@ async def test_word_template_callback_status_6_force_save(tmp_path, monkeypatch)
     fake_proj_result = MagicMock()
     fake_proj_result.scalar.return_value = False
 
-    fake_db = AsyncMock()
-    fake_db.execute = AsyncMock(side_effect=[fake_wp_result, fake_proj_result])
+    fake_db = callback_db(fake_wp_result, fake_proj_result)
     fake_db.commit = AsyncMock()
 
     new_content = b"PK\x03\x04force-saved-docx"
 
     app = FastAPI()
     app.include_router(router)
+    app.include_router(public_router)
 
     async def _override_db():
         yield fake_db
@@ -216,14 +216,14 @@ async def test_xlsx_callback_still_saves_to_onlyoffice_dir(tmp_path, monkeypatch
     fake_proj_result = MagicMock()
     fake_proj_result.scalar.return_value = False
 
-    fake_db = AsyncMock()
-    fake_db.execute = AsyncMock(side_effect=[fake_wp_result, fake_proj_result])
+    fake_db = callback_db(fake_wp_result, fake_proj_result)
     fake_db.commit = AsyncMock()
 
     new_content = b"PK\x03\x04xlsx-content"
 
     app = FastAPI()
     app.include_router(router)
+    app.include_router(public_router)
 
     async def _override_db():
         yield fake_db
@@ -287,11 +287,11 @@ async def test_callback_download_failure_returns_error_1(tmp_path, monkeypatch):
     fake_proj_result = MagicMock()
     fake_proj_result.scalar.return_value = False
 
-    fake_db = AsyncMock()
-    fake_db.execute = AsyncMock(side_effect=[fake_wp_result, fake_proj_result])
+    fake_db = callback_db(fake_wp_result, fake_proj_result)
 
     app = FastAPI()
     app.include_router(router)
+    app.include_router(public_router)
 
     async def _override_db():
         yield fake_db
@@ -369,7 +369,7 @@ async def test_property_13_callback_persistence(status, wp_code, tmp_path):
 
     from app.core.config import settings as app_settings
     from app.core.database import get_db
-    from app.routers.wp_onlyoffice_router import router as oo_router
+    from app.routers.wp_onlyoffice_router import public_router as oo_public_router, router as oo_router
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         with patch.object(app_settings, "STORAGE_ROOT", tmp_dir), \
@@ -394,14 +394,14 @@ async def test_property_13_callback_persistence(status, wp_code, tmp_path):
             fake_proj_result = MagicMock()
             fake_proj_result.scalar.return_value = False
 
-            fake_db = AsyncMock()
-            fake_db.execute = AsyncMock(side_effect=[fake_wp_result, fake_proj_result])
+            fake_db = callback_db(fake_wp_result, fake_proj_result)
             fake_db.commit = AsyncMock()
 
             new_content = f"PK\x03\x04docx-content-{wp_code}-{status}".encode()
 
             app = FastAPI()
             app.include_router(oo_router)
+            app.include_router(oo_public_router)
 
             async def _override_db():
                 yield fake_db
@@ -437,8 +437,9 @@ async def test_property_13_callback_persistence(status, wp_code, tmp_path):
                 assert resp.json() == {"error": 0}
 
             # Property assertion 1: snapshot file exists at expected path
+            # STORAGE_ROOT 指向本例的 tmp_dir（hypothesis 多个样本共用一个 tmp_path，不能拿它当存储根）
             expected_path = (
-                tmp_path / "projects" / str(project_id) / "workpapers" / "onlyoffice"
+                Path(tmp_dir) / "projects" / str(project_id) / "workpapers" / "onlyoffice"
                 / f"{wp_code}.docx"
             )
             assert expected_path.exists(), (

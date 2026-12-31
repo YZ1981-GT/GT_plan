@@ -104,10 +104,12 @@ function reasonOf(error: unknown): string {
  */
 export async function saveStagedPrefill(wpId: string): Promise<void> {
   const reasons: string[] = []
+  const flushed: Entry[] = []
   for (const entry of [...entries.values()]) {
     if (!entry.active.value || entry.wpId() !== wpId) continue
     try {
       await runFlush(entry)
+      flushed.push(entry)
     } catch (error) {
       reasons.push(`${entry.label}：${reasonOf(error)}`)
     }
@@ -121,6 +123,9 @@ export async function saveStagedPrefill(wpId: string): Promise<void> {
   } catch (error) {
     if (error instanceof PendingWritesFlushError) reasons.push(...error.reasons)
     else reasons.push(reasonOf(error))
+    // 补存多数走防抖保存：flush 返回只代表「已排队」，真正失败要等这里才知道。分不清是哪一条失败，
+    // 本轮补存过的提示一律保留，用户重试时重存一遍（同值，幂等）
+    for (const entry of flushed) entry.active.value = true
   }
   if (reasons.length > 0) throw new StagedPrefillSaveError(reasons)
 }

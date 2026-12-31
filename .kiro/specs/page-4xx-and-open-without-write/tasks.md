@@ -87,3 +87,17 @@
 
 - [x] 21. 验证与收尾：后端相关测试、`vitest related`、全量类型检查、变异、浏览器、INDEX / CATALOG / memory（2026-12-31：后端按改动模块挑 414 个测试文件，主工作区与 HEAD worktree 同条件（不存在的 PG 库）各跑一遍做失败集合差集：新增红 1 条 `test_k10_integration::test_k10_ai_generate_route_registered`，把同一份 `.env` 放进 HEAD worktree 也红 ⇒ 环境差异、与本批无关；HEAD 预存红 legacy_baseline 3 / OnlyOffice 回调 4 / 版本回滚权限 3 未修。前端 `vitest related` 两轮（65 个文件 → 203 文件 3473 例；B 类 10 个文件 → 118 文件 2049 例）0 失败，全量 vue-tsc 0 错误。变异：l2 8/8、staged 19/19、bsave 15/15、后端 zero 3/3、snap 4/4。浏览器（写请求全部拦截、不进共享库）：B50 打开 0 写、模拟 422 后不建快照且提示仍在、成功后建 1 个快照且提示消失；四川物流 B22A / B22B / B22C 打开 0 写；运行中后端对 B50 连发两次 `auto` 快照返回同一 id（测完删除，B50 回到 0 个快照）。INDEX 本 spec 行改 21/21，CATALOG 在推送 worktree 里重生成，memory 已更新）
   - _需求：R3_
+
+## 剩余项修复（2026-12-31 追加，R5）
+
+- [x] 22. G6 附注（国企）接入「保存带入的数据」（2026-12-31：`G6TabDisclosureSOE` 灌数前后比对已存形态，变了才登记；`persistStructured` / 版本恢复清除；覆盖清单加入。新测试 `stagedPrefillG6Soe.spec` 6 例（打开 0 次保存并登记、保存后整表存一次且提示消失、只读不登记、与已存一致不登记、三个宿主监听器结构守卫）；`g6HeadlessDisclosure.spec` 静态接线断言同步改）
+  - _需求：R5.1、R5.3_
+
+- [x] 23. 保存失败保留提示（屏障失败重新标记 + F1 严格保存）（2026-12-31：`saveStagedPrefill` 屏障失败时本轮补存过的条目重新标记；`useF1FormData.saveImmediateStrict`，F1-2 种子与 F1-4 分析表补存改用；F1-4 成功后才丢暂存；G6 三宿主 `g6:save-items` 监听器接住失败、失败不建快照。测试 `stagedPrefill.spec` +1、`stagedPrefillBCDF.spec` +1、`useF1FormData.spec` +3）
+  - _需求：R5.2、R5.3_
+
+- [x] 24. 改动前就失败的 16 个测试修替身与基线（2026-12-31：OnlyOffice 回调 9 例、版本回滚权限 3 例、遗留基线 3 例、K10 1 例，见 design §6.3；`test_wp_onlyoffice_router` / `test_onlyoffice_word_template_callback` / `test_onlyoffice_wopi_auth` 76 passed，`test_version_trail_integration` 16 passed，`test_workpaper_sync_legacy_baseline` 6 passed，`test_k10_integration` 44 passed；遗留基线重生成后 task13 两例、task73 一例随之转绿。task73 其余 16 例是清册复核门，见 R5.5，未动）
+  - _需求：R5.4_
+
+- [x] 25. R5 验证与收尾（2026-12-31：后端挑读遗留基线 / OnlyOffice / 版本链 / K10 / 同步清册生成器的 85 个测试文件，主工作区与 HEAD worktree 同条件各跑一遍：修好 17、新增红 2（`test_sync_editor_host_discovery_contract` 现算清册两例——HEAD worktree 没有 node_modules 时这两例跳过，补上前端依赖联接后 HEAD 同样红，属清册复核门，与本批无关）；`test_version_trail_integration.py` 超 800 行门 ⇒ 回滚权限用例拆到 `test_version_trail_rollback_permission.py`；`vitest related` 10 个改动文件 → 203 文件 3433 例 0 失败；全量 vue-tsc 0 错误；变异前端 r5 10/10、后端 r5 6/6（回调落盘、回滚角色门、单模式切换判据、闭合检查退出码、K10 返回内容）。浏览器（写请求全部拦截、不进共享库）：四川物流 G6 国企附注打开 0 写、提示显示，模拟 503 保存提示保留、重试 200 提示消失，模拟 422 后写队列挡住再存、提示保留，页面错误 0；陕西华氏 F1-2（只在页面内存去掉明细触发辅助余额种子）提示显示，503 保留、200 消失）
+  - _需求：R3、R5_

@@ -300,6 +300,7 @@ import type { ChecklistResponse } from '../../composables/useF1FormData'
 import { dispatchG6SaveItems } from '../../composables/g6CrossHelpers'
 import { useDisclosureAutoSync } from '../../composables/useDisclosureAutoSync'
 import { handleDisclosureSyncError } from '../../composables/disclosureSyncError'
+import { useStagedPrefill } from '../../sync/stagedPrefill'
 import {
   G6_SOE_DISCLOSURE_KEYS,
   g6SoeNum as n,
@@ -357,14 +358,26 @@ function saveResponse(key: string, remark: string): void {
   dispatchG6SaveItems(props.wpId, [{ item_id: key, conclusion: null, remark }])
 }
 
-function persistStructured(): void {
-  saveResponse(STRUCTURED_KEY, JSON.stringify({
+function structuredPayload(): string {
+  return JSON.stringify({
     version: 2,
     balanceRows: balanceRows.value,
     importantRows: importantRows.value,
     movementRows: movementRows.value,
-  }))
+  })
 }
+
+function persistStructured(): void {
+  staged.clear()
+  saveResponse(STRUCTURED_KEY, structuredPayload())
+}
+
+/** 打开时从 G6-1 / G6-2 灌进、还没保存的披露行：标题栏提示，点「保存带入的数据」保存（spec page-4xx-and-open-without-write R5） */
+const staged = useStagedPrefill({
+  wpId: () => props.wpId,
+  label: 'G6 附注（国企）',
+  flush: () => persistStructured(),
+})
 
 function persistStages(): void {
   saveResponse(STAGES_KEY, serializeStageBlocks(stageBlocks.value))
@@ -539,8 +552,10 @@ function handleAdjudicated(event: Event): void {
 
 onMounted(() => {
   const hadPersisted = loadPersisted()
+  const before = structuredPayload()
   // 挂载灌数只改内存（spec page-4xx-and-open-without-write R2），随用户第一次编辑保存
   soe.applySourceRows(!hadPersisted)
+  if (!isReadonly.value && structuredPayload() !== before) staged.mark()
   window.addEventListener('substantive:adjudicated', handleAdjudicated)
 })
 // [auto-sync] 监听实际数据（历史实现是 syncToDisclosureNotes 里调度自己 → 800ms 周期无限 POST，
@@ -571,6 +586,8 @@ watch(
     if (!prev) return
     if (next[0] === prev[0] && next[1] === prev[1] && next[2] === prev[2]) return
     loadPersisted()
+    // 已存行覆盖了内存里的灌数 ⇒ 不再算暂存
+    staged.clear()
   },
 )
 </script>

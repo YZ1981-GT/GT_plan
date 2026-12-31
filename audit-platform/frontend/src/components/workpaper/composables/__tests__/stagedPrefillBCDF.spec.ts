@@ -321,4 +321,28 @@ describe('F1-4 分析表：打开时从试算表带入的锚点', () => {
     expect(JSON.parse(debouncedSave.mock.calls[0][1].remark).payableBalance.current).toBe(500)
     expect(stagedPrefillLabels('wp-f1')).toEqual([])
   })
+
+  it('传了严格保存：失败时提示保留、带入值不丢，重试成功才消失（R5）', async () => {
+    const saveImmediate = vi.fn(async (_id: string, _data: any) => {})
+    const saveImmediateStrict = vi.fn(async (_id: string, _data: any) => {})
+    saveImmediateStrict.mockRejectedValueOnce(new Error('保存失败'))
+    const api = run(() => useF1Analysis({
+      allResponses: ref(new Map()) as any,
+      wpId: ref('wp-f1s'),
+      projectId: ref('p1'),
+      saveImmediate,
+      saveImmediateStrict,
+      debouncedSave: vi.fn(),
+      crossSheet: {} as any,
+      isReadonly: ref(false),
+    }))
+    api.fillCrossCycleFromTb({ inventoryBalance: 1000, payableBalance: 500 }, { persist: false })
+    const err = await saveStagedPrefill('wp-f1s').catch((e) => e)
+    expect(err).toBeInstanceOf(Error)
+    expect(stagedPrefillLabels('wp-f1s')).toEqual(['F1-4 分析表'])
+    await saveStagedPrefill('wp-f1s')
+    expect(saveImmediateStrict).toHaveBeenCalledTimes(2)
+    expect(saveImmediate).not.toHaveBeenCalled()
+    expect(stagedPrefillLabels('wp-f1s')).toEqual([])
+  })
 })

@@ -259,3 +259,30 @@ describe('F1 flush 失败也等待其他已发请求', () => {
     expect(sent(2).map((item: { item_id: string }) => item.item_id)).toEqual(['F1-rp-note'])
   })
 })
+
+describe('saveImmediateStrict：失败时拒绝（「保存带入的数据」据此保留提示）', () => {
+  it('后端拒绝 ⇒ 严格版拒绝、编辑保留；不抛错的 saveImmediate 照旧 resolve', async () => {
+    mocks.put.mockRejectedValueOnce(new Error('422'))
+    await expect(form.saveImmediateStrict('F1-detail-rows', { remark: '带入值' })).rejects.toThrow('422')
+    expect(form.allResponses.value.get('F1-detail-rows')?.remark).toBe('带入值')
+    await expect(form.flushPendingSave()).resolves.toBeUndefined() // flush 重试那条失败的，这次成功
+    mocks.put.mockRejectedValueOnce(new Error('422'))
+    await expect(form.saveImmediate('F1-other', { remark: 'x' })).resolves.toBeUndefined()
+  })
+
+  it('成功 ⇒ resolve 且已落库', async () => {
+    await form.saveImmediateStrict('F1-detail-rows', { remark: '带入值' })
+    expect(mocks.put).toHaveBeenCalledTimes(1)
+    expect(sent(0)[0]).toMatchObject({ item_id: 'F1-detail-rows', remark: '带入值' })
+  })
+
+  it('F1 宿主的 F1-2 种子补存走严格版', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const host = readFileSync(resolve(__dirname, '../GtF1Prepayment.vue'), 'utf-8')
+    expect(host).toMatch(/label: 'F1-2 明细',[\s\S]{0,400}await formSaveImmediateStrict\(F1_DETAIL_ITEM_ID/)
+    expect(host).toMatch(/:save-immediate-strict="saveImmediateStrict"/)
+    const tab = readFileSync(resolve(__dirname, '../f1/F1TabAnalysis.vue'), 'utf-8')
+    expect(tab).toMatch(/useF1Analysis\(\{[\s\S]{0,300}saveImmediateStrict: props\.saveImmediateStrict,/)
+  })
+})

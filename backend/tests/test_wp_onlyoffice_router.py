@@ -25,6 +25,7 @@ from httpx import ASGITransport, AsyncClient
 from jose import jwt
 
 from app.core.config import settings as app_settings
+from tests._onlyoffice_callback_db import callback_db
 from app.routers.wp_onlyoffice_router import (
     _extract_user_id_from_callback,
     _onlyoffice_storage_dir,
@@ -856,8 +857,7 @@ class TestOnlyOfficeCallbackEndpoint:
         fake_proj_result = MagicMock()
         fake_proj_result.scalar.return_value = False  # project not deleted
 
-        fake_db = AsyncMock()
-        fake_db.execute = AsyncMock(side_effect=[fake_wp_result, fake_proj_result])
+        fake_db = callback_db(fake_wp_result, fake_proj_result)
 
         # Mock httpx download
         new_content = b"PK\x03\x04new-edited-xlsx-content"
@@ -1004,8 +1004,7 @@ class TestOnlyOfficeCallbackEndpoint:
         fake_proj_result = MagicMock()
         fake_proj_result.scalar.return_value = False  # project not deleted
 
-        fake_db = AsyncMock()
-        fake_db.execute = AsyncMock(side_effect=[fake_wp_result, fake_proj_result])
+        fake_db = callback_db(fake_wp_result, fake_proj_result)
 
         app = FastAPI()
         app.include_router(router)
@@ -1257,8 +1256,7 @@ class TestOnlyOfficeCallbackEndpoint:
         fake_proj_result = MagicMock()
         fake_proj_result.scalar.return_value = False  # project not deleted
 
-        fake_db = AsyncMock()
-        fake_db.execute = AsyncMock(side_effect=[fake_wp_result, fake_proj_result])
+        fake_db = callback_db(fake_wp_result, fake_proj_result)
 
         app = FastAPI()
         app.include_router(router)
@@ -1409,8 +1407,7 @@ class TestCallbackSeatRelease:
         fake_proj_result = MagicMock()
         fake_proj_result.scalar.return_value = False
 
-        fake_db = AsyncMock()
-        fake_db.execute = AsyncMock(side_effect=[fake_wp_result, fake_proj_result])
+        fake_db = callback_db(fake_wp_result, fake_proj_result)
 
         app = FastAPI()
         app.include_router(router)

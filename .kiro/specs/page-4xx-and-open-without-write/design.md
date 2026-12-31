@@ -115,3 +115,22 @@
 ### 5.6 数据清理
 
 医疗器械（52c04ed1）12-30 03:44~05:03 的写入只有插入、没有改动更早的行：checklist_responses 426 行（C24 316 + 其余 17 张 110）、workpaper_snapshots 18 个；同窗口还有 2 次离屏附注刷新（改了 44 节附注、626 条值来源）。删检查表行与快照前整行写 jsonl 备份；删后跑统一刷新，附注与值来源按清理后的数据重算。
+
+## 6 剩余项修复（R5）
+
+### 6.1 G6 附注（国企）
+
+`G6TabDisclosureSOE` 挂载时 `loadPersisted()` 后记下结构化披露的序列化形态，`soe.applySourceRows()` 灌数后再比一次，变了且非只读就 `staged.mark()`；`persistStructured()` 与版本恢复后的 `loadPersisted()` 里 `clear()`。补存函数就是 `persistStructured`（走宿主的 `g6:save-items`）。
+
+### 6.2 保存失败保留提示
+
+- `saveStagedPrefill` 记下本轮补存成功返回的条目；随后 `flushPendingWrites()` 失败时把它们重新标成有暂存。多数补存走防抖保存，补存函数返回只代表「已排队」，真正的失败要在屏障里才知道；分不清是哪条失败，一律保留（重试时同值重存，幂等）。
+- F1 的 `useF1FormData` 写队列不经写入屏障，`saveImmediate` 吞掉失败。新增 `saveImmediateStrict`（同一队列，失败时拒绝），F1-2 辅助余额种子的补存与 F1-4 分析表（`F1TabAnalysis` 新可选属性 `saveImmediateStrict`，没传退回 `saveImmediate`）改用它；F1-4 保存成功后才丢掉暂存的带入值。
+- G6 主表写队列对 422 这类不可重试错误会挡住同一条后续保存，直到重新载入；此时再点「保存带入的数据」不发请求、提示保留，符合「没存上」的事实。
+
+### 6.3 测试替身与基线
+
+- OnlyOffice 回调：新 `tests/_onlyoffice_callback_db.py` 按语句形态分派（`FROM working_paper JOIN wp_index` → 底稿行、`FROM projects` → 软删守卫、其余为空），binding 查询为空即「没有 binding、非 draining」。`test_onlyoffice_word_template_callback.py` 同时挂 `public_router`；属性 13 的期望路径改用本例的存储根。
+- 版本回滚：类级 autouse 把 `enforce_wp_gate` 换成放行并断言以 `version_restore` 调用过一次；经理用例包 `stub_unified_content_commit()` 并断言走到了恢复写入。
+- 遗留基线：按生成器 `--apply` 重生成 JSON 与前端投影；「单模式切换债有源码行证据」改为统计与逐条证据对得上，另用合成 `.vue` 源证明判据还活着（单模式出现切换控件记债、双向不算）；退出码语义用例把运行时 registry 事实换成静态事实，不连库。
+- K10：模型调用换成替身并断言内容回到响应里。

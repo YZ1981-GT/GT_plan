@@ -424,7 +424,7 @@
 | 📦已归档 | [`n1-n3-host-inline-router-and-shared-adoption`](_archive/26-workpaper-sync-cycle-lanes-kln/n1-n3-host-inline-router-and-shared-adoption/requirements.md) ⧉cycle | 18/20 | N1 / N3 宿主内联路由与共享路由采纳 — 需求 |
 | 📦已归档 | [`onlyoffice-integration-hardening`](_archive/04-infra-architecture/onlyoffice-integration-hardening/requirements.md) | 21/21 | Requirements Document |
 | 📦已归档 | [`oo-single-pass-materialize-and-room-leave`](_archive/15-workpaper-sync-engine-hardening/oo-single-pass-materialize-and-room-leave/requirements.md) | 11/11 | 需求：OO 物化单趟写入 + participant 主动离开 |
-| 🟢活跃 | [`page-4xx-and-open-without-write`](page-4xx-and-open-without-write/requirements.md) ⧉writeback | 21/21 | 需求：底稿页面接口报错修复、打开底稿不写库 |
+| 🟢活跃 | [`page-4xx-and-open-without-write`](page-4xx-and-open-without-write/requirements.md) ⧉writeback | 25/25 | 需求：底稿页面接口报错修复、打开底稿不写库 |
 | 📦已归档 | [`published-representation-production-path-and-lane-adjudication`](_archive/17-2026-10-03-verified-batch/published-representation-production-path-and-lane-adjudication/requirements.md) ⧉cycle | 43/43 | Requirements Document |
 | 📦已归档 | [`sync-editor-host-discovery-contract-closure`](_archive/17-2026-10-03-verified-batch/sync-editor-host-discovery-contract-closure/requirements.md) | 17/17 | Requirements — 同步编辑器宿主纳入挂点发现契约（平台级缺陷闭环） |
 | 📦已归档 | [`tb-writeback-explicit-publish-gate`](_archive/06-engineering-governance/tb-writeback-explicit-publish-gate/requirements.md) ⧉cycle | 21/21 | Requirements Document |
@@ -1250,7 +1250,7 @@
 | 📦已归档 | [`multi-standard-unification`](_archive/05-business-features/multi-standard-unification/requirements.md) ⧉platform | 26/26 | 需求文档：多准则状态统一（multi-standard-unification） |
 | 📦已归档 | [`multi-worker-readiness`](_archive/12-2026-06-23-batch/multi-worker-readiness/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`n1-deferred-tax-assets`](_archive/05-business-features/n1-deferred-tax-assets/requirements.md) ⧉platform | 34/34 | Requirements Document: N1 递延所得税资产底稿专属HTML精美组件 |
-| 🟢活跃 | [`page-4xx-and-open-without-write`](page-4xx-and-open-without-write/requirements.md) ⧉writeback | 21/21 | 需求：底稿页面接口报错修复、打开底稿不写库 |
+| 🟢活跃 | [`page-4xx-and-open-without-write`](page-4xx-and-open-without-write/requirements.md) ⧉writeback | 25/25 | 需求：底稿页面接口报错修复、打开底稿不写库 |
 | 🟢活跃 | [`page-load-recovery-overdue-new-window`](page-load-recovery-overdue-new-window/requirements.md) | 8/8 | 需求：页面加载失败自动恢复、逾期底稿口径与跳转、新窗口编辑底稿 |
 | 📦已归档 | [`partner-dashboard`](_archive/05-business-features/partner-dashboard/requirements.md) | 26/27 | Requirements Document — 合伙人仪表盘 (Partner Dashboard) |
 | 📦已归档 | [`pg-pooling-and-load-test`](_archive/04-infra-architecture/pg-pooling-and-load-test/requirements.md) | 11/13 | Requirements: PG 连接池化 + 6000 并发压测（PgBouncer + Locust） |

@@ -94,15 +94,31 @@ def test_every_open_independent_entry_has_explicit_failure_reasons(
 
 def test_single_mode_switch_debt_has_source_line_evidence(
     facts: tuple[ModuleType, ModuleType, dict, dict],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _, _, _, baseline = facts
+    generator, _, _, baseline = facts
     debts = [entry for entry in baseline["entries"] if entry["flags"]["single_mode_switch_visible"]]
-    assert debts
+    # 真实清册里这类债已清零（单模式宿主不再显示切换）；统计与逐条证据仍要对得上
     assert baseline["stats"]["single_mode_switch_visible_count"] == len(debts)
     for entry in debts:
         evidence = entry["ui_characterization"]["evidence"]
         assert evidence, entry["entry_id"]
         assert all(item["file"].endswith(".vue") and item["line"] > 0 for item in evidence)
+
+    # 判据本身要活着：单模式宿主一出现切换控件就记成债，且带 .vue 行号；双向宿主不算
+    monkeypatch.setattr(
+        generator, "_read_source",
+        lambda _rel: "<template>\n  <el-segmented v-model=\"mode\" />\n</template>\n",
+    )
+    probe = {
+        "entry_id": "xlsx/probe", "host_path": "src/Probe.vue", "document_type": "xlsx",
+        "capability": "single_html", "migration_state": None, "independent_entry": True, "mounts": [],
+    }
+    single = generator._entry_characterization(probe)
+    assert single["flags"]["single_mode_switch_visible"]
+    assert [(e["file"], e["line"]) for e in single["ui_characterization"]["evidence"]] == [("src/Probe.vue", 2)]
+    both = generator._entry_characterization({**probe, "capability": "bidirectional"})
+    assert not both["flags"]["single_mode_switch_visible"]
 
 
 def test_bidirectional_without_adapter_is_a_blocking_failure(
@@ -122,8 +138,14 @@ def test_bidirectional_without_adapter_is_a_blocking_failure(
 
 def test_wave0_closure_baseline_is_intentionally_red_not_allowlisted(
     facts: tuple[ModuleType, ModuleType, dict, dict],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _, closure, manifest, baseline = facts
+    # main() 还会连库收集运行时 registry 事实；本例只验退出码语义，换成不连库的静态事实
+    async def _static_registry_facts(m: dict) -> dict:
+        return closure.build_registry_facts(m)
+
+    monkeypatch.setattr(closure, "_collect_runtime_registry_facts", _static_registry_facts)
     issues = closure.evaluate_closure(manifest, baseline)
     assert any(issues.values())
     assert issues["legacy_fake_bidirectional"]

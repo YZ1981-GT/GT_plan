@@ -95,6 +95,7 @@
           :project-id="projectIdRef"
           :is-readonly="isReadonly"
           :save-immediate="saveImmediate"
+          :save-immediate-strict="saveImmediateStrict"
           :debounced-save="debouncedSave"
           :cross-sheet="crossSheet"
           :tb-context="f1TbContext"
@@ -358,6 +359,7 @@ const {
   allResponses,
   loadAll,
   saveImmediate: formSaveImmediate,
+  saveImmediateStrict: formSaveImmediateStrict,
   debouncedSave: formDebouncedSave,
 } = formData
 
@@ -371,7 +373,8 @@ const detailSeedStaged = useStagedPrefill({
   flush: async () => {
     if (isReadonly.value) return
     const raw = allResponses.value.get(F1_DETAIL_ITEM_ID)?.remark
-    if (raw) await formSaveImmediate(F1_DETAIL_ITEM_ID, { remark: raw })
+    // 严格版：保存失败时拒绝，提示保留（不抛错的 saveImmediate 会让失败也像成功）
+    if (raw) await formSaveImmediateStrict(F1_DETAIL_ITEM_ID, { remark: raw })
   },
 })
 function rawSaveImmediate(...args: Parameters<typeof formSaveImmediate>): ReturnType<typeof formSaveImmediate> {
@@ -394,6 +397,7 @@ const versionToolbar: F1VersionToolbar = runtime?.version ?? {
 }
 const { versionTrailRef, openVersionHistory } = versionToolbar
 const saveImmediate = versionToolbar.wrapSaveImmediate(rawSaveImmediate)
+const saveImmediateStrict = versionToolbar.wrapSaveImmediate(formSaveImmediateStrict)
 
 provide('f1VersionTrailRef', versionTrailRef)
 provide('f1OpenVersionHistory', openVersionHistory)

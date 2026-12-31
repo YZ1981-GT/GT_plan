@@ -226,7 +226,10 @@ describe('g6HeadlessProvider', () => {
     expect(soe).toMatch(/useG6SoeDisclosureState\(\{ allResponses: \(\) => props\.allResponses, htmlData: \(\) => props\.htmlData \}\)/)
     expect(soe).toMatch(/soe\.buildSyncPayload\(props\.wpId\)/)
     // 打开不写库（spec page-4xx-and-open-without-write R2）：挂载灌数只改内存，不走 refreshFromSources（它会保存）
-    expect(soe).toMatch(/const hadPersisted = loadPersisted\(\)\s*(?:\/\/[^\n]*\s*)?soe\.applySourceRows\(!hadPersisted\)/)
+    // 灌数前后比对已存形态，有变化就登记「保存带入的数据」（R5）
+    expect(soe).toMatch(
+      /const hadPersisted = loadPersisted\(\)\s*const before = structuredPayload\(\)\s*(?:\/\/[^\n]*\s*)?soe\.applySourceRows\(!hadPersisted\)\s*if \(!isReadonly\.value && structuredPayload\(\) !== before\) staged\.mark\(\)/,
+    )
     expect(soe).toMatch(/soe\.applySourceRows\(force\)\s*persistStructured\(\)/)
     expect(soe).not.toMatch(/function (buildSyncData|loadPersisted|readResponse|parseJson)\b|G6_SOE_COLUMNS|sub_table_data:/)
   })

@@ -391,6 +391,8 @@ const props = defineProps<{
   isReadonly: boolean
   crossSheet: ReturnType<typeof useF1CrossSheet>
   saveImmediate: (itemId: string, data: Partial<ChecklistResponse>) => Promise<void>
+  /** 失败时拒绝的保存：「保存带入的数据」据此判断成败 */
+  saveImmediateStrict?: (itemId: string, data: Partial<ChecklistResponse>) => Promise<void>
   debouncedSave: (itemId: string, data: Partial<ChecklistResponse>) => void
   /** 后端 render 提供的试算表锚点余额（存货 1401 / 应付 2202，本期期末） */
   tbContext?: { inventoryBalance?: number; payableBalance?: number }
@@ -443,6 +445,7 @@ const {
   wpId: wpIdRef,
   projectId: toRef(props, 'projectId') as Ref<string>,
   saveImmediate: props.saveImmediate,
+  saveImmediateStrict: props.saveImmediateStrict,
   debouncedSave: props.debouncedSave,
   crossSheet: props.crossSheet,
   isReadonly: computed(() => props.isReadonly) as unknown as Ref<boolean>,
