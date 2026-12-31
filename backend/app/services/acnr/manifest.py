@@ -24,6 +24,22 @@ from app.services.acnr.resolver import resolve_instance
 logger = logging.getLogger(__name__)
 
 
+async def _host_wp_id(db: AsyncSession, wp_id: UUID, resolved: str) -> str:
+    """页签目标落科目主底稿（spec trim-review-residual-fixes R3.1）。
+
+    D2-6、H1-3 等同组件子底稿按页签编码会解析到子底稿自己的 id：导出读子底稿（空包）、导入写子底稿（页面打开转
+    主底稿后看不到，还让子底稿判为分叉、不再转）。查不到主底稿或查询失败按原 id（旧行为），只记日志。
+    """
+    from app.services.wp_account_host import host_workpaper_id
+
+    try:
+        host = await host_workpaper_id(db, wp_id)
+    except Exception:  # noqa: BLE001 —— 解析主底稿失败不挡整个清单
+        logger.warning("manifest host_workpaper_id failed: wp=%s", wp_id, exc_info=True)
+        return resolved
+    return str(host) if host else resolved
+
+
 async def list_import_export(
     db: AsyncSession,
     project_id: UUID,
@@ -82,6 +98,7 @@ async def list_import_export(
         wp_id: str | None = None
         jump_route: str | None = None
 
+        resolved_wp_id: str | None = None
         try:
             result = await resolve_instance(
                 db=db,
@@ -90,7 +107,8 @@ async def list_import_export(
                 sheet_code=sheet_code,
             )
             if result.found and result.wp_id:
-                wp_id = str(result.wp_id)
+                resolved_wp_id = str(result.wp_id)
+                wp_id = await _host_wp_id(db, result.wp_id, resolved_wp_id)
                 jump_route = result.jump_route
         except Exception as e:
             # resolve_instance failure should not block the entire manifest
@@ -110,6 +128,8 @@ async def list_import_export(
             "import_order": ie_segment.get("import_order", 999),
             "depends_on_sheets": ie_segment.get("depends_on_sheets", []),
             "wp_id": wp_id,
+            # 页签编码解析到的底稿 id（同组件子底稿时与 wp_id 不同）；旧导出包里记的是它，导入核对时认
+            "resolved_wp_id": resolved_wp_id,
             "jump_route": jump_route,
             "parent_wp_code": parent_wp_code,
             "addr_id": sheet.get("addr_id", ""),

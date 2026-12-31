@@ -553,6 +553,9 @@ async def _execute(
             for s in snapshots
         ]
 
+    # 每张底稿上已导入成功的页签：多张页签落同一科目主底稿时，一张失败按整张底稿回滚，这些要如实改报
+    imported: dict[str, list[SheetReport]] = {}
+
     # ⑦ 按拓扑顺序逐 sheet 导入（Req 2.1, 2.2）
     try:
         for item in plan.topo_order():
@@ -618,6 +621,8 @@ async def _execute(
                     strategy,
                 )
                 report.merge(item.sheet_code, result)
+                if result.status != "failed":
+                    imported.setdefault(item.wp_id, []).append(report.sheets[-1])
 
                 # 失败处理
                 if result.status == "failed":
@@ -636,6 +641,7 @@ async def _execute(
                                 project_id=project_uuid,
                                 user_id=user_id,
                             )
+                            _mark_rolled_back_with(imported.pop(item.wp_id, []), item.sheet_code)
 
             except FatalImportError:
                 raise  # 重新抛出触发回滚
@@ -674,6 +680,7 @@ async def _execute(
                             project_id=project_uuid,
                             user_id=user_id,
                         )
+                        _mark_rolled_back_with(imported.pop(item.wp_id, []), item.sheet_code)
 
             if progress:
                 _tick_progress(progress)
@@ -696,6 +703,13 @@ async def _execute(
         await _write_import_audit_log(db, user, project_id, report)
 
     await db.flush()
+
+
+def _mark_rolled_back_with(sheets: list[SheetReport], failed_code: str) -> None:
+    """同一底稿此前导入成功的页签随整张底稿回滚了：报告改为失败并写明原因（spec trim-review-residual-fixes R3.3）。"""
+    for sheet in sheets:
+        sheet.status = "failed"
+        sheet.errors.append(f"同一底稿的 {failed_code} 导入失败，已随整张底稿回滚到导入前，请修正后重新导入")
 
 
 # ---------------------------------------------------------------------------

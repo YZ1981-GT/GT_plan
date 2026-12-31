@@ -95,8 +95,10 @@ def align(
         zip_path = mf.get("zip_path", "")
         manifest_zip_paths.add(zip_path)
         wp_id = str(ts.get("wp_id") or "")
+        # 写入目标改落科目主底稿之前导出的包，记的是页签解析到的子底稿 id（拓扑的 resolved_wp_id），同样算一致
+        accepted = {wp_id, str(ts.get("resolved_wp_id") or "")} - {""}
         declared = str(mf.get("wp_id") or "")
-        if declared and wp_id and declared != wp_id:
+        if declared and wp_id and declared not in accepted:
             plan.binding_conflicts.append(code)
         plan.items.append(
             AlignedItem(

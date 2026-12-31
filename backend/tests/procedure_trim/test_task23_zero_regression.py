@@ -647,6 +647,11 @@ class TestNoteChainUnchanged:
     附注公式与合计回填只写自动格，这些格永远进不来数）；刷新时这类格不拿空值覆盖已写入的值。不碰程序裁剪联动，
     既有链路仍一个都不 import 联动模块 ⇒ 零回归结论不变。字节判据同样提交前恒红、提交后自愈。行为测试见
     ``tests/test_note_unbound_cells.py``。
+    ─── 并发 spec 改动登记（2026-12-31，spec trim-review-residual-fixes R1）───
+    `note_content_utils.py` 新增纯函数 `current_table_view`（底稿来源章节把顶层 name/headers/rows 换成当前子表，
+    只在内存、不写库）；`wp_note_linkage_service.py` 的附注合计改读它（原读顶层旧镜像，华氏八、9 读到原值）。
+    既有函数输出不变，不碰程序裁剪联动，既有链路仍一个都不 import 联动模块 ⇒ 零回归结论不变；字节判据提交前恒红、
+    提交后自愈。行为测试见 ``tests/test_note_current_table_view.py``。
     """
 
     def test_existing_chain_never_imports_linkage_module(self):

@@ -29,6 +29,7 @@ import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services._decimal_helpers import amount_tolerance
+from app.services.note_content_utils import current_table_view
 
 from app.models.report_models import DisclosureNote
 
@@ -863,7 +864,7 @@ class NoteValidationEngine:
             )
             notes = result.scalars().all()
             return {
-                n.note_section: n.table_data
+                n.note_section: current_table_view(n.table_data)
                 for n in notes
                 if n.table_data and isinstance(n.table_data, dict)
             }
@@ -896,8 +897,9 @@ class NoteValidationEngine:
                     )
                 )
                 notes = result.scalars().all()
+                # 底稿来源章节读当前子表，不读顶层旧镜像（spec trim-review-residual-fixes R1.1）
                 context.note_data = {
-                    n.note_section: n.table_data
+                    n.note_section: current_table_view(n.table_data)
                     for n in notes
                     if n.table_data and isinstance(n.table_data, dict)
                 }

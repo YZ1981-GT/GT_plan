@@ -2,7 +2,8 @@
 
 K1-2 明细表保存的 JSON 可在同一张 K1 工作纸内聚合到 K1-1 组合行未审数，
 再由现有 derived 规则计算审定合计 3 键。明细来源缺失或无法解析时跳过目标，
-不把来源缺失误写成 0。
+不把来源缺失误写成 0；K1-2 一户坏账准备都没填（辅助余额导入的占位 0）时坏账准备按试算表 1231-03
+未审数列示于账龄组合（``_baddebt_values``）。
 
 审定合计 3 键 = derived（推送引擎计算，前端不保存）。
 K1-2 组合原值 / 坏账准备 = editable（明细汇总可跟随，用户手工值保留）。
@@ -67,6 +68,8 @@ class _K1DetailAggregation:
     valid_rows: int
     raw_rows: int
     warning: str | None = None
+    #: 任一有效行坏账准备非 0；辅助余额导入的明细坏账一律是占位 0（辅助余额没有坏账维度）
+    has_provision: bool = False
 
 
 def _finite_number(value: Any) -> float | None:
@@ -100,6 +103,7 @@ def _detail_rows(entries: Mapping[str, Any]) -> _K1DetailAggregation | None:
     baddebt = [0.0] * len(K1_PORTFOLIO_ROW_KEYS)
     valid_rows = 0
     invalid_rows = 0
+    has_provision = False
     for row in parsed:
         if not isinstance(row, Mapping):
             invalid_rows += 1
@@ -114,6 +118,7 @@ def _detail_rows(entries: Mapping[str, Any]) -> _K1DetailAggregation | None:
         row_index = 0 if stage == 3 else 1
         receivable[row_index] += end
         baddebt[row_index] += provision
+        has_provision = has_provision or provision != 0
         valid_rows += 1
 
     warning = None
@@ -127,7 +132,47 @@ def _detail_rows(entries: Mapping[str, Any]) -> _K1DetailAggregation | None:
         valid_rows,
         len(parsed),
         warning,
+        has_provision,
     )
+
+
+def _baddebt_values(
+    aggregation: _K1DetailAggregation, provision_unadjusted: float | None,
+) -> tuple[tuple[float, ...], str | None]:
+    """K1-1 坏账准备四个组合行的未审数 ``(值, 告警)``（spec trim-review-residual-fixes R2）。
+
+    K1-2 填了任何一户坏账准备 ⇒ 按明细汇总。一户都没填（辅助余额导入的占位 0）且试算表 1231-03 期末未审数非 0
+    ⇒ 总额列在账龄组合（与渲染四表预填、D6 按组合评估同口径），其余组合 0；原先把占位 0 推进 K1-1，坏账准备恒 0。
+    用未审数不用审定数：K1-1 审定 = 未审 + 调整，按审定数列会把调整再加一次。
+    """
+    if aggregation.has_provision or not provision_unadjusted:
+        return aggregation.baddebt, None
+    values = tuple(provision_unadjusted if key == "r1" else 0.0 for key in K1_PORTFOLIO_ROW_KEYS)
+    return values, (f"K1：K1-2 明细没填坏账准备，K1-1 坏账准备未审数按试算表 {'/'.join(K1_PROVISION_CODES)} "
+                    f"{provision_unadjusted:,.2f} 列示于账龄组合；单项计提等请在 K1-2 逐户填写后重新刷新")
+
+
+async def _load_provision_unadjusted(db, project_id: UUID, year: int) -> float | None:
+    """试算表坏账准备（1231-03）期末未审数的叶子合计，与 ``load_tb_audited`` 同一叶子口径；本年没有这些行返回 None。"""
+    import sqlalchemy as sa
+
+    from app.models.audit_platform_models import TrialBalance
+    from app.services.tb_leaf_codes import leaf_total, scope_for_year
+
+    rows = (await db.execute(sa.select(TrialBalance.standard_account_code, TrialBalance.unadjusted_amount).where(
+        TrialBalance.project_id == project_id, TrialBalance.year == year, TrialBalance.is_deleted == sa.false(),
+        sa.or_(*[TrialBalance.standard_account_code.like(f"{c}%") for c in K1_PROVISION_CODES]),
+    ))).all()
+    if not rows:
+        return None
+    scope = scope_for_year(year)
+    total = sum(
+        (leaf_total([r for r in rows if (r.standard_account_code or "").startswith(c)],
+                    lambda r: r.unadjusted_amount, column="期末余额", scope=scope)
+         for c in K1_PROVISION_CODES),
+        Decimal("0"),
+    )
+    return _round2(float(total))
 
 
 def _round2(value: float) -> float:
@@ -141,6 +186,8 @@ class K1Sources:
     formula: FormulaSources
     template_type: str | None = None
     warnings: list[str] = field(default_factory=list)
+    #: 试算表 1231-03 期末未审数（K1-2 没填坏账准备时 K1-1 坏账准备按它列示）；取不到为 None
+    provision_unadjusted: float | None = None
 
 
 async def _load_template_type(db: Any, project_id: UUID) -> str | None:
@@ -158,7 +205,8 @@ async def load_k1_sources(db, project_id: UUID, year: int, wp_id: UUID | None) -
     if len(tb.company_codes) > 1:
         warnings.append(f"试算表含多个公司编码 {list(tb.company_codes)}，按全部合计")
     template_type = await _load_template_type(db, project_id)
-    return K1Sources(formula=FormulaSources(tb=tb), template_type=template_type, warnings=warnings)
+    return K1Sources(formula=FormulaSources(tb=tb), template_type=template_type, warnings=warnings,
+                     provision_unadjusted=await _load_provision_unadjusted(db, project_id, year))
 
 
 class K1Binding:
@@ -172,6 +220,8 @@ class K1Binding:
     def __init__(self) -> None:
         # 附注推送用：load_sources 时缓存 TB 数据，note_rows 读取
         self._last_tb_data: Mapping[str, Mapping[str, Decimal]] | None = None
+        # 坏账准备兜底用：明细目标与告警的签名不传 sources
+        self._last_provision_unadjusted: float | None = None
 
     async def load_sources(self, db, project_id: UUID, year: int, wp_id: UUID | None) -> K1Sources:
         """取齐 K1 推送所需的全部源数据。"""
@@ -179,6 +229,7 @@ class K1Binding:
         # 缓存 TB 数据供 note_rows 使用（engine 的 note_rows 签名不传 sources）
         tb = sources.formula.tb
         self._last_tb_data = tb.tb_data if tb is not None and tb.available else None
+        self._last_provision_unadjusted = sources.provision_unadjusted
         return sources
 
     def _derive(self, rule: PushRule, entries: Mapping[str, Any]) -> Any:
@@ -199,16 +250,16 @@ class K1Binding:
                 raise ValueError(
                     f"{rule.rule_id}: {aggregation.warning if aggregation else 'K1-2 明细来源缺失，组合未审数未推送'}"
                 )
-            kind = "receivable" if name == "k1_detail_combo_unadj" else "baddebt"
+            values = (aggregation.receivable if name == "k1_detail_combo_unadj"
+                      else _baddebt_values(aggregation, self._last_provision_unadjusted)[0])
             row_key = params.get("row_key")
             if row_key not in K1_PORTFOLIO_ROW_KEYS:
                 raise ValueError(f"{rule.rule_id}: K1 组合行 row_key={row_key!r} 不合法")
-            index = K1_PORTFOLIO_ROW_KEYS.index(row_key)
-            return getattr(aggregation, kind)[index]
+            return values[K1_PORTFOLIO_ROW_KEYS.index(row_key)]
         raise ValueError(f"{rule.rule_id}: K1 不支持派生 {name!r}")
 
     def _detail_target(
-        self, rule: PushRule, entries: Mapping[str, Any],
+        self, rule: PushRule, entries: Mapping[str, Any], provision_unadjusted: float | None = None,
     ) -> tuple[list[WorkpaperTarget], list[TargetSkip]]:
         aggregation = _detail_rows(entries)
         addr = workpaper_addr_id(WP_CODE, rule.target.sheet_code, rule.target.item_id)
@@ -219,7 +270,8 @@ class K1Binding:
         if aggregation.warning:
             return [], [TargetSkip(rule.rule_id, addr, aggregation.warning + "；为避免部分汇总，本次组合未审数保持原值")]
         name = rule.source.name
-        values = aggregation.receivable if name == "k1_detail_combo_unadj" else aggregation.baddebt
+        values = (aggregation.receivable if name == "k1_detail_combo_unadj"
+                  else _baddebt_values(aggregation, provision_unadjusted)[0])
         row_key = rule.source.params_map.get("row_key")
         if row_key not in K1_PORTFOLIO_ROW_KEYS:
             raise ValueError(f"{rule.rule_id}: K1 组合行 row_key={row_key!r} 不合法")
@@ -251,7 +303,7 @@ class K1Binding:
             value: Any = float(result.value)
         elif kind == "derivation":
             if rule.source.name in {"k1_detail_combo_unadj", "k1_detail_combo_baddebt"}:
-                return self._detail_target(rule, entries)
+                return self._detail_target(rule, entries, getattr(sources, "provision_unadjusted", None))
             value = self._derive(rule, entries)
         else:
             raise ValueError(f"{rule.rule_id}: K1 不支持 source.kind={kind}")
@@ -311,6 +363,9 @@ class K1Binding:
 
         aggregation = _detail_rows(entries)
         out = [aggregation.warning] if aggregation is not None and aggregation.warning else []
+        if aggregation is not None and aggregation.valid_rows and not aggregation.warning:
+            fallback = _baddebt_values(aggregation, self._last_provision_unadjusted)[1]
+            out += [fallback] if fallback else []
         return out + k1_note_main.warnings(entries, self._last_tb_data)
 
     def entry_checks(self, entries: Mapping[str, Any]) -> list[dict]:

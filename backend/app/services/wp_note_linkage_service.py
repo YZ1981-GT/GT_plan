@@ -24,6 +24,8 @@ from typing import Any
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.note_content_utils import current_table_view
+
 logger = logging.getLogger(__name__)
 
 # 金额比较容差（元）。小于此差异视为一致。
@@ -204,7 +206,7 @@ class WpNoteLinkageService:
 
         for note in notes:
             name = (note.account_name or "").strip()
-            note_total = _extract_note_current_total(note.table_data)
+            note_total = _extract_note_current_total(current_table_view(note.table_data))
             tb_amt = by_name.get(name) if name else None
 
             if note_total is None or tb_amt is None:
@@ -259,7 +261,7 @@ class WpNoteLinkageService:
             if tb_amt is None:
                 continue
             available += 1
-            note_total = _extract_note_current_total(note.table_data)
+            note_total = _extract_note_current_total(current_table_view(note.table_data))
             sections.append(
                 {
                     "note_section": note.note_section,

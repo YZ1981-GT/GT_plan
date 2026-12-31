@@ -235,10 +235,13 @@ def note_tables(note_section: str, source_template: str | None, table_data: Any)
     表头缺失（legacy ``headers=[]``）时经 ``note_header_projector`` 读时派生，与附注模块 / Word 导出同口径；
     没有名称、表头与行的空对象不算一张表。
     """
+    from app.services.note_content_utils import effective_table_data
     from app.services.note_header_projector import derive_headers_for_legacy_table
 
     if not isinstance(table_data, dict):
         return []
+    # 底稿来源章节按当前子表出表（与附注页面 / Word 同一投影），不读库里的模板残留 `_tables` 与顶层旧镜像
+    table_data = effective_table_data(table_data)
     tables = table_data.get("_tables")
     if isinstance(tables, list) and tables:
         pairs = [(i, t) for i, t in enumerate(tables) if isinstance(t, dict)]

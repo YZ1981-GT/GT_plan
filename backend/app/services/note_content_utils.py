@@ -91,6 +91,25 @@ def effective_table_data(table_data: Any) -> Any:
     return table_data
 
 
+def current_table_view(table_data: Any) -> Any:
+    """读取方用的当前视图（纯函数、不写库）：底稿来源章节的顶层 ``name/headers/rows`` 换成当前子表。
+
+    底稿来源章节以 ``sub_table_data`` 为准，顶层 ``name/headers/rows`` 是模板生成时的首表镜像、此后没人刷新
+    （华氏「八、9 其他应收款」页面是净额，顶层仍是旧原值）。按顶层直接读的地方（附注校验、附注联动检查）改读本函数：
+    ``_tables`` = 投影出的子表，顶层换成与旧镜像同名的那张投影表（没有同名表取第一张）。非底稿来源或投影为空原样返回。
+    """
+    etd = effective_table_data(table_data)
+    if etd is table_data or not isinstance(etd, dict):
+        return table_data
+    tables = [t for t in etd.get("_tables") or [] if isinstance(t, dict)]
+    name = str(table_data.get("name") or "")
+    main = next((t for t in tables if name and str(t.get("name") or "") == name), None)
+    main = main or (tables[0] if tables else None)
+    if main is None:
+        return etd
+    return {**etd, "name": main.get("name"), "headers": main.get("headers") or [], "rows": main.get("rows") or []}
+
+
 def note_has_data(note: "DisclosureNote") -> bool:
     """判断 note 章节是否含数据（与 ``NoteWordExporter._has_content`` 同口径，单一真源）。
 
