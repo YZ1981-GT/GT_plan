@@ -30,6 +30,8 @@ class HostInfo:
     host_wp_code: str | None = None
     #: 转到主底稿后定位的页签名（子底稿第一张未裁剪的表）
     sheet: str | None = None
+    #: 整册子底稿：转到整册主底稿后选中的整册页签（与子底稿同编码）；数据仍在子底稿名下
+    tab: str | None = None
     #: 子底稿存过主底稿没有 / 不同的数据 ⇒ 不转
     blocked: bool = False
     divergent: list[dict[str, Any]] = field(default_factory=list)
@@ -50,8 +52,10 @@ def same_account_component(code: str, account: str, overrides: dict[str, str]) -
 
 
 #: 按页签各存一张底稿的整册组件：整册按 ``wpIdMap[页签编码]`` 读写各子底稿自己的条目与在线编辑文件
-#: （``GtB60Bundle.vue`` 的 B60-1 工时表）⇒ 子底稿是独立的一张，不算「同组件子底稿」：打开不转主底稿、不并入主底稿、
-#: 写入不换成主底稿 id（spec trim-review-pending-decisions R1）。实测转到 B60 后主底稿走表格模式、B60-1 的内容看不到
+#: （``GtB60Bundle.vue`` 的 B60-1 工时表）⇒ 子底稿不算「同组件子底稿」：不并入主底稿、写入不换成主底稿 id
+#: （spec trim-review-pending-decisions R1）。打开时转到整册主底稿并选中同编码页签（``HostInfo.tab``，spec
+#: trim-review-retro-improvements R1）：子底稿自己的页面没有整册，工时表页签显示「数据尚未导入」。
+#: 守卫 ``tests/test_per_sheet_bundle_registry.py`` 按前端组件是否按页签取底稿 id 核对本登记
 PER_SHEET_BUNDLES = frozenset({"b60-strategy"})
 
 
@@ -148,13 +152,31 @@ async def _locate_host(db: AsyncSession, wp_id: Any) -> tuple[Any, str, str | No
     if (not account or account == code or not same_account_component(code, account, overrides)
             or is_per_sheet_bundle(code, overrides)):
         return project_id, code, None, None
+    return project_id, code, account, await _host_id(db, project_id, account)
+
+
+async def _host_id(db: AsyncSession, project_id: Any, account: str) -> str | None:
+    """同项目、该科目编码、未删除、最近更新的那张底稿（与一键抽凭同一口径）。"""
     host = (await db.execute(sa.text("""
         SELECT wp.id::text FROM working_paper wp JOIN wp_index wi ON wi.id = wp.wp_index_id
         WHERE wp.project_id = :pid AND wi.wp_code = :code
           AND COALESCE(wp.is_deleted, false) = false AND COALESCE(wi.is_deleted, false) = false
         ORDER BY wp.updated_at DESC NULLS LAST LIMIT 1
     """), {"pid": str(project_id), "code": account})).first()
-    return project_id, code, account, (host[0] if host else None)
+    return host[0] if host else None
+
+
+async def _bundle_tab_host(db: AsyncSession, project_id: Any, code: str) -> tuple[str, str] | None:
+    """整册子底稿 ⇒ ``(整册主底稿 id, 科目编码)``；不是整册子底稿或没有主底稿返回 None。"""
+    from app.services.wp_code_override_loader import load_wp_code_overrides
+
+    overrides = load_wp_code_overrides()
+    account = account_of_table(code)
+    if (not account or account == code or not is_per_sheet_bundle(code, overrides)
+            or not same_account_component(code, account, overrides)):
+        return None
+    host_id = await _host_id(db, project_id, account)
+    return (host_id, account) if host_id else None
 
 
 async def host_workpaper_id(db: AsyncSession, wp_id: Any) -> UUID | None:
@@ -190,7 +212,14 @@ async def resolve_account_host(db: AsyncSession, wp_id: UUID) -> HostInfo | None
         return None
     project_id, code, account, host_id = located
     info = HostInfo(wp_id=str(wp_id), wp_code=code)
-    if account is None or host_id is None:
+    if account is None:
+        bundle = await _bundle_tab_host(db, project_id, code)
+        if bundle:  # 整册按子底稿自己的 id 读写 ⇒ 不比对分叉
+            info.host_wp_id, info.host_wp_code = bundle
+            info.tab = code
+            info.message = f"已打开 {bundle[1]} 整册的 {code} 页签（数据仍存在 {code} 名下）"
+        return info
+    if host_id is None:
         return info
     info.host_wp_id, info.host_wp_code = host_id, account
     sub_items = await _items(db, str(wp_id))

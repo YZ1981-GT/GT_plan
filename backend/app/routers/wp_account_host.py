@@ -31,6 +31,6 @@ async def get_account_host(
         try:  # 看不到主底稿（委派可见范围）⇒ 不转，照常打开子底稿
             await authorize_wp_read(db, current_user, UUID(info.host_wp_id))
         except HTTPException:
-            info.host_wp_id, info.sheet = None, None
+            info.host_wp_id, info.sheet, info.tab = None, None, None
             info.message = f"没有科目主底稿 {info.host_wp_code} 的查看权限，按本底稿打开"
     return info.as_dict()

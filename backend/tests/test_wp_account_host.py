@@ -174,20 +174,32 @@ class TestResolveAccountHost:
         assert await mod.host_workpaper_id(_FakeDb(code="D2-6", project_id=uuid.uuid4()), sub_id) == sub_id
         assert await mod.host_workpaper_id(_FakeDb(code=None, project_id=None), sub_id) is None
 
-    async def test_per_sheet_bundle_sub_stays_on_its_own(self, overrides):
-        """B60 整册按 ``wpIdMap['B60-1']`` 读写 B60-1 自己的条目与在线编辑文件（安徽 B60-1 有 7 个版本），子底稿是独立的一张
-        ⇒ 打开 B60-1 不转 B60、不比对分叉、写入方拿到的是 B60-1 自己（spec trim-review-pending-decisions R1）。
-        与 D2-6 同样满足「同科目同组件」，只因组件登记在 ``PER_SHEET_BUNDLES`` 才不算子底稿。"""
+    async def test_per_sheet_bundle_sub_opens_the_bundle_tab(self, overrides):
+        """B60 整册按 ``wpIdMap['B60-1']`` 读写 B60-1 自己的条目与在线编辑文件（安徽 B60-1 有 7 个版本），B60-1 自己的页面
+        没有整册 ⇒ 打开 B60-1 转到 B60 并选中整册的 B60-1 页签（``tab``），不比对分叉、不定位页签名；写入方仍拿到
+        B60-1 自己（spec trim-review-pending-decisions R1、trim-review-retro-improvements R1）。"""
         assert same_account_component("B60-1", "B60", OVERRIDES) is True
         assert mod.is_per_sheet_bundle("b60-1", OVERRIDES) and not mod.is_per_sheet_bundle("D2-6", OVERRIDES)
         sub_id, host_id = str(uuid.uuid4()), str(uuid.uuid4())
         db = _FakeDb(code="B60-1", project_id=uuid.uuid4(), host_id=host_id,
                      items={sub_id: {"B60-1-hour-budget-rows": ("[1]", None)}}, versions={sub_id: 7})
         info = await resolve_account_host(db, uuid.UUID(sub_id))
-        assert (info.wp_code, info.host_wp_id, info.host_wp_code) == ("B60-1", None, None)
+        assert (info.wp_code, info.host_wp_id, info.host_wp_code, info.tab) == ("B60-1", host_id, "B60", "B60-1")
         assert (info.blocked, info.divergent, info.sheet) == (False, [], None)
+        assert "数据仍存在 B60-1 名下" in info.message
+        assert db.item_queries == [] and db.host_queries == 1
         assert await mod.host_workpaper_id(db, uuid.UUID(sub_id)) == uuid.UUID(sub_id)
-        assert db.host_queries == 0 and db.item_queries == []
+        assert db.host_queries == 1, "写入方不查主底稿"
+
+    async def test_per_sheet_bundle_sub_without_host_stays(self, overrides):
+        info = await resolve_account_host(_FakeDb(code="B60-1", project_id=uuid.uuid4()), uuid.uuid4())
+        assert (info.host_wp_id, info.tab, info.blocked) == (None, None, False)
+
+    async def test_ordinary_sub_has_no_tab(self, overrides):
+        sub_id, host_id = str(uuid.uuid4()), str(uuid.uuid4())
+        db = _FakeDb(code="D2-6", project_id=uuid.uuid4(), host_id=host_id)
+        info = await resolve_account_host(db, uuid.UUID(sub_id))
+        assert (info.host_wp_id, info.tab) == (host_id, None) and info.sheet == "页签D2-6"
 
     async def test_no_host_workpaper(self, overrides):
         info = await resolve_account_host(_FakeDb(code="D2-6", project_id=uuid.uuid4()), uuid.uuid4())
@@ -243,3 +255,14 @@ class TestEndpoint:
         body = _client(monkeypatch, info, deny={host}).get(f"/api/workpapers/{wp}/account-host").json()
         assert body["host_wp_id"] is None and body["sheet"] is None
         assert "没有科目主底稿 D2 的查看权限" in body["message"]
+
+    def test_host_not_readable_drops_bundle_tab(self, monkeypatch):
+        wp, host = str(uuid.uuid4()), str(uuid.uuid4())
+
+        def info():
+            return HostInfo(wp_id=wp, wp_code="B60-1", host_wp_id=host, host_wp_code="B60", tab="B60-1")
+
+        body = _client(monkeypatch, info(), deny={host}).get(f"/api/workpapers/{wp}/account-host").json()
+        assert (body["host_wp_id"], body["tab"]) == (None, None)
+        ok = _client(monkeypatch, info()).get(f"/api/workpapers/{wp}/account-host").json()
+        assert (ok["host_wp_id"], ok["tab"]) == (host, "B60-1")
