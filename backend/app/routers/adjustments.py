@@ -945,7 +945,7 @@ async def export_adjustment_summary(
     """导出审计调整汇总表（AJE + RJE）"""
     from app.services.adjustment_export_service import build_full_projection, export_excel
 
-    projection = await build_full_projection(db, project_id, year)
+    projection = await build_full_projection(db, project_id, year, with_names=format != "json")
     if format == "json":
         from app.services.adjustment_export_service import _status_label
         return {

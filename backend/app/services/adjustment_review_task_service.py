@@ -200,6 +200,36 @@ async def withdraw_task(
     await db.flush()
 
 
+async def revoke_task(
+    db: AsyncSession,
+    *,
+    project_id: UUID,
+    entry_group_id: UUID,
+    reason: str | None = None,
+) -> AdjustmentReviewTask | None:
+    """撤回复核：本分录组最近一条已批准的任务改为作废（stale），批准人与批准时间保留不覆盖。
+
+    原先撤回复核只把分录退回草稿、任务仍是「已批准」⇒ 复核历史与导出仍显示已批准（spec trim-review-pending-decisions
+    R2）。作废任务不占「同一分录组只有一条待复核任务」的唯一约束，再次提交照常建新任务。没有已批准任务返回 None。
+    """
+    task = (await db.execute(
+        sa.select(AdjustmentReviewTask).where(
+            AdjustmentReviewTask.project_id == project_id,
+            AdjustmentReviewTask.entry_group_id == entry_group_id,
+            AdjustmentReviewTask.status == "approved",
+            AdjustmentReviewTask.is_deleted == sa.false(),
+        ).order_by(AdjustmentReviewTask.decided_at.desc().nulls_last()).limit(1).with_for_update()
+    )).scalar_one_or_none()
+    if task is None:
+        return None
+    task.status = "stale"
+    detail = (reason or "").strip()
+    task.decision_reason = f"已撤回复核：{detail}" if detail else "已撤回复核"
+    task.revision += 1
+    await db.flush()
+    return task
+
+
 async def list_tasks(
     db: AsyncSession,
     *,

@@ -272,6 +272,12 @@ class AdjustmentReviewCoordinator:
             actor.id,
             allow_approved_revoke=True,
         )
+        from app.services import adjustment_review_task_service as review_tasks
+
+        # 已批准的复核任务改为作废（批准人保留），复核历史与导出不再显示已批准
+        await review_tasks.revoke_task(
+            self.db, project_id=project_id, entry_group_id=entry_group_id, reason=reason,
+        )
         origin = rows[0].origin or "manual"
         account_codes = list(info["account_codes"])
         if origin == "workpaper":

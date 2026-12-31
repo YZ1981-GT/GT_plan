@@ -60,6 +60,19 @@ async def _load_full_groups(
     return items
 
 
+async def _attach_review_names(db: AsyncSession, history: dict[str, list[dict[str, Any]]]) -> None:
+    """复核历史补复核人 / 提交人 / 决定人姓名（人员库姓名优先，没有用用户名，都查不到留 id）。只给 Excel 导出用。"""
+    from app.services.adjustment_hall_notify import display_names
+
+    tasks = [t for group in history.values() for t in group]
+    names = await display_names(db, [u for t in tasks for u in (*t["assigned_reviewer_ids"], t["submitted_by"],
+                                                                t["decided_by"]) if u])
+    for t in tasks:
+        t["assigned_reviewer_names"] = [names.get(u, u) for u in t["assigned_reviewer_ids"]]
+        t["submitted_by_name"] = names.get(t["submitted_by"], t["submitted_by"])
+        t["decided_by_name"] = names.get(t["decided_by"], t["decided_by"]) if t["decided_by"] else None
+
+
 async def _load_review_history(
     db: AsyncSession, project_id: UUID, group_ids: list[UUID],
 ) -> dict[str, list[dict[str, Any]]]:
@@ -119,14 +132,16 @@ async def _load_evidence_refs(
 # ---------------------------------------------------------------------------
 
 async def build_full_projection(
-    db: AsyncSession, project_id: UUID, year: int,
+    db: AsyncSession, project_id: UUID, year: int, *, with_names: bool = False,
 ) -> dict[str, Any]:
-    """构建包含四域信息的完整分录投影。"""
+    """构建包含四域信息的完整分录投影。``with_names`` 给复核历史补姓名（Excel 导出用；EQCR 快照不带，内容不变）。"""
     aje = await _load_full_groups(db, project_id, year, AdjustmentType.aje)
     rje = await _load_full_groups(db, project_id, year, AdjustmentType.rje)
     all_items = aje + rje
     group_ids = [UUID(it["entry_group_id"]) for it in all_items if it.get("entry_group_id")]
     review_history = await _load_review_history(db, project_id, group_ids)
+    if with_names:
+        await _attach_review_names(db, review_history)
     evidence = await _load_evidence_refs(db, project_id, year, group_ids)
     for item in all_items:
         gid = str(item.get("entry_group_id", ""))
@@ -161,6 +176,11 @@ def _status_label(raw: Any) -> str:
     labels = {"draft": "草稿", "pending_review": "待复核", "approved": "已批准", "rejected": "已驳回"}
     value = str(getattr(raw, "value", raw) or "")
     return labels.get(value, value)
+
+
+#: 复核任务状态（「复核历史」页）；stale = 分录内容变化或撤回复核后作废
+_TASK_STATUS_LABELS = {"pending": "待复核", "approved": "已批准", "rejected": "已驳回", "withdrawn": "已撤回提交",
+                       "stale": "已作废"}
 
 
 def _treatment_label(item: dict) -> str:
@@ -255,13 +275,14 @@ def export_excel(projection: dict[str, Any], year: int) -> BytesIO:
         for task in item.get("review_history", []):
             ws_review.cell(row=row_idx, column=1, value=item.get("adjustment_no", ""))
             ws_review.cell(row=row_idx, column=2, value=task.get("revision", 1))
-            ws_review.cell(row=row_idx, column=3, value=task.get("status", ""))
+            ws_review.cell(row=row_idx, column=3, value=_TASK_STATUS_LABELS.get(task.get("status", ""), task.get("status", "")))
             ws_review.cell(row=row_idx, column=4, value="合伙人" if task.get("required_level") == "partner" else "经理")
-            ws_review.cell(row=row_idx, column=5, value="、".join(task.get("assigned_reviewer_ids", [])))
-            ws_review.cell(row=row_idx, column=6, value=task.get("submitted_by", ""))
+            ws_review.cell(row=row_idx, column=5, value="、".join(
+                task.get("assigned_reviewer_names", task.get("assigned_reviewer_ids", []))))
+            ws_review.cell(row=row_idx, column=6, value=task.get("submitted_by_name", task.get("submitted_by", "")))
             ws_review.cell(row=row_idx, column=7, value=task.get("submitted_at", ""))
             ws_review.cell(row=row_idx, column=8, value=task.get("submit_note", ""))
-            ws_review.cell(row=row_idx, column=9, value=task.get("decided_by", ""))
+            ws_review.cell(row=row_idx, column=9, value=task.get("decided_by_name", task.get("decided_by", "")))
             ws_review.cell(row=row_idx, column=10, value=task.get("decided_at", ""))
             ws_review.cell(row=row_idx, column=11, value=task.get("decision_reason", ""))
             row_idx += 1
