@@ -39,6 +39,14 @@ _DEFAULT_MERGE_ALL = "merge_projection_into_all_d4_stores"
 def _missing_hard_attrs(plan: Any, module: Any) -> list[str]:
     """``store_mirror.mirror_projection_into_store`` 在本 plan 形态下会无保护解引用、而 module 缺的属性。"""
     missing: list[str] = []
+    if getattr(plan, "fixed_text_merge_fn", None):
+        # 每格一条纯文本 item（先于 dual 分派）：resolver 取 all_store_item_ids()，
+        # _mirror_fixed_text_stores 按名取 merge 门面
+        if not callable(getattr(module, "all_store_item_ids", None)):
+            missing.append("all_store_item_ids()")
+        if not callable(getattr(module, plan.fixed_text_merge_fn, None)):
+            missing.append(plan.fixed_text_merge_fn)
+        return missing
     if plan.dual_store_fn:
         # _mirror_dual_stores：item 清单（all_store_item_ids() 优先，缺则 STORE_ITEM_IDS）+ 整体 merge
         if not callable(getattr(module, "all_store_item_ids", None)) and not hasattr(
@@ -98,6 +106,7 @@ def test_dedicated_provider_declarations_resolve_to_callable_symbols(adapter_id:
 def test_registry_is_not_vacuous() -> None:
     assert len(_mirrorable_plans()) >= 60, "注册表规模骤降 ⇒ 判据 1 的覆盖面可能被意外收窄"
     assert "d2.receivable_detail" in _mirrorable_plans()
+    assert REG.STORE_MERGE_REGISTRY["a51.cashflow_audit"].fixed_text_merge_fn, "纯文本 item 形态的分母"
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -110,9 +119,10 @@ _BRIDGE_ATTRS = frozenset({
     "STORE_ITEM_IDS_D413_FIXED", "merge_d413_fixed_from_projection",
     "STORE_ITEM_IDS_D47_DEDICATED", "merge_d47_from_projection",
 })
-#: 无默认值的 ``getattr(bridge|module, X)``：前三项由主 provider 判据覆盖；dedicated
+#: 无默认值的 ``getattr(bridge|module, X)``：前四项由主 provider 判据覆盖；dedicated
 #: 两项在任何 SQL 前由 fail-visible 解析器验证。
 _GETATTR_NO_DEFAULT = frozenset({
+    "bridge:plan.fixed_text_merge_fn",
     "bridge:plan.merge_state_fn",
     "bridge:plan.merge_rows_fn",
     "bridge:_merge_all_fn_name",
@@ -182,9 +192,29 @@ def test_dual_provider_without_whole_merge_fn_is_reported() -> None:
     assert _missing_hard_attrs(plan, fake) == [plan.merge_all_fn]
 
 
+def test_fixed_text_provider_without_item_list_or_merge_is_reported() -> None:
+    plan = REG.STORE_MERGE_REGISTRY["a51.cashflow_audit"]
+    merge_name = plan.fixed_text_merge_fn
+    assert _missing_hard_attrs(plan, _fake_module(**{merge_name: lambda **_: {}})) == [
+        "all_store_item_ids()"
+    ]
+    assert _missing_hard_attrs(plan, _fake_module(all_store_item_ids=lambda: ("a",))) == [merge_name]
+
+
+def test_fixed_text_provider_without_item_list_fails_before_any_store_sql() -> None:
+    plan = REG.STORE_MERGE_REGISTRY["a51.cashflow_audit"]
+    with pytest.raises(ValueError, match="all_store_item_ids"):
+        store_mirror._resolve_mirror_targets(
+            adapter_id="a51.cashflow_audit", plan=plan, bridge=_fake_module(STORE_ITEM_ID="x")
+        )
+
+
 def test_single_provider_without_store_item_id_is_reported() -> None:
     adapter_id = next(
-        a for a in _mirrorable_plans() if not REG.STORE_MERGE_REGISTRY[a].dual_store_fn
+        a
+        for a in _mirrorable_plans()
+        if not REG.STORE_MERGE_REGISTRY[a].dual_store_fn
+        and not REG.STORE_MERGE_REGISTRY[a].fixed_text_merge_fn
     )
     plan = REG.STORE_MERGE_REGISTRY[adapter_id]
     merge_name = plan.merge_state_fn or plan.merge_rows_fn

@@ -8,8 +8,8 @@ spec: a-cycle-sync-foundation-and-first-canary · Task 12/13
 册 `A/A5-1 现金流量表审计.xlsx`（60,894 B）· 9 sheets：
   1. 表头（请先填写）          — 填写基本信息（客户名称/期间/编制人/日期）
   2. A5-1现金流量审计程序       — 程序表（21 步骤 Y/N/NA + 执行人 + 说明 + 索引号）
-  3. A5-1-1…现金及现金等价物   — 审定表（8 行：货币资金/受限/等价物/合计/其他/净增减/现金流量表数/差异）
-  4. A5-1-3…勾稽关系核对       — 4 组报表勾稽（经营/投资/筹资/净增减额，各含明细+合计+差异）
+  3. A5-1-1…现金及现金等价物   — 审定表（R7~R14 共 8 行：五个加减项 / 余额 / 减上年余额 / 净增加额）
+  4. A5-1-3…勾稽关系核对       — 4 组报表勾稽（销售收现 / 购货付现 / 职工薪酬 / 各项税金，各含明细+合计+报表数+差异）
   5. A5-1-4现金流量核查         — 核查-子公司（两卡片：取得/处置子公司 + 本年变动）
   6. A5-1-5现金流量核查         — 核查-明细（10 行差异分析 + 2 个合计行）
   7. A5-1-6其他现金流量         — 3 类收支（经营/投资/筹资，各含收到+支付）
@@ -18,13 +18,15 @@ spec: a-cycle-sync-foundation-and-first-canary · Task 12/13
 
 ═══ store 模型 ═══
 
-A5-1 的 HTML 侧持久化走 `checklist_responses`，每个字段是独立 `item_id`：
+A5-1 的 HTML 侧持久化走 `checklist_responses`，每个字段是独立 `item_id`，值存 `remark`
+（前端 `useA51CashflowAudit.setField` 的写法）：
   - `a51-program-step-1.conclusion` / `.executor` / `.description` / `.index_ref`
   - `a51-audit-1.unadjusted` / `.adjustment` / `.explanation` / `.remark`
   - `a51-reconcile-1-{item}.amount` / `.remark` / `.index_ref`
   - ...
 
-这是**扁平键值对型**（非行表型），每个 cell 在 Excel 中有固定位置。
+这是**逐字段纯文本 item**（非行表型），每个受管字段在 Excel 里有固定格。契约只管审定表的
+24 个可编辑格（item_id 就是契约的 stable_field_key），两方向的读写见伴生模块 `phase5_a51_store`。
 """
 from __future__ import annotations
 
@@ -95,79 +97,77 @@ UNMANAGED_SHEETS: Final[tuple[str, ...]] = (
 # 审定表字段映射（A5-1-1 sheet）
 # ═══════════════════════════════════════════════════════════════════════════
 #
-# Excel 几何（逐格实测）：
-#   R7: 表头行（项目 / 年初余额 / 本年调整 / 审计说明 / 审定数 / 备注）
-#   R8-R15: 数据行（8 行，固定不扩行）
-#     Row 8: 年12月31日货币资金（R8D=年初/R8E=调整/R8F=说明/R8G=审定/R8H=备注）
-#     Row 13: 小计（公式 =D8-D9-D10+D11+D12）
-#     Row 15: 差异（公式 =G13-G14）
+# Excel 几何（openpyxl 读权威模板逐格核对，2026-12-31）：
+#   R6: 表头（项目 / 未审金额 / 审计调整 / 调整说明 / 审定数 / 备注）
+#   R7~R11: HTML 审定表第 1~5 行（D/E/F/H 可编辑，G = D+E）
+#   R12: 现金及现金等价物余额（D/E/G 三列都是公式）—— HTML 第 6 行，前端现算
+#   R13: 减：上年末现金及现金等价物余额（HTML 第 7 行，D/E/F/H 可编辑，G = D+E）
+#   R14: 净增加额（D/E/G 三列都是公式）—— HTML 第 8 行，前端现算
+#   R15: 「审计说明：」标签（不受管）
 #
-# 🔴 不写死行号用常量名；公式行（13/15）是 formula 模式不可编辑
+# 🔴 此前本段写的是「R7 表头、R8~R15 数据行」，与模板整体差一行：HTML 第 1 行落到模板的
+#    受限存款行，第 5、7 行的未审数 / 调整额落进模板公式格 D12/E12、D14/E14。模板自 2026-05
+#    入库起就是 R6 表头（git 历史两版一致），是映射写错，不是模板改过。
 
-AUDIT_FIELD_MAP: Final[tuple[tuple[str, str, int, str, str], ...]] = (
-    # (item_id_suffix, excel_col, excel_row, mode, description)
-    # Row 8: 货币资金
-    ("1.unadjusted", "D", 8, "editable", "货币资金·年初余额"),
-    ("1.adjustment", "E", 8, "editable", "货币资金·本年调整"),
-    ("1.explanation", "F", 8, "editable", "货币资金·审计说明"),
-    ("1.remark", "H", 8, "editable", "货币资金·备注"),
-    # Row 9: 受限存款
-    ("2.unadjusted", "D", 9, "editable", "受限存款·年初余额"),
-    ("2.adjustment", "E", 9, "editable", "受限存款·本年调整"),
-    ("2.explanation", "F", 9, "editable", "受限存款·审计说明"),
-    ("2.remark", "H", 9, "editable", "受限存款·备注"),
-    # Row 10: 现金等价物
-    ("3.unadjusted", "D", 10, "editable", "现金等价物·年初余额"),
-    ("3.adjustment", "E", 10, "editable", "现金等价物·本年调整"),
-    ("3.explanation", "F", 10, "editable", "现金等价物·审计说明"),
-    ("3.remark", "H", 10, "editable", "现金等价物·备注"),
-    # Row 11: 外币现金
-    ("4.unadjusted", "D", 11, "editable", "外币现金·年初余额"),
-    ("4.adjustment", "E", 11, "editable", "外币现金·本年调整"),
-    ("4.explanation", "F", 11, "editable", "外币现金·审计说明"),
-    ("4.remark", "H", 11, "editable", "外币现金·备注"),
-    # Row 12: 上年余额
-    ("5.unadjusted", "D", 12, "editable", "上年余额·年初余额"),
-    ("5.adjustment", "E", 12, "editable", "上年余额·本年调整"),
-    ("5.explanation", "F", 12, "editable", "上年余额·审计说明"),
-    ("5.remark", "H", 12, "editable", "上年余额·备注"),
-    # Row 13: 小计（公式行 — G13 = formula）
-    # Row 14: 现金流量表数
-    ("7.unadjusted", "D", 14, "editable", "现金流量表数·年初余额"),
-    ("7.adjustment", "E", 14, "editable", "现金流量表数·本年调整"),
-    ("7.explanation", "F", 14, "editable", "现金流量表数·审计说明"),
-    ("7.remark", "H", 14, "editable", "现金流量表数·备注"),
-    # Row 15: 差异（公式行 — 自动计算）
+#: HTML 审定表行号（前端 `useA51CashflowAudit.AUDIT_ROWS[].id`）→ 模板行号与行名。
+_AUDIT_ROWS: Final[tuple[tuple[str, int, str], ...]] = (
+    ("1", 7, "货币资金"),
+    ("2", 8, "减：使用受到限制的存款"),
+    ("3", 9, "减：其他扣减项"),
+    ("4", 10, "加：持有期限不超过三个月的国债投资"),
+    ("5", 11, "加：其他加项"),
+    ("7", 13, "减：上年末现金及现金等价物余额"),
+)
+#: HTML 字段名 → 模板列与列名（G 审定数是公式，不在这里）。
+_AUDIT_COLUMNS: Final[tuple[tuple[str, str, str], ...]] = (
+    ("unadjusted", "D", "未审金额"),
+    ("adjustment", "E", "审计调整"),
+    ("explanation", "F", "调整说明"),
+    ("remark", "H", "备注"),
 )
 
-#: 审定表的公式列（G 列审定数 = D + E，row 13 小计是 SUM 公式）
+#: (item_id 后缀, 列, 行, mode, 说明)；后缀就是 HTML store 的 item_id 去掉 `a51-audit-` 前缀。
+AUDIT_FIELD_MAP: Final[tuple[tuple[str, str, int, str, str], ...]] = tuple(
+    (f"{html_row}.{field}", col, excel_row, "editable", f"{label}·{col_label}")
+    for html_row, excel_row, label in _AUDIT_ROWS
+    for field, col, col_label in _AUDIT_COLUMNS
+)
+
+#: 审定表的公式格（与模板逐格一致，守卫 `test_phase1_a51_fixed_text_store` 读模板核对）。
 AUDIT_FORMULA_CELLS: Final[tuple[tuple[str, int, str], ...]] = (
-    ("G", 8, "=D8+E8"),  # 审定数 = 年初 + 调整
+    ("G", 7, "=D7+E7"),
+    ("G", 8, "=D8+E8"),
     ("G", 9, "=D9+E9"),
     ("G", 10, "=D10+E10"),
     ("G", 11, "=D11+E11"),
-    ("G", 12, "=D12+E12"),
-    ("G", 13, "=D8-D9-D10+D11+D12"),  # 小计（公式聚合）
-    ("G", 14, "=D14+E14"),
-    ("G", 15, "=G13-G14"),  # 差异
+    ("D", 12, "=D7-D8-D9+D10+D11"),
+    ("E", 12, "=E7-E8-E9+E10+E11"),
+    ("G", 12, "=G7-G8-G9+G10+G11"),
+    ("G", 13, "=D13+E13"),
+    ("D", 14, "=D12-D13"),
+    ("E", 14, "=E12-E13"),
+    ("G", 14, "=G12-G13"),
 )
 
 # ═══════════════════════════════════════════════════════════════════════════
 # 勾稽核对字段映射（A5-1-3 sheet）
 # ═══════════════════════════════════════════════════════════════════════════
 
+#: 四组的合计 / 差异公式（模板逐格核对；此前组 3 / 组 4 写成 B50 / B52 / B56，模板里那几格
+#: 是空的明细格或「……」标签，真公式在 B43 / B45 / B52 / B54）。
 RECONCILE_FORMULA_CELLS: Final[tuple[tuple[str, int, str], ...]] = (
-    # 组 1：经营活动 (R8-R17 明细, R18 合计=SUM, R19 报表数, R20 差异)
+    # 组 1：销售商品、提供劳务收到的现金（R8~R17 明细，R19 报表数）
     ("B", 18, "=SUM(B8:B17)"),
     ("B", 20, "=B18-B19"),
-    # 组 2：投资活动 (R24-R33 明细, R34 合计, R35 报表数, R36 差异)
+    # 组 2：购买商品、接受劳务支付的现金（R24~R33 明细，R35 报表数）
     ("B", 34, "=SUM(B24:B33)"),
     ("B", 36, "=B34-B35"),
-    # 组 3：筹资活动 (R40-R49 明细, R50 合计, R51 报表数, R52 差异)
-    ("B", 50, "=SUM(B40:B49)"),
-    ("B", 52, "=B50-B51"),
-    # 组 4：净增减额 (R56 计算值)
-    ("B", 56, "=B18+B34+B50"),
+    # 组 3：支付给职工以及为职工支付的现金（R40~R42 明细，R44 报表数）
+    ("B", 43, "=SUM(B40:B42)"),
+    ("B", 45, "=B43-B44"),
+    # 组 4：支付的各项税金（R49~R51 明细，R53 报表数）
+    ("B", 52, "=SUM(B49:B51)"),
+    ("B", 54, "=B52-B53"),
 )
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -245,11 +245,11 @@ TEMPLATE_ID_AUDIT: Final[str] = "A511"
 DEFINED_NAME_AUDIT: Final[str] = f"GT_MANAGED_REGION_{TEMPLATE_ID_AUDIT}"
 TABLE_KEY_AUDIT: Final[str] = "a51_audit_table"
 #: 表头行（契约 table `anchor` = `A{HEADER_ROW}`，`header_rows=1`）。
-HEADER_ROW_AUDIT: Final[int] = 7
+HEADER_ROW_AUDIT: Final[int] = 6
 FORMULA_MASK_AUDIT: Final[tuple[str, ...]] = tuple(
     f"{col}{row}" for col, row, _f in AUDIT_FORMULA_CELLS
 )
-#: 受管 cell = 24 个 editable（D/E/F/H × 数据行）+ 8 个 formula（G 列）。
+#: 受管 cell = 24 个 editable（D/E/F/H × 6 个数据行）+ 12 个 formula（G 列 + 两个合计行的 D/E）。
 MANAGED_CELLS_AUDIT: Final[tuple[tuple[str, int], ...]] = (
     *((col, row) for _s, col, row, _m, _d in AUDIT_FIELD_MAP),
     *((col, row) for col, row, _f in AUDIT_FORMULA_CELLS),
@@ -261,12 +261,13 @@ MANAGED_REF_AUDIT: Final[str] = _minimal_managed_ref(MANAGED_CELLS_AUDIT)
 TEMPLATE_ID_RECONCILE: Final[str] = "A513"
 DEFINED_NAME_RECONCILE: Final[str] = f"GT_MANAGED_REGION_{TEMPLATE_ID_RECONCILE}"
 TABLE_KEY_RECONCILE: Final[str] = "a51_reconcile_table"
-HEADER_ROW_RECONCILE: Final[int] = 6
+#: 组 1 的表头行（项目 / 金额 / 备注；R6 是组标题）。
+HEADER_ROW_RECONCILE: Final[int] = 7
 FORMULA_MASK_RECONCILE: Final[tuple[str, ...]] = tuple(
     f"{col}{row}" for col, row, _f in RECONCILE_FORMULA_CELLS
 )
-#: 受管 cell 全是 formula（4 组合计/差异 + 净增减额），无 editable ⇒ 区域首行 18 与表头
-#: 行 6 **不相邻**（明细行 8~17 不受管）。审定表那张相邻（受管首行 8 = 表头 7 + 1）。
+#: 受管 cell 全是 formula（4 组合计 / 差异），无 editable ⇒ 区域首行 18 与表头行 7
+#: **不相邻**（明细行 8~17 不受管）。审定表那张相邻（受管首行 7 = 表头 6 + 1）。
 MANAGED_CELLS_RECONCILE: Final[tuple[tuple[str, int], ...]] = tuple(
     (col, row) for col, row, _f in RECONCILE_FORMULA_CELLS
 )

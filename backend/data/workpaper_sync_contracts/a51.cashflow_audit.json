@@ -5,7 +5,7 @@
     "hidden_sheet",
     "defined_name"
   ],
-  "instrumentation_definition_sha256": "df0f31e6cad20ec6ad9517ff87f7d556bd5a989e80c4dfd35f8a3115b55d389c",
+  "instrumentation_definition_sha256": "5c55bcf1c0b6a6fe1932ce3181526e1083618877b6aba7a170e072cae9a22a51",
   "note": "A5-1 现金流量表审计——扁平键值对型契约（非行表型）。5 张受管 sheet 全固定行、0 个动态行表 ⇒ 受管区走 workbook-scope definedName 锚点（region_kind=static），不建 Excel Table / UUID 列（归档 spec workpaper-sync-static-cell-sheet-writeback 的 DEC-3）。审定表公式列 G 和勾稽核对公式列 B 标为 protected，回写不覆盖。A 类底稿无 TB 发布门（AC-3 空分母裁定）。",
   "review_status": "reviewed",
   "schema_version": "contract-definition:v1",
@@ -20,349 +20,363 @@
       "region_boundary_locator": {
         "anchor": "defined_name_ref",
         "defined_name": "GT_MANAGED_REGION_A511",
-        "range": "$D$8:$H$15",
+        "range": "$D$7:$H$14",
         "region_kind": "static"
       },
       "sheet_key": "a511-audit",
       "tables": [
         {
-          "anchor": "A7",
+          "anchor": "A6",
           "fields": [
             {
               "cell": {
                 "column": "D",
-                "row_from": 8,
-                "static_row": 8
+                "row_from": 7,
+                "static_row": 7
               },
               "column_key": "row1_unadjusted",
               "json_pointer": "/a51-audit-1.unadjusted",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D8",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D7",
               "stable_field_key": "a51-audit-1.unadjusted",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "E",
-                "row_from": 8,
-                "static_row": 8
+                "row_from": 7,
+                "static_row": 7
               },
               "column_key": "row1_adjustment",
               "json_pointer": "/a51-audit-1.adjustment",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E8",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E7",
               "stable_field_key": "a51-audit-1.adjustment",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "F",
-                "row_from": 8,
-                "static_row": 8
+                "row_from": 7,
+                "static_row": 7
               },
               "column_key": "row1_explanation",
               "json_pointer": "/a51-audit-1.explanation",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F8",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F7",
               "stable_field_key": "a51-audit-1.explanation",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "H",
-                "row_from": 8,
-                "static_row": 8
+                "row_from": 7,
+                "static_row": 7
               },
               "column_key": "row1_remark",
               "json_pointer": "/a51-audit-1.remark",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H8",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H7",
               "stable_field_key": "a51-audit-1.remark",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "D",
-                "row_from": 9,
-                "static_row": 9
+                "row_from": 8,
+                "static_row": 8
               },
               "column_key": "row2_unadjusted",
               "json_pointer": "/a51-audit-2.unadjusted",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D9",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D8",
               "stable_field_key": "a51-audit-2.unadjusted",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "E",
-                "row_from": 9,
-                "static_row": 9
+                "row_from": 8,
+                "static_row": 8
               },
               "column_key": "row2_adjustment",
               "json_pointer": "/a51-audit-2.adjustment",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E9",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E8",
               "stable_field_key": "a51-audit-2.adjustment",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "F",
-                "row_from": 9,
-                "static_row": 9
+                "row_from": 8,
+                "static_row": 8
               },
               "column_key": "row2_explanation",
               "json_pointer": "/a51-audit-2.explanation",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F9",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F8",
               "stable_field_key": "a51-audit-2.explanation",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "H",
-                "row_from": 9,
-                "static_row": 9
+                "row_from": 8,
+                "static_row": 8
               },
               "column_key": "row2_remark",
               "json_pointer": "/a51-audit-2.remark",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H9",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H8",
               "stable_field_key": "a51-audit-2.remark",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "D",
-                "row_from": 10,
-                "static_row": 10
+                "row_from": 9,
+                "static_row": 9
               },
               "column_key": "row3_unadjusted",
               "json_pointer": "/a51-audit-3.unadjusted",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D10",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D9",
               "stable_field_key": "a51-audit-3.unadjusted",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "E",
-                "row_from": 10,
-                "static_row": 10
+                "row_from": 9,
+                "static_row": 9
               },
               "column_key": "row3_adjustment",
               "json_pointer": "/a51-audit-3.adjustment",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E10",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E9",
               "stable_field_key": "a51-audit-3.adjustment",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "F",
-                "row_from": 10,
-                "static_row": 10
+                "row_from": 9,
+                "static_row": 9
               },
               "column_key": "row3_explanation",
               "json_pointer": "/a51-audit-3.explanation",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F10",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F9",
               "stable_field_key": "a51-audit-3.explanation",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "H",
-                "row_from": 10,
-                "static_row": 10
+                "row_from": 9,
+                "static_row": 9
               },
               "column_key": "row3_remark",
               "json_pointer": "/a51-audit-3.remark",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H10",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H9",
               "stable_field_key": "a51-audit-3.remark",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "D",
-                "row_from": 11,
-                "static_row": 11
+                "row_from": 10,
+                "static_row": 10
               },
               "column_key": "row4_unadjusted",
               "json_pointer": "/a51-audit-4.unadjusted",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D11",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D10",
               "stable_field_key": "a51-audit-4.unadjusted",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "E",
-                "row_from": 11,
-                "static_row": 11
+                "row_from": 10,
+                "static_row": 10
               },
               "column_key": "row4_adjustment",
               "json_pointer": "/a51-audit-4.adjustment",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E11",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E10",
               "stable_field_key": "a51-audit-4.adjustment",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "F",
-                "row_from": 11,
-                "static_row": 11
+                "row_from": 10,
+                "static_row": 10
               },
               "column_key": "row4_explanation",
               "json_pointer": "/a51-audit-4.explanation",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F11",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F10",
               "stable_field_key": "a51-audit-4.explanation",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "H",
-                "row_from": 11,
-                "static_row": 11
+                "row_from": 10,
+                "static_row": 10
               },
               "column_key": "row4_remark",
               "json_pointer": "/a51-audit-4.remark",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H11",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H10",
               "stable_field_key": "a51-audit-4.remark",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "D",
-                "row_from": 12,
-                "static_row": 12
+                "row_from": 11,
+                "static_row": 11
               },
               "column_key": "row5_unadjusted",
               "json_pointer": "/a51-audit-5.unadjusted",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D12",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D11",
               "stable_field_key": "a51-audit-5.unadjusted",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "E",
-                "row_from": 12,
-                "static_row": 12
+                "row_from": 11,
+                "static_row": 11
               },
               "column_key": "row5_adjustment",
               "json_pointer": "/a51-audit-5.adjustment",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E12",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E11",
               "stable_field_key": "a51-audit-5.adjustment",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "F",
-                "row_from": 12,
-                "static_row": 12
+                "row_from": 11,
+                "static_row": 11
               },
               "column_key": "row5_explanation",
               "json_pointer": "/a51-audit-5.explanation",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F12",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F11",
               "stable_field_key": "a51-audit-5.explanation",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "H",
-                "row_from": 12,
-                "static_row": 12
+                "row_from": 11,
+                "static_row": 11
               },
               "column_key": "row5_remark",
               "json_pointer": "/a51-audit-5.remark",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H12",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H11",
               "stable_field_key": "a51-audit-5.remark",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "D",
-                "row_from": 14,
-                "static_row": 14
+                "row_from": 13,
+                "static_row": 13
               },
               "column_key": "row7_unadjusted",
               "json_pointer": "/a51-audit-7.unadjusted",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D14",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D13",
               "stable_field_key": "a51-audit-7.unadjusted",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "E",
-                "row_from": 14,
-                "static_row": 14
+                "row_from": 13,
+                "static_row": 13
               },
               "column_key": "row7_adjustment",
               "json_pointer": "/a51-audit-7.adjustment",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E14",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E13",
               "stable_field_key": "a51-audit-7.adjustment",
               "value_type": "amount"
             },
             {
               "cell": {
                 "column": "F",
-                "row_from": 14,
-                "static_row": 14
+                "row_from": 13,
+                "static_row": 13
               },
               "column_key": "row7_explanation",
               "json_pointer": "/a51-audit-7.explanation",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F14",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!F13",
               "stable_field_key": "a51-audit-7.explanation",
               "value_type": "text"
             },
             {
               "cell": {
                 "column": "H",
-                "row_from": 14,
-                "static_row": 14
+                "row_from": 13,
+                "static_row": 13
               },
               "column_key": "row7_remark",
               "json_pointer": "/a51-audit-7.remark",
               "mode": "editable",
               "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H14",
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!H13",
               "stable_field_key": "a51-audit-7.remark",
               "value_type": "text"
+            },
+            {
+              "cell": {
+                "column": "G",
+                "row_from": 7,
+                "static_row": 7
+              },
+              "column_key": "audit_formula_g7",
+              "json_pointer": "/a51-audit-formula-g7",
+              "mode": "formula",
+              "row_scoped": false,
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!G7",
+              "stable_field_key": "a51-audit-formula-g7",
+              "value_type": "amount"
             },
             {
               "cell": {
@@ -422,6 +436,34 @@
             },
             {
               "cell": {
+                "column": "D",
+                "row_from": 12,
+                "static_row": 12
+              },
+              "column_key": "audit_formula_d12",
+              "json_pointer": "/a51-audit-formula-d12",
+              "mode": "formula",
+              "row_scoped": false,
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D12",
+              "stable_field_key": "a51-audit-formula-d12",
+              "value_type": "amount"
+            },
+            {
+              "cell": {
+                "column": "E",
+                "row_from": 12,
+                "static_row": 12
+              },
+              "column_key": "audit_formula_e12",
+              "json_pointer": "/a51-audit-formula-e12",
+              "mode": "formula",
+              "row_scoped": false,
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E12",
+              "stable_field_key": "a51-audit-formula-e12",
+              "value_type": "amount"
+            },
+            {
+              "cell": {
                 "column": "G",
                 "row_from": 12,
                 "static_row": 12
@@ -450,6 +492,34 @@
             },
             {
               "cell": {
+                "column": "D",
+                "row_from": 14,
+                "static_row": 14
+              },
+              "column_key": "audit_formula_d14",
+              "json_pointer": "/a51-audit-formula-d14",
+              "mode": "formula",
+              "row_scoped": false,
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!D14",
+              "stable_field_key": "a51-audit-formula-d14",
+              "value_type": "amount"
+            },
+            {
+              "cell": {
+                "column": "E",
+                "row_from": 14,
+                "static_row": 14
+              },
+              "column_key": "audit_formula_e14",
+              "json_pointer": "/a51-audit-formula-e14",
+              "mode": "formula",
+              "row_scoped": false,
+              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!E14",
+              "stable_field_key": "a51-audit-formula-e14",
+              "value_type": "amount"
+            },
+            {
+              "cell": {
                 "column": "G",
                 "row_from": 14,
                 "static_row": 14
@@ -461,31 +531,21 @@
               "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!G14",
               "stable_field_key": "a51-audit-formula-g14",
               "value_type": "amount"
-            },
-            {
-              "cell": {
-                "column": "G",
-                "row_from": 15,
-                "static_row": 15
-              },
-              "column_key": "audit_formula_g15",
-              "json_pointer": "/a51-audit-formula-g15",
-              "mode": "formula",
-              "row_scoped": false,
-              "source_ref": "A5-1-1列示于现金流量表的现金及现金等价物!G15",
-              "stable_field_key": "a51-audit-formula-g15",
-              "value_type": "amount"
             }
           ],
           "formula_mask": [
+            "G7",
             "G8",
             "G9",
             "G10",
             "G11",
+            "D12",
+            "E12",
             "G12",
             "G13",
-            "G14",
-            "G15"
+            "D14",
+            "E14",
+            "G14"
           ],
           "has_dynamic_rows": false,
           "header_rows": 1,
@@ -503,13 +563,13 @@
       "region_boundary_locator": {
         "anchor": "defined_name_ref",
         "defined_name": "GT_MANAGED_REGION_A513",
-        "range": "$B$18:$B$56",
+        "range": "$B$18:$B$54",
         "region_kind": "static"
       },
       "sheet_key": "a513-reconcile",
       "tables": [
         {
-          "anchor": "A6",
+          "anchor": "A7",
           "fields": [
             {
               "cell": {
@@ -570,15 +630,29 @@
             {
               "cell": {
                 "column": "B",
-                "row_from": 50,
-                "static_row": 50
+                "row_from": 43,
+                "static_row": 43
               },
-              "column_key": "reconcile_formula_b50",
-              "json_pointer": "/a51-reconcile-formula-b50",
+              "column_key": "reconcile_formula_b43",
+              "json_pointer": "/a51-reconcile-formula-b43",
               "mode": "formula",
               "row_scoped": false,
-              "source_ref": "A5-1-3相关报表勾稽关系核对!B50",
-              "stable_field_key": "a51-reconcile-formula-b50",
+              "source_ref": "A5-1-3相关报表勾稽关系核对!B43",
+              "stable_field_key": "a51-reconcile-formula-b43",
+              "value_type": "amount"
+            },
+            {
+              "cell": {
+                "column": "B",
+                "row_from": 45,
+                "static_row": 45
+              },
+              "column_key": "reconcile_formula_b45",
+              "json_pointer": "/a51-reconcile-formula-b45",
+              "mode": "formula",
+              "row_scoped": false,
+              "source_ref": "A5-1-3相关报表勾稽关系核对!B45",
+              "stable_field_key": "a51-reconcile-formula-b45",
               "value_type": "amount"
             },
             {
@@ -598,15 +672,15 @@
             {
               "cell": {
                 "column": "B",
-                "row_from": 56,
-                "static_row": 56
+                "row_from": 54,
+                "static_row": 54
               },
-              "column_key": "reconcile_formula_b56",
-              "json_pointer": "/a51-reconcile-formula-b56",
+              "column_key": "reconcile_formula_b54",
+              "json_pointer": "/a51-reconcile-formula-b54",
               "mode": "formula",
               "row_scoped": false,
-              "source_ref": "A5-1-3相关报表勾稽关系核对!B56",
-              "stable_field_key": "a51-reconcile-formula-b56",
+              "source_ref": "A5-1-3相关报表勾稽关系核对!B54",
+              "stable_field_key": "a51-reconcile-formula-b54",
               "value_type": "amount"
             }
           ],
@@ -615,9 +689,10 @@
             "B20",
             "B34",
             "B36",
-            "B50",
+            "B43",
+            "B45",
             "B52",
-            "B56"
+            "B54"
           ],
           "has_dynamic_rows": false,
           "header_rows": 1,

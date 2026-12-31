@@ -314,6 +314,20 @@ export interface UseA51Return {
 
 // ─── Helper ──────────────────────────────────────────────────────────────────
 
+/**
+ * 一条已保存回应 → 字段文本。后端渲染策略按 `{conclusion, remark}` 返回，setField 只写 remark；
+ * 原先对对象直接 `String()`，刷新后每个已填字段都显示成 "[object Object]"。
+ */
+export function responseText(val: unknown): string {
+  if (typeof val === 'string') return val
+  if (val && typeof val === 'object') {
+    const { remark, conclusion } = val as { remark?: unknown; conclusion?: unknown }
+    const text = remark ?? conclusion
+    return text == null ? '' : String(text)
+  }
+  return val == null ? '' : String(val)
+}
+
 /** parseFloat with NaN→0 fallback */
 function safeFloat(val: string | undefined | null): number {
   if (!val) return 0
@@ -344,12 +358,12 @@ export function useA51CashflowAudit(opts: UseA51Options): UseA51Return {
         `/api/workpapers/${targetId}/render-config?force_component_type=a5-1-cashflow-audit`,
         { _silent: true } as any,
       )
-      // render-config 返回 {sheets: [{html_data: {responses: {...}}}]}
+      // render-config 返回 {sheets: [{html_data: {responses: {item_id: {conclusion, remark}}}}]}
       const htmlData = res?.sheets?.[0]?.html_data
       if (htmlData?.responses && typeof htmlData.responses === 'object') {
         const newResponses: Record<string, string> = {}
         for (const [key, val] of Object.entries(htmlData.responses)) {
-          newResponses[key] = typeof val === 'string' ? val : String(val ?? '')
+          newResponses[key] = responseText(val)
         }
         responses.value = newResponses
       }

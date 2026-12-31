@@ -340,12 +340,17 @@ def _recompute_from_artifact(
     if not path.is_file():
         return (None, f"{_ARTIFACT_MISSING_PREFIX}{path}")
     try:
+        from app.services.workpaper_sync.projection_first_publication import _static_structure_anchors
+
         contract = load_contract(contract_id)
         specs_fn = getattr(provider, "instrumentation_specs", None)
+        # 三臂同发布侧 structure_anchors；纯静态 entry（A5-1）没有行表 spec，原先抛错 ⇒ 首版误判 stale
         anchors = (
             __import__("app.services.workpaper_sync.publish_time_structure_hash", fromlist=["anchors_from_instrumentation_specs"]).anchors_from_instrumentation_specs(specs_fn())
             if callable(specs_fn)
             else anchors_from_instrumentation_spec(provider.instrumentation_spec())
+            if callable(getattr(provider, "instrumentation_spec", None))
+            else _static_structure_anchors(provider)
         )
         return (compute_structure_hash_from_artifact(data=path.read_bytes(), contract=contract, anchors=anchors), None)
     except Exception as exc:  # noqa: BLE001 - 宿主要把真实失败如实记进结算

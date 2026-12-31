@@ -556,7 +556,8 @@ def census_plan_inputs(registration: Any) -> AdoptPlanInputs:
 
     判定链 L1 的两个 adapter 级结论在**本函数**产出（`adopt_row_reader` 观测不到它们）：
     `import_failed`（provider 解析抛）/ `no_store_item`（解析成功但没有 store item，
-    现算 2 条：`a51.cashflow_audit` / `c2.control_test_summary`）。
+    现算 1 条：`c2.control_test_summary`；`a51.cashflow_audit` 2026-12-31 起是 24 个逐字段
+    纯文本 item，逐条报 `absent`）。
     """
     adapter_key = str(registration.adapter_id)
     try:

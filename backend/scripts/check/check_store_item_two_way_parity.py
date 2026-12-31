@@ -223,6 +223,9 @@ def _visible_to_inbound(module, plan) -> tuple[str, ...]:
     验证过的（真库 D2 gen=2 / G7 gen=6 / H1 gen=2），若真会抛早就崩了 —— 这个自相矛盾
     正是发现复刻错误的线索。**复刻生产逻辑时必须连控制流一起读，不能只按 grep 到的行拼。**
     """
+    if getattr(plan, "fixed_text_merge_fn", None):
+        # 纯文本 item 路径（A5-1，先于 dual 分派）：`_resolve_mirror_targets` 只取 all_store_item_ids()
+        return tuple(module.all_store_item_ids())
     if getattr(plan, "dual_store_fn", None):
         fn = getattr(module, "all_store_item_ids", None)
         if callable(fn):

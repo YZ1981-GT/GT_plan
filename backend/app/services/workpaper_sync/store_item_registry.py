@@ -103,6 +103,12 @@ STORE_MERGE_REGISTRY: Final[Mapping[str, StoreMergePlan]] = {
         provider_module="pilot_simple_checklist",
         items=(StoreItemSpec(item_id="B60-1-hour-budget-rows", kind=StoreKind.rows),),
     ),
+    # A5-1 审定表 24 格：每格一条纯文本 item（清单单源 provider.all_store_item_ids()）。
+    "a51.cashflow_audit": StoreMergePlan(
+        adapter_id="a51.cashflow_audit",
+        provider_module="phase5_a51_cashflow_audit",
+        fixed_text_merge_fn="merge_fixed_text_from_projection",
+    ),
     "d1.notes_receivable_detail": StoreMergePlan(
         adapter_id="d1.notes_receivable_detail",
         provider_module="phase5_d1_notes_receivable",

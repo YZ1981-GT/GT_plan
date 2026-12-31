@@ -1,0 +1,24 @@
+{
+  "candidate_count": 1,
+  "counts": {
+    "runtime_ready": 1
+  },
+  "database_mutated": false,
+  "entries_filter": [
+    "xlsx/gt-a51-cashflow-audit"
+  ],
+  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
+  "meaning": "runtime_ready 只证明目标 representation 上 adapter/bundle/contract 可注册，不等于验收完成",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "real_onlyoffice_executed": false,
+  "results": [
+    {
+      "adapter_id": "a51.cashflow_audit",
+      "bundle_sha256": "d128ce2dce03dca9f79af7b7f21112c7945ab47ef84a402ad1be30fcd6133484",
+      "entry_id": "xlsx/gt-a51-cashflow-audit",
+      "verdict": "runtime_ready"
+    }
+  ],
+  "schema_version": "pending-entry-runtime-readiness:v1",
+  "source_digest": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d"
+}

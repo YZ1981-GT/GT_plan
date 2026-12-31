@@ -49,7 +49,8 @@ from app.services.workpaper_sync.adopt_overwrite_plan import (
 #: Task 3.1 把这条留给本任务裁决（`SkipReason.no_store_item` 的 docstring：「此原因没有
 #: item_id 可填 ⇒ 它**是否**落进清单由 Task 4.2 裁定；若登记，第一位放 adapter_id」）。
 #: 🔴 **裁定：登记，第一位放 adapter_id。** 理由 = Requirement 4.2 要的是显式清单：现算 B 分母
-#: 有 **2** 个这种 adapter（`a51.cashflow_audit` / `c2.control_test_summary`），不登记它们就在
+#: 有 **2** 个这种 adapter（`a51.cashflow_audit` / `c2.control_test_summary`；A5-1 已于 2026-12-31
+#: 改为逐字段 item，现只剩 C2），不登记它们就在
 #: 「覆盖做不到什么」这件事上完全不可见，而那正是 Requirement 4 要消灭的形态。
 _ADAPTER_LEVEL_REASONS: Final[frozenset[SkipReason]] = frozenset({SkipReason.no_store_item})
 

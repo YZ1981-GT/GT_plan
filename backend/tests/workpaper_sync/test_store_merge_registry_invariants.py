@@ -92,7 +92,8 @@ def test_dict_shaped_merges_are_not_wired_to_the_rows_branch() -> None:
     offenders: list[str] = []
     checked = 0
     for adapter_id, plan in sorted(STORE_MERGE_REGISTRY.items()):
-        if plan.dual_store_fn or plan.merge_state_fn:
+        # 纯文本 item 计划先于 rows / state / dual 分派（互斥由下一条钉住），走不到 rows 分支。
+        if plan.dual_store_fn or plan.merge_state_fn or plan.fixed_text_merge_fn:
             continue
         bridge = _bridge(plan)
         # 🔴 必须按运行期属性解析：多个 provider 共用同一个 merge 函数、按 import 暴露，
@@ -109,6 +110,19 @@ def test_dict_shaped_merges_are_not_wired_to_the_rows_branch() -> None:
         if hits or dict_delegate:
             offenders.append(f"{adapter_id}（dict 迹象={hits} 委派={dict_delegate}）")
     assert checked >= 60, f"rows 分支分母塌了：{checked}"
+    assert offenders == []
+
+
+def test_fixed_text_plans_declare_no_other_store_lane() -> None:
+    """`store_mirror` 先判 `fixed_text_merge_fn`：同时声明 state / dual / dedicated / items 的
+    计划，那些声明永不执行（与 K1-9「dedicated 无 dual」同型的静默分叉）。"""
+    fixed = {a: p for a, p in STORE_MERGE_REGISTRY.items() if p.fixed_text_merge_fn}
+    assert "a51.cashflow_audit" in fixed, "分母：纯文本 item 计划"
+    offenders = sorted(
+        adapter_id
+        for adapter_id, plan in fixed.items()
+        if plan.merge_state_fn or plan.dual_store_fn or plan.dedicated_items or plan.items
+    )
     assert offenders == []
 
 

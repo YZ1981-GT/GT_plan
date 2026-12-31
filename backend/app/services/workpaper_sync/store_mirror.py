@@ -79,9 +79,11 @@ async def mirror_projection_into_store(
     await acquire_checklist_response_write_locks(
         session, wp_id, targets.all_item_ids
     )
-    if plan.dual_store_fn:
-        # 多 store item 先按同一冻结清单加锁，再读取任何 base；顶层最多提交一次。
-        await _mirror_dual_stores(
+    if plan.fixed_text_merge_fn or plan.dual_store_fn:
+        # 多 item（每格一条纯文本 item 的 A5-1 / 多 store item）先按同一冻结清单加锁，
+        # 再读取任何 base；helper 内不提交，顶层最多提交一次。
+        mirror_many = _mirror_fixed_text_stores if plan.fixed_text_merge_fn else _mirror_dual_stores
+        await mirror_many(
             session,
             adapter_id=adapter_id,
             project_id=project_id,
@@ -242,6 +244,16 @@ def _resolve_mirror_targets(
 ) -> _ResolvedMirrorTargets:
     """在锁与第一条 store SQL 前冻结本次可能读取/写入的完整 item 集合。"""
     dedicated = _resolve_dedicated_store_providers(adapter_id=adapter_id, plan=plan)
+    if plan.fixed_text_merge_fn:
+        all_ids_fn = getattr(bridge, "all_store_item_ids", None)
+        if not callable(all_ids_fn):
+            raise ValueError(f"{adapter_id} 纯文本 item 计划的 provider 缺 all_store_item_ids()")
+        ids = _normalize_declared_item_ids(
+            all_ids_fn(), source=f"{adapter_id}.all_store_item_ids"
+        )
+        if not ids:
+            raise ValueError(f"{adapter_id} 纯文本 item 计划没有可锁定的 item_id")
+        return _ResolvedMirrorTargets(ids, (), dedicated)
     if not plan.dual_store_fn:
         item_id = getattr(bridge, "STORE_ITEM_ID", None)
         ids = _normalize_declared_item_ids(item_id, source=f"{adapter_id}.STORE_ITEM_ID")
@@ -378,6 +390,40 @@ async def _mirror_dedicated_dict_stores(
                     "val": payload,
                 },
             )
+
+
+async def _mirror_fixed_text_stores(
+    session: Any,
+    *,
+    adapter_id: str,
+    project_id: Any,
+    wp_id: Any,
+    merged_projection: Any,
+    bridge: Any,
+    plan: Any,
+    targets: _ResolvedMirrorTargets,
+) -> None:
+    """每格一条纯文本 item（A5-1）：读全部 item 的当前文本，只写门面判定变了的那些。
+
+    值原样落列（不 JSON 序列化）；载荷列按 provider 声明，同单 item 路径。不提交。
+    """
+    from app.services.workpaper_sync.store_payload_columns import payload_columns_of, read_payload
+
+    columns = payload_columns_of(bridge)
+    base_text = {
+        item: await read_payload(session, wp_id=wp_id, item_id=item, columns=columns)
+        for item in targets.all_item_ids
+    }
+    changed = getattr(bridge, plan.fixed_text_merge_fn)(
+        projection=merged_projection, base_by_item=base_text
+    )
+    _assert_targets_locked(
+        changed.keys(), targets=targets, source=f"{adapter_id}.{plan.fixed_text_merge_fn}"
+    )
+    for item_id, text in changed.items():
+        params = {"val": text, "wp": str(wp_id), "item": item_id}
+        if not (await session.execute(sa.text(columns.update_sql), params)).rowcount:
+            await session.execute(sa.text(columns.insert_sql), {**params, "pid": str(project_id)})
 
 
 # ===== 来自 oo_to_html.py L2766~L3042（_mirror_d4_dual_stores）=====

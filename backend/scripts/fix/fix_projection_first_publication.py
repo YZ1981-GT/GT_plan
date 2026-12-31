@@ -402,14 +402,27 @@ async def _read_store_payload(
     store_item_id: str,
     provider: Any,
     entry_id: str,
-) -> str:
+) -> Any:
     """读该 entry 的 HTML store 载荷；无记录/空白时取 provider 声明的空载荷。
 
     只有「记录不存在」或「remark 全空白」才归一成 provider 的空载荷表示。
     非空但非法的 JSON **不**在这里兜底 —— 那是真实的数据损坏，必须让 provider 的
     `StorePayloadError` 响亮抛出，而不是被我们悄悄换成空行集（那会把「数据坏了」
     伪装成「还没录」，首版就发布出一份内容错误的 representation）。
+
+    多 item provider（`len(STORE_ITEM_IDS) > 1` 且有 `build_combined_store_projection`）改读
+    生产同一份 `read_store_payload`，返回 `{item_id: 原文}`：原先只读 `STORE_ITEM_ID` 一条，
+    A5-1 这类每格一条 item 的 store 会把其余格静默当成空。
     """
+    if len(tuple(getattr(provider, "STORE_ITEM_IDS", ()) or ())) > 1 and hasattr(
+        provider, "build_combined_store_projection"
+    ):
+        from app.services.workpaper_sync.store_projection_response import read_store_payload
+
+        read = await read_store_payload(session=session, wp_id=wp_id, provider=provider)
+        if read.empty:
+            _empty_store_payload_for(provider, entry_id=entry_id)
+        return read.payload
     row = (
         await session.execute(
             sa.text(

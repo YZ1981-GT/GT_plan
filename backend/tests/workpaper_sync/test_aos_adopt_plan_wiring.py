@@ -547,10 +547,23 @@ class TestBuildPlanInputsTriState:
         assert got.item_ids == ()
 
     def test_census_reports_adapter_level_no_store_item(self) -> None:
-        """现算实测：`a51.cashflow_audit` 是 `no_store_item` 的真实分母之一。"""
-        got = ASR.census_plan_inputs(SimpleNamespace(adapter_id="a51.cashflow_audit"))
+        """现算实测：`c2.control_test_summary` 是 `no_store_item` 的真实分母。
+
+        🔴 2026-12-31（第一期验收任务 9）：原先这里拿 `a51.cashflow_audit` 作例子。A5-1 已改为
+        24 个逐字段纯文本 item（`phase5_a51_store`），不再是 `no_store_item`；它的 item 没有行可
+        枚举，逐条如实报 `absent`（采纳覆盖的删除侧对静态格不适用），见下一条。
+        """
+        got = ASR.census_plan_inputs(SimpleNamespace(adapter_id="c2.control_test_summary"))
         assert got.item_ids == ()
-        assert got.skip_reasons == {"a51.cashflow_audit": SkipReason.no_store_item}
+        assert got.skip_reasons == {"c2.control_test_summary": SkipReason.no_store_item}
+
+    def test_census_reports_a51_fixed_text_items_without_row_reader(self) -> None:
+        from app.services.workpaper_sync.phase5_a51_store import STORE_ITEM_IDS
+
+        got = ASR.census_plan_inputs(SimpleNamespace(adapter_id="a51.cashflow_audit"))
+        assert got.item_ids == tuple(sorted(STORE_ITEM_IDS))
+        assert got.row_readers == {}
+        assert got.skip_reasons == {item: SkipReason.absent for item in STORE_ITEM_IDS}
 
     def test_census_reports_import_failed_for_unknown_adapter(self) -> None:
         """provider 解析失败 ⇒ `import_failed`（判定链 L1 只在本层可观测）。"""

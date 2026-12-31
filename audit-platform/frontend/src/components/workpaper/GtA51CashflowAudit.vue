@@ -279,6 +279,7 @@ import { ref, computed, toRef, watch, onMounted, onBeforeUnmount, defineAsyncCom
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { useA51CashflowAudit, AUDIT_OBJECTIVES, PROGRAM_STEPS, AUDIT_ROWS, RECONCILE_GROUPS, CHECK4_SECTIONS, CHECK5_ROWS, OTHER_CF_GROUPS, ACCOUNTING_TIPS } from './composables/useA51CashflowAudit'
 import { useA51SyncMode, A51_SYNC_ENTRY_ID } from './composables/useA51SyncMode'
+import { readStoreProjection } from './sync/workpaperSyncApi'
 import { fmtAmount } from '@/utils/formatters'
 
 import GtEntrySyncCapabilityNotice from './sync/GtEntrySyncCapabilityNotice.vue'
@@ -304,10 +305,8 @@ const {
 } = useA51CashflowAudit({ wpId: toRef(props, 'wpId') })
 
 // 🔴 sync bridge 接桥（参照 D4 useD4SyncMode，替代 legacy useA51EditorMode）
-const A51_SHEET_KEY = 'a51-managed'
-// flushPendingSave/reloadA51：函数声明（提升），此处引用安全。
-// flushHtml 内先 flush 再 readStoreProjection（防投影旧值，参照 D4 主控 §4.1）。
-function flushPendingAndProject() { flushPendingSave() }
+// sheetKey 取契约审定表的 sheet_key：在线编辑打开时定位到受管的审定表。
+const A51_SHEET_KEY = 'a511-audit'
 async function reloadA51(/* minimumRevision: number */) { await refreshData(props.wpId) }
 
 const {
@@ -319,15 +318,10 @@ const {
   projectId: toRef(props, 'projectId'),
   isReadonly: toRef(props, 'readonly'),
   flushHtml: async () => {
-    // 🔴 A5-1 不是 store-backed entry（后端 provider 无 STORE_ITEM_ID），
-    // 不能走 readStoreProjection（会 422 entry_not_store_backed）。
-    // 🔴 已登记缺口：原先从无鉴权的 `/api/_debug/a51-content-revision` 取 content_revision，
-    //    该调试端点已在 bb29a49f6（release-blocker-closure）随其余 _debug 端点删除 ⇒ 请求恒 404、
-    //    恒走 0 兜底。此处删掉死调用（行为与删除端点后完全一致），正式的 content_revision 来源
-    //    需后端为非 store-backed entry 提供鉴权读取端点（待定，勿再接调试端点）。
-    flushPendingAndProject()
-    const expectedRevision = 0
-    return { expectedRevision, projection: { values: {} }, sheetKey: A51_SHEET_KEY }
+    // 先落库未保存的改动，再读 store-projection（后端按审定表 24 个 item 现算，防投影旧值）。
+    await flushPendingSave()
+    const snap = await readStoreProjection({ projectId: String(props.projectId ?? ''), wpId: props.wpId, entryId: A51_SYNC_ENTRY_ID })
+    return { expectedRevision: snap.expectedRevision, projection: snap.projection, sheetKey: A51_SHEET_KEY }
   },
   reloadHtml: async () => { await reloadA51() },
 })

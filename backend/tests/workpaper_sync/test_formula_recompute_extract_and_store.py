@@ -292,7 +292,9 @@ def test_static_region_recompute_is_taken_and_tamper_is_not(a51_world) -> None:
     _base, outcome = _a51_merge(a51_world, "recompute")
     assert outcome.conflict_count == 0, [r.reason for r in outcome.conflicts.records]
     assert outcome.verdicts[A51_G10] is FieldVerdict.took_recomputed
-    assert outcome.verdicts["a51-audit-3.unadjusted"] is FieldVerdict.took_incoming
+    # D10 是审定表第 4 行（加：三个月内国债投资）的未审金额；2026-12-31 契约几何按模板重核前，
+    # 映射整体差一行，这一格被当成第 3 行（第一期验收任务 9）。
+    assert outcome.verdicts["a51-audit-4.unadjusted"] is FieldVerdict.took_incoming
     assert outcome.merged.get(A51_G10).value == 150
     _base, tampered = _a51_merge(a51_world, "literal")
     [record] = [r for r in tampered.conflicts.records if r.locator.stable_field_key == A51_G10]

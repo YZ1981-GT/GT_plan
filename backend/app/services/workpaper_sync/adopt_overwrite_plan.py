@@ -154,7 +154,7 @@ class SkipReason(str, Enum):
     row_reader_bound_to_other_entry = "row_reader_bound_to_other_entry"
 
     #: adapter 级：该 adapter 根本没有 store item 可谈（Task 1.2 现算 B 分母 **2** 条：
-    #: `a51.cashflow_audit` / `c2.control_test_summary`）。
+    #: `a51.cashflow_audit` / `c2.control_test_summary`；A5-1 已于 2026-12-31 改为逐字段 item）。
     #:
     #: 🔴 `skipped_items` 的元素是 `(item_id, reason)`，而此原因没有 item_id 可填 ⇒
     #: 它**是否**落进清单由 Task 4.2 裁定；若登记，第一位放 adapter_id。

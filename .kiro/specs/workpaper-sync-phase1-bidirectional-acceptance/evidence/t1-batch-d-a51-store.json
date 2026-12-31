@@ -1,0 +1,57 @@
+{
+  "schema_version": "phase1-t1-batch-d:v1",
+  "generated_at": "2027-01-01",
+  "entry_id": "xlsx/gt-a51-cashflow-audit",
+  "adapter_id": "a51.cashflow_audit",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "wp_id": "dbc710b8-5293-4585-86f4-50fca8708f4f",
+  "store_shape_decision": {
+    "chosen": "固定纯文本 item 清单（方案 B 的最小子集）",
+    "facts": [
+      "页面 useA51CashflowAudit.setField 每格写一条 checklist_responses，值在 remark；契约只管审定表 24 个可编辑格，item_id 就是契约 stable_field_key，清单在加载时由 AUDIT_FIELD_MAP 定死，不需要按前缀枚举",
+      "平台多 item 读路径（read_store_payload：len(STORE_ITEM_IDS) > 1 且有 build_combined_store_projection）对逐字段 item 原样可用，读出 {item_id: remark 原文}",
+      "缺的只是回写：store_mirror 的 rows / state / dual 三条分派都把载荷 JSON 序列化，只有 D4-5 / D4-13 两段专用块写纯文本"
+    ],
+    "compared": [
+      {
+        "option": "A：页面改成一个 item 一列 JSON",
+        "cost": "前端 composable 读写全改（含程序表等不受管的 100 多个字段或拆成两套存法）、后端渲染策略改读、整 JSON 覆盖要补 CAS 防两窗口互相覆盖",
+        "data": "共享库已有 7 行（宜宾临港店 A5-1，2026-10-07）要迁移或兼容读；本任务不写真实项目",
+        "rejected": true
+      },
+      {
+        "option": "B：平台通用「逐字段标量 item」形态（按前缀枚举 item、按字段选列、按前缀加锁）",
+        "cost": "首版宿主 / store-projection / 按需首版 / 回写镜像 / 采纳覆盖五处 + 前缀锁；A5-1 用不上前缀枚举与选列（清单固定、全在 remark），是给 C 控制测试准备的能力",
+        "rejected": true,
+        "note": "C 控制测试的 C-1 仍需这套（行号动态 + conclusion / remark 混存），另见 t1-batch-c-blocked.json"
+      },
+      {
+        "option": "B 的最小子集：注册表加 fixed_text_merge_fn 分派，item 清单取 provider.all_store_item_ids()",
+        "cost": "store_item_specs / store_item_registry / store_mirror 各几行；首版宿主多 item 改读生产 read_store_payload；页面存法不变",
+        "data": "真实数据原样可读（t9_real_read：宜宾 7 条全部进投影），无迁移",
+        "chosen": true
+      }
+    ]
+  },
+  "contract_geometry_fix": {
+    "fact": "openpyxl 读权威模板（2026-05 入库起两版一致）：表头在 R6、数据行 R7~R14；契约原映射写成 R7 表头、R8~R15，整体差一行 ⇒ HTML 第 1 行落到受限存款行，第 5、7 行的未审数 / 调整额落进模板公式格 D12/E12（余额）与 D14/E14（净增加额）；勾稽核对组 3、4 的合计 / 差异写成 B50/B52/B56（模板里是空明细格或「……」）",
+    "fix": "AUDIT_FIELD_MAP 行号 7~11/13、公式格 12 个（G7~G11/G13 + D12/E12/G12 + D14/E14/G14）、勾稽 8 个（B18/B20/B34/B36/B43/B45/B52/B54），表头行 6 / 7；重生成契约（contract 719b3499…，instrumentation 5c55bcf1…，模板不变），测试项目重发定义链后首版发布",
+    "real_projects": "重药安徽（2 个代表示）与宜宾临港店（1 个）上 2026-10-07 发布的旧代表示冻结的是旧契约；按新契约注册时观测器比对契约摘要不一致即 fail closed，不会按错格写。未重投影（不写真实项目）"
+  },
+  "four_steps": {
+    "first_publication": "tmp_wpsync_phase1/publish_t9/a51_apply1.log：revision 1，representation a8e5181f-2394-4e7b-bc1e-286337778794",
+    "structure_precheck": "evidence/t1-structure-precheck-batch-d.json：already_consistent（先修了结构预检对纯静态 entry 的重算，原先直取 instrumentation_spec() 抛错，刚发布即判 stale）",
+    "runtime_readiness": "evidence/t1-runtime-readiness-batch-d.json：runtime_ready",
+    "roundtrip": "evidence/roundtrip/xlsx__gt-a51-cashflow-audit.json：passed，store=present，24 个合成字段经 OnlyOffice 9.4 重存回来；store 为空时同样 passed（tmp_wpsync_phase1/t9_rt_empty_store.json）"
+  },
+  "store_directions_on_real_stack": {
+    "probe": "tmp_wpsync_phase1/t9_store_e2e.py → t9_store_e2e.json（测试项目，回写在事务里完成后回滚）",
+    "html_to_oo": "页面 PUT 写入 4 格后，生产读路径投影出 88888 / 500 / 说明 / 1000.50，materialize + OO 重存后 D7=88888、E7=500、F7=说明、D13=1000.5，D12 / G7 / G13 公式原样",
+    "oo_to_html": "在 OO 抽回的投影上改两格再经 OO 重存，store_mirror 只写变了的两条（UPDATE 1.unadjusted=99999、INSERT 2.remark），未变的 500 / 1000.50 不重写，回滚后 store 与回写前逐条一致"
+  },
+  "browser": {
+    "script": "tmp_wpsync_phase1/t9_e2e_a51.mjs（http://127.0.0.1:3030，admin）",
+    "result": "审定表显示已存值（原先渲染策略返回 {conclusion, remark}，页面 String() 后每格显示 [object Object]）；改第 2 行备注后防抖保存 200，刷新后仍在；控制台 / 页面错误 / 4xx·5xx 为 0",
+    "not_covered": "模式开关在清册裁决前隐藏（capability 仍待裁决），页面上切在线编辑与 OO 内改值留到任务 12 落 overlay 后的任务 13 浏览器抽测"
+  }
+}

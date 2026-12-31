@@ -143,6 +143,11 @@ class StoreMergePlan:
     #: 非空 ⇒ 该 adapter 的 provider **未提供** store 镜像门面（实测缺符号）。
     #: `resolve_store_merge_plan` 会抛可归因的 domain 错误，取代原先运行时 AttributeError。
     mirror_unavailable_reason: str = ""
+    #: 非空 ⇒ 该 adapter 的 store 是「每格一条纯文本 item」（A5-1 审定表）：`store_mirror`
+    #: 按 provider `all_store_item_ids()` 读各 item 的当前文本，按名调本门面
+    #: `(*, projection, base_by_item) -> {item_id: 新文本}`，逐条写回。与 rows / state /
+    #: dual 三条分派互斥（先于它们判定）。
+    fixed_text_merge_fn: str | None = None
     #: 非空 ⇒ provider 模块导出的一个函数名，`adapters/excel.py` 在 materialize 前后
     #: 对 substrate 副本调用它做「OO 加载期公式崩溃」中性化（G7 的 IF() tocBool 崩溃 workaround）。
     #: 取代原 `adapters/excel.py` 两处 `if self.adapter_id == "g7.soe_subsidiary_disclosure"`

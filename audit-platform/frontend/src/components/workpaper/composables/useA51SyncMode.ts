@@ -20,11 +20,9 @@
  *
  * - D4 共享一个 entry（20+ sheet 全归 xlsx/gt-d4-operating-revenue）；
  *   A5-1 是独立 entry（xlsx/gt-a51-cashflow-audit）
- * - D4 已有后端 adapter（capability=bidirectional）；
- *   A5-1 当前 capability=single_onlyoffice（adapter 未注册，BP-5 成立）
- * - 因此本 composable **暂走 single_onlyoffice 路径**——
- *   sync bridge 在该 capability 下仍能管理 descriptor + forcesave + leave，
- *   不做 store projection 投影（那需要 bidirectional）
+ * - A5-1 的 store 是审定表 24 个逐字段 item（后端 `phase5_a51_store`）：宿主 flushHtml 先落库再
+ *   读 store-projection，OO 改动由后端回写到同一批 item，reloadHtml 重新读 render-config。
+ *   能力由清册裁决（capabilityForEntry），本 composable 不自行判断。
  */
 import { computed, ref, toRef, type Ref } from 'vue'
 import {

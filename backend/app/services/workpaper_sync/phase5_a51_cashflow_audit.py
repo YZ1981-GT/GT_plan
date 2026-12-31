@@ -29,8 +29,9 @@ spec: a-cycle-sync-foundation-and-first-canary · Task 12/13
 
 ═══ 改线状态 ═══
 
-canary 宿主 GtA51CashflowAudit.vue 已改线到 sync bridge（useA51SyncMode.ts），
-capability 当前 single_onlyoffice。本模块注册 adapter 后升级到 bidirectional。
+宿主 GtA51CashflowAudit.vue 走 sync bridge（useA51SyncMode.ts），flushHtml 读
+store-projection；store 两方向由伴生模块 `phase5_a51_store` 实现（逐字段纯文本 item，
+注册表 `fixed_text_merge_fn` 分派回写）。清册能力仍待裁决（第一期验收任务 12 统一落地）。
 """
 from __future__ import annotations
 
@@ -100,9 +101,9 @@ IDENTITY_CARRIERS: Final[tuple[str, ...]] = ("defined_name", "hidden_sheet")
 #: 静态区只用 `defined_name_ref`（`excel_table_sheet_association` 是动态表专用）。
 IDENTITY_ANCHORS: Final[tuple[str, ...]] = ("defined_name_ref",)
 
-#: A5-1 的 store 是扁平键值对（`checklist_responses` 的多行 `item_id`，非单一 JSON 数组），
-#: 空载荷是空字典的 JSON 序列化。首次发布宿主 `fix_projection_first_publication` 要求
-#: provider 显式声明该常量，否则 fail-closed（不替 provider 猜形态）。
+#: A5-1 的 store 是逐字段 item（`checklist_responses` 每格一行），空载荷是「一条都没有」的
+#: `{}`。首次发布宿主 `fix_projection_first_publication` 要求 provider 显式声明该常量，
+#: 否则 fail-closed（不替 provider 猜形态）。
 EMPTY_STORE_PAYLOAD: Final[str] = "{}"
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[3]
@@ -432,74 +433,24 @@ def assert_contract_file_matches_source() -> SyncContract:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 4. Store 投影 / 合并（扁平键值对型）
+# 4. Store 投影 / 合并（逐字段纯文本 item；实现在伴生模块 `phase5_a51_store`）
 # ═══════════════════════════════════════════════════════════════════════════
+#
+# 平台按名取这些符号：出方向 `read_store_payload`（STORE_ITEM_ID / STORE_ITEM_IDS /
+# all_store_item_ids / build_combined_store_projection），回方向 `store_mirror` 按注册表
+# `fixed_text_merge_fn` 取 merge_fixed_text_from_projection。原先这里的 build_store_projection
+# 返回 `{sheet: {cell: value}}` 自定义字典、merge 函数零调用方，两方向都没接上平台。
 
-
-def build_store_projection(
-    responses: Mapping[str, str] | str,
-    *,
-    contract: SyncContract | None = None,
-) -> dict[str, Any]:
-    """HTML store (checklist_responses 键值对) → Excel cell 投影。
-
-    遍历 AUDIT_FIELD_MAP 中的 editable 字段，生成 {sheet_key: {cell_ref: value}} 形态。
-
-    ``responses`` 可以是 ``Mapping[str, str]``（运行时宿主直接传字典），也可以是
-    JSON 文本字符串（首次发布宿主 ``fix_projection_first_publication`` 从
-    ``checklist_responses.remark`` 读出的原文 / ``EMPTY_STORE_PAYLOAD``）。
-    """
-    import json as _json
-
-    if isinstance(responses, str):
-        parsed = _json.loads(responses)
-        if not isinstance(parsed, Mapping):
-            parsed = {}
-        responses = parsed
-
-    projection: dict[str, dict[str, Any]] = {}
-
-    # 审定表
-    audit_cells: dict[str, Any] = {}
-    for suffix, col, row, mode, _desc in _sheets.AUDIT_FIELD_MAP:
-        if mode != "editable":
-            continue
-        item_id = f"a51-audit-{suffix}"
-        value = responses.get(item_id, "")
-        if value:
-            audit_cells[f"{col}{row}"] = value
-    if audit_cells:
-        projection[_sheets.SHEET_KEY_AUDIT] = audit_cells
-
-    return {
-        "entry_id": ENTRY_ID,
-        "sheets": projection,
-    }
-
-
-def merge_projection_into_responses(
-    *,
-    projection: dict[str, Any],
-    base_responses: dict[str, str],
-) -> dict[str, str]:
-    """Excel cell 投影 → HTML store (checklist_responses) 合并。
-
-    从投影的 {sheet_key: {cell_ref: value}} 中提取值，写回 base_responses。
-    """
-    result = dict(base_responses)
-    sheets = projection.get("sheets", {})
-
-    # 审定表
-    audit_cells = sheets.get(_sheets.SHEET_KEY_AUDIT, {})
-    for suffix, col, row, mode, _desc in _sheets.AUDIT_FIELD_MAP:
-        if mode != "editable":
-            continue
-        cell_ref = f"{col}{row}"
-        if cell_ref in audit_cells:
-            item_id = f"a51-audit-{suffix}"
-            result[item_id] = str(audit_cells[cell_ref])
-
-    return result
+from app.services.workpaper_sync.phase5_a51_store import (  # noqa: E402,F401
+    A51StorePayloadError,
+    STORE_ITEM_ID,
+    STORE_ITEM_IDS,
+    STORE_ITEM_IDS_FIXED_TEXT,
+    all_store_item_ids,
+    build_combined_store_projection,
+    build_store_projection,
+    merge_fixed_text_from_projection,
+)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -811,18 +762,8 @@ async def attach_pilot_adapters(
     第③环（published representation）缺供给时**返回空元组**而不是伪造通过，
     BP-1~BP-3 是平台级欠账，如实登记为 `upstream_gap`。
 
-    🔴 **已知下游欠账（平台级，代码现读所得，未在此绕开）**：
-    `published_identity_observer._build_identity_binding()` 只有动态路径 —— 它先求
-    「契约里带 `row_identity` 的表」，为空即抛
-    `FrozenChildUnusableError("契约未声明任何带 row_identity 的表 —— 隐藏 UUID 列无从绑定")`，
-    随后又取 `anchors["table_name"]` / `anchors["uuid_column_letter"]`，而静态锚点
-    （`_frozen_sheet_anchors` 的 `static_sheets` 支）只带 `sheet_key` / `defined_name` /
-    `anchor` / `region_kind` 三四项，没有这两个键。
-    ⇒ 纯静态 entry 走到观测器的**主 binding** 构造时必失败。
-    本模块**不**为了绕开它而在契约里编一个退化 `row_identity` 表（DEC-3 明确否决），
-    修法应是给观测器补一条静态主 binding 分支（`region_kind == "static"` → 用
-    `defined_name` 建 binding，`table_key` 取该 sheet 的静态表 key），属平台改动。
-    静态区自身的 binding 形态本模块已备好（见 `static_identity_bindings()`）。
+    主 binding 由观测器 `_build_identity_binding` 的静态臂（`region_kind == "static"`）给出，
+    不在契约里编退化 `row_identity` 表（DEC-3 明确否决）；另一张静态区进 sibling_bindings。
     """
     if ADAPTER_ID in {reg.adapter_id for reg in registry.registrations()}:
         return ()

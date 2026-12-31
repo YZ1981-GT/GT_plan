@@ -12,7 +12,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
-import { useA51CashflowAudit, PROGRAM_STEPS, RECONCILE_GROUPS } from '../composables/useA51CashflowAudit'
+import { useA51CashflowAudit, PROGRAM_STEPS, RECONCILE_GROUPS, responseText } from '../composables/useA51CashflowAudit'
 import { useA51EditorMode } from '../composables/useA51EditorMode'
 
 // ─── Mock API ────────────────────────────────────────────────────────────────
@@ -428,6 +428,47 @@ describe('useA51CashflowAudit — programProgress', () => {
     composable.setField('a51-program-step-3.conclusion', 'NA')
     composable.setField('a51-program-step-4.conclusion', '')
     expect(composable.programProgress.value.filled).toBe(3)
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 加载已保存数据：render-config 的 responses 是 {item_id: {conclusion, remark}}
+// （第一期验收任务 9：原先对对象 String() ⇒ 刷新后字段显示 "[object Object]"）
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('useA51CashflowAudit — loadData', () => {
+  beforeEach(() => {
+    mockGet.mockReset()
+  })
+
+  it('reads remark (then conclusion) out of each saved response object', async () => {
+    mockGet.mockResolvedValue({
+      sheets: [{
+        html_data: {
+          responses: {
+            'a51-audit-1.unadjusted': { conclusion: null, remark: '88888' },
+            'a51-program-step-1.conclusion': { conclusion: 'Y', remark: null },
+            'a51-audit-1.remark': { conclusion: null, remark: '' },
+            'a51-audit-note': '纯文本',
+          },
+        },
+      }],
+    })
+    const { composable } = setup()
+    await composable.loadData('wp-a51-001')
+    expect(composable.getField('a51-audit-1.unadjusted')).toBe('88888')
+    expect(composable.getField('a51-program-step-1.conclusion')).toBe('Y')
+    expect(composable.getField('a51-audit-1.remark')).toBe('')
+    expect(composable.getField('a51-audit-note')).toBe('纯文本')
+    expect(composable.getAuditedAmount('1')).toBe(88888)
+  })
+
+  it('responseText never yields "[object Object]"', () => {
+    expect(responseText({ remark: '1', conclusion: '2' })).toBe('1')
+    expect(responseText({ conclusion: 'NA' })).toBe('NA')
+    expect(responseText({})).toBe('')
+    expect(responseText(null)).toBe('')
+    expect(responseText(12)).toBe('12')
   })
 })
 

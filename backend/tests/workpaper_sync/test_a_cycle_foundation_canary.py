@@ -1141,28 +1141,23 @@ class TestProperty22DynamicColumn:
 # §7 TestCanaryE2EBidirectionalConsistency — Task 15*
 #     canary 端到端闭环（自建夹具，真库无业务载荷）
 #
-# 🔴 **外部阻塞**：`A5-1` 前缀在真库 28 行里**不存在**（0 行），
-#    闭环验证须自建夹具，无法用既有数据。
 #    本类用纯 Python 合成 checklist_responses 数据，验证
-#    build_store_projection ↔ merge_projection_into_responses
+#    build_combined_store_projection ↔ merge_fixed_text_from_projection
 #    的双向一致性——这是 HTML 侧 ↔ Excel 侧双向回写的核心数据模型。
 #
-# 阻塞项（标 `[ ]*` 的理由）：
-#   1. 真库 A5-1 前缀行数 = 0 ⇒ 无法用真实业务数据做端到端验证
-#   2. adapter_id 当前为 null（BP-5）⇒ capability 仍是 single_onlyoffice
-#   3. Playwright 端到端需 start-dev.bat 环境
-#
-# 代码已改但未实测真实环境。
+# 2026-12-31（第一期验收任务 9）：两方向改成平台形态（Projection ↔ 逐 item 文本），
+# 真实 OnlyOffice 往返与【测试】项目四步验收见
+# `.kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/` 的任务 9 记录。
 # ═══════════════════════════════════════════════════════════════════════════
 
 
 class TestCanaryE2EBidirectionalConsistency:
     """Task 15* — canary A5-1 端到端闭环（自建夹具）。
 
-    验证 build_store_projection ↔ merge_projection_into_responses
+    验证 build_combined_store_projection ↔ merge_fixed_text_from_projection
     的双向一致性（HTML 侧 ↔ xlsx 侧数据模型层）。
 
-    🔴 AC-18 / AF-P22: A5-1 真库 0 行，闭环须自建夹具。
+    🔴 AC-18 / AF-P22: 闭环用自建夹具（真库数据形态另由 real_db 用例守住）。
     _Requirements: 6_
     _AC/AF-P: AC-18 · AF-P22_
     """
@@ -1229,18 +1224,35 @@ class TestCanaryE2EBidirectionalConsistency:
 
     @staticmethod
     def _import_projection_functions():
-        """延迟导入 A51 投影函数，避免模块级失败影响其他测试类。"""
-        try:
-            from app.services.workpaper_sync.phase5_a51_cashflow_audit import (
-                build_store_projection,
-                merge_projection_into_responses,
-            )
-            return build_store_projection, merge_projection_into_responses
-        except ImportError:
-            pytest.skip(
-                "phase5_a51_cashflow_audit 模块不可导入"
-                "（可能 adapter 尚未注册或依赖缺失）"
-            )
+        """A5-1 两方向的生产函数（第一期验收任务 9 起是 Projection ↔ 逐 item 文本）。
+
+        🔴 原先这里 import 失败就 `pytest.skip` —— 函数改名后本类整体静默跳过（假绿）。现在
+        导入失败直接报错。`merge_back` 与 `store_mirror` 的落库口径一致：基底上只改门面判定变了的 item。
+        """
+        from app.services.workpaper_sync import phase5_a51_cashflow_audit as A51
+
+        contract = A51.load_contract_from_disk()
+
+        def build_proj(responses):
+            return A51.build_combined_store_projection(responses, contract=contract)
+
+        def merge_back(*, projection, base_responses):
+            out = dict(base_responses)
+            out.update(A51.merge_fixed_text_from_projection(
+                projection=projection, base_by_item=base_responses))
+            return out
+
+        return build_proj, merge_back
+
+    @staticmethod
+    def _editable_item_ids() -> set[str]:
+        from app.services.workpaper_sync.phase5_a51_sheets import AUDIT_FIELD_MAP
+
+        return {
+            f"a51-audit-{suffix}"
+            for suffix, _col, _row, mode, _desc in AUDIT_FIELD_MAP
+            if mode == "editable"
+        }
 
     # ─── 核心双向一致性测试 ───────────────────────────────────
 
@@ -1255,11 +1267,10 @@ class TestCanaryE2EBidirectionalConsistency:
 
         # HTML → Excel（正向投影）
         projection = build_proj(original)
-        assert projection["entry_id"] == "xlsx/gt-a51-cashflow-audit", (
-            "投影 entry_id 应匹配 canary"
+        assert projection.contract_id == "a51.cashflow_audit", "投影应挂在 canary 契约上"
+        assert any(v.value is not None for v in projection.values.values()), (
+            "审定表数据非空时投影应带出非空字段"
         )
-        sheets = projection.get("sheets", {})
-        assert len(sheets) > 0, "审定表数据非空时投影应产出至少一个 sheet"
 
         # Excel → HTML（逆向合并）
         restored = merge_back(
@@ -1302,22 +1313,10 @@ class TestCanaryE2EBidirectionalConsistency:
         mixed.update(self._synthetic_reconcile_responses())
 
         projection = build_proj(mixed)
-        sheets = projection.get("sheets", {})
 
-        # 审定表 sheet 只应包含审定表字段的 cell 坐标
-        from app.services.workpaper_sync.phase5_a51_sheets import (
-            SHEET_KEY_AUDIT, AUDIT_FIELD_MAP,
-        )
-        audit_sheet = sheets.get(SHEET_KEY_AUDIT, {})
-        valid_cells = {
-            f"{col}{row}"
-            for _suffix, col, row, mode, _desc in AUDIT_FIELD_MAP
-            if mode == "editable"
-        }
-        for cell_ref in audit_sheet:
-            assert cell_ref in valid_cells, (
-                f"投影中出现预期外的 cell 坐标 {cell_ref}，可能是跨字段污染"
-            )
+        # 投影只含审定表的受管字段（程序表 / 勾稽核对的 item 不进投影）
+        unexpected = set(projection.values) - self._editable_item_ids()
+        assert not unexpected, f"投影中出现预期外的字段 {sorted(unexpected)}，可能是跨字段污染"
 
         # 逆向合并：以混合数据为基底，合并后程序表字段应保持原值
         restored = merge_back(
@@ -1334,12 +1333,8 @@ class TestCanaryE2EBidirectionalConsistency:
         build_proj, _merge_back = self._import_projection_functions()
 
         projection = build_proj({})
-        sheets = projection.get("sheets", {})
-        for sheet_key, cells in sheets.items():
-            assert len(cells) == 0, (
-                f"空 responses 时 sheet {sheet_key} 不应有 cell，"
-                f"实际有 {len(cells)} 个"
-            )
+        filled = {k: v.value for k, v in projection.values.items() if v.value is not None}
+        assert not filled, f"空 responses 时不应有非空字段，实际 {filled}"
 
     def test_merge_into_empty_base_recovers_projection_values(self) -> None:
         """投影值合并到空基底 = 投影包含的所有值都出现在结果中。
@@ -1352,13 +1347,12 @@ class TestCanaryE2EBidirectionalConsistency:
         projection = build_proj(original)
         restored = merge_back(projection=projection, base_responses={})
 
-        # 统计：恢复的 key 数量 ≥ 投影 sheet 中 cell 数量
-        from app.services.workpaper_sync.phase5_a51_sheets import SHEET_KEY_AUDIT
-        audit_cells = projection.get("sheets", {}).get(SHEET_KEY_AUDIT, {})
+        # 统计：恢复的非空 key 数量 ≥ 投影里非空字段数
+        filled = [k for k, v in projection.values.items() if v.value is not None]
         nonempty_restored = {k: v for k, v in restored.items() if v}
-        assert len(nonempty_restored) >= len(audit_cells), (
+        assert len(nonempty_restored) >= len(filled), (
             f"恢复的非空 key 数 ({len(nonempty_restored)}) 应 ≥ "
-            f"投影 cell 数 ({len(audit_cells)})"
+            f"投影非空字段数 ({len(filled)})"
         )
 
     def test_idempotent_double_roundtrip(self) -> None:
@@ -1393,8 +1387,13 @@ class TestCanaryE2EBidirectionalConsistency:
                 f"双次 roundtrip 不幂等: {key} 第一次={v1!r}, 第二次={v2!r}"
             )
 
-    def test_real_db_a51_zero_rows_confirms_blocking_reason(self) -> None:
-        """AF-P22: 真库 A5-1 前缀确实为 0 行（确认阻塞理由仍成立）。
+    def test_real_db_a51_audit_items_are_the_declared_store_items(self) -> None:
+        """AF-P22（2026-12-31 改写）：真库里已有的 `a51-audit-*` 行都落在 provider 声明的 item 上。
+
+        原判据断言真库 A5-1 前缀 0 行（「无真实数据」这条阻塞理由）。现扫共享库有 7 行
+        （一个真实项目的审定表，2026-10-07 写入），阻塞理由不再成立；第一期验收任务 9 已在
+        【测试】项目上做了四步验收。改为守住真实数据的形态：每条审定表 item 要么是契约
+        受管的 24 个 item 之一，要么是不受管的审计说明 `a51-audit-note`，且值都在 remark。
 
         🔴 有库时执行，无库时 skip 并标原因。
         """
@@ -1417,18 +1416,15 @@ class TestCanaryE2EBidirectionalConsistency:
             try:
                 cur = conn.cursor()
                 cur.execute(
-                    "SELECT COUNT(*) FROM checklist_responses "
-                    "WHERE item_id LIKE 'a51-%' OR item_id LIKE 'A5-1%'"
+                    "SELECT item_id, coalesce(conclusion, '') FROM checklist_responses "
+                    "WHERE item_id LIKE 'a51-audit-%'"
                 )
-                count = cur.fetchone()[0]
-                # 🔴 断言 0 行——这正是 Task 15* 被标 `*` 的理由。
-                # 如果有朝一日这个断言打红（count > 0），说明真库有了业务数据，
-                # 此时应解除 Task 15* 的外部阻塞标记并补充真实 E2E 验证。
-                assert count == 0, (
-                    f"A5-1 前缀在真库已有 {count} 行——"
-                    "Task 15* 的外部阻塞理由不再成立，"
-                    "应解除 `*` 标记并补充真实 E2E 验证"
-                )
+                rows = cur.fetchall()
+                allowed = self._editable_item_ids() | {"a51-audit-note"}
+                stray = sorted({item for item, _c in rows if item not in allowed})
+                assert not stray, f"真库有 provider 未声明的审定表 item: {stray[:5]}"
+                in_conclusion = sorted({item for item, c in rows if c.strip()})
+                assert not in_conclusion, f"审定表 item 的值应在 remark，这些写在 conclusion: {in_conclusion[:5]}"
             finally:
                 conn.close()
         except psycopg2.OperationalError:
@@ -1457,8 +1453,10 @@ class TestCanaryE2EBidirectionalConsistency:
             row for _suffix, _col, row, mode, _desc in AUDIT_FIELD_MAP
             if mode == "editable"
         }
-        # 🔴 设计文档记录 6 个数据行：8,9,10,11,12,14（13=小计,15=差异为公式行）
-        expected_rows = {8, 9, 10, 11, 12, 14}
+        # 🔴 2026-12-31 按权威模板逐格重核：表头在 R6，可编辑数据行是 7~11 与 13
+        #    （12 = 余额、14 = 净增加额，D/E/G 三列都是公式）。原先写的 {8..12, 14} 整体差一行，
+        #    把第 5、7 行的未审数 / 调整额映射进了模板公式格（第一期验收任务 9）。
+        expected_rows = {7, 8, 9, 10, 11, 13}
         assert editable_rows == expected_rows, (
             f"editable 行集合漂移: 期望 {expected_rows}, 实际 {editable_rows}"
         )
@@ -1468,7 +1466,7 @@ class TestCanaryE2EBidirectionalConsistency:
     def test_contract_payload_structural_integrity(self) -> None:
         """AF-P22 补充: build_contract_payload 产出有效的契约结构。
 
-        🔴 契约是 build_store_projection / merge_projection_into_responses 的
+        🔴 契约是 build_combined_store_projection / merge_fixed_text_from_projection 的
         上游声明；结构不完整会导致投影写到错误的 cell 或遗漏字段。
         自建夹具闭环须验证该管线上游也是完整的。
 
@@ -1524,20 +1522,23 @@ class TestCanaryE2EBidirectionalConsistency:
         build_proj, _merge = self._import_projection_functions()
 
         from app.services.workpaper_sync.phase5_a51_sheets import (
-            AUDIT_FORMULA_CELLS, SHEET_KEY_AUDIT,
+            AUDIT_FIELD_MAP, AUDIT_FORMULA_CELLS,
         )
         formula_coords = {f"{col}{row}" for col, row, _f in AUDIT_FORMULA_CELLS}
+        formula_keys = {f"a51-audit-formula-{col.lower()}{row}" for col, row, _f in AUDIT_FORMULA_CELLS}
 
         # 用满载数据跑投影
         full_data = self._synthetic_audit_responses()
         projection = build_proj(full_data)
-        audit_cells = projection.get("sheets", {}).get(SHEET_KEY_AUDIT, {})
 
-        leaked = formula_coords & set(audit_cells.keys())
-        assert len(leaked) == 0, (
-            f"公式 cell 泄露到 editable 投影中: {leaked}——"
+        leaked = formula_keys & set(projection.values)
+        assert not leaked, (
+            f"公式字段泄露到 editable 投影中: {leaked}——"
             "这会覆盖 Excel 公式导致静默数据损坏"
         )
+        # 可编辑字段的格子本身也不能是公式格（几何差一行时正是这里出事）
+        editable_coords = {f"{col}{row}" for _s, col, row, _m, _d in AUDIT_FIELD_MAP}
+        assert not (editable_coords & formula_coords), editable_coords & formula_coords
 
     def test_projection_cell_coords_within_field_map(self) -> None:
         """AF-P22 补充: 投影产出的每个 cell 坐标都在 AUDIT_FIELD_MAP 声明范围内。
@@ -1547,23 +1548,13 @@ class TestCanaryE2EBidirectionalConsistency:
         """
         build_proj, _merge = self._import_projection_functions()
 
-        from app.services.workpaper_sync.phase5_a51_sheets import (
-            AUDIT_FIELD_MAP, SHEET_KEY_AUDIT,
-        )
-        declared_cells = {
-            f"{col}{row}"
-            for _suffix, col, row, mode, _desc in AUDIT_FIELD_MAP
-            if mode == "editable"
-        }
-
         full_data = self._synthetic_audit_responses()
         projection = build_proj(full_data)
-        audit_cells = projection.get("sheets", {}).get(SHEET_KEY_AUDIT, {})
 
-        undeclared = set(audit_cells.keys()) - declared_cells
-        assert len(undeclared) == 0, (
-            f"投影产出了 AUDIT_FIELD_MAP 未声明的 cell 坐标: {undeclared}——"
-            "这些 cell 在 merge_back 时没有逆映射，会单向丢失"
+        # 投影的 key 集合恰是 AUDIT_FIELD_MAP 声明的可编辑 item（多一个是幽灵格，少一个是
+        # HTML 值进不了 OO）
+        assert set(projection.values) == self._editable_item_ids(), (
+            sorted(set(projection.values) ^ self._editable_item_ids())
         )
 
     def test_static_region_declarations_cover_audit_cells(self) -> None:

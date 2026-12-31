@@ -576,7 +576,7 @@ class TestCanaryIsFullyConnected:
         assert c.contract_id == "a51.cashflow_audit"
         assert len(c.sheets) == 2, "canary 契约应有 2 张受管 sheet"
         assert len(c.editable_field_keys()) == 24, "应有 24 个 editable 字段"
-        assert len(c.protected_field_keys()) == 15, "应有 15 个 protected 字段"
+        assert len(c.protected_field_keys()) == 20, "20 = 审定表公式格 12（含 D12/E12/D14/E14）+ 勾稽核对 8（逐格见 test_phase1_a51_fixed_text_store）"
 
 
 # ═══════════════════════════════════════════════════════════════════════════

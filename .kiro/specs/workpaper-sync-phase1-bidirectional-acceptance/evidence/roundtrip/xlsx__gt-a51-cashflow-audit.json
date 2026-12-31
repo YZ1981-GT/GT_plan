@@ -1,0 +1,68 @@
+{
+  "adapter_id": "a51.cashflow_audit",
+  "assumed_bidirectional": true,
+  "base_field_count": 24,
+  "definitions": {
+    "authority_model": "4b6fcb7fefc11c9c6bd90e3228e049c28878f89af996ac3871a22ff5544c147e",
+    "bundle_sha256": "d128ce2dce03dca9f79af7b7f21112c7945ab47ef84a402ad1be30fcd6133484",
+    "contract": "719b34996870acd493936fa844b40db515e2a2cf20906cba17b2ca5f0651e9c8",
+    "generation": 1,
+    "instrumentation": "5c55bcf1c0b6a6fe1932ce3181526e1083618877b6aba7a170e072cae9a22a51",
+    "representation_id": "a8e5181f-2394-4e7b-bc1e-286337778794",
+    "template": "834e4e4d135bb32f25de992958c0020ef9a2835f0e40ab07293e1eb011677af8"
+  },
+  "entry_id": "xlsx/gt-a51-cashflow-audit",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "a8e5181f-2394-4e7b-bc1e-286337778794",
+    "revision": 1,
+    "store_md5": "9c2b6f7954328d5f2324500fab0299bc",
+    "store_rows": 5
+  },
+  "generated_at": "2026-12-31T17:34:46.614180+00:00",
+  "mutated_field_count": 24,
+  "mutated_fields_sample": [
+    "a51-audit-1.unadjusted",
+    "a51-audit-1.adjustment",
+    "a51-audit-1.explanation",
+    "a51-audit-1.remark",
+    "a51-audit-2.unadjusted",
+    "a51-audit-2.adjustment",
+    "a51-audit-2.explanation",
+    "a51-audit-2.remark",
+    "a51-audit-3.unadjusted",
+    "a51-audit-3.adjustment",
+    "a51-audit-3.explanation",
+    "a51-audit-3.remark",
+    "a51-audit-4.unadjusted",
+    "a51-audit-4.adjustment",
+    "a51-audit-4.explanation",
+    "a51-audit-4.remark",
+    "a51-audit-5.unadjusted",
+    "a51-audit-5.adjustment",
+    "a51-audit-5.explanation",
+    "a51-audit-5.remark"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "62fe9e93b13d779acf3880709f3a14c66ef665fc",
+  "status": "passed",
+  "store": "present",
+  "tables": {},
+  "wp_code": "A5-1",
+  "wp_id": "dbc710b8-5293-4585-86f4-50fca8708f4f"
+}

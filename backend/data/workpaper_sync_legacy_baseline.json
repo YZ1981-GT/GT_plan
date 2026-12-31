@@ -1,5 +1,5 @@
 {
-  "baseline_digest": "8262b92cb80ec7424c0d7006f5a37f5e7578bea44593544051ba05ce0fb760a7",
+  "baseline_digest": "1fd8c1e9ab7e2c289f0d2a1bbe4bf734302667aaa39590c2cc9c2d867ed437a1",
   "entries": [
     {
       "capability": null,
@@ -2593,7 +2593,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtA51CashflowAudit.vue": "b27e7f107ba67d9d8addff46f30f9a0eaa9f3966a1f9eac1829e9c6d790df67e",
+        "audit-platform/frontend/src/components/workpaper/GtA51CashflowAudit.vue": "280421b59147ca3b7ee342d299ddb4ede5c9b33ee56346f61376fe83827d259f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -9591,7 +9591,7 @@
   ],
   "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
   "schema_version": 1,
-  "source_digest": "b647b89101a634fb476f8ec7b638f49e6c6ece321119727cdeaabf2cd8db7db2",
+  "source_digest": "9c82793818ebcb6551a4e215be5abe247bcecddd90cce7d8880403859a88b7af",
   "stats": {
     "claimed_bidirectional_without_adapter_count": 0,
     "entry_count": 197,
