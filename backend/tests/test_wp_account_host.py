@@ -18,6 +18,8 @@ from app.services.wp_account_host import (
 )
 
 OVERRIDES = {
+    "B60": "b60-strategy",
+    "B60-1": "b60-strategy",
     "D2": "d2-accounts-receivable",
     "D2-6": "d2-accounts-receivable",
     "F2": "f2-inventory-main",
@@ -89,11 +91,13 @@ class _FakeDb:
         self.items = items or {}
         self.versions = versions or {}
         self.item_queries: list[dict] = []
+        self.host_queries = 0
 
     async def execute(self, stmt, params=None):
         sql = str(stmt)
         params = params or {}
         if "working_paper_content_version" in sql:
+            assert "artifact_id IS NOT NULL" in sql, "在线编辑内容只数带文件产物的版本"
             return _Result([(self.versions.get(params["wp"], 0),)])
         if "checklist_responses" in sql:
             self.item_queries.append(dict(params))
@@ -102,7 +106,8 @@ class _FakeDb:
                 rows = {k: v for k, v in rows.items() if k in params["items"]}
             return _Result([(k, *v) for k, v in rows.items()])
         if "wi.wp_code = :code" in sql:
-            assert params["code"] == "D2"
+            assert params["code"] == mod.account_of_table(self.code)
+            self.host_queries += 1
             return _Result([(self.host_id,)] if self.host_id else [])
         if "WHERE wp.id = :wp" in sql:
             return _Result([(self.project_id, self.code)] if self.code else [])
@@ -150,7 +155,8 @@ class TestResolveAccountHost:
         assert "2 项数据" in info.message and "D2" in info.message
 
     async def test_online_content_blocks_redirect(self, overrides):
-        """子底稿有在线编辑内容版本（安徽 B60-1、四川 D3-1/D3-2）⇒ 算一项分叉，不转主底稿，内容留在本底稿。"""
+        """子底稿有带文件产物的内容版本（在线编辑 / 页面物化的文件）⇒ 算一项分叉，不转主底稿，内容留在本底稿。
+        计数 SQL 只数有文件产物的版本：版本回溯（rollback）没有文件，不算（四川 D3-1/D3-2）。"""
         sub_id, host_id = str(uuid.uuid4()), str(uuid.uuid4())
         db = _FakeDb(code="D2-6", project_id=uuid.uuid4(), host_id=host_id, versions={sub_id: 7})
         info = await resolve_account_host(db, uuid.UUID(sub_id))
@@ -167,6 +173,21 @@ class TestResolveAccountHost:
         assert await mod.host_workpaper_id(_FakeDb(code="F2-22", project_id=uuid.uuid4()), sub_id) == sub_id
         assert await mod.host_workpaper_id(_FakeDb(code="D2-6", project_id=uuid.uuid4()), sub_id) == sub_id
         assert await mod.host_workpaper_id(_FakeDb(code=None, project_id=None), sub_id) is None
+
+    async def test_per_sheet_bundle_sub_stays_on_its_own(self, overrides):
+        """B60 整册按 ``wpIdMap['B60-1']`` 读写 B60-1 自己的条目与在线编辑文件（安徽 B60-1 有 7 个版本），子底稿是独立的一张
+        ⇒ 打开 B60-1 不转 B60、不比对分叉、写入方拿到的是 B60-1 自己（spec trim-review-pending-decisions R1）。
+        与 D2-6 同样满足「同科目同组件」，只因组件登记在 ``PER_SHEET_BUNDLES`` 才不算子底稿。"""
+        assert same_account_component("B60-1", "B60", OVERRIDES) is True
+        assert mod.is_per_sheet_bundle("b60-1", OVERRIDES) and not mod.is_per_sheet_bundle("D2-6", OVERRIDES)
+        sub_id, host_id = str(uuid.uuid4()), str(uuid.uuid4())
+        db = _FakeDb(code="B60-1", project_id=uuid.uuid4(), host_id=host_id,
+                     items={sub_id: {"B60-1-hour-budget-rows": ("[1]", None)}}, versions={sub_id: 7})
+        info = await resolve_account_host(db, uuid.UUID(sub_id))
+        assert (info.wp_code, info.host_wp_id, info.host_wp_code) == ("B60-1", None, None)
+        assert (info.blocked, info.divergent, info.sheet) == (False, [], None)
+        assert await mod.host_workpaper_id(db, uuid.UUID(sub_id)) == uuid.UUID(sub_id)
+        assert db.host_queries == 0 and db.item_queries == []
 
     async def test_no_host_workpaper(self, overrides):
         info = await resolve_account_host(_FakeDb(code="D2-6", project_id=uuid.uuid4()), uuid.uuid4())

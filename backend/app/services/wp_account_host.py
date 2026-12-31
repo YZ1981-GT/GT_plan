@@ -49,6 +49,16 @@ def same_account_component(code: str, account: str, overrides: dict[str, str]) -
     return bool(comp) and comp == overrides.get(account) and comp.lower().startswith(account.lower() + "-")
 
 
+#: 按页签各存一张底稿的整册组件：整册按 ``wpIdMap[页签编码]`` 读写各子底稿自己的条目与在线编辑文件
+#: （``GtB60Bundle.vue`` 的 B60-1 工时表）⇒ 子底稿是独立的一张，不算「同组件子底稿」：打开不转主底稿、不并入主底稿、
+#: 写入不换成主底稿 id（spec trim-review-pending-decisions R1）。实测转到 B60 后主底稿走表格模式、B60-1 的内容看不到
+PER_SHEET_BUNDLES = frozenset({"b60-strategy"})
+
+
+def is_per_sheet_bundle(code: str, overrides: dict[str, str]) -> bool:
+    return str(overrides.get(str(code or "").strip().upper()) or "") in PER_SHEET_BUNDLES
+
+
 #: 等同于没填的条目值：空串、空数组、空对象、JSON null（页面打开时自动保存的空明细常是 ``[]``）
 _BLANK_TEXT = frozenset({"", "[]", "{}", "null"})
 #: 子底稿在线编辑内容（OnlyOffice / Univer 版本）算一项分叉：内容是整份文件，不能自动并入主底稿
@@ -134,7 +144,9 @@ async def _locate_host(db: AsyncSession, wp_id: Any) -> tuple[Any, str, str | No
     project_id, raw_code = row
     code = str(raw_code or "").strip().upper()
     account = account_of_table(code)
-    if not account or account == code or not same_account_component(code, account, load_wp_code_overrides()):
+    overrides = load_wp_code_overrides()
+    if (not account or account == code or not same_account_component(code, account, overrides)
+            or is_per_sheet_bundle(code, overrides)):
         return project_id, code, None, None
     host = (await db.execute(sa.text("""
         SELECT wp.id::text FROM working_paper wp JOIN wp_index wi ON wi.id = wp.wp_index_id
@@ -158,8 +170,16 @@ async def host_workpaper_id(db: AsyncSession, wp_id: Any) -> UUID | None:
 
 
 async def _online_content_versions(db: AsyncSession, wp_id: str) -> int:
+    """带文件产物的内容版本数（在线编辑 / 页面物化的文件，不能逐条比对、不能自动并入主底稿）。
+
+    版本回溯（``rollback``）只记一笔「检查表恢复到某快照」、没有文件产物，数据已在条目里、按条目比对即可：四川
+    D3-1 / D3-2 只有两笔回滚到空快照的版本、0 个条目，原先被当成在线编辑内容挡住不转（spec
+    trim-review-pending-decisions R3）。
+    """
     return int((await db.execute(sa.text(
-        "SELECT count(*) FROM working_paper_content_version WHERE wp_id = CAST(:wp AS uuid)"),
+        "SELECT count(DISTINCT v.id) FROM working_paper_content_version v "
+        "JOIN working_paper_content_representation r ON r.content_version_id = v.id "
+        "WHERE v.wp_id = CAST(:wp AS uuid) AND r.artifact_id IS NOT NULL"),
         {"wp": wp_id})).scalar() or 0)
 
 

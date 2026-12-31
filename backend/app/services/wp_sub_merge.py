@@ -195,6 +195,7 @@ async def merge_sub(db: AsyncSession, sub_wp_id: str) -> SubReport | None:
     from app.services.checklist_response_writer import ChecklistResponseWriter
 
     located = await _locate_host(db, sub_wp_id)
+    # 不是同组件子底稿（含整册组件的子底稿：数据本就单独存放）或没有主底稿 ⇒ 不归一
     if located is None or located[2] is None or located[3] is None:
         return None
     project_id, code, account, host_id = located

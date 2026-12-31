@@ -354,3 +354,20 @@ async def test_not_a_sub_returns_none(overrides):
             assert await merge_sub(db, str(uuid.uuid4())) is None  # 底稿不存在
             assert len(await _items(db, w.sub)) == 6 and len(await _items(db, w.host)) == 4
             await db.rollback()
+
+
+@pytest.mark.asyncio
+async def test_per_sheet_bundle_sub_is_not_merged(overrides, monkeypatch):
+    """整册组件（B60：页签各存一张底稿）的子底稿不并入主底稿；这里把 D2 组件临时登记为整册来验证跳过分支。"""
+    import app.services.wp_account_host as host_mod
+
+    monkeypatch.setattr(host_mod, "PER_SHEET_BUNDLES", frozenset({"d2-accounts-receivable"}))
+    async with _throwaway() as factory:
+        async with factory() as db:
+            w = await _seed(db)
+            await db.commit()
+
+        async with factory() as db:
+            assert await merge_sub(db, str(w.sub)) is None
+            assert len(await _items(db, w.sub)) == 6 and len(await _items(db, w.host)) == 4
+            await db.rollback()
