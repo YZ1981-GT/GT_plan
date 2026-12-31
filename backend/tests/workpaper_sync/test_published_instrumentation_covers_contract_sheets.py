@@ -48,13 +48,11 @@ os.environ.setdefault("DB_DISABLE_SSL", "True")
 #: 覆盖缺口基线（entry_id → 契约声明却未被冻结 instrumentation 覆盖的 sheet_key）。
 #: 2026-10-10 现算；**只许变短**。修好一条就从这里删掉（或缩小它的集合）。
 KNOWN_UNCOVERED: Mapping[str, frozenset[str]] = {
-    "xlsx/gt-c-control-test": frozenset({"c2-summary-managed"}),
-    "xlsx/gt-d3-prepaid-accounts": frozenset(
-        {"d34-managed", "d35-managed", "d36-managed", "d37-managed"}
-    ),
     "xlsx/gt-e1-monetary-fund": frozenset({"e14-managed"}),
+    # C 控制测试一条 2026-12-31 删除：instrumentation 改走平台标准构建器（第一期验收任务 8），
+    # 原手写载荷没有 managed_sheets，观测器读出 0 个锚点
     # D5 / D6 / D7 三条 2026-12-31 删除：扩容面与审定表静态区接进复数 instrumentation
-    # （第一期验收任务 7，`phase5_d567_entry_wiring`）
+    # （第一期验收任务 7，`phase5_d567_entry_wiring`）；D3 一条同日删除（任务 8，同一伴生模块）
     # G1~G14 审定表 13 条 2026-12-08 删除：G11~G14 审定表已挂进 instrumentation 静态区，
     # 其余 G 审定表已关闭、不再进契约（workpaper-sync-online-edit-availability-closure）
 }

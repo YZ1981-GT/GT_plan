@@ -631,24 +631,21 @@ def template_definition_payload() -> dict[str, Any]:
 
 
 def instrumentation_definition_payload() -> dict[str, Any]:
+    """instrumentation definition 的 canonical payload（平台标准构建器，与 D~N 各家同一份）。
+
+    🔴 2026-12-31（第一期验收任务 8）：原先手写 14 个平铺键（managed_sheet / table_name / uuid_col …），
+    没有 ``managed_sheets`` ⇒ 观测器 ``_frozen_sheet_anchors`` 读出 0 个锚点，注册期
+    ``FrozenChildUnusableError``（和平药房项目上的旧版本即此）。几何哨兵 ``mapping_digest`` 仍在契约 review 里。
+    """
     from app.services.workpaper_sync.definitions import canonical_digest
-    spec = instrumentation_spec()
-    return {
-        "schema_version": "instrumentation-definition:v1",
-        "entry_id": ENTRY_ID,
-        "template_id": TEMPLATE_ID,
-        "template_definition_sha256": canonical_digest(template_definition_payload()),
-        "template_sha256": TEMPLATE_SHA256,
-        "sheet_key": spec.resolved_sheet_key,
-        "managed_sheet": MANAGED_SHEET,
-        "first_data_row": FIRST_DATA_ROW,
-        "last_data_row": LAST_DATA_ROW,
-        "footer_row": FOOTER_ROW,
-        "managed_last_col": MANAGED_LAST_COL,
-        "uuid_col": UUID_COL,
-        "table_name": f"GT_{TEMPLATE_ID}_ROWS",
-        "mapping_digest": mapping_digest(),
-    }
+    from app.services.workpaper_sync.excel_instrumentation import build_instrumentation_payload
+
+    return build_instrumentation_payload(
+        spec=instrumentation_spec(),
+        template_definition_sha256=canonical_digest(template_definition_payload()),
+        template_sha256=TEMPLATE_SHA256,
+        gate=excel_carrier_gate(),
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════════════

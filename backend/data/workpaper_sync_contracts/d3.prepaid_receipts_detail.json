@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "10327d9ff0c5f83c149fe5c0d7a4eaf99890d85eef502f0f7861e5ec0e8fa81e",
+  "instrumentation_definition_sha256": "32aa98c834407d4ff65bfced4c1944b304229c69b762279222bfffb6793e1cea",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-d3-prepaid-accounts",
@@ -646,7 +646,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "related_party_rows"
+          "table_key": "related_party_rows",
+          "uuid_col": "K"
         }
       ]
     },
@@ -733,7 +734,8 @@
             "json_pointer": "/rows/*/rowKey",
             "kind": "field"
           },
-          "table_key": "analysis_debit_rows"
+          "table_key": "analysis_debit_rows",
+          "uuid_col": "J"
         },
         {
           "anchor": "A20",
@@ -826,7 +828,8 @@
             "json_pointer": "/rows/*/rowKey",
             "kind": "field"
           },
-          "table_key": "analysis_credit_rows"
+          "table_key": "analysis_credit_rows",
+          "uuid_col": "K"
         }
       ]
     },
@@ -973,7 +976,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "long_term_rows"
+          "table_key": "long_term_rows",
+          "uuid_col": "I"
         }
       ]
     },
@@ -1267,7 +1271,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "voucher_check_current_rows"
+          "table_key": "voucher_check_current_rows",
+          "uuid_col": "R"
         },
         {
           "anchor": "A30",
@@ -1536,7 +1541,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "voucher_check_post_rows"
+          "table_key": "voucher_check_post_rows",
+          "uuid_col": "S"
         }
       ]
     },

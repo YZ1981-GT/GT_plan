@@ -112,12 +112,9 @@ KNOWN_UNWIRED: dict[str, str] = {
     #    无契约 table 的 static_region 显式登记在
     #    `phase5_d1_notes_receivable.STORE_ITEM_IDS_WITHOUT_CONTRACT_TABLE` 里并跳过。
     #
-    # ── 有伴生扩容模块的四家：声明在 `phase5_*_expansion`，entry 模块两个常量都没有 ──
-    "d3.prepaid_receipts_detail": (
-        "归属 lane：d3-sync-coverage-via-row-table-engine。同型断口，声明 7 / 可见 1"
-        "（扩容面在伴生模块 `phase5_d3_expansion`）。"
-    ),
+    # ── 有伴生扩容模块的四家（D3 / D5 / D6 / D7）已全部接通 ──
     # ── D5 / D6 / D7 已于 2026-12-31 接通（第一期验收任务 7，范式同 D1；条目按纪律删除）──
+    # ── D3 同日接通（第一期验收任务 8，复用 `phase5_d567_entry_wiring`；条目按纪律删除）──
     # ── 无伴生模块、entry 自己有 `all_store_item_ids()` 但缺复数常量的八家 ──
     #    出方向的门槛是 `len(STORE_ITEM_IDS) > 1`，没有复数常量就进不了 combined 分支 ⇒
     #    即使 `all_store_item_ids()` 写得完整也用不上。修法相对简单（补复数常量 +

@@ -244,22 +244,16 @@ def assert_specs_align_with_contract_sheets(contract: SyncContract) -> None:
        通用守卫统一使用 `ProviderCapabilityError`（不再各写集合比较）。
     """
     from app.services.workpaper_sync.phase5_d3_prepaid_receipts import (
-        instrumentation_spec as _d32_spec,
+        instrumentation_specs as _entry_specs,
     )
     from app.services.workpaper_sync.phase5_row_table_sheet import (
         assert_provider_specs_align_with_contract,
     )
 
-    from app.services.workpaper_sync.phase5_adjudication_sheet import (
-        mount_adjudication_static_sheet,
-    )
-
-    # 适配层：合并 D3-2 自身单数 spec（首项）+ 扩容面复数 specs，供通用守卫统一读取。
-    # 审定表挂在合并后的首项上（扩容面全关时也有处可挂；已挂在扩容面时不重复挂）。
-    _expansion = instrumentation_specs()
-    _combined = (_d32_spec(), *_expansion)
-    if not _expansion:
-        _combined = mount_adjudication_static_sheet(_combined, adjudication_spec())
+    # 合并清单（D3-2 自身单数 spec 在首项 + 扩容面复数 specs，审定表扩容面全关时挂首项）
+    # 由 entry 模块的 `instrumentation_specs()` 产出 —— 发布链冻结的也是这一份（第一期验收任务 8），
+    # 本守卫不再另拼一份。
+    _combined = _entry_specs()
 
     class _D3CombinedProvider:
         @staticmethod

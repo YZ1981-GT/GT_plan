@@ -10,7 +10,7 @@
 * 合并层：每个受管凭证检查 item 用 provider 的合并函数（回方向接通后用的就是它）。
 * 镜像层：经 `store_mirror.mirror_projection_into_store`（OO 回调与 adopt-substrate 共用的回方向执行层），
   走注册表分派 + 读基线 + 合并 + 写回，只把数据库换成假会话；投影是整册的（每张受管表各有行）。
-  D1-13 / D4-14 / F5-8 / D6-6 / D7-7 接通（D6-6 / D7-7：第一期验收任务 7）。D3-7 / F3-7 / F4-8 的 item 不在 store 投影与镜像的处理范围
+  D1-13 / D4-14 / F5-8 / D6-6 / D7-7 / D3-7 接通（D6-6 / D7-7：第一期验收任务 7；D3-7：任务 8）。F3-7 / F4-8 的 item 不在 store 投影与镜像的处理范围
   （provider 只登记单个 STORE_ITEM_ID、注册表无 dual_store_fn）⇒ OO 里改的这几张表回不到结构化视图。这是在线编辑
   框架的既有缺陷（范围外，design §4 任务 13 勘误），用 strict xfail 钉住：接通后转红，提示删掉标记。
   任务 13 时 D3 / F3 还会把兄弟表的行按主表字段合进主表（同样 strict xfail）；上游 oo-writeback-template-parity-closure
@@ -47,8 +47,8 @@ INVENTORY: dict[str, tuple[str, str, str, bool]] = {
     "D1-sampling-vouching-rows": ("d1.notes_receivable_detail", "phase5_d1_notes_receivable", "phase5_d1_expansion", True),
     "D4-14-transactions": ("d4.revenue_detail", "phase5_d4_revenue_detail", "", True),
     "F5-8-rows": ("f5.cost_of_sales_detail", "phase5_f5_cost_of_sales", "phase5_f5_cost_of_sales", True),
-    "D3-vc-current-rows": ("d3.prepaid_receipts_detail", "phase5_d3_prepaid_receipts", "phase5_d3_expansion", False),
-    "D3-vc-post-rows": ("d3.prepaid_receipts_detail", "phase5_d3_prepaid_receipts", "phase5_d3_expansion", False),
+    "D3-vc-current-rows": ("d3.prepaid_receipts_detail", "phase5_d3_prepaid_receipts", "phase5_d3_expansion", True),
+    "D3-vc-post-rows": ("d3.prepaid_receipts_detail", "phase5_d3_prepaid_receipts", "phase5_d3_expansion", True),
     "D6-6-block1-rows": ("d6.contract_assets_detail", "phase5_d6_contract_assets", "phase5_d6_expansion", True),
     "D6-6-block2-rows": ("d6.contract_assets_detail", "phase5_d6_contract_assets", "phase5_d6_expansion", True),
     "D7-7-period-rows": ("d7.contract_liabilities_detail", "phase5_d7_contract_liabilities", "phase5_d7_expansion", True),

@@ -209,20 +209,6 @@ _MULTI: tuple[str, ...] = tuple(cid for cid, c in _CASES.items() if len(c.row_ta
 # ════════════════════════════════════════════════════════════════════════════
 
 
-def _factory_instrumentation_still_singular(case: _Case) -> str | None:
-    """D3/D5/D6/D7：模块级 instrumentation 仍是工厂单数那份、模块没有复数 specs。"""
-    attach = case.module.attach_pilot_adapters
-    cfg = closure_cell(attach, "cfg")
-    if cfg.instrumentation_definition_payload_fn is not None or cfg.instrumentation_specs_fn is not None:
-        return "cfg 已注入复数 instrumentation / specs"
-    published = getattr(case.module, "instrumentation_definition_payload", None)
-    if not is_factory_closure(published, "instrumentation_definition_payload"):
-        return "模块级 instrumentation_definition_payload 已不是工厂单数那份"
-    if callable(getattr(case.module, "instrumentation_specs", None)):
-        return "模块已导出复数 instrumentation_specs（扩展 specs 不含基表的问题可能已解）"
-    return None
-
-
 def _ledger_still_declares_adapter_unregistered(case: _Case) -> str | None:
     """G4/G6 ECL：台账仍自称 adapter 未注册（翻 True 却没 attach ⇒ 自相矛盾，必须打红）。"""
     if case.ledger_row.get("adapter_registered") is not False:
@@ -258,17 +244,12 @@ _NO_ATTACH: dict[str, tuple[str, Any]] = {
     ),
 }
 
-_D567_REASON = (
-    "扩展只做了一半：契约含扩展 sheet，但工厂 cfg 没注入复数 instrumentation（发布的仍是基表单数那份）"
-    "也没注入复数 specs（扩展模块的 specs 不含基表 ⇒ 对齐内核计数不等）；另受裁决 sheet 不可观测缺陷阻断"
-    "（design D15 / R12 A 组）。只接 attach 的兄弟 binding 无法实测，待 d567 lane 一并补"
-)
 #: contract_id → (原因, 「原因仍成立」判据)
 #: D5 / D6 / D7 三条 2026-12-31 删除：cfg 注入复数 instrumentation 与 specs、审定表以
 #: instrumentation 形态寄生在主 spec（第一期验收任务 7，`phase5_d567_entry_wiring`）。
-_KNOWN_GAPS: dict[str, tuple[str, Any]] = {
-    "d3.prepaid_receipts_detail": (_D567_REASON, _factory_instrumentation_still_singular),
-}
+#: D3 一条 2026-12-31 删除（第一期验收任务 8，同一伴生模块；审定表D3-1 寄生在首个扩容 spec 上）。
+#: 清单已空，判据「工厂 cfg 仍发单数 instrumentation」随之删除；再出现同型缺口时按需重建。
+_KNOWN_GAPS: dict[str, tuple[str, Any]] = {}
 _WIRED_MULTI: tuple[str, ...] = tuple(
     cid
     for cid in _MULTI

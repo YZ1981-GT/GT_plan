@@ -1,0 +1,111 @@
+{
+  "adapter_id": "d3.prepaid_receipts_detail",
+  "assumed_bidirectional": true,
+  "base_field_count": 14,
+  "definitions": {
+    "authority_model": "af46af0e05857274b39f21cfbea52b998850867465471d156d6c48b112e774ff",
+    "bundle_sha256": "ff1795359a77a545645bd4b19122256ba0c8566958c8f57c89c261cae801124d",
+    "contract": "31b0b255a0336540cb016412bd6a4bf937e44c6a4d97e52fc1b8e87e2cd2a597",
+    "generation": 1,
+    "instrumentation": "32aa98c834407d4ff65bfced4c1944b304229c69b762279222bfffb6793e1cea",
+    "representation_id": "e762d115-fc50-48e8-895b-34a2618b5e5d",
+    "template": "bf08720a762a58923ec8c081551146e5aea83d2223f7d49ee18b231e3126166e"
+  },
+  "entry_id": "xlsx/gt-d3-prepaid-accounts",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "e762d115-fc50-48e8-895b-34a2618b5e5d",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T15:26:00.831951+00:00",
+  "mutated_field_count": 164,
+  "mutated_fields_sample": [
+    "d31_adj_nature/item_name",
+    "d31_adj_nature/reason_analysis",
+    "d31_adj_aging/item_name",
+    "d31_adj_aging/reason_analysis",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/customer_name",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/company_code",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/prior_unadjusted",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/prior_adjustment",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/prior_reclass",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/aging_prior_within1",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/aging_prior_y1to2",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/aging_prior_y2to3",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/aging_prior_over3",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/debit",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/credit",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/entity_reclass",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/end_aje",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/end_rje",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/aging_audited_within1",
+    "prepaid_receipts_detail_rows/56e2a9c8-52f4-5f48-aef0-1397bef067ee/aging_audited_y1to2"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "c7ee7f444e1561312288e0ea03ce412f39df4a9b",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "analysis_credit_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "analysis_debit_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "long_term_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "prepaid_receipts_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "related_party_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "voucher_check_current_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "voucher_check_post_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "D3",
+  "wp_id": "91bd9104-542d-4e73-9f56-cee6937ac194"
+}

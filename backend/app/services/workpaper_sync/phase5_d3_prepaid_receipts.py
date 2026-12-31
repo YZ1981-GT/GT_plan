@@ -380,7 +380,9 @@ def _expansion_sheets_payload() -> list[dict[str, Any]]:
         build_expansion_sheets,
     )
 
-    return build_expansion_sheets(_exp.managed_row_table_specs())
+    # 🔴 `with_uuid_col=True`（第一期验收任务 8）：D3-4 / D3-7 同 sheet 双区，兄弟 binding
+    #    靠契约 table 上的 `uuid_col` 把 spec 与 table 一一配对（D5 / D6 / D7 任务 7 同款）。
+    return build_expansion_sheets(_exp.managed_row_table_specs(), with_uuid_col=True)
 
 
 def _adjudication_sheet_payload_d31() -> list[dict[str, Any]]:
@@ -492,6 +494,79 @@ def merge_projection_into_store_rows(
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# 扩容面接进发布与同步链（spec workpaper-sync-phase1-bidirectional-acceptance 任务 8）
+#
+# 契约 7 张受管 sheet（D3-2 主表 + D3-6 / D3-4 双区 / D3-5 / D3-7 双区 + 审定表D3-1）原先只插桩
+# D3-2、attach 只挂主 binding、store 只认 `D3-det-rows` ⇒ 【测试】项目首版发布在发布时刻结构哈希
+# 报审定表 `d31-managed` 结构漂移（与 D5 / D6 / D7 任务 7 同根因）。实现复用 `phase5_d567_entry_wiring`，
+# 本处只给本家的 spec。审定表D3-1 由扩容模块寄生在首个扩容 spec 上（与对齐守卫同一份清单）。
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def _row_table_specs() -> tuple[Any, ...]:
+    from app.services.workpaper_sync import phase5_d3_expansion as _exp
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+
+    return _wire.row_table_specs(SPEC_D32, _exp)
+
+
+def instrumentation_specs() -> tuple[ExcelInstrumentationSpec, ...]:
+    """全部受管 sheet 的 instrumentation：D3-2 主表在前，扩容面随后（审定表寄生见扩容模块）。"""
+    from app.services.workpaper_sync import phase5_d3_expansion as _exp
+    from app.services.workpaper_sync.phase5_adjudication_sheet import (
+        mount_adjudication_static_sheet,
+    )
+
+    expansion = _exp.instrumentation_specs()
+    combined = (_orch.instrumentation_spec(), *expansion)
+    # 扩容面全关时审定表无处寄生 ⇒ 挂主 spec（扩容模块已挂时不重复挂）
+    return combined if expansion else mount_adjudication_static_sheet(combined, _exp.adjudication_spec())
+
+
+def _instrumentation_definition_payload() -> dict[str, Any]:
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+
+    return _wire.instrumentation_definition_payload(
+        specs=instrumentation_specs(),
+        template_definition_payload=_orch.template_definition_payload(),
+        template_sha256=TEMPLATE_SHA256,
+        gate=_orch.excel_carrier_gate(),
+    )
+
+
+def all_store_item_ids() -> tuple[str, ...]:
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+
+    return _wire.all_store_item_ids(_row_table_specs())
+
+
+def __getattr__(name: str) -> Any:  # PEP 562：扩容模块反向 import 本模块，模块级常量会循环
+    if name == "STORE_ITEM_IDS":
+        return all_store_item_ids()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def build_combined_store_projection(
+    payloads: Mapping[str, Any], *, contract: SyncContract, limits: Any | None = None
+) -> Any:
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+
+    return _wire.build_combined_store_projection(
+        _row_table_specs(), payloads, contract=contract, limits=limits, error_cls=StorePayloadError
+    )
+
+
+def merge_projection_into_all_d3_stores(
+    *, projection: Any, base_by_item: Mapping[str, Any]
+) -> dict[str, tuple[list[dict[str, Any]], int, int, set[str]]]:
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+
+    return _wire.merge_projection_into_all_stores(
+        _row_table_specs(), projection=projection, base_by_item=base_by_item
+    )
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # 7. 共享发布编排（Task 16 声明化：D3/D5/D6/D7 逐字只换常量的 22 个函数提成单一实现）
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -523,6 +598,8 @@ _orch = build_orchestration(Phase5EntryConfig(
     store_item_id=STORE_ITEM_ID,
     error_code_prefix="sync_phase5_d3",
     build_contract_payload_fn=build_contract_payload,
+    instrumentation_definition_payload_fn=_instrumentation_definition_payload,
+    instrumentation_specs_fn=instrumentation_specs,
 ))
 
 # ── 导出工厂产出的名字（registry 白名单 / 判据 / provisioner 按名读取）──

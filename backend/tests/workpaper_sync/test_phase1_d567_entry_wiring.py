@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""D5 / D6 / D7 扩容面接进发布与同步链（spec workpaper-sync-phase1-bidirectional-acceptance 任务 7）。
+"""D5 / D6 / D7（任务 7）与 D3（任务 8）扩容面接进发布与同步链（spec workpaper-sync-phase1-bidirectional-acceptance）。
 
 钉住【测试】项目首版发布实测抓到的四处断口：
 ① 工厂 cfg 只发单数 instrumentation ⇒ 契约声明的扩容 sheet / 审定表在发布时刻结构哈希判漂移；
@@ -21,6 +21,8 @@ from app.services.workpaper_sync.contracts import ValueType
 from app.services.workpaper_sync.definitions import canonical_digest
 
 _PROVIDERS = {
+    #: D3 审定表D3-1 由扩容模块寄生在首个扩容 spec 上（不是主 spec），覆盖判据按全部 spec 的静态区算。
+    "d3": ("app.services.workpaper_sync.phase5_d3_prepaid_receipts", "merge_projection_into_all_d3_stores"),
     "d5": ("app.services.workpaper_sync.phase5_d5_receivables_financing", "merge_projection_into_all_d5_stores"),
     "d6": ("app.services.workpaper_sync.phase5_d6_contract_assets", "merge_projection_into_all_d6_stores"),
     "d7": ("app.services.workpaper_sync.phase5_d7_contract_liabilities", "merge_projection_into_all_d7_stores"),
@@ -108,15 +110,32 @@ def test_combined_projection_and_merge_all_round_trip_every_item(tag: str) -> No
     assert {s.table_key for s in specs} <= set(proj.row_keys)
     merged = getattr(mod, _PROVIDERS[tag][1])(projection=proj, base_by_item={})
     assert set(merged) == set(mod.STORE_ITEM_IDS)
-    #: 每个 item 只长出自己那几张表的行（别表同名列的行不串进来）
+    #: 每个 item 只长出自己那几张表的行（别表同名列的行不串进来）；行身份键按 spec 取（D3-4 是 rowKey）
+    identity = {s.store_item_id: s.row_identity_key for s in specs}
     for item_id, rows in payloads.items():
-        assert {r["rowId"] for r in merged[item_id][0]} == {r["rowId"] for r in rows}, item_id
+        key = identity[item_id]
+        assert {r[key] for r in merged[item_id][0]} == {r[key] for r in rows}, item_id
     for spec in specs:
         rows = {r[spec.row_identity_key]: r for r in merged[spec.store_item_id][0]}
         row = rows[f"{spec.table_key}-1"]
         assert row[_anchor_json_key(spec)] == f"{spec.table_key} 名称"
         if spec.row_section_field:
             assert row[spec.row_section_field] == spec.row_section_value
+
+
+def test_d3_adjudication_is_mounted_once_and_the_guard_checks_the_published_list() -> None:
+    """D3 扩容模块已把审定表D3-1 挂在首个扩容 spec 上：entry 合并清单不得在主 spec 上再挂一次；
+    对齐守卫校验的必须是发布链冻结的同一份清单（原先守卫另拼一份，与发布链各管各的）。"""
+    from app.services.workpaper_sync import phase5_d3_expansion as exp
+
+    mod = _provider("d3")
+    specs = mod.instrumentation_specs()
+    assert [st["sheet_key"] for s in specs for st in s.static_sheets] == [exp.adjudication_spec().sheet_key]
+    assert not specs[0].static_sheets and specs[1].static_sheets
+    exp.assert_specs_align_with_contract_sheets(mod.load_contract_from_disk())
+    assert mod.instrumentation_definition_payload()["managed_sheets"] == (
+        mod._instrumentation_definition_payload()["managed_sheets"]
+    )
 
 
 def test_d6_impairment_two_sections_share_one_item_and_keep_existing_rows() -> None:

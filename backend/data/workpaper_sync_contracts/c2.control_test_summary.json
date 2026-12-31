@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "63d96619de4240988e647ec44691ed20ee478e44e06d2bf8101b6dcd963506b2",
+  "instrumentation_definition_sha256": "cdb97f370713c2dda6eb83060f05445b3015ff7689fc9eb9ee6f2f00e0d62ea4",
   "review": {
     "authority_root": "backend/wp_templates",
     "canary_scope": {

@@ -1,0 +1,89 @@
+{
+  "schema_version": "phase1-t1-batch-c-blocked:v1",
+  "generated_at": "2026-12-31",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "note": "批 C 三条里 D3 四步全过；C 循环控制测试与 E1 的剩余缺口不在取数模块 / 契约层，四步走不到首版，保持 pending、overlay 不动。只读探针 tmp_wpsync_phase1/t8_probe_c2e1.py（不连库，只读代码与清册），首版发布 / 注册预检原始输出见 tmp_wpsync_phase1/publish_t1_pending/*.log 与 tmp_wpsync_phase1/t8_readiness_c2e1_global.json",
+  "entries": [
+    {
+      "entry_id": "xlsx/gt-c-control-test",
+      "wp_code": "C2",
+      "wp_id": "aba67a06-9711-4feb-a648-be8dd268d40f",
+      "first_publication": {
+        "tool": "fix_projection_first_publication.py --apply --project-id <测试项目> --entry xlsx/gt-c-control-test --assume-pending-bidirectional",
+        "state": "blocked_unregistered_failure_shape",
+        "error_code": "HostError",
+        "message": "provider phase5_c_control_test 未声明 EMPTY_STORE_PAYLOAD（已回滚本 entry，无脏数据）"
+      },
+      "runtime_readiness_on_existing_real_project_representation": {
+        "tool": "check_pending_entry_runtime_readiness.py --write --entries xlsx/gt-c-control-test（不限项目，只读，绑定和平药房项目 2aa00f57 上的旧版本 fa2b7237）",
+        "verdict": "failed",
+        "error_code": "published_identity_frozen_child_unusable",
+        "message": "frozen instrumentation payload 缺 managed_sheets/table/uuid 列锚点"
+      },
+      "root_causes": [
+        {
+          "id": "C-1 store 形态平台不支持",
+          "fact": "C 控制测试的 HTML store 是逐字段标量行 `C{n}-sum-{m}-{field}`（15 字段/行；assertion/attribute/frequency/relatedRisk/testMethod/sampleSize/hasDeviation 存 conclusion，其余存 remark），provider 没有 STORE_ITEM_ID。平台四处读写 store 的路径都只认「一个 item 一列 JSON 载荷」：首版宿主 `_read_store_payload`、`store_projection_response.read_store_payload`、按需首版 `first_publication_on_demand`、回写镜像 `store_mirror.mirror_projection_into_store`；采纳覆盖把 c2 记为 `no_store_item`。provider 自带的 `parse_store_rows` / `merge_projection_into_store_items` 在 backend/app 与 backend/scripts 里零调用方（git grep）",
+          "why_not_fixed_here": "给 provider 编一个 STORE_ITEM_ID / EMPTY_STORE_PAYLOAD 能让空表的测试项目首版发出去，但非空 store 会读成空、OO 回写写不回逐字段行 —— 是假绿。要的是平台层新增「逐字段标量 item」store 形态（读：按前缀枚举 item、按字段选列；写：逐 item 按列 upsert；锁：按前缀加锁），与任务 9（a51 改按存储项组织，参照 C 循环逐字段存储）是同一块平台工作"
+        },
+        {
+          "id": "C-2 冻结 instrumentation 非标准载荷（本任务已修，代码层）",
+          "fact": "`phase5_c_control_test.instrumentation_definition_payload()` 原先手写 14 个平铺键（managed_sheet / table_name / uuid_col …），没有 `managed_sheets`；观测器 `_frozen_sheet_anchors` 从它读出 0 个锚点 ⇒ 注册期 FrozenChildUnusableError",
+          "fix": "改走平台构建器 `excel_instrumentation.build_instrumentation_payload(spec=instrumentation_spec(), …)`；`gen_c_control_test_contract.py` 重生成契约（只有 instrumentation_definition_sha256 一项变：63d96619… → cdb97f37…）；`KNOWN_UNCOVERED` 删 c2 条；新增 3 例守卫（观测器读出 c2-summary-managed / GT_C2SUM_ROWS / P 锚点；插桩后的权威模板按冻结锚点观测、契约结构无漂移；契约冻结的就是这份载荷），变异 2/2 打红",
+          "runtime_status": "未在运行时验证：C-1 不解决就发不出新首版。和平药房项目（2aa00f57）上的旧版本冻结的是旧 bundle，按 HEAD 后仍报 FrozenChildUnusableError（tmp_wpsync_phase1/t8_readiness_c2_after.json，读的是库里冻结的旧载荷），不重投影真实项目"
+        },
+        {
+          "id": "C-3 一个入口挂 28 个底稿编码、只冻结一本模板",
+          "fact": "matcher WP_CODES = C2~C15 主册 + C2-2~C15-2 偏差册共 28 个码，契约与 template definition 只冻结 `C/C2 销售循环控制测试.xlsx`。在线编辑注册按目标底稿绑定 ⇒ C3~C15 的底稿会拿 C2 册物化，偏差册（结构不同、slice 记 definedName 232 / broken 181）同样会被套 C2 册。清册 wp_code_patterns 只有 C2",
+          "why_not_fixed_here": "要裁决：matcher 收窄到 C2（其余各册另立入口 / 契约），或模板按目标底稿编码解析（平台改动）。不裁决就写 overlay 双向，C3~C15 与偏差册会变成假双向"
+        }
+      ],
+      "remaining_work": [
+        "平台加逐字段标量 store 形态（与任务 9 a51 合做）：首版宿主、store-projection 读、按需首版、回写镜像、采纳覆盖五处接线 + 并发锁",
+        "provider 接上 parse_store_rows / merge_projection_into_store_items（按 wp_code 取循环号），声明空载荷",
+        "裁决 C-3：matcher 收窄或按底稿解析模板",
+        "测试项目发定义链（含 C-2 后的新 instrumentation / contract / bundle）后四步重跑"
+      ],
+      "decision": "保持 pending，overlay 不动"
+    },
+    {
+      "entry_id": "xlsx/gt-e1-monetary-fund",
+      "wp_code": "E1",
+      "wp_id": "1a498b06-dd2c-4b6d-b681-7a3c56c6aa34",
+      "encoding_defect_reverified": "已不存在：清册 wp_code_patterns=['E1']（取自 wp_code 裁决文件）、provider WP_CODES={'E1'}、assert_entry_selectable() 通过；E 循环 slice 里 `wp_code_pattern: E1M` 是冻结的历史字段，matcher 不读它",
+      "first_publication": {
+        "tool": "fix_projection_first_publication.py --apply --project-id <测试项目> --entry xlsx/gt-e1-monetary-fund --assume-pending-bidirectional",
+        "rc": 2,
+        "message": "拒绝假设双向：目标能力是 'single_onlyoffice'，只对目标双向的待裁决入口做假设"
+      },
+      "runtime_readiness_on_existing_real_project_representation": {
+        "tool": "check_pending_entry_runtime_readiness.py --write --entries xlsx/gt-e1-monetary-fund（不限项目，只读，绑定重药安徽项目上的旧版本）",
+        "verdict": "failed",
+        "error_code": "sync_phase5_e1_selection_invalid",
+        "message": "capability 已放行但本 provider 尚未实现 adapter 构造（attach_pilot_adapters 故意抛）"
+      },
+      "root_causes": [
+        {
+          "id": "E-1 清册目标能力是单向",
+          "fact": "清册 capability_target=single_onlyoffice、capability_target_blocked_by=['html_counterpart_investigation']、html_counterpart_verdict=null：E 循环 slice 的独立入口没写 counterpart 结论，生成器按 overlay 的 GtOnlyOfficeSheet 组件默认值取了 single_onlyoffice。slice 的 adjudication.honest_capability 也是 single_onlyoffice"
+        },
+        {
+          "id": "E-2 前端宿主没接同步通道",
+          "fact": "GtE1MonetaryFund.vue 只挂 GtOnlyOfficeSheet、没挂 WorkpaperSyncEditorHost（清册 sync_editor_host_mounted=false），OO 侧按 sheet 名打开模板副本；slice BP-4：OO sheet 名解析复用 G1 的 useG1DualMode / g1SheetLabels，E1 宿主 availableSheets 传空数组（状态 REGISTERED_NOT_FIXED）",
+          "consequence": "后端四步即使走通，overlay 写双向后用户在线编辑的改动也回不到 HTML —— 又是名义双向"
+        },
+        {
+          "id": "E-3 取数模块只交付了声明层",
+          "fact": "attach_pilot_adapters 在 capability 放行时故意抛「尚未实现 adapter 构造」；没有 EMPTY_STORE_PAYLOAD（守卫 _EMPTY_PAYLOAD_EXEMPT 登记）；契约两张受管 sheet（e12 / e14）而冻结 instrumentation 只覆盖 e12（KNOWN_UNCOVERED 登记 e14）；没有复数 STORE_ITEM_IDS / build_combined_store_projection / 合并回写（双向 parity 基线 KNOWN_UNWIRED 登记 e1）；多表 attach 不挂兄弟 binding（_SIBLING_EXEMPT 登记）"
+        }
+      ],
+      "remaining_work": [
+        "前端：GtE1MonetaryFund 接 useSyncBridge + WorkpaperSyncEditorHost，修 BP-4（E1 自己的 sheet 名解析或改用 render-config 下发的 sheets）",
+        "清册：E slice 补 html_counterpart_verdict=exists（E1-cash-detail-rows / E1-digital-rows 有真实读写站点）与 capability_target=bidirectional，重生成清册，改写 task47 等钉住 single_onlyoffice 的守卫",
+        "取数模块：改走 phase5_entry_orchestration 工厂或照工厂补 adapter 构造（含 attach_sibling_bindings）、EMPTY_STORE_PAYLOAD、复数 instrumentation（e12+e14）、复数 store 与 merge_all，注册表 dual_store_fn；重生成 e1 契约、同步 golden digest，删三处豁免登记",
+        "测试项目发定义链后四步重跑"
+      ],
+      "decision": "保持 pending，overlay 不动；属前端 + 清册 + 取数模块三层的接入工作，不是批 C 意义上的单点代码缺陷"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "candidate_count": 1,
+  "counts": {
+    "runtime_ready": 1
+  },
+  "database_mutated": false,
+  "entries_filter": [
+    "xlsx/gt-d3-prepaid-accounts"
+  ],
+  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
+  "meaning": "runtime_ready 只证明目标 representation 上 adapter/bundle/contract 可注册，不等于验收完成",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "real_onlyoffice_executed": false,
+  "results": [
+    {
+      "adapter_id": "d3.prepaid_receipts_detail",
+      "bundle_sha256": "ff1795359a77a545645bd4b19122256ba0c8566958c8f57c89c261cae801124d",
+      "entry_id": "xlsx/gt-d3-prepaid-accounts",
+      "verdict": "runtime_ready"
+    }
+  ],
+  "schema_version": "pending-entry-runtime-readiness:v1",
+  "source_digest": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d"
+}

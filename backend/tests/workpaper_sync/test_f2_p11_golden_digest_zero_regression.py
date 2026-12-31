@@ -104,7 +104,11 @@ GOLDEN_BASELINE: dict[str, str] = {
     #    SUM(12:14)→SUM(12:16)、D3-5 A14 补「合计」）后模板换代，契约只有四个模板身份字段跟着变
     #    （template_sha256 / normalized_structure_hash / template_definition_sha256 /
     #    instrumentation_definition_sha256），sheets[] 不变。
-    "d3.prepaid_receipts_detail.json": "ab091460c7f51794",
+    # 🔴 2026-12-31 `ab091460…` → `b7b3d538…`（spec workpaper-sync-phase1-bidirectional-acceptance 任务 8）：
+    #    D3 扩容接进发布链（与 d5 / d6 / d7 任务 7 同款）—— `instrumentation_definition_sha256` 改为复数
+    #    payload（D3-2 + 扩容行表 + 审定表D3-1 静态区）、扩容表补 `uuid_col`（D3-4 / D3-7 同 sheet 双区配对）。
+    #    由 `test_phase1_d567_entry_wiring.py` 与 `test_published_instrumentation_covers_contract_sheets.py` 守护。
+    "d3.prepaid_receipts_detail.json": "b7b3d538cddc3300",
     # 🔴 2026-12-11 `7b1d6362…` → `7ee46749…`：bffd4d57f（2026-10-28 openpyxl 重存 D4 模板，换模板身份）
     #    与 65709f0b2（2026-11-05 D4-32 建模修正）两次真实契约变更后本表未同步 ⇒ 自那时起恒红。
     "d4.revenue_detail.json": "7ee467496cf131bf",

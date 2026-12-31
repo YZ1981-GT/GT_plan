@@ -137,6 +137,9 @@ STORE_MERGE_REGISTRY: Final[Mapping[str, StoreMergePlan]] = {
         adapter_id="d3.prepaid_receipts_detail",
         provider_module="phase5_d3_prepaid_receipts",
         items=(StoreItemSpec(item_id="D3-det-rows", kind=StoreKind.rows),),
+        # 第一期验收任务 8：扩容面（D3-4 / D3-5 / D3-6 / D3-7）接进两方向装配链，同 D5 / D6 / D7。
+        dual_store_fn="_mirror_dual_stores",
+        merge_all_fn="merge_projection_into_all_d3_stores",
     ),
     "d4.revenue_detail": StoreMergePlan(
         adapter_id="d4.revenue_detail",

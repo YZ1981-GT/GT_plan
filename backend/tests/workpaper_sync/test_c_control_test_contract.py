@@ -105,6 +105,45 @@ class TestContract:
         assert contract.sheets[0].excel_name == P.MANAGED_SHEET
         assert contract.sheets[0].sheet_key == P.SHEET_KEY
 
+    def test_frozen_instrumentation_gives_the_observer_its_table_anchor(self) -> None:
+        """🔴 第一期验收任务 8：冻结 instrumentation 必须是平台标准载荷（有 managed_sheets）。
+
+        原手写平铺载荷让观测器读出 0 个锚点 ⇒ 注册期 FrozenChildUnusableError。
+        """
+        from app.services.excel_structure_fingerprint import GT_SYNC_SHEET_NAME
+        from app.services.workpaper_sync.published_identity_observer import _frozen_sheet_anchors
+
+        payload = P.instrumentation_definition_payload()
+        assert _frozen_sheet_anchors(payload) == [{
+            "sheet_key": P.SHEET_KEY,
+            "table_name": f"GT_{P.TEMPLATE_ID}_ROWS",
+            "uuid_column_letter": P.UUID_COL,
+            "metadata_sheet": GT_SYNC_SHEET_NAME,
+        }]
+
+    def test_instrumented_template_is_observable_through_the_frozen_anchors(self, contract) -> None:
+        """插桩后的权威模板按冻结锚点观测：找到受管 sheet、契约声明结构无漂移（离线，不连库）。"""
+        from app.services.workpaper_sync import excel_instrumentation as EI
+        from app.services.workpaper_sync import published_identity_observer as OBS
+
+        data = EI.instrument_workbook_bytes(
+            P.read_authoritative_template(), P.instrumentation_spec(), gate=P.excel_carrier_gate()
+        ).instrumented_bytes
+        _fp, physical, _inventory, structure = OBS.collect_workbook_structure(
+            data=data, contract=contract,
+            sheet_anchors=OBS._frozen_sheet_anchors(P.instrumentation_definition_payload()),
+        )
+        assert physical == {P.SHEET_KEY: P.MANAGED_SHEET}
+        assert {key for _s, _t, key, _loc in structure} == set(contract.editable_field_keys())
+
+    def test_contract_freezes_the_published_instrumentation(self) -> None:
+        from app.services.workpaper_sync.definitions import canonical_digest
+
+        contract = P.assert_contract_file_matches_source()
+        assert contract.canonical_payload["instrumentation_definition_sha256"] == canonical_digest(
+            P.instrumentation_definition_payload()
+        )
+
     def test_review_records_canary_scope(self) -> None:
         """🔴 契约须显式登记「一 entry 28 码 / 声明 C2 册为样本」。"""
         payload = json.loads(P.contract_path().read_bytes().decode("utf-8"))
