@@ -95,19 +95,26 @@ _BASE_NO_DECORATOR_MODULES = 53  # 2026-12-25：删 10 个 M 循环死工厂模�
                                  # X-3 不变（X-3 模块自带 `@router.`）/ 立项: 未记
 _BASE_FACTORY_PREFIXES = 52      # 2026-12-25：删 10 个 M 循环死工厂模块（每个恰好一次 create_cycle_import_export_router）
                                  # X-3 不变（X-3 不走 create_cycle_import_export_router）
-_BASE_THREE_STATE_ROUTES = 358   # 2026-11-24 实测同步（并发 spec +2：export-template/export-data）
+_BASE_THREE_STATE_ROUTES = 361   # 2026-12-31：+3 B60-1 工时表（形态 B `b60-hour-budget`，spec b60-hour-budget-excel-roundtrip）
+                                 # 2026-11-24 实测同步（并发 spec +2：export-template/export-data）
                                  # X-3 前: 308（+48）/ 立项: 314
-_BASE_GROUPS = 123               # X-3 前: 107（+16）/ 我的第 1 轮: 87 / 第 2 轮: 85
-_BASE_FULL3_PREFIXES = 116       # X-3 前: 100（+16）/ 立项: 36 / 第 1 轮: 81 / 第 2 轮: 80
+_BASE_GROUPS = 124               # 2026-12-31：+1 `b60-hour-budget` / X-3 前: 107（+16）/ 我的第 1 轮: 87 / 第 2 轮: 85
+_BASE_FULL3_PREFIXES = 117       # 2026-12-31：+1 `b60-hour-budget` / X-3 前: 100（+16）/ 立项: 36 / 第 1 轮: 81 / 第 2 轮: 80
 _BASE_SHAPE_A = 101              # X-3 前: 85（+16，X-3 全走形态 A）
-_BASE_SHAPE_B = 22               # X-3 不变（X-3 无形态 B 端点）
+_BASE_SHAPE_B = 23               # 2026-12-31：+1 `b60-hour-budget` / X-3 不变（X-3 无形态 B 端点）
 _BASE_ROUTE_KINDS = {            # X-3 前: 106 / 102 / 100（三态各 +16）
     # 2026-11-24：并发 spec 新增 1 条 export-template 与 1 条 export-data 路由
     # （import-data 保持 11）⇒ 基线按实测同步 123 / 119。
-    "export-template": 123,
-    "export-data": 119,
-    "import-data": 116,
+    # 2026-12-31：B60-1 工时表三态各 +1。
+    "export-template": 124,
+    "export-data": 120,
+    "import-data": 117,
 }
+#: X-3 之后、不在 X-3 轴上的新增形态 B 前缀（各自三态齐全）。分组 / 三态齐全 / 形态 B /
+#: 三态各 +1，X-3 轴的算术扣掉它们后照旧成立（见 `test_x3_delta_is_internally_consistent`）。
+_POST_X3_SHAPE_B_PREFIXES = frozenset({
+    "b60-hour-budget",  # 2026-12-31 spec b60-hour-budget-excel-roundtrip
+})
 #: X-3 增量的可复算分解（供反向自检与 spec 实录交叉核对；不是独立事实源）
 _X3_SHAPE_A_PREFIXES = frozenset({
     "l2", "l6",
@@ -607,11 +614,12 @@ class TestBaselineRejectsStaleFigures:
         `test_baseline_not_reverted`（≠ X-3 前值）钉住，本条只对纯 X-3 轴断言。
         """
         n = len(_X3_SHAPE_A_PREFIXES)
+        post = len(_POST_X3_SHAPE_B_PREFIXES)  # X-3 之后单独登记的形态 B 前缀（三态齐全）
         assert n == 16, f"X-3 前缀集规模变化: {n}"
-        assert _BASE_GROUPS - _PRE_X3_BASELINES["groups"] == n
-        assert _BASE_FULL3_PREFIXES - _PRE_X3_BASELINES["full3_prefixes"] == n
+        assert _BASE_GROUPS - _PRE_X3_BASELINES["groups"] == n + post
+        assert _BASE_FULL3_PREFIXES - _PRE_X3_BASELINES["full3_prefixes"] == n + post
         assert _BASE_SHAPE_A - _PRE_X3_BASELINES["shape_a"] == n
-        assert _BASE_ROUTE_KINDS["import-data"] - _PRE_X3_BASELINES["route_kinds"]["import-data"] == n
+        assert _BASE_ROUTE_KINDS["import-data"] - _PRE_X3_BASELINES["route_kinds"]["import-data"] == n + post
         # 总和自洽：基线内部一致（counts 总和 == _BASE_THREE_STATE_ROUTES 在
         # test_three_state_route_counts 里对着 app 现算断言，这里锁死常量两侧）
         assert sum(_BASE_ROUTE_KINDS.values()) == _BASE_THREE_STATE_ROUTES
@@ -659,6 +667,14 @@ class TestBaselineRejectsStaleFigures:
         assert _TASK25_PENDING_BASELINES["IE_ADAPTER_REGISTRY"] == 97 - len(
             _TRULY_DEAD_FACTORY_PREFIXES
         ), "registry 目标值与「当前 97 − 仍指向待删模块的 3 个键」不自洽"
+
+    def test_post_x3_shape_b_prefixes_are_live_and_full(self, app_instance) -> None:
+        """单独登记的形态 B 前缀必须真在运行期、三态齐全、属形态 B —— 登记了却没有端点就打红。"""
+        groups = group_ie_routes(app_instance)
+        _shape_a, shape_b = classify_route_shapes(app_instance)
+        for prefix in sorted(_POST_X3_SHAPE_B_PREFIXES):
+            assert groups.get(prefix) == set(_THREE_STATE), f"{prefix} 三态不齐: {groups.get(prefix)}"
+            assert prefix in shape_b, f"{prefix} 不是形态 B"
 
     def test_shape_ab_sum_consistent(self, app_instance) -> None:
         """形态 A + 形态 B 应等于总组数（无第三种形态被静默丢弃）。"""
