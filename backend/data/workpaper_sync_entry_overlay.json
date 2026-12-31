@@ -657,6 +657,16 @@
       "reason": "D2-6~D2-13 检查工作簿的独立宿主（entry_id=xlsx/gt-d2-inspection，第一期验收任务 10）：自己的同步桥 / WorkpaperSyncEditorHost / 能力提示，取代原 supplemental 规则（原先与 D2 主 entry 共用 GtD2AccountsReceivable.vue、没有挂点）。adapter_id 留空 ⇒ 生成器按 D 循环 slice 记 pending，终裁见任务 12。"
     },
     {
+      "file_glob": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
+      "component": "GtOnlyOfficeSheet",
+      "html_store": "checklist_responses_b60_hour_budget_rows",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "adapter_id": null,
+      "capability": "bidirectional",
+      "migration_state": "adapter_registered",
+      "reason": "B60 整册的 B60-1 工时表页签（entry_id=xlsx/b60/gt-b60-bundle，第一期验收任务 11）：HTML 对端是 GtB60HourBudgetPanel.vue，读写 B60-1 底稿的 checklist_responses 条目 B60-1-hour-budget-rows（GET/PUT /api/workpapers/{wpId}/checklist-responses）；在线编辑经宿主同步桥绑 B60-1 自己的 wp_id，回方向由 store_item_registry 的 b60.hour_budget 合并回同一条目。主 B60 章节页签的 legacy OO 视图不受管。adapter_id 留空 ⇒ 生成器记 pending（对端 exists、目标 bidirectional），终裁见任务 12。"
+    },
+    {
       "file_glob": "audit-platform/frontend/src/components/workpaper/GtA81OtherInfoRepresentation.vue",
       "component": "WorkpaperSyncEditorHost",
       "html_store": "projection_contract",

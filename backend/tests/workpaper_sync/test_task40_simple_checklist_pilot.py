@@ -99,16 +99,16 @@ def contract() -> Any:
 
 
 class TestFrozenEntrySelection:
-    @pytest.mark.xfail(strict=True, raises=P.PilotSelectionError, reason=(
-        "2026-11-01 起 reviewed wp_code 裁决（Task 76，真库 wp_index 证据）把 B60 bundle 判为 ['B60-1']，冻结 "
-        "matcher 域 {B60, B60B} 已失效；entry 现为 pending，随 6.3 对它的终裁重判（tasks.md 1.1）。XPASS 即红 ⇒ 删标记"
-    ))
     def test_entry_is_frozen_from_the_source_backed_manifest(
         self, manifest: dict[str, Any]
     ) -> None:
-        """选型必要条件由 `assert_pilot_entry_selectable` 在真实 manifest 上现推。"""
+        """选型必要条件由 `assert_pilot_entry_selectable` 在真实 manifest 上现推。
+
+        2027-01-01（第一期验收任务 11）：matcher 域按 wp_code 裁决改为 {B60-1}，原 strict xfail 转普通断言。
+        """
         got = P.assert_pilot_entry_selectable(manifest=manifest)
         assert got["entry_id"] == P.PILOT_ENTRY_ID
+        assert set(got["wp_match"]["wp_code_patterns"]) == set(P.PILOT_WP_CODES) == {"B60-1"}
 
     def test_entry_is_in_the_harness_simple_checklist_candidate_set(
         self, manifest: dict[str, Any]
@@ -130,14 +130,13 @@ class TestFrozenEntrySelection:
         assert entry["parent_entry_id"] is None
 
     def test_wp_code_has_an_exact_template_in_the_authority_index(self) -> None:
-        """零回退判据：wp_code 必须在 `wp_templates/_index.json` 里精确命中。"""
+        """零回退：wp_code 精确命中索引里一册 xlsx（索引 wp_code 是码族，册编码取文件名首段），且恰是冻结模板。"""
         index = json.loads(_TEMPLATE_INDEX.read_text(encoding="utf-8"))
-        xlsx_codes = {
-            str(row.get("wp_code") or "")
-            for row in index["files"]
-            if str(row["relative_path"]).lower().endswith(".xlsx")
-        }
-        assert P.PILOT_WP_CODES & xlsx_codes, sorted(P.PILOT_WP_CODES)
+        own = {str(r["filename"]).split(" ", 1)[0]: str(r["relative_path"]).replace("\\", "/")
+               for r in index["files"] if str(r["relative_path"]).lower().endswith(".xlsx")}
+        hits = {code: own[code] for code in P.PILOT_WP_CODES if code in own}
+        assert hits == {"B60-1": P.TEMPLATE_RELATIVE_PATH}, (sorted(P.PILOT_WP_CODES), hits)
+        assert P.PILOT_WP_CODES <= P._template_index_wp_codes()
 
     def test_runtime_finder_resolves_to_the_frozen_template(self) -> None:
         """运行时权威解析（`wp_template_finder`）必须落在冻结的那份模板上。
@@ -653,7 +652,9 @@ class TestOrderingGate:
         """
         entry = manifest_entries_by_id(load_entry_manifest())[P.PILOT_ENTRY_ID]
         assert effective_capability(entry) is None
-        assert entry["capability_target"] == Capability.single_onlyoffice.value
+        # 2027-01-01（第一期验收任务 11）：HTML 对端 exists ⇒ 目标由组件默认 single_onlyoffice 改为 bidirectional，仍 pending。
+        assert entry["html_counterpart_verdict"] == "exists"
+        assert entry["capability_target"] == Capability.bidirectional.value
         assert entry["adapter_id"] is None
         with pytest.raises(P.PilotSelectionError, match="manifest capability=pending"):
             P.assert_manifest_capability_enabled()

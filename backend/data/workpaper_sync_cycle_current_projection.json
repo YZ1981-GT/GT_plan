@@ -7,8 +7,8 @@
           "bidirectional": 1
         },
         "counterparts": {
-          "exists": 51,
-          "pending": 2
+          "exists": 52,
+          "pending": 1
         },
         "entries": 53,
         "pending": 52
@@ -136,18 +136,20 @@
           "adapter_id": null,
           "adjudication_state": "pending",
           "capability": null,
-          "capability_target": "single_onlyoffice",
+          "capability_target": "bidirectional",
           "capability_target_blocked_by": [
-            "html_counterpart_investigation"
+            "per_entry_definition_runtime_and_evidence"
           ],
-          "capability_verdict_stage": "counterpart_pending",
+          "capability_verdict_stage": "definition_producer_pending",
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/b60/gt-b60-bundle",
           "entry_id": "xlsx/b60/gt-b60-bundle",
           "host_path": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
-          "html_counterpart_source_refs": [],
-          "html_counterpart_verdict": null,
-          "migration_state": "legacy_fake_bidirectional",
+          "html_counterpart_source_refs": [
+            "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue"
+          ],
+          "html_counterpart_verdict": "exists",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
@@ -1428,7 +1430,7 @@
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_abcs_cycle_manifest_slice.json",
-      "projection_digest": "5b42d816264e88b9aab24d54f57f01e333c79a44d3388fa9c96c0451687bc82e",
+      "projection_digest": "595554a348897e75e529e7d7a4dffaa0b10d9b3a9e0cab0455892c542041938d",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     },
     "d": {
@@ -3890,8 +3892,8 @@
     }
   },
   "independent_entry_count": 145,
-  "manifest_digest": "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4",
-  "projection_digest": "6043d7c5752b52e6820de9b7e1911622e1813421db1507846400038d0515995d",
+  "manifest_digest": "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538",
+  "projection_digest": "bf3927ab3945a203c19c0c7edc13c071987b3f7e91f31952077f7925df540e4c",
   "schema_version": "workpaper-sync-cycle-current-projection:v1",
   "snapshot_date": "2027-01-01",
   "source_digest": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29",

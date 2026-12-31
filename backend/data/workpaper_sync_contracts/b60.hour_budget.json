@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "8a1319384f807f35a868cb66647bf8c0d88f678684992e2017ead6669642df21",
+  "instrumentation_definition_sha256": "1f271e4cd9b7fb81d57c94a0650a3e24dd846f8ca5b579adb10d38a61ab28a90",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/b60/gt-b60-bundle",
@@ -270,9 +270,9 @@
     }
   ],
   "template": {
-    "normalized_structure_hash": "47d3f903004328b11f8cb384162ea2f16ef6fbfbfc7f4babb6ba18549e6d225f",
+    "normalized_structure_hash": "36fa12356193c2491094df930ac514ac520b1c1ed147bd9af152fe54e7b9c60b",
     "relative_path": "B/B60-1 审计项目工时预算与控制表.xlsx",
-    "template_sha256": "65154146ed3b88a3c2908e064ceb29b6bc73e842559934cbaf2b6893421bd0b0"
+    "template_sha256": "8aa8ae2423dfcdedfff7d2e0108a0c3f3e54153722683cc9fd46bf4e219cc3df"
   },
-  "template_definition_sha256": "3dc00385534a85211da311ce68579ddcd77f8a3ef55f3c312d96b8ec3cbdfb1f"
+  "template_definition_sha256": "c8cdf0ce9937a354e86319909f59f4aef631f4d562ea29a1ed6314d006e722a2"
 }

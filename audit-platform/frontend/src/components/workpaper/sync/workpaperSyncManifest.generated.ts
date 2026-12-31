@@ -48,7 +48,7 @@ export interface WorkpaperSyncManifestEntry {
   hasBrowserEvidence: boolean
 }
 
-export const WORKPAPER_SYNC_MANIFEST_DIGEST = "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4"
+export const WORKPAPER_SYNC_MANIFEST_DIGEST = "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538"
 
 export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "2af588b4810ff20707146eb2689dd5ef944fc4343b400fae2acfb6aec9cc28bd"
 
@@ -73,7 +73,7 @@ export const WORKPAPER_SYNC_MANIFEST_STATS = {
   "entry_count": 197,
   "host_count": 196,
   "independent_entry_count": 145,
-  "legacy_fake_bidirectional_count": 59,
+  "legacy_fake_bidirectional_count": 58,
   "mount_count": 339,
   "parent_duplicate_count": 52,
   "room_model_counts": {
@@ -371,11 +371,11 @@ export const WORKPAPER_SYNC_MANIFEST = [
   {
     "adjudicationState": "pending",
     "capability": null,
-    "capabilityTarget": "single_onlyoffice",
+    "capabilityTarget": "bidirectional",
     "capabilityTargetBlockedBy": [
-      "html_counterpart_investigation"
+      "per_entry_definition_runtime_and_evidence"
     ],
-    "capabilityVerdictStage": "counterpart_pending",
+    "capabilityVerdictStage": "definition_producer_pending",
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/b60/gt-b60-bundle",
@@ -383,10 +383,12 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "hasBrowserEvidence": false,
     "hasContractEvidence": false,
     "hostPath": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
-    "htmlCounterpartSourceRefs": [],
-    "htmlCounterpartVerdict": null,
+    "htmlCounterpartSourceRefs": [
+      "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue"
+    ],
+    "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
       "template_only_open",
@@ -414,9 +416,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
   {
     "adjudicationState": "inherited",
     "capability": null,
-    "capabilityTarget": "single_onlyoffice",
+    "capabilityTarget": "bidirectional",
     "capabilityTargetBlockedBy": [
-      "html_counterpart_investigation"
+      "per_entry_definition_runtime_and_evidence"
     ],
     "capabilityVerdictStage": "inherited_parent_pending",
     "documentType": "xlsx",
@@ -426,8 +428,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "hasBrowserEvidence": false,
     "hasContractEvidence": false,
     "hostPath": "audit-platform/frontend/src/components/workpaper/b60/GtB60DocxPane.vue",
-    "htmlCounterpartSourceRefs": [],
-    "htmlCounterpartVerdict": null,
+    "htmlCounterpartSourceRefs": [
+      "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue"
+    ],
+    "htmlCounterpartVerdict": "exists",
     "independentEntry": false,
     "migrationState": "parent_duplicate",
     "parentEntryId": "xlsx/b60/gt-b60-bundle",

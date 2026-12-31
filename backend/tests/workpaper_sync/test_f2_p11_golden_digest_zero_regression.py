@@ -37,7 +37,10 @@ GOLDEN_BASELINE: dict[str, str] = {
     #    上一条记的值与任何已提交版本都对不上 —— 加 html_store 的提交 8d7a52059 入库的字节是
     #    本值，其前一版 42d2f6e6f 是 `91beaa2a…`，之后再无提交改过此文件 ⇒ 当时取样的是未提交草稿，
     #    本条在 HEAD 上一直是红的。契约内容与上一条描述的变化相同，只改正记录值。
-    "b60.hour_budget.json": "1b100509185361df",
+    # 🔴 2027-01-01 更新（`1b100509185361df` → 本值，spec workpaper-sync-phase1-bidirectional-acceptance
+    #    任务 11）：B60-1 模板删掉断链外部关系后 sha 变了，契约里模板 sha / 结构哈希 /
+    #    template 与 instrumentation 定义摘要四个值随之重算，其余字段不变（契约真的变了）。
+    "b60.hour_budget.json": "721f83820681adf4",
     # 🔴 2026-09-28 更新（`62b589551bd99050` → 本值）：D1-4 三区的 `json_key` 与前端
     #    实际持久化键**不一致**（实测 13 列），契约里的 `json_pointer` 因此全是死指针
     #    —— materialize 取不到值会把 Excel 格写成 `0`/清空，extract 把值写进前端从不读

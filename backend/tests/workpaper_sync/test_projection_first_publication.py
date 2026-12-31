@@ -1152,30 +1152,50 @@ class TestStagingIsZeroDatabaseAndGatesBeforePublish:
                 "暂存期零数据库这条就不再是构造上成立的了"
             )
 
-    def test_b60_authoritative_bytes_are_rejected_with_a_named_gate(
+    def test_k10_authoritative_bytes_are_rejected_with_a_named_gate(
         self, tmp_path: Path
     ) -> None:
-        """已知负例：B60 权威模板必须以 `ooxml_security_rejected` + 具体 gate 名被拒。
+        """已知负例：K10 权威模板必须以 `ooxml_security_rejected` + 具体 gate 名被拒。
 
         用**真实权威字节**而不是手搓最小 xlsx —— 后者会让判据在空集上恒真。
         失败后 staged 目录必须为空（不得留下被策略拒绝的字节）。
+
+        原负例是 B60：2027-01-01 B60-1 模板删掉断链外部关系后过门（第一期验收任务 11），
+        已交付取数模块里仍被拒的只剩 K6 / K10（内嵌 Word 对象，`embedded_objects`）。
         """
-        entry_id = "xlsx/b60/gt-b60-bundle"
+        from app.services.workpaper_sync.contracts import load_contract
+
+        entry_id = "xlsx/gt-k10-other-income"
         with pytest.raises(F2.OoxmlSecurityRejectedError) as caught:
             F2.stage_instrumented_substrate(
-                entry_id=entry_id, staging_dir=tmp_path, contract=None
+                entry_id=entry_id, staging_dir=tmp_path,
+                contract=load_contract("k10.other_income_adjustment"),
             )
         error = caught.value
         assert getattr(error, "error_code", "") == "ooxml_security_rejected"
         assert str(getattr(error, "gate", "")), (
             "拒绝时没带 gate 名 —— 「为什么被拒」就只能靠读消息猜"
         )
-        assert str(error.gate) == "external_relationships", (
+        assert str(error.gate) == "embedded_objects", (
             f"gate 名实测为 {error.gate!r}，与登记的已知负例不符 —— "
             "安全策略变了就该重新裁决，而不是让判据跟着漂"
         )
         leftovers = [p.name for p in tmp_path.iterdir() if p.suffix == ".xlsx"]
         assert not leftovers, f"被策略拒绝后 staged 目录留下了 {leftovers}"
+
+    def test_b60_sanitized_template_passes_the_gate_and_stages(self, tmp_path: Path) -> None:
+        """B60-1 净化后：同一条暂存链过门并产出 staged artifact，外部关系与 `[n]` 引用一处不剩。"""
+        import zipfile
+
+        staged = F2.stage_instrumented_substrate(
+            entry_id="xlsx/b60/gt-b60-bundle", staging_dir=tmp_path, contract=None
+        )
+        assert staged.staged_path.is_file() and staged.staged_path.parent == tmp_path
+        with zipfile.ZipFile(staged.staged_path) as zf:
+            names = zf.namelist()
+            workbook = zf.read("xl/workbook.xml").decode("utf-8")
+        assert not [n for n in names if n.startswith("xl/externalLinks/")], names
+        assert "externalReferences" not in workbook and "[1]" not in workbook
 
     def test_the_gate_runs_before_the_staged_artifact_is_produced(
         self, tmp_path: Path

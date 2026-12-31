@@ -43,9 +43,14 @@ from __future__ import annotations
 
 from typing import Any, Final, Mapping
 
+from app.services.workpaper_sync.models import SyncDomainError
+
 __all__ = [
+    "EMPTY_STORE_PAYLOAD",
     "ROW_IDENTITY_STORE_KEY",
     "STORE_ITEM_ID",
+    "StorePayloadError",
+    "build_store_projection",
     "html_store_payload",
     "merge_projection_into_store_rows",
 ]
@@ -55,6 +60,9 @@ __all__ = [
 #: 🔴 `oo_to_html._mirror_store_backed_if_needed` 读的是 `bridge.STORE_ITEM_ID`，
 #:    bridge = `plan.provider_module` = `pilot_simple_checklist` ⇒ 主模块必须 re-export。
 STORE_ITEM_ID: Final[str] = "B60-1-hour-budget-rows"
+
+#: store 为空时的载荷：面板 `remark: JSON.stringify(rows)`，空表即 `[]`（首版发布读它，第一期验收任务 11 补）。
+EMPTY_STORE_PAYLOAD: Final[str] = "[]"
 
 #: 行身份在 store 行对象里的键名。与契约 `row_identity.json_pointer = /rows/*/rowUuid`
 #: 及前端面板 `ROW_ID_KEY` 逐字一致。
@@ -93,6 +101,54 @@ def html_store_payload() -> dict[str, Any]:
             "前端面板只渲染行表、不读 meta，声明它有 store 就是造载体。"
         ),
     }
+
+
+def build_store_projection(payload: Any, *, contract: Any, limits: Any | None = None) -> Any:
+    """HTML→OO：把 `B60-1-hour-budget-rows` 的 remark 行数组拆成按 stable field key 索引的 Projection。
+
+    第一期验收任务 11 补：此前本 pilot 只有回方向（:func:`merge_projection_into_store_rows`），
+    首版发布与 `readStoreProjection` 都要它（缺它即 `provider_capability_missing` /
+    `entry_not_store_backed`）。只投影行表，meta 表没有 HTML 载体（见 :func:`html_store_payload`）。
+    行身份必须是非空字符串、不得重复（不退回数组下标）；面板清空的格是 `""`，按空格投影。
+    """
+    import json
+
+    from app.services.workpaper_sync.adapters.base import FieldValue, Projection
+    from app.services.workpaper_sync.excel_extract import StreamingProjectionBudget
+    from app.services.workpaper_sync.limits import load_limits
+    from app.services.workpaper_sync.pilot_simple_checklist import MANAGED_FIELD_SPECS, ROWS_TABLE_KEY
+
+    rows = json.loads(payload) if isinstance(payload, (str, bytes, bytearray)) else payload
+    if not isinstance(rows, list):
+        raise StorePayloadError(f"{STORE_ITEM_ID} 的载荷必须是行对象数组，实得 {type(rows).__name__}")
+    budget = StreamingProjectionBudget(limits or load_limits())
+    values: dict[str, Any] = {}
+    row_keys: list[str] = []
+    for ordinal, row in enumerate(rows):
+        rid = row.get(ROW_IDENTITY_STORE_KEY) if isinstance(row, Mapping) else None
+        if not isinstance(rid, str) or not rid.strip():
+            raise StorePayloadError(f"{STORE_ITEM_ID} 第 {ordinal} 行缺少行身份 {ROW_IDENTITY_STORE_KEY!r}")
+        rid = rid.strip()
+        if rid in row_keys:
+            raise StorePayloadError(f"{STORE_ITEM_ID} 出现重复行身份 {rid!r}（第 {ordinal} 行）")
+        budget.add_row(ROWS_TABLE_KEY)
+        row_keys.append(rid)
+        for column_key, *_rest in MANAGED_FIELD_SPECS:
+            spec = contract.field_by_stable_key(f"{ROWS_TABLE_KEY}/{{row_uuid}}/{column_key}")
+            key = f"{ROWS_TABLE_KEY}/{rid}/{column_key}"
+            raw = row.get(column_key)
+            budget.add_field()
+            values[key] = FieldValue(stable_key=key, value=None if raw == "" else raw,
+                                     value_type=spec.value_type, mode=spec.mode, row_key=rid)
+    return Projection(contract_id=contract.contract_id, semantic_version=contract.semantic_version,
+                      document_type=contract.document_type, values=values,
+                      row_keys={ROWS_TABLE_KEY: tuple(row_keys)})
+
+
+class StorePayloadError(SyncDomainError):
+    """`B60-1-hour-budget-rows` 载荷形态不合法（非数组、缺行身份、重复行身份）。"""
+
+    error_code = "sync_pilot_store_payload_invalid"
 
 
 def merge_projection_into_store_rows(

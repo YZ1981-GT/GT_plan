@@ -5,14 +5,14 @@
       "bidirectional": 67
     },
     "counterparts": {
-      "None": 5,
-      "exists": 140
+      "None": 4,
+      "exists": 141
     },
     "declared_adapters": 67,
     "delivered_contracts": 92,
     "entries": 197,
     "independent": 145,
-    "legacy_fake_bidirectional": 59,
+    "legacy_fake_bidirectional": 58,
     "parent_duplicates": 52,
     "pending": 78,
     "statically_registrable": 67
@@ -181,44 +181,44 @@
       "adapter_id": null,
       "adjudication_state": "pending",
       "capability": null,
-      "capability_target": "single_onlyoffice",
+      "capability_target": "bidirectional",
       "capability_target_blocked_by": [
-        "html_counterpart_investigation"
+        "per_entry_definition_runtime_and_evidence"
       ],
       "contract_id": "b60.hour_budget",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/b60/gt-b60-bundle",
       "entry_id": "xlsx/b60/gt-b60-bundle",
       "host_path": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
-      "html_counterpart_verdict": null,
+      "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.pilot_simple_checklist",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='counterpart_pending'，target='single_onlyoffice'，blockers=['html_counterpart_investigation']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='definition_producer_pending'，target='bidirectional'，blockers=['per_entry_definition_runtime_and_evidence']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
     },
     {
       "acceptance_state": "unknown",
       "adapter_id": null,
       "adjudication_state": "inherited",
       "capability": null,
-      "capability_target": "single_onlyoffice",
+      "capability_target": "bidirectional",
       "capability_target_blocked_by": [
-        "html_counterpart_investigation"
+        "per_entry_definition_runtime_and_evidence"
       ],
       "contract_id": null,
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/b60/gt-b60-bundle",
       "entry_id": "xlsx/b60/gt-b60-docx-pane",
       "host_path": "audit-platform/frontend/src/components/workpaper/b60/GtB60DocxPane.vue",
-      "html_counterpart_verdict": null,
+      "html_counterpart_verdict": "exists",
       "independent_entry": false,
       "migration_state": "parent_duplicate",
       "parent_entry_id": "xlsx/b60/gt-b60-bundle",
       "provider_module": null,
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='inherited_parent_pending'，target='single_onlyoffice'，blockers=['html_counterpart_investigation']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='inherited_parent_pending'，target='bidirectional'，blockers=['per_entry_definition_runtime_and_evidence']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
     },
     {
       "acceptance_state": "unknown",
@@ -4562,9 +4562,9 @@
       "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-12', 'BP-2', 'BP-3', 'BP-4', 'BP-5', 'BP-7', 'BP-8']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
     }
   ],
-  "manifest_digest": "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4",
-  "overlay_digest": "e257187c4dff47ed0ad2305db98fcf1f1b95cc9020e3f1e861091b9a86b2fe78",
-  "report_digest": "c184f82922528dc35b84577a6b4fdef0d2829071fe0b64b2c04e162b88f606e0",
+  "manifest_digest": "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538",
+  "overlay_digest": "a532ac1ace14cd6cc4ac2859441232a1f1a8d79734d2990caca7e53950da2b22",
+  "report_digest": "107c329458245cac1ac75406ef7f4d71fd9549ac68fc6684fecc30bc5f4186d8",
   "runtime_scope": {
     "database_queried": false,
     "meaning": "runtime_readiness/acceptance_state are unknown, not failed or passed",

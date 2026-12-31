@@ -1,0 +1,73 @@
+{
+  "schema_version": "phase1-t1-batch-f-b60:v1",
+  "generated_at": "2027-01-01",
+  "entry_id": "xlsx/b60/gt-b60-bundle",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "wp_id": "79693daf-3deb-48fe-ad13-e478bcb41ecf",
+  "wp_code": "B60-1",
+  "facts": {
+    "host": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue（整册组件，wp_account_host.PER_SHEET_BUNDLES = {b60-strategy}）",
+    "managed_scope": "只有 B60-1 工时表页签（契约 b60.hour_budget 唯一受管 sheet b601-managed = 「B60-1工时预算与控制表」）；wp_code 裁决表 wp_codes=[B60-1]",
+    "onlyoffice_file": "B60-1 自己的底稿文件，权威模板 backend/wp_templates/B/B60-1 审计项目工时预算与控制表.xlsx；在线编辑经宿主同步桥 useWorkpaperSyncBridge 绑 wpIdMap['B60-1']（GtB60Bundle.vue L193 / L247），WorkpaperSyncEditorHost 挂在 B60-1 页签（L641）",
+    "html_counterpart": {
+      "component": "audit-platform/frontend/src/components/workpaper/b60/GtB60HourBudgetPanel.vue",
+      "store": "checklist_responses",
+      "item_id": "B60-1-hour-budget-rows",
+      "shape": "remark 存 JSON 行数组，行身份 rowUuid，字段扁平 snake_case（= 契约 column_key）",
+      "read_site": "GtB60HourBudgetPanel.vue#L53 GET /api/workpapers/{wpId}/checklist-responses",
+      "write_site": "GtB60HourBudgetPanel.vue#L78 PUT /api/workpapers/{wpId}/checklist-responses（防抖 600ms；宿主 flushHtml 先 await flushPendingSave）",
+      "back_direction": "store_item_registry 的 b60.hour_budget → pilot_simple_checklist（伴生 pilot_b60_store_merge.merge_projection_into_store_rows）"
+    },
+    "not_managed": [
+      "主 B60 章节页签：HTML 是 GtB60MainDoc（B60-M-* 条目），在线编辑是 legacy GtOnlyOfficeSheet sheet-name=B60（GtB60Bundle.vue L598），不接桥",
+      "B60-2-1~B60D docx 页签：GtB60DocxPane，父规则继承本 entry（xlsx/b60/gt-b60-docx-pane）"
+    ],
+    "real_db_readonly": {
+      "filter": "JOIN projects 带 NOT coalesce(is_deleted,false)",
+      "b60_1_workpapers": "5 个真实项目 + 测试项目各有 1 张 B60-1（四川物流 / 宜宾临港店 / 和平药房 / 重药安徽 / 陕西华氏），7 个真实项目有 B60 主底稿",
+      "checklist_rows_B60_prefix": 0,
+      "b60_1_hour_budget_rows": 0,
+      "representations": "重药安徽 B60-1 有 7 行 2026-09-11~12 的 representation（adapter b60.hour_budget，旧契约），无 entry state 指针"
+    },
+    "manifest_before": {
+      "capability_target": "single_onlyoffice",
+      "capability_target_blocked_by": ["html_counterpart_investigation"],
+      "html_counterpart_verdict": null,
+      "why": "本 entry 不在任何循环 slice（abcs slice 按 pilot 排除），overlay 也没有它的 override ⇒ 生成器取 GtOnlyOfficeSheet 组件默认 capability 作目标，不是逐 entry 裁决"
+    }
+  },
+  "judgement": "页面上有真实读写这份底稿数据的结构化视图（GtB60HourBudgetPanel 读写 B60-1-hour-budget-rows），回方向合并在 2026-09-27 已登记 ⇒ HTML 对端 exists；按清册规则（verdict=exists ⇒ 目标 bidirectional，AC 12.8 禁止 single_onlyoffice）目标能力是双向，不是业务取舍，不需拍板",
+  "conclusion": {
+    "html_counterpart_verdict": "exists",
+    "capability_target": "bidirectional",
+    "adjudication_state": "pending（adapter_id 留空，终裁在任务 12）",
+    "written_to": "backend/data/workpaper_sync_entry_overlay.json 新增 GtB60Bundle.vue × GtOnlyOfficeSheet override（html_store=checklist_responses_b60_hour_budget_rows，capability=bidirectional，adapter_id=null）；清册 blocked_by 变为 per_entry_definition_runtime_and_evidence"
+  },
+  "fixed_defects": [
+    "B60-1 权威模板带 1 个断链外部关系（指向本机 2005 年的 xls）+ 2 个引用它的 defined name ⇒ OOXML external_relationships 门拒绝、首版发不出：sanitize_template_external_links.py 加 B60-1 目标后净化（2 部件、2 defined name、0 公式，受管 sheet 55 格 0 diff、合并区不变），16,568 → 15,593 B，sha 65154146… → 8aa8ae24…",
+    "matcher 域 PILOT_WP_CODES 冻结为文件名启发式 {B60, B60B}，与 wp_code 裁决 [B60-1] 不符（task40 有 strict xfail 记着）⇒ 改为 {B60-1}；零回退判据改认模板索引的文件名首段编码（索引 wp_code 列是码族，B60-1 工时表记在 B60 下）",
+    "取数模块缺 EMPTY_STORE_PAYLOAD ⇒ 空 store 首版发布 HostError：补 \"[]\"",
+    "取数模块缺 build_store_projection（HTML→OO）⇒ 首版 provider_capability_missing、前端切在线编辑读 store 投影会 entry_not_store_backed：在伴生 pilot_b60_store_merge 补，主模块 re-export",
+    "契约生成器 write_text 未指定 newline，Windows 写出 CRLF（契约 .gitattributes 强制 LF）⇒ 改 newline=\"\\n\""
+  ],
+  "four_steps": {
+    "provision": "测试项目重发定义链（template / instrumentation / contract / bundle 4 件新建，authority_model 复用）",
+    "first_publication": "revision 1，representation f876b6f8-6770-42bd-bc03-d8e6ab2f573c，store 0 B（空投影 + 已插桩载体）",
+    "structure_precheck": "already_consistent（evidence/t1-structure-precheck-batch-f.json）",
+    "runtime_readiness": "runtime_ready（evidence/t1-runtime-readiness-batch-f.json）",
+    "oo_roundtrip": "passed，真 OO 9.4，hour_budget_rows 补 2 行、22 个合成字段（含 meta 6 个）（evidence/roundtrip/xlsx__b60__gt-b60-bundle.json）"
+  },
+  "real_stack_two_way_in_rolled_back_txn": {
+    "script": "tmp_wpsync_phase1/batch_f/store_e2e.py（结果 store_e2e.json，不入库）",
+    "html_to_oo": "灌 1 行面板形态（字符串数字、空串）→ store 投影 + 已发布底板 → materialize → OO 重存：该行落在模板 17 行骨架之后的第 24 行，C/D/E 为数字，F 保持公式 =(C24+D24)*E24",
+    "oo_to_html": "OO 里改实际执行工时、差异说明、新增一名成员、填编制人 → 镜像只改 B60-1-hour-budget-rows：两格回来、新行带 rowUuid、公式列与 meta 不进 store；事务回滚后 store 与之前一致"
+  },
+  "residual": [
+    "meta 表（被审计单位 / 会计期间 / 编制人 / 复核人 / 日期 6 格）契约声明 editable，但 HTML 面板没有这些字段：在线编辑里填的值留在 OO 文件，不回结构化视图（与 D3/D5~D7 审定表静态区同类）",
+    "HTML 面板没有新增行入口，行只能来自在线编辑或 B60-1 Excel 导入；在线编辑里模板 17 行骨架之后才是已有行（骨架行无行身份，只填级别不填姓名的按幽灵行不回写）",
+    "主 B60 章节页签的模式开关读的是同一 entry 在主底稿 wp_id 上的 readiness（GtB60Bundle.vue b60MainEntrySync），打开的是不受管的 legacy OO（B60 主册，不回写结构化视图）：entrySyncPresentation 在核验期按静态 capability 给开关，任务 12 终裁为双向后这个开关会出现。现在 pending 时两处开关都隐藏，不影响本批。需用户在任务 12 前定：A 主区开关不读本 entry、固定隐藏（主 B60 只留结构化视图，等于维持现状，代价是没有打开 B60 原件的在线编辑入口）；B 主区开关改读主册自己的能力并明示「不同步」（要改宿主 .vue、复核挂点、加提示）",
+    "测试项目只生成了 B60-1、没有 B60 主底稿，整册页面要从 B60 主底稿进入：任务 13 浏览器抽测前要在测试项目补生成 B60",
+    "真实项目上 2026-09 的旧代表示（重药安徽 B60-1）冻结的是旧模板 / 旧契约，按新契约注册时摘要不一致即 fail closed，未重投影（不写真实项目）",
+    "同型排查：generate_task60_f2_word_contracts.py 的 write_text 同样未指定 newline，本批未改"
+  ]
+}

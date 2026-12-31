@@ -23,7 +23,6 @@ from app.services.workpaper_sync.contracts import load_contract
 
 #: 有 store、未声明空载荷的现存入口（各自在第一期 T1 批次里处理）。
 _EMPTY_PAYLOAD_EXEMPT = frozenset({
-    "xlsx/b60/gt-b60-bundle",
     "xlsx/gt-e1-monetary-fund",
 })
 

@@ -1,0 +1,24 @@
+{
+  "candidate_count": 1,
+  "counts": {
+    "runtime_ready": 1
+  },
+  "database_mutated": false,
+  "entries_filter": [
+    "xlsx/b60/gt-b60-bundle"
+  ],
+  "manifest_digest": "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538",
+  "meaning": "runtime_ready 只证明目标 representation 上 adapter/bundle/contract 可注册，不等于验收完成",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "real_onlyoffice_executed": false,
+  "results": [
+    {
+      "adapter_id": "b60.hour_budget",
+      "bundle_sha256": "1d78820bbbe079f8a2e9f01ab34b482909a781423452ce715de6032e350069b4",
+      "entry_id": "xlsx/b60/gt-b60-bundle",
+      "verdict": "runtime_ready"
+    }
+  ],
+  "schema_version": "pending-entry-runtime-readiness:v1",
+  "source_digest": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29"
+}

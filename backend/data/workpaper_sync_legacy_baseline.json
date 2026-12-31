@@ -1,5 +1,5 @@
 {
-  "baseline_digest": "f673a7acf7254dfb452bd2b946a9b810ca8caf1735b964a02c7f05988b83487f",
+  "baseline_digest": "b51d9673a480ae7d1f1e0ed3aacad73683d2dbf4a5794ee8798299f38d7fd58e",
   "entries": [
     {
       "capability": null,
@@ -364,7 +364,7 @@
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
         "html_reload_only",
         "missing_adapter",
@@ -9591,7 +9591,7 @@
       }
     }
   ],
-  "manifest_digest": "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4",
+  "manifest_digest": "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538",
   "schema_version": 1,
   "source_digest": "aef85241d0f36592f9705c74858b04a7dff8f57c841c166267e539d122c2ad95",
   "stats": {

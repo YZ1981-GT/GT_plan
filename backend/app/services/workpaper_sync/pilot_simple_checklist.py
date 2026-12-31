@@ -203,15 +203,15 @@ PILOT_ENTRY_ID: Final[str] = "xlsx/b60/gt-b60-bundle"
 #: adapter_id == contract_id == 契约文件名（registry RG-4 双向锁死）。
 PILOT_ADAPTER_ID: Final[str] = "b60.hour_budget"
 
-#: matcher 的 wp_code 集合 —— 取自本 entry 的 `wp_match.wp_code_patterns`。
-PILOT_WP_CODES: Final[frozenset[str]] = frozenset({"B60", "B60B"})
+#: matcher 的 wp_code 集合 —— 取自本 entry 的 `wp_match.wp_code_patterns`（wp_code 裁决表：B60-1；原 {B60, B60B} 是文件名启发式）。
+PILOT_WP_CODES: Final[frozenset[str]] = frozenset({"B60-1"})
 
 #: `backend/wp_templates/` 下的权威模板（唯一载体）。
 TEMPLATE_RELATIVE_PATH: Final[str] = "B/B60-1 审计项目工时预算与控制表.xlsx"
 
-#: 权威模板字节哨兵（Requirement 9.9：`backend/wp_templates/` 运行时只读）。
+#: 权威模板字节哨兵（Requirement 9.9：运行时只读）；2027-01-01 删断链外部关系后的值，净化前 65154146…（第一期验收任务 11）。
 TEMPLATE_SHA256: Final[str] = (
-    "65154146ed3b88a3c2908e064ceb29b6bc73e842559934cbaf2b6893421bd0b0"
+    "8aa8ae2423dfcdedfff7d2e0108a0c3f3e54153722683cc9fd46bf4e219cc3df"
 )
 
 #: 受管 sheet 的真实 tab 名（构建期选择器；运行时定位一律走 identity 锚点）。
@@ -231,7 +231,7 @@ META_TABLE_KEY: Final[str] = "hour_budget_meta"
 #: （本文件卡行数门）。🔴 必须 re-export：`oo_to_html` 读 `bridge.STORE_ITEM_ID` /
 #: `getattr(bridge, plan.merge_rows_fn)`，而 bridge 就是本模块。
 from app.services.workpaper_sync.pilot_b60_store_merge import (  # noqa: E402
-    ROW_IDENTITY_STORE_KEY, STORE_ITEM_ID, html_store_payload,
+    EMPTY_STORE_PAYLOAD, ROW_IDENTITY_STORE_KEY, STORE_ITEM_ID, build_store_projection, html_store_payload,
     merge_projection_into_store_rows,
 )
 
@@ -421,11 +421,11 @@ def _template_index_wp_codes() -> set[str]:
         payload = json.loads(INDEX_FILE.read_text(encoding="utf-8"))
     except OSError as exc:
         raise PilotSelectionError(f"模板索引不可读: {INDEX_FILE}: {exc}") from exc
-    return {
-        str(row.get("wp_code") or "")
-        for row in payload.get("files") or []
-        if str(row.get("relative_path") or "").lower().endswith(".xlsx")
-    }
+    codes: set[str] = set()
+    for row in payload.get("files") or []:  # 索引 wp_code 是码族（B60-1 工时表记在 B60 下），文件名首段才是本册编码
+        if str(row.get("relative_path") or "").lower().endswith(".xlsx"):
+            codes.update({str(row.get("wp_code") or ""), str(row.get("filename") or "").split(" ", 1)[0]})
+    return codes
 
 
 # ═══════════════════════════════════════════════════════════════════════════

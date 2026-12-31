@@ -1,0 +1,75 @@
+{
+  "adapter_id": "b60.hour_budget",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "de0a8376ff8c89cceb8b9e9fead6cb849a692cd9c9359bc44a558222721b460c",
+    "bundle_sha256": "1d78820bbbe079f8a2e9f01ab34b482909a781423452ce715de6032e350069b4",
+    "contract": "8288361b658d35a590a07122355c31f348d153ba3f4a2b92a2f85ae2cd2dd629",
+    "generation": 1,
+    "instrumentation": "1f271e4cd9b7fb81d57c94a0650a3e24dd846f8ca5b579adb10d38a61ab28a90",
+    "representation_id": "f876b6f8-6770-42bd-bc03-d8e6ab2f573c",
+    "template": "c8cdf0ce9937a354e86319909f59f4aef631f4d562ea29a1ed6314d006e722a2"
+  },
+  "entry_id": "xlsx/b60/gt-b60-bundle",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "f876b6f8-6770-42bd-bc03-d8e6ab2f573c",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T20:45:17.255629+00:00",
+  "mutated_field_count": 22,
+  "mutated_fields_sample": [
+    "hour_budget_meta/entity_name",
+    "hour_budget_meta/accounting_period",
+    "hour_budget_meta/preparer",
+    "hour_budget_meta/reviewer",
+    "hour_budget_meta/prepared_on",
+    "hour_budget_meta/reviewed_on",
+    "hour_budget_rows/de291296-b1de-5923-94c3-982ad3633d91/grade",
+    "hour_budget_rows/de291296-b1de-5923-94c3-982ad3633d91/member_name",
+    "hour_budget_rows/de291296-b1de-5923-94c3-982ad3633d91/budget_execution_hours",
+    "hour_budget_rows/de291296-b1de-5923-94c3-982ad3633d91/budget_review_hours",
+    "hour_budget_rows/de291296-b1de-5923-94c3-982ad3633d91/hourly_rate",
+    "hour_budget_rows/de291296-b1de-5923-94c3-982ad3633d91/actual_execution_hours",
+    "hour_budget_rows/de291296-b1de-5923-94c3-982ad3633d91/actual_review_hours",
+    "hour_budget_rows/de291296-b1de-5923-94c3-982ad3633d91/variance_note",
+    "hour_budget_rows/8bff3646-30a7-5a7a-b689-a75db8b4639b/grade",
+    "hour_budget_rows/8bff3646-30a7-5a7a-b689-a75db8b4639b/member_name",
+    "hour_budget_rows/8bff3646-30a7-5a7a-b689-a75db8b4639b/budget_execution_hours",
+    "hour_budget_rows/8bff3646-30a7-5a7a-b689-a75db8b4639b/budget_review_hours",
+    "hour_budget_rows/8bff3646-30a7-5a7a-b689-a75db8b4639b/hourly_rate",
+    "hour_budget_rows/8bff3646-30a7-5a7a-b689-a75db8b4639b/actual_execution_hours"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "fa851347ea97f7203ee3f30d820f7bd5d855c5e1",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "hour_budget_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "B60-1",
+  "wp_id": "79693daf-3deb-48fe-ad13-e478bcb41ecf"
+}

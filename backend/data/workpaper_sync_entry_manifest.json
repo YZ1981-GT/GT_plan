@@ -945,13 +945,13 @@
       "adapter_id": null,
       "adjudication_source": null,
       "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
+      "canonical_resolver": "workpaper_sync_published_representation",
       "capability": null,
-      "capability_target": "single_onlyoffice",
+      "capability_target": "bidirectional",
       "capability_target_blocked_by": [
-        "html_counterpart_investigation"
+        "per_entry_definition_runtime_and_evidence"
       ],
-      "capability_verdict_stage": "counterpart_pending",
+      "capability_verdict_stage": "definition_producer_pending",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/b60/gt-b60-bundle",
@@ -967,11 +967,13 @@
         "review_status": "source_inventory_reviewed"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
-      "html_counterpart_source_refs": [],
-      "html_counterpart_verdict": null,
-      "html_store": "unresolved",
+      "html_counterpart_source_refs": [
+        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue"
+      ],
+      "html_counterpart_verdict": "exists",
+      "html_store": "checklist_responses_b60_hour_budget_rows",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
@@ -1130,9 +1132,9 @@
       "adjudication_state": "inherited",
       "canonical_resolver": "legacy_sheet_onlyoffice_router",
       "capability": null,
-      "capability_target": "single_onlyoffice",
+      "capability_target": "bidirectional",
       "capability_target_blocked_by": [
-        "html_counterpart_investigation"
+        "per_entry_definition_runtime_and_evidence"
       ],
       "capability_verdict_stage": "inherited_parent_pending",
       "document_type": "xlsx",
@@ -1151,8 +1153,10 @@
         "review_status": "source_inventory_reviewed"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/b60/GtB60DocxPane.vue",
-      "html_counterpart_source_refs": [],
-      "html_counterpart_verdict": null,
+      "html_counterpart_source_refs": [
+        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue"
+      ],
+      "html_counterpart_verdict": "exists",
       "html_store": "unresolved",
       "independent_entry": false,
       "migration_state": "parent_duplicate",
@@ -36834,8 +36838,8 @@
       }
     }
   ],
-  "manifest_digest": "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4",
-  "overlay_digest": "e257187c4dff47ed0ad2305db98fcf1f1b95cc9020e3f1e861091b9a86b2fe78",
+  "manifest_digest": "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538",
+  "overlay_digest": "a532ac1ace14cd6cc4ac2859441232a1f1a8d79734d2990caca7e53950da2b22",
   "profile_source_digest": "4d38c7275659ccb7e1e481e6886a0d319b2ac243e5514ca1b687f637b56cfa14",
   "schema_version": 1,
   "source_digest": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29",
@@ -36856,7 +36860,7 @@
     "entry_count": 197,
     "host_count": 196,
     "independent_entry_count": 145,
-    "legacy_fake_bidirectional_count": 59,
+    "legacy_fake_bidirectional_count": 58,
     "mount_count": 339,
     "parent_duplicate_count": 52,
     "room_model_counts": {

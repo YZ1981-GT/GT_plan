@@ -72,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.apply:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(rendered, encoding="utf-8")
+        path.write_text(rendered, encoding="utf-8", newline="\n")  # 契约强制 LF（.gitattributes），Windows 默认会写 CRLF
         print(f"[pilot-contract] written {path.relative_to(_REPO)}")
         return 0
 

@@ -1,0 +1,10 @@
+{
+  "schema_version": "phase1-structure-precheck:v1",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "results": {
+    "xlsx/b60/gt-b60-bundle": {
+      "rc": 0,
+      "state": "already_consistent"
+    }
+  }
+}
