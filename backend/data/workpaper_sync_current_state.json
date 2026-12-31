@@ -4552,9 +4552,9 @@
       "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-12', 'BP-2', 'BP-3', 'BP-4', 'BP-5', 'BP-7', 'BP-8']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
     }
   ],
-  "manifest_digest": "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1",
-  "overlay_digest": "fb6e9afd46a0e8e73ec13cd94dc9f882ee4364df1fc3c2458fc6407d5ca330fd",
-  "report_digest": "877380f996e12534f165812b002c7fd0b5a61dcf8d75338fd98dd47ab04a0278",
+  "manifest_digest": "8b8932a91c8c8f8d5de1c531bce3761c0504be52404a885a230db37925a05ea5",
+  "overlay_digest": "70cbc89de28bd751ea6dc304b86ab0f219aacd190c14f411b1f2118ec42687e2",
+  "report_digest": "578aaf8b293234fba343bb919033931ec40cd2a0ce0d133b60fd9a80d1799935",
   "runtime_scope": {
     "database_queried": false,
     "meaning": "runtime_readiness/acceptance_state are unknown, not failed or passed",
@@ -4562,7 +4562,7 @@
   },
   "schema_version": "workpaper-sync-current-state:v1",
   "snapshot_date": "2026-12-14",
-  "source_digest": "b13c406ec850b7ce30e9ea57ec9121a88c2f99e413c30c1240d38f8bc6bd8872",
+  "source_digest": "00cd3ea6490a59a9bbfe9855de782b59d9244a5103b0e8a669e4bedbb4e6ec85",
   "source_review_ref": ".kiro/specs/_archive/206-formula-center-generalization-and-coverage/evidence/source-digest-review-2026-12-14-ci-closure.json",
   "spec": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure",
   "wp_code_adjudication_digest": "4e3e43d80412f087f378c42913787c056c95221f7e255892378f51a2b7d49e47"

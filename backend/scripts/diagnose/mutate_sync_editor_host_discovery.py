@@ -56,16 +56,29 @@ MUTATIONS: tuple[Mutation, ...] = (
     Mutation(
         id="M01",
         path=MJS,
-        anchor="  ['workpapersynceditorhost', {",
-        replacement="  ['DISABLED_BY_MUTATION_workpapersynceditorhost', {",
+        anchor=(
+            "  ['workpapersynceditorhost', {\n"
+            "    component: 'WorkpaperSyncEditorHost',\n"
+            "    canonicalFile: 'audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue',\n"
+            "    documentType: null,\n"
+            "  }],\n"
+        ),
+        replacement="  // MUTATION: 同步载体已从白名单摘掉\n",
         why=(
             "把同步载体从发现器白名单里摘掉 ⇒ 缺口本体判据必须打红。"
             "🔴 **首版把 want 指向读磁盘 manifest 的那条，实测 GREEN** —— 因为改发现器"
             "在产物重生成之前不改变磁盘产物，判据还在看旧事实。这暴露的是**判据缺口**"
             "而不是变异无效，故新增了接活事实的 `TestTheInvariantHoldsOnLiveFacts`，"
             "want 改指它（它现跑发现器 + 在内存重算 manifest）。"
+            "🔴 2026-12-31：原锚点只改 TARGETS 的 Map 键，可发现器对 import 进来的挂点按"
+            "`canonicalFile` 认组件（`collectBindings`），键只管没写 import 的全局标签 ⇒ "
+            "变异不改变发现结果（实测 20 passed）。此前测试文件本身是红的，把这条等价变异"
+            "掩盖了。只改 `canonicalFile` 又会经全局标签照样发现、红在「源码文件不存在」"
+            "（WRONG-RED）。现在整条白名单项删掉：活事实重算时复核过的同步载体 override "
+            "全部对不上挂点，生成器按设计报 stale（与 2026-09-30 缺口的原始失效形态相同）。"
         ),
         want="TestTheInvariantHoldsOnLiveFacts",
+        must_contain="stale overlay overrides",
     ),
     Mutation(
         id="M02",
@@ -99,12 +112,14 @@ MUTATIONS: tuple[Mutation, ...] = (
     Mutation(
         id="M05",
         path=OVERLAY,
-        anchor='"canonical_resolver": "sync_bridge_editor_host"',
+        anchor='"canonical_resolver": "sync_bridge_room_service"',
         replacement='"canonical_resolver": "legacy_sheet_onlyoffice_router"',
         why=(
             "把新组件默认 resolver 改成 legacy 的 ⇒ 「仅同步载体 entry 用同步 resolver」必红。"
             "🔴 同 M01：首版 want 指向读磁盘的那条、实测 GREEN（改 overlay 不改磁盘产物）；"
             "改指接活事实的 `…_on_live_facts` 版本。"
+            "锚点随 `ae318ce9d`（默认 resolver 改为 room service）更新；旧锚点"
+            "`sync_bridge_editor_host` 命中 0 次，变异一直没跑起来。"
         ),
         want="TestTheInvariantHoldsOnLiveFacts::test_only_sync_host_entries_use_the_sync_resolver_on_live_facts",
     ),
@@ -155,6 +170,11 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _in_file_newlines(raw: bytes, value: str) -> str:
+    """多行锚点 / 替换文本按 `\\n` 书写；目标文件是 CRLF 时换算，否则 CRLF 文件永远命中 0 次。"""
+    return value.replace("\n", "\r\n") if b"\r\n" in raw else value
+
+
 def check_anchors() -> int:
     bad = 0
     for mutation in MUTATIONS:
@@ -163,8 +183,9 @@ def check_anchors() -> int:
             print(f"  !! {mutation.id} 文件不存在：{mutation.path}")
             bad += 1
             continue
-        text = target.read_bytes().decode("utf-8")
-        hits = text.count(mutation.anchor)
+        raw = target.read_bytes()
+        text = raw.decode("utf-8")
+        hits = text.count(_in_file_newlines(raw, mutation.anchor))
         flag = "OK " if hits == 1 else "!! "
         if hits != 1:
             bad += 1
@@ -228,10 +249,11 @@ def run(selected: set[str]) -> int:
     try:
         for mutation in chosen:
             target = ROOT / mutation.path
-            text = target.read_bytes().decode("utf-8")
-            assert text.count(mutation.anchor) == 1, f"{mutation.id} 锚点不唯一"
-            newline = "\r\n" if target.read_bytes().count(b"\r\n") else "\n"
-            mutated = text.replace(mutation.anchor, mutation.replacement, 1)
+            raw = target.read_bytes()
+            text = raw.decode("utf-8")
+            anchor = _in_file_newlines(raw, mutation.anchor)
+            assert text.count(anchor) == 1, f"{mutation.id} 锚点不唯一"
+            mutated = text.replace(anchor, _in_file_newlines(raw, mutation.replacement), 1)
             assert mutated != text
             target.write_bytes(mutated.encode("utf-8"))
             assert sha(target) != before[mutation.path], f"{mutation.id} 写入未生效"

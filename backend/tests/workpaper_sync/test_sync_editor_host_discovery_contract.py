@@ -43,6 +43,10 @@ _LEGACY_COMPONENTS: dict[str, str] = {
     "WorkpaperWordEditor": "docx",
 }
 _SYNC_HOST = "WorkpaperSyncEditorHost"
+#: 同步载体的复核默认 resolver（overlay `defaults_by_component.WorkpaperSyncEditorHost`，
+#: `ae318ce9d` 起是 room service）。🔴 刻意写成字面量、不从 overlay 读：M05 变异改的正是
+#: overlay 里这个默认值，判据若跟着 overlay 走就永远绿。
+_SYNC_HOST_RESOLVER = "sync_bridge_room_service"
 
 #: `GtEntrySyncCapabilityNotice entry-id="…"` 的静态字面量（L2 信号）。
 _ENTRY_ID_ATTR = re.compile(
@@ -279,12 +283,23 @@ class TestManifestStatsAreSelfConsistent:
 
     @staticmethod
     def _recount(manifest: dict) -> dict[str, object]:
+        """独立现算 stats。
+
+        2026-11-01（`eaa655686`）起 entry 可以没有终态能力（`capability=None`）：独立 entry
+        停在待裁决、父级副本继承父级。`capability_counts` 只数已裁决的，待裁决的独立
+        entry 另记 `unadjudicated_count`。
+        """
         entries = manifest.get("entries") or []
         return {
             "entry_count": len(entries),
-            "capability_counts": dict(sorted(Counter(e.get("capability") for e in entries).items())),
+            "capability_counts": dict(sorted(Counter(
+                e.get("capability") for e in entries if e.get("capability") is not None
+            ).items())),
             "independent_entry_count": sum(1 for e in entries if e.get("independent_entry")),
             "parent_duplicate_count": sum(1 for e in entries if e.get("parent_entry_id") is not None),
+            "unadjudicated_count": sum(
+                1 for e in entries if e.get("independent_entry") and e.get("capability") is None
+            ),
         }
 
     def test_declared_stats_equal_the_recomputed_stats(self) -> None:
@@ -292,6 +307,14 @@ class TestManifestStatsAreSelfConsistent:
         stats = man.get("stats") or {}
         actual = self._recount(man)
         assert actual["entry_count"] > 0, "entries 为空 ⇒ 本判据成了空分母"
+        # 没有终态能力只允许两种来源：独立 entry 待裁决，或父级副本继承父级。
+        for entry in man.get("entries") or []:
+            if entry.get("capability") is not None:
+                continue
+            state = (bool(entry.get("independent_entry")), entry.get("adjudication_state"))
+            assert state in {(True, "pending"), (False, "inherited")}, (
+                f"{entry.get('entry_id')}: capability=None 却是 {state} ⇒ 漏裁决或状态写错"
+            )
         mismatches = {
             key: (stats.get(key), value)
             for key, value in actual.items()
@@ -330,6 +353,12 @@ class TestManifestStatsAreSelfConsistent:
         man2["stats"]["capability_counts"][first] = caps[first] + 1
         assert self._recount(man2)["capability_counts"] != man2["stats"]["capability_counts"], (
             "改了 capability_counts 之后现算仍相等 ⇒ 口径失效"
+        )
+
+        man3 = copy.deepcopy(_manifest())
+        man3["stats"]["unadjudicated_count"] = int(before["unadjudicated_count"]) + 1
+        assert self._recount(man3)["unadjudicated_count"] != man3["stats"]["unadjudicated_count"], (
+            "改了 unadjudicated_count 之后现算仍相等 ⇒ 口径失效"
         )
 
 
@@ -413,13 +442,32 @@ class TestEntryDerivationIsCorrect:
             f"  只在 manifest 里: {sorted(flagged - hosts)[:8]}\n"
             f"  只在源码里      : {sorted(hosts - flagged)[:8]}"
         )
+        # overlay `supplemental_entries` 加进来的逻辑 entry 不复制物理挂载点（同一物理
+        # 宿主承载多个工作簿）：它们的挂载组件为空，且必须恰好是 overlay 复核过的那几条。
+        supplemental_ids = {
+            str(rule.get("entry_id")) for rule in _overlay().get("supplemental_entries") or []
+        }
+        mountless = set()
         for entry in man.get("entries") or []:
             components = entry.get("mount_components")
-            assert isinstance(components, list) and components, entry.get("entry_id")
+            assert isinstance(components, list), entry.get("entry_id")
+            if not components:
+                mountless.add(str(entry.get("entry_id")))
+                assert entry.get("mounts") == [], entry.get("entry_id")
+                assert entry.get("sync_editor_host_mounted") is False, entry.get("entry_id")
+                assert (entry.get("profile_source") or {}).get("kind") == "supplemental_entry", (
+                    entry.get("entry_id")
+                )
+                continue
             assert components == sorted(components), f"{entry.get('entry_id')} 未排序"
             actual = sorted({str(m.get("component")) for m in entry.get("mounts") or []})
             assert components == actual, (entry.get("entry_id"), components, actual)
             assert entry.get("sync_editor_host_mounted") is (_SYNC_HOST in components)
+        assert mountless == supplemental_ids, (
+            "无挂载组件的 entry 与 overlay 复核过的补充 entry 不一致："
+            f"只在清册 {sorted(mountless - supplemental_ids)}，只在 overlay "
+            f"{sorted(supplemental_ids - mountless)}"
+        )
 
     def test_dual_mount_entries_took_no_capability_churn(
         self, live_manifest_pair: tuple[dict, dict]
@@ -516,7 +564,7 @@ class TestEntryDerivationIsCorrect:
             "本判据退化为恒真式"
         )
         resolvers = {str(e.get("canonical_resolver") or "") for e in from_default}
-        assert resolvers == {"sync_bridge_editor_host"}, (
+        assert resolvers == {_SYNC_HOST_RESOLVER}, (
             f"取默认值的「仅同步载体」entry 其 canonical_resolver 现算为 {sorted(resolvers)} "
             "—— 新组件默认值未生效"
         )
@@ -528,21 +576,37 @@ def test_the_a51_adjudication_is_redeemable_again() -> None:
     2026-09-30 该裁决曾因发现契约缺口而不可兑现（宿主已删 legacy 标签 ⇒ entry 不存在
     ⇒ 生成器报 `stale overlay overrides`，manifest **任何人都无法重生成**），被迫移入
     `deferred_overrides`。缺口修好后它必须回到 `overrides` 并真正落到 manifest。
+
+    🔴 「落到 manifest」的含义在 2026-11-01（`eaa655686`）之后变了：override 声明的
+    `bidirectional` 只是目标，终态还要过 abcs 切片的双判据门。a51 的阻断项（BP-*）未清，
+    所以它如实停在待裁决、没有 adapter —— 原判据要求 `capability=bidirectional` +
+    `adapter_id=a51.cashflow_audit`，等于要求绕过双判据门。现在断言的是：override 进了
+    清册（resolver 生效、目标能力与 override 一致），终态如实待裁决且写明阻断项。
     """
     overlay = _overlay()
     assert not (overlay.get("deferred_overrides") or []), (
         "`deferred_overrides` 非空 ⇒ 仍有裁决因发现契约缺口而不可兑现"
     )
-    globs = {str(o.get("file_glob")) for o in overlay.get("overrides") or []}
     a51_host = _WP_REL + "GtA51CashflowAudit.vue"
-    assert a51_host in globs, "a51 裁决不在 overrides 里"
+    overrides = [o for o in overlay.get("overrides") or [] if o.get("file_glob") == a51_host]
+    assert len(overrides) == 1, "a51 裁决不在 overrides 里（或重复）"
+    override = overrides[0]
 
     entries = {str(e.get("entry_id")): e for e in _manifest().get("entries") or []}
     entry = entries.get("xlsx/gt-a51-cashflow-audit")
     assert entry is not None, "a51 的 entry 仍不在 manifest 里 ⇒ 缺口未真正闭合"
-    assert entry.get("capability") == "bidirectional", entry.get("capability")
-    assert entry.get("adapter_id") == "a51.cashflow_audit", entry.get("adapter_id")
     assert entry.get("mount_components") == [_SYNC_HOST], entry.get("mount_components")
+    # override 真的生效：resolver 是 override 写的，不是同步载体的默认值。
+    assert override.get("canonical_resolver") != _SYNC_HOST_RESOLVER, "前提不成立"
+    assert entry.get("canonical_resolver") == override.get("canonical_resolver")
+    assert entry.get("html_store") == override.get("html_store")
+    # 终态：目标能力与 override 一致，阻断项未清 ⇒ 如实待裁决、无 adapter。
+    assert entry.get("capability_target") == override.get("capability") == "bidirectional"
+    assert entry.get("capability_target_blocked_by"), "待裁决却没写阻断项 ⇒ 无从知道还差什么"
+    assert entry.get("capability") is None, entry.get("capability")
+    assert entry.get("adjudication_state") == "pending"
+    assert entry.get("adjudication_source") == "workpaper_sync_abcs_cycle_manifest_slice.json"
+    assert entry.get("adapter_id") is None, entry.get("adapter_id")
 
 
 # ═══ 六、把不变量接到**活事实**上（变异实测暴露的判据缺口）═════════════════
@@ -680,7 +744,7 @@ class TestTheInvariantHoldsOnLiveFacts:
         ]
         assert solo, "没有「仅同步载体且取默认值」的 entry ⇒ 新组件默认值无实测对象"
         resolvers = {str(e.get("canonical_resolver") or "") for e in solo}
-        assert resolvers == {"sync_bridge_editor_host"}, (
+        assert resolvers == {_SYNC_HOST_RESOLVER}, (
             f"取默认值的「仅同步载体」entry 其 canonical_resolver 现算为 {sorted(resolvers)} "
             "—— 新组件默认值未生效"
         )

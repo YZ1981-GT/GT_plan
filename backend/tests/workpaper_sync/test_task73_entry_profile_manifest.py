@@ -27,55 +27,40 @@ Task 1 写 `editable`，`entry_profile.PROFILE_KEYS` 与 V151 列名写 `editabi
 **取 `editability`（三值封闭域）**：它同时是 DB 列名与 Python 枚举名，且比布尔多带
 `readonly` / `unreachable` 两个真实状态；AC 12.12 用到的布尔 `editable` 由
 `EntryProfile.editable` 单点派生。本文件断言磁盘上**只有一种拼写**。
+
+## 文件拆分（行数门，2026-12-31）
+
+第 5、6 节（RG-15/16/17 跑在真实 manifest 上、闭合门接线）移到
+`test_task73_cross_rules_real_manifest.py`；共用常量与独立推导移到
+`_test_task73_manifest_support.py`。
 """
 
 from __future__ import annotations
 
 import copy
-import importlib.util
 import json
-import os
 import re
-import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import pytest
 
-_REPO = Path(__file__).resolve().parents[3]
-_BACKEND = _REPO / "backend"
-if str(_BACKEND) not in sys.path:
-    sys.path.insert(0, str(_BACKEND))
-os.environ.setdefault("DB_DISABLE_SSL", "True")
-
-from app.services.workpaper_sync import entry_profile as EP  # noqa: E402
-from app.services.workpaper_sync import entry_source_facts as F  # noqa: E402
-from app.services.workpaper_sync.adapters import registry as RG  # noqa: E402
-
-_MANIFEST_PATH = _BACKEND / "data" / "workpaper_sync_entry_manifest.json"
-_OVERLAY_PATH = _BACKEND / "data" / "workpaper_sync_entry_overlay.json"
-_GENERATOR_PATH = _BACKEND / "scripts" / "gen" / "generate_workpaper_sync_manifest.py"
-_CLOSURE_PATH = _BACKEND / "scripts" / "check" / "check_workpaper_sync_closure.py"
-_V151 = _BACKEND / "migrations" / "V151__workpaper_sync_content_application_bundle_scope.sql"
-_FRONTEND_PROJECTION = (
-    _REPO
-    / "audit-platform"
-    / "frontend"
-    / "src"
-    / "components"
-    / "workpaper"
-    / "sync"
-    / "workpaperSyncManifest.generated.ts"
+from tests.workpaper_sync._test_task73_manifest_support import (  # noqa: E402
+    EP,
+    F,
+    _REPO,
+    _MANIFEST_PATH,
+    _OVERLAY_PATH,
+    _GENERATOR_PATH,
+    _V151,
+    _FRONTEND_PROJECTION,
+    _load,
+    _is_supplemental,
+    _independent_adjudicated,
+    _observable_independent,
+    _assert_supplemental_entries_stay_pending,
 )
-
-
-def _load(path: Path, name: str) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 @pytest.fixture(scope="module")
@@ -97,109 +82,6 @@ def generator() -> ModuleType:
 def discovery(generator: ModuleType) -> dict[str, Any]:
     """Node AST 发现只跑一次（每次调用都会 spawn node）。"""
     return generator.discover_source()
-
-
-@pytest.fixture(scope="module")
-def closure_gate() -> ModuleType:
-    return _load(_CLOSURE_PATH, "task73_closure_gate")
-
-
-def _observer(entry: dict[str, Any]) -> RG.ObservedEntryFacts:
-    return RG.ObservedEntryFacts(
-        descriptor=F.observe_descriptor_facts(entry), room=F.observe_room_facts(entry)
-    )
-
-
-def _independent_reachable(manifest: dict[str, Any]) -> list[dict[str, Any]]:
-    return [
-        entry
-        for entry in manifest["entries"]
-        if entry.get("independent_entry") and entry.get("capability") != "unreachable"
-    ]
-
-
-def _mtime_coupled_observer(entry: dict[str, Any]) -> RG.ObservedEntryFacts:
-    """descriptor 合规 + room 事实带 mtime 耦合的**合成**观察器。
-
-    用途只有一个：单独证明 RG-17 还在 `build_report` 里被调用。RG-15/16 今天在真实数据上
-    各有反例，所以「它们从报告里消失」会被漂移集合等式抓到；RG-17 已被 Task 21 清零
-    （真实反例 0 条），等式判据对它失效 —— 摘掉 RG-17 也不会改变报告。喂一份非合规的
-    合成 room 事实就能把这条覆盖补回来，而且**不需要生产存在缺陷**。
-    """
-    capability = EP.capability_of(entry)
-    room_model = EP.RoomModel(entry["room_model"])
-    return RG.ObservedEntryFacts(
-        descriptor=EP.DescriptorFacts(
-            mode=EP.DescriptorMode(capability.value), exposes_mode_switch=False
-        ),
-        room=EP.RoomFacts(
-            shared_doc_key=room_model is EP.RoomModel.shared,
-            doc_key_includes_mtime=True,
-            participant_lease=room_model is not EP.RoomModel.none,
-        ),
-    )
-
-
-def _layered_drift(
-    manifest: dict[str, Any],
-) -> tuple[dict[str, str], dict[str, set[str]], int]:
-    """独立重算「`build_report` 应当报出的 profile 漂移」，按 RG-15 → RG-16 → RG-17 分层。
-
-    刻意**不读** `report.profile_drift`：本函数是那个值的独立期望来源。逐 entry 取**首个**
-    失败层（与 `build_report` 的短路顺序一致），所以三个分桶互斥、`reasons` 里的消息可与
-    报告逐字比对 —— 某一层被摘掉、多出一层、或规则先后顺序变了都会打红。
-
-    返回 `(reasons, layers, evaluated)`；`evaluated` 供非空性判据用（判据的非空性必须
-    落在「评估了多少条」，不能落在「有多少条红」）。
-    """
-    reasons: dict[str, str] = {}
-    layers: dict[str, set[str]] = {"rg15": set(), "rg16": set(), "rg17": set()}
-    evaluated = 0
-    for entry in _independent_reachable(manifest):
-        entry_id = entry["entry_id"]
-        evaluated += 1
-        profile = EP.extract_entry_profile(entry)
-        capability = EP.capability_of(entry)
-        try:
-            EP.assert_profile_consistent_with_capability(profile, capability)
-        except EP.EntryProfileDriftError as exc:
-            layers["rg15"].add(entry_id)
-            reasons[entry_id] = str(exc)
-            continue
-        descriptor = F.observe_descriptor_facts(entry)
-        assert descriptor is not None, (
-            f"{entry_id}: 可达 entry 观察不出 descriptor —— `build_report` 会走它自己那条"
-            "「产不出 descriptor 事实」的 raise，本推导的分层就与报告对不上了"
-        )
-        try:
-            EP.assert_profile_consistent_with_descriptor(profile, capability, descriptor)
-        except EP.EntryProfileDriftError as exc:
-            layers["rg16"].add(entry_id)
-            reasons[entry_id] = str(exc)
-            continue
-        try:
-            EP.assert_profile_consistent_with_room(profile, F.observe_room_facts(entry))
-        except EP.EntryProfileDriftError as exc:
-            layers["rg17"].add(entry_id)
-            reasons[entry_id] = str(exc)
-    return reasons, layers, evaluated
-
-
-def _synthetic_profile(room_model: EP.RoomModel) -> EP.EntryProfile:
-    """构造一条**合成** profile。RG-17 的分支只看 `room_model`，其余字段给稳定占位。
-
-    刻意不从真实 manifest 取：分支存活性判据不得依赖真实数据当下的取值 —— 那正是
-    「守卫要求生产保持破损」的来源。
-    """
-    profile_id = f"synthetic.rg17.{room_model.value}.v1"
-    return EP.EntryProfile(
-        entry_id=f"synthetic/rg17-{room_model.value}",
-        editability=EP.Editability.editable,
-        room_model=room_model,
-        scenario_profile=EP.ScenarioProfile(
-            profile_id=profile_id, payload={"profile_id": profile_id}
-        ),
-    )
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -291,8 +173,25 @@ class TestProfileFieldsExistOnEveryEntry:
             for name, value in vars(F).items()
             if name.startswith("FACT_") and isinstance(value, str)
         }
+        by_id = {entry["entry_id"]: entry for entry in manifest["entries"]}
+        checked = 0
         for entry in manifest["entries"]:
             source = entry["profile_source"]
+            if _is_supplemental(entry):
+                # 补充 entry 没有自己的挂载点，provenance 是一个指向源 entry 的指针：
+                # 指针必须落在已存在的独立 entry 上，三字段与源 entry 一致，宿主文件存在。
+                base = by_id.get(source["profile_from_entry_id"])
+                assert base is not None and base.get("independent_entry"), (
+                    f"{entry['entry_id']}: 补充 entry 的 profile 来源 "
+                    f"{source['profile_from_entry_id']!r} 不是清册里的独立 entry"
+                )
+                assert not _is_supplemental(base), f"{entry['entry_id']}: 指针不能再指向补充 entry"
+                assert entry["editability"] == base["editability"], entry["entry_id"]
+                assert entry["room_model"] == base["room_model"], entry["entry_id"]
+                assert source["host_path"] == entry["host_path"], entry["entry_id"]
+                assert (_REPO / entry["host_path"]).is_file(), entry["host_path"]
+                continue
+            checked += 1
             assert source["editability_fact"] in fact_codes
             assert source["room_model_fact"] in fact_codes
             assert source["source_refs"], f"entry {entry['entry_id']} 无 source_refs"
@@ -317,6 +216,8 @@ class TestProfileFieldsExistOnEveryEntry:
                     r"bridge\.state\.value|descriptor\.roomId|descriptor\.docKey",
                     target,
                 ), f"provenance {ref} 指向的行与该事实无关: {target.strip()[:90]!r}"
+        assert checked >= 100, f"只核对了 {checked} 条源码 provenance ⇒ 判据被空集掏空"
+        _assert_supplemental_entries_stay_pending(manifest)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -383,11 +284,16 @@ class TestDerivationIsIndependentOfBusinessAdjudication:
         若有人把 `room_model` 写成 `'none' if capability == 'single_html' else 'shared'`，
         RG-15 就永远为真、永远发现不了漂移（假绿第③源）。这里把 overlay 里每个
         capability 都换成另一个合法值重跑生成器：三字段必须逐字节不变。
+
+        `bidirectional` 翻成 `single_html` 而不是 `single_onlyoffice`：已裁决的双向宿主都有
+        HTML 对应面（`html_counterpart_verdict=exists`），生成器按设计拒绝
+        「single_onlyoffice 却有 HTML 对应面」（GtA101 实测）—— 翻成它会在生成阶段就抛，
+        判据根本走不到 profile 比对。
         """
         flip = {
             "single_onlyoffice": "single_html",
             "single_html": "single_onlyoffice",
-            "bidirectional": "single_onlyoffice",
+            "bidirectional": "single_html",
         }
         baseline = generator.build_manifest(discovery, overlay)
         twisted_overlay = copy.deepcopy(overlay)
@@ -516,9 +422,12 @@ class TestDerivationIsIndependentOfBusinessAdjudication:
         违反 RG-17，即要求生产保持破损。那条改写成合成事实之后，本条必须自己站住：
         逐条扫全部独立可达 entry，每条都把裁决翻遍三种取值，并断言三种 room_model 里
         真实存在的那几种都被覆盖到（否则又会退化成单点探针）。
+
+        补充 entry 没有挂载点、观察器无从观察，单独断言它们停在待裁决。
         """
-        reachable = _independent_reachable(manifest)
+        reachable = _observable_independent(manifest)
         assert len(reachable) >= 100, f"只探了 {len(reachable)} 条 ⇒ 判据被空集掏空"
+        _assert_supplemental_entries_stay_pending(manifest)
         covered: set[str] = set()
         for original in reachable:
             entry = copy.deepcopy(original)
@@ -627,18 +536,61 @@ class TestSourceFactsAreObservedNotAssumed:
         expected = F.ROOM_SERVICE_WIRED if wiring else F.ROOM_SERVICE_PENDING
         assert states == {expected}
         assert manifest["stats"]["room_service_state"] == expected
-        for entry in _independent_reachable(manifest)[:5]:
+        for entry in _observable_independent(manifest)[:5]:
             assert F.observe_room_facts(entry).participant_lease is bool(wiring)
 
     def test_unreachable_host_is_derived_from_zero_inbound_references(
-        self, manifest: dict[str, Any]
+        self, manifest: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        """入边为零 ⇒ unreachable；有入边 ⇒ 可达。
+
+        🔴 原判据要求「真实数据里至少还有一个不可达旧桩」—— 那等于禁止把旧桩删干净
+        （Requirement 1.7 要的正是删干净；现在 0 条）。不可达分支改由合成事实证明：取一个
+        真实可达宿主的源码事实，只把入边清空，推导与两个观察器都必须翻到不可达那一侧。
+        """
+        import dataclasses
+
         index = F.frontend_reference_index()
         assert index.scanned_files > 1000, "入边索引扫描面过小 ⇒ 可达性判据不可信"
+
+        probe = next(
+            entry for entry in _independent_adjudicated(manifest) if entry["mounts"]
+        )
+        real = F.host_source_facts(
+            entry_id=probe["entry_id"],
+            host_path=probe["host_path"],
+            document_type=probe["document_type"],
+            mounts=probe["mounts"],
+        )
+        assert real.inbound_references, f"{probe['entry_id']} 本该有入边"
+        reachable_derived = F.derive_entry_profile(real)
+        assert reachable_derived.editability is not EP.Editability.unreachable
+        orphan = dataclasses.replace(real, inbound_references=())
+        derived = F.derive_entry_profile(orphan)
+        assert derived.editability is EP.Editability.unreachable
+        assert derived.room_model is EP.RoomModel.none
+        assert derived.profile_source["editability_fact"] == F.FACT_HOST_UNREACHABLE
+
+        # 观察器侧同样只看入边：清空后 descriptor 消失、room 事实全 False。
+        original = F.host_source_facts
+
+        def without_inbound(**kwargs: Any) -> Any:
+            facts = original(**kwargs)
+            if kwargs.get("host_path") == probe["host_path"]:
+                return dataclasses.replace(facts, inbound_references=())
+            return facts
+
+        assert F.observe_descriptor_facts(probe) is not None
+        monkeypatch.setattr(F, "host_source_facts", without_inbound)
+        assert F.observe_descriptor_facts(probe) is None
+        assert F.observe_room_facts(probe) == EP.RoomFacts(
+            shared_doc_key=False, doc_key_includes_mtime=False, participant_lease=False
+        )
+        monkeypatch.undo()
+
         unreachable = [
             entry for entry in manifest["entries"] if entry["editability"] == "unreachable"
         ]
-        assert unreachable, "至少还有一个不可达旧桩（Requirement 1.7 未清理）"
         for entry in unreachable:
             assert index.inbound(entry["host_path"]) == ()
             assert entry["profile_source"]["editability_fact"] == F.FACT_HOST_UNREACHABLE
@@ -752,376 +704,6 @@ class TestSourceFactsAreObservedNotAssumed:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 5. RG-15/16/17 真的跑在真实 manifest 上，且能红能绿
-# ═══════════════════════════════════════════════════════════════════════════
-
-
-class TestCrossRulesRunAgainstTheRealManifest:
-    def test_report_has_no_missing_profile_and_real_drift(
-        self, manifest: dict[str, Any]
-    ) -> None:
-        """`report.profile_drift` 必须逐条等于**独立重算**的 RG-15/16/17 分层并集。
-
-        🔴 本判据换过形状。原写法是
-        `len(report.profile_drift) == len(_independent_reachable(manifest))`（142 条全红）
-        —— 那个等式只在「RG-17 对每条 entry 都红」时成立，等于**把一个生产缺陷钉成了期望
-        值**：Task 21 接线（doc_key 去 mtime + 逐用户 participant lease）之后它立刻变红，
-        而变红的原因是缺陷被修好了。判据不能要求生产保持破损。
-
-        现在期望值是**推导**出来的：`_layered_drift` 逐 entry 按 RG-15 → RG-16 → RG-17 的
-        短路顺序取首个失败层，再与报告逐条（含原因消息逐字）比对。于是
-
-        * 某一层从 `build_report` 里消失 / 多出一层 / 规则先后顺序变了 ⇒ 打红；
-        * 某一层在真实数据上被修到清零（RG-17 今天就是 0 条）⇒ **不**打红。
-
-        非空性不靠「有多少条红」，靠「评估了多少条 entry」—— 否则下游把 RG-15/16 也修完
-        之后，这条判据又会变成「要求缺陷继续存在」。
-        """
-        registry = RG.WorkpaperSyncAdapterRegistry(manifest=manifest)
-        report = registry.build_report(facts_observer=_observer)
-        assert report.missing_profile == (), "Task 73 之后不应再有缺 profile 的 entry"
-
-        reasons, layers, evaluated = _layered_drift(manifest)
-        assert evaluated == len(_independent_reachable(manifest))
-        assert evaluated >= 100, (
-            f"只评估了 {evaluated} 条 entry ⇒ 判据被空集掏空（vacuous truth）"
-        )
-
-        assert len(set(report.profile_drift)) == len(report.profile_drift), (
-            f"报告里有重复 entry_id（{len(report.profile_drift)} 条 / "
-            f"{len(set(report.profile_drift))} 个唯一值）⇒ 下面的集合等式会把重复吞掉"
-        )
-        # 集合等式而非列表等式：本判据要锁的是「哪几条 entry 漂移」，不是 manifest 里
-        # entry 的排列顺序。写成 `list(...) == sorted(...)` 会顺带把生成器的排序也钉住，
-        # 换个排序就红 —— 那不是这条判据要防的缺陷。重复由上一条单独兜。
-        assert set(report.profile_drift) == set(reasons), (
-            "报告的漂移集合与独立重算的分层并集不符 —— 逐 entry 循环漏了 entry、某一层"
-            f"没跑、或多跑了一层。报告 {len(report.profile_drift)} 条，重算 "
-            f"{len(reasons)} 条（分层 "
-            f"{ {name: len(bucket) for name, bucket in layers.items()} }）"
-        )
-        for entry_id, message in reasons.items():
-            assert report.profile_drift_reasons[entry_id] == message, (
-                f"{entry_id} 的首个漂移原因与重算不符 ⇒ 规则短路顺序变了"
-            )
-            assert entry_id in message, f"{entry_id} 的漂移原因没写出它自己是哪条 entry"
-        assert set(report.profile_drift_reasons) == set(reasons)
-        assert report.blocking_counts["profile_drift"] == len(report.profile_drift)
-
-        # 上面的等式对 RG-15/16 有效（两层今天各有真实反例），但对 RG-17 失效：它已被
-        # Task 21 清零，摘掉它报告也不会变。用合成的 mtime 耦合事实把这条覆盖补回来 ——
-        # 判据因此不要求 RG-17 在真实数据上仍然红。
-        reachable_ids = {entry["entry_id"] for entry in _independent_reachable(manifest)}
-        mtime_report = registry.build_report(facts_observer=_mtime_coupled_observer)
-        assert set(mtime_report.profile_drift) == reachable_ids, (
-            "喂进 mtime 耦合的合成 room 事实后仍有 entry 不漂移 ⇒ RG-17 没被 build_report "
-            "消费（它在真实数据上是 0 条，等式判据抓不到它消失）"
-        )
-        assert {
-            entry_id
-            for entry_id, message in mtime_report.profile_drift_reasons.items()
-            if "mtime" in message
-        } == reachable_ids - layers["rg15"], (
-            "RG-17 的 mtime 分支没有恰好落在「先过了 RG-15」的那批 entry 上 ⇒ 分层短路"
-            "顺序变了"
-        )
-
-    def test_rg15_fires_on_real_entries_whose_capability_contradicts_the_room_facts(
-        self, manifest: dict[str, Any]
-    ) -> None:
-        """capability=single_html 却真的开着 OO room ⇒ 真实漂移（Requirement 1.5）。"""
-        offenders = sorted(
-            entry["entry_id"]
-            for entry in _independent_reachable(manifest)
-            if entry["capability"] == "single_html" and entry["room_model"] != "none"
-        )
-        assert offenders, "没有可用于验证 RG-15 的真实反例 ⇒ 本判据退化"
-        for entry in manifest["entries"]:
-            if entry["entry_id"] not in offenders:
-                continue
-            profile = EP.extract_entry_profile(entry)
-            with pytest.raises(EP.EntryProfileDriftError, match="room_model"):
-                EP.assert_profile_consistent_with_capability(
-                    profile, EP.capability_of(entry)
-                )
-
-    def test_rg16_fires_on_single_capability_hosts_but_not_on_bidirectional(
-        self, manifest: dict[str, Any]
-    ) -> None:
-        """RG-16：**single** capability 的宿主仍暴露 mode-switch UI ⇒ drift；但 **bidirectional**
-        宿主暴露切换 UI 是**合规**的（双向本就该能切换），必须**不**报 drift。
-
-        manifest 经 reviewed overlay 演进出 4 条 bidirectional entry（d2/d4/g7/h1）后，它们同样
-        `exposes_mode_switch=True`。原判据冻结了「所有暴露切换 UI 的都是 single-capability 反例」
-        的旧假设、对每一个都 `raises(EntryProfileDriftError)` ⇒ 命中合规双向时 DID NOT RAISE 而红。
-        改为按 capability 分情形（比原判据更强 —— 既证 RG-16 抓得住真实违规，又证它**不误伤**合规双向）：
-          · single_* + exposes_mode_switch ⇒ 必抛 drift（真实反例，single_hit）
-          · bidirectional + exposes_mode_switch ⇒ 必**不**抛（合规对照，bidir_hit）
-        两组都必须有真实样本，否则本判据退化。
-        """
-        single_hit = 0
-        bidir_hit = 0
-        for entry in _independent_reachable(manifest):
-            descriptor = F.observe_descriptor_facts(entry)
-            assert descriptor is not None
-            if not descriptor.exposes_mode_switch:
-                continue
-            capability = EP.capability_of(entry)
-            profile = EP.extract_entry_profile(entry)
-            if capability == EP.Capability.bidirectional:
-                bidir_hit += 1
-                # 合规：双向宿主暴露切换 UI 不是 drift —— RG-16 必须放行，否则误伤真实双向。
-                EP.assert_profile_consistent_with_descriptor(profile, capability, descriptor)
-            else:
-                single_hit += 1
-                with pytest.raises(EP.EntryProfileDriftError):
-                    EP.assert_profile_consistent_with_descriptor(profile, capability, descriptor)
-        assert single_hit, "没有 single capability + 仍显示切换 UI 的真实 entry ⇒ RG-16 无真实反例"
-        assert bidir_hit, (
-            "没有 bidirectional + 暴露切换 UI 的真实 entry ⇒ 无法证明 RG-16 不误伤合规双向"
-        )
-
-    def test_rg17_branches_are_alive_under_synthetic_non_conformant_facts(self) -> None:
-        """RG-17 的每条分支都用**合成**的非合规 room 事实单独打一遍，消息必须可区分。
-
-        🔴 本判据换过立论方向。原名 `test_rg17_exercises_two_distinct_branches_on_real_data`，
-        断言真实 manifest **仍然**同时命中 mtime 耦合与缺 lease 两条分支 —— 那是在**要求
-        生产保持破损**：Task 21 把两条都修好之后它必然红，而且除了把缺陷放回去，没有任何
-        合法改法能让它绿。凡是形如「真实数据必须仍然表现出缺陷 X」的判据，都等价于
-        「禁止修 X」。
-
-        分支存活性改由合成事实证明：自己造 room 事实喂进
-        `assert_profile_consistent_with_room`，每条分支必须抛出**只属于它自己**的判别串。
-        这条判据与生产当前是否违规无关 —— 分支被删掉或被短路它才红。
-
-        真实数据那一侧**不在这里重复实现**：`test_task21_room_service.py` 已有配对判据
-        `test_rg17_is_clear_on_the_real_manifest`（逐 entry 跑 RG-17，`checked >= 100` 防
-        vacuous truth）与 `test_rg17_still_reds_when_wiring_disappears`（把接线判据换空后
-        必须红）。再抄第三份只会让「哪一份是真源」变模糊。本文件里 RG-17 与真实 manifest
-        的接线由 `test_report_has_no_missing_profile_and_real_drift` 的合成 mtime 探针覆盖。
-        """
-        import ast
-
-        # 控制组：合规事实必须**不**抛。没有它，下面几条 `raises` 在「函数无条件抛异常」
-        # 时也会全绿。
-        for room_model, room in (
-            (
-                EP.RoomModel.shared,
-                EP.RoomFacts(
-                    shared_doc_key=True, doc_key_includes_mtime=False, participant_lease=True
-                ),
-            ),
-            (
-                EP.RoomModel.exclusive,
-                EP.RoomFacts(
-                    shared_doc_key=False, doc_key_includes_mtime=False, participant_lease=True
-                ),
-            ),
-            (
-                EP.RoomModel.none,
-                EP.RoomFacts(
-                    shared_doc_key=False, doc_key_includes_mtime=False, participant_lease=False
-                ),
-            ),
-        ):
-            EP.assert_profile_consistent_with_room(_synthetic_profile(room_model), room)
-
-        cases: tuple[tuple[str, EP.RoomModel, EP.RoomFacts, str], ...] = (
-            (
-                "mtime_coupled",
-                EP.RoomModel.shared,
-                EP.RoomFacts(
-                    shared_doc_key=True, doc_key_includes_mtime=True, participant_lease=True
-                ),
-                "doc_key 仍包含文件 mtime",
-            ),
-            (
-                "missing_lease",
-                EP.RoomModel.shared,
-                EP.RoomFacts(
-                    shared_doc_key=True, doc_key_includes_mtime=False, participant_lease=False
-                ),
-                "要求逐用户 participant lease",
-            ),
-            (
-                "none_but_room_exists",
-                EP.RoomModel.none,
-                EP.RoomFacts(
-                    shared_doc_key=True, doc_key_includes_mtime=False, participant_lease=False
-                ),
-                "room_model=none 却存在",
-            ),
-            (
-                "shared_without_shared_doc_key",
-                EP.RoomModel.shared,
-                EP.RoomFacts(
-                    shared_doc_key=False, doc_key_includes_mtime=False, participant_lease=True
-                ),
-                "room_model=shared 要求 doc_key 与用户无关",
-            ),
-            (
-                "exclusive_with_shared_doc_key",
-                EP.RoomModel.exclusive,
-                EP.RoomFacts(
-                    shared_doc_key=True, doc_key_includes_mtime=False, participant_lease=True
-                ),
-                "room_model=exclusive 却使用共享 doc_key",
-            ),
-        )
-
-        # 非空性：`cases` 被清空时下面每一条断言都会退化成 vacuous truth（空循环 +
-        # `0 == 0`），本判据就成了永绿常量。下面还有一条 raise 站点数等式兜第二层。
-        assert len(cases) >= 2, (
-            f"只喂了 {len(cases)} 条合成事实 ⇒ 分支存活性判据被空集掏空"
-        )
-
-        messages: dict[str, str] = {}
-        for name, room_model, room, marker in cases:
-            profile = _synthetic_profile(room_model)
-            with pytest.raises(
-                EP.EntryProfileDriftError, match=re.escape(marker)
-            ) as caught:
-                EP.assert_profile_consistent_with_room(profile, room)
-            messages[name] = str(caught.value)
-            assert profile.entry_id in messages[name], (
-                f"{name} 分支的消息没写出是哪条 entry ⇒ 报告里无法归因到具体入口"
-            )
-
-        # 判别串必须**独占**：`room_model=none 却存在 shared doc_key / participant lease`
-        # 与「缺 lease」两条消息都含 `participant lease`，用裸子串会把两条分支混成一条，
-        # 「哪条分支红了」的归因就串了（M18 那类踩坑）。
-        for name, _room_model, _room, marker in cases:
-            intruders = sorted(
-                other for other, message in messages.items()
-                if other != name and marker in message
-            )
-            assert not intruders, (
-                f"{name} 的判别串 {marker!r} 也出现在 {intruders} 的消息里 ⇒ 分支不可区分"
-            )
-        assert len(set(messages.values())) == len(cases), "RG-17 分支消息不是两两不同"
-
-        # 结构判据：新增分支必须同步补进 `cases`，否则新分支从第一天起就是没有判据的死代码。
-        target = next(
-            node
-            for node in ast.walk(ast.parse(Path(EP.__file__).read_text(encoding="utf-8")))
-            if isinstance(node, ast.FunctionDef)
-            and node.name == "assert_profile_consistent_with_room"
-        )
-        raise_sites = [node for node in ast.walk(target) if isinstance(node, ast.Raise)]
-        assert len(raise_sites) == len(cases), (
-            f"`assert_profile_consistent_with_room` 有 {len(raise_sites)} 条 raise，本判据"
-            f"只喂了 {len(cases)} 条合成事实 —— 逐条补齐，别放宽这个等式"
-        )
-
-    def test_drift_shrinks_to_the_rg15_layer_under_conformant_facts(
-        self, manifest: dict[str, Any]
-    ) -> None:
-        """能红也要能绿：换一份合规实测事实，只应剩下 RG-15 那一层。
-
-        没有这条，「142 条全红」就是个不可证伪的常量 —— 把三个 assert 换成 `raise` 也
-        一样红。
-        """
-        def conformant(entry: dict[str, Any]) -> RG.ObservedEntryFacts:
-            capability = EP.capability_of(entry)
-            room_model = EP.RoomModel(entry["room_model"])
-            return RG.ObservedEntryFacts(
-                descriptor=EP.DescriptorFacts(
-                    mode=EP.DescriptorMode(capability.value), exposes_mode_switch=False
-                ),
-                room=EP.RoomFacts(
-                    shared_doc_key=room_model is EP.RoomModel.shared,
-                    doc_key_includes_mtime=False,
-                    participant_lease=room_model is not EP.RoomModel.none,
-                ),
-            )
-
-        registry = RG.WorkpaperSyncAdapterRegistry(manifest=manifest)
-        observed = registry.build_report(facts_observer=_observer).profile_drift
-        conformant_drift = registry.build_report(facts_observer=conformant).profile_drift
-        capability_only = registry.build_report().profile_drift
-
-        # RG-15 层必须真的被 build_report 消费（不是只有测试自己在调 EP.assert_*）：
-        # 两侧独立现算，逐条比对。
-        expected_rg15 = set()
-        for entry in _independent_reachable(manifest):
-            try:
-                EP.assert_profile_consistent_with_capability(
-                    EP.extract_entry_profile(entry), EP.capability_of(entry)
-                )
-            except EP.EntryProfileDriftError:
-                expected_rg15.add(entry["entry_id"])
-        assert expected_rg15, "没有 RG-15 真实反例 ⇒ 本判据退化"
-        assert set(capability_only) == expected_rg15, (
-            "build_report 没有把 RG-15 跑在真实 manifest 上"
-        )
-        assert set(conformant_drift) == expected_rg15
-        assert set(conformant_drift) < set(observed), (
-            "换成合规实测事实后漂移集合没有变小 ⇒ RG-16/17 的判据与实测事实无关"
-        )
-
-    def test_descriptor_is_absent_exactly_for_unreachable_hosts(
-        self, manifest: dict[str, Any]
-    ) -> None:
-        for entry in manifest["entries"]:
-            descriptor = F.observe_descriptor_facts(entry)
-            reachable = entry["editability"] != "unreachable"
-            assert (descriptor is not None) is reachable, entry["entry_id"]
-
-
-# ═══════════════════════════════════════════════════════════════════════════
-# 6. 闭合门接线（Requirement 1.8：可见且阻断）
-# ═══════════════════════════════════════════════════════════════════════════
-
-
-class TestClosureGateConsumesProfileDrift:
-    def test_profile_drift_is_a_registered_blocking_fact(
-        self, closure_gate: ModuleType, manifest: dict[str, Any]
-    ) -> None:
-        assert "registry_profile_drift" in closure_gate.REGISTRY_ISSUE_KEYS
-        facts = closure_gate.build_registry_facts(manifest)
-        assert set(facts) == set(closure_gate.REGISTRY_ISSUE_KEYS)
-        assert facts["registry_missing_entry_profile"] == []
-        assert facts["registry_profile_drift"], "闭合门看不到 profile 漂移 ⇒ 不阻断"
-        # 行为判据：门必须拿到**实测**事实（RG-16/17 都跑），而不是只跑 manifest 自比的
-        # RG-15。少传观察器时这里会从 142 掉到 5 条。
-        registry = RG.WorkpaperSyncAdapterRegistry(manifest=manifest)
-        assert facts["registry_profile_drift"] == list(
-            registry.build_report(facts_observer=_observer).profile_drift
-        )
-
-    def test_profile_drift_participates_in_the_blocking_total(
-        self, closure_gate: ModuleType, manifest: dict[str, Any]
-    ) -> None:
-        baseline = json.loads(
-            (_BACKEND / "data" / "workpaper_sync_legacy_baseline.json").read_text(
-                encoding="utf-8"
-            )
-        )
-        without = closure_gate.evaluate_closure(manifest, baseline)
-        with_fact = closure_gate.evaluate_closure(
-            manifest, baseline, {"registry_profile_drift": ["x/y"]}
-        )
-        assert without["registry_profile_drift"] == []
-        assert with_fact["registry_profile_drift"] == ["x/y"]
-        assert sum(len(v) for v in with_fact.values()) == (
-            sum(len(v) for v in without.values()) + 1
-        )
-
-    def test_gate_passes_the_live_observer_not_a_stub(self) -> None:
-        source = _CLOSURE_PATH.read_text(encoding="utf-8")
-        body = re.sub(r"(?m)^\s*#.*$", "", source)
-        assert "observe_descriptor_facts" in body and "observe_room_facts" in body
-        assert "facts_observer=observer" in body, (
-            "闭合门没把实测观察器传进 build_report ⇒ RG-16/17 仍是死代码"
-        )
-
-    def test_fact_collection_failure_fails_closed(self) -> None:
-        body = _CLOSURE_PATH.read_text(encoding="utf-8")
-        assert "cannot observe source-backed entry facts" in body
-        assert "return {}" not in body
-
-
-# ═══════════════════════════════════════════════════════════════════════════
 # 7. 生成器侧 fail-closed（缺字段 / 复核期望 / 可达性裁决）
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -1184,13 +766,54 @@ class TestGeneratorFailsClosed:
             generator.build_manifest(discovery, twisted)
 
     def test_reachability_and_reviewed_unreachable_rule_must_agree(
-        self, generator: ModuleType, discovery: dict[str, Any], overlay: dict[str, Any]
+        self,
+        generator: ModuleType,
+        discovery: dict[str, Any],
+        overlay: dict[str, Any],
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """删掉 reviewed 不可达规则 ⇒ 源码入边事实与裁决冲突，必须 fail closed。"""
+        """复核过的不可达规则与源码入边事实不一致 ⇒ 两个方向都必须 fail closed。
+
+        🔴 原写法只测「删掉现有不可达规则」。不可达旧桩清完后 `unreachable_rules=[]`，
+        删空是空操作（DID NOT RAISE）。改为两个方向各造一次冲突：
+          · 给一个有入边的真实宿主加不可达规则 ⇒ 规则说不可达、源码说可达；
+          · 不加规则、只把同一宿主的入边清空 ⇒ 源码说不可达、没有复核规则。
+        """
+        import dataclasses
+
+        probe = next(
+            entry
+            for entry in json.loads(_MANIFEST_PATH.read_text(encoding="utf-8"))["entries"]
+            if entry.get("independent_entry") and entry["mounts"] and entry["capability"]
+        )
+        component = probe["mounts"][0]["component"]
+
         twisted = copy.deepcopy(overlay)
-        twisted["unreachable_rules"] = []
-        with pytest.raises(generator.ManifestGenerationError, match="inbound references"):
+        twisted["unreachable_rules"] = [
+            {"file_glob": probe["host_path"], "component": component, "reason": "synthetic"}
+        ]
+        with pytest.raises(
+            generator.ManifestGenerationError, match=r"unreachable_rule=True .*inbound references"
+        ):
             generator.build_manifest(discovery, twisted)
+
+        original = generator._facts.host_source_facts
+
+        def without_inbound(**kwargs: Any) -> Any:
+            facts = original(**kwargs)
+            if kwargs.get("host_path") == probe["host_path"]:
+                return dataclasses.replace(facts, inbound_references=())
+            return facts
+
+        monkeypatch.setattr(generator._facts, "host_source_facts", without_inbound)
+        with pytest.raises(
+            generator.ManifestGenerationError,
+            match=r"unreachable_rule=False .*inbound references=0",
+        ):
+            generator.build_manifest(discovery, overlay)
+        monkeypatch.undo()
+        # 对照：不扰动时生成器照常通过（否则上面两条可能只是生成器恒抛）。
+        generator.build_manifest(discovery, overlay)
 
     def test_generated_frontend_projection_carries_the_profile(
         self, manifest: dict[str, Any]

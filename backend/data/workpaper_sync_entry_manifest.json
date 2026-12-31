@@ -76,9 +76,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 110,
+            "endLine": 118,
             "startColumn": 9,
-            "startLine": 106
+            "startLine": 114
           },
           "templateNodeOrdinal": 5,
           "wpExpression": ":wp-id=\"wpIdMap[t.wpCode]\""
@@ -93,11 +93,11 @@
         ],
         "room_model_fact": "frontend_endpoint_without_backend_route",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtA10Bundle.vue#L106",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1126",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1131",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L375",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "audit-platform/frontend/src/components/workpaper/GtA10Bundle.vue#L114",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1127",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1132",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L376",
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "exclusive",
@@ -205,9 +205,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 108,
+            "endLine": 110,
             "startColumn": 9,
-            "startLine": 104
+            "startLine": 106
           },
           "templateNodeOrdinal": 5,
           "wpExpression": ":wp-id=\"wpIdMap[t.wpCode]\""
@@ -222,11 +222,11 @@
         ],
         "room_model_fact": "frontend_endpoint_without_backend_route",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtA12Bundle.vue#L104",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1126",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1131",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L375",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "audit-platform/frontend/src/components/workpaper/GtA12Bundle.vue#L106",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1127",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1132",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L376",
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "exclusive",
@@ -345,10 +345,10 @@
         "room_model_fact": "frontend_endpoint_without_backend_route",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtA16Bundle.vue#L275",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1126",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1131",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L375",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1127",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1132",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L376",
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "exclusive",
@@ -456,9 +456,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
-            "endLine": 703,
+            "endLine": 700,
             "startColumn": 11,
-            "startLine": 699
+            "startLine": 696
           },
           "templateNodeOrdinal": 102,
           "wpExpression": ":wp-id=\"getTabWpId(tab)\""
@@ -473,11 +473,11 @@
         ],
         "room_model_fact": "frontend_endpoint_without_backend_route",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtA17Bundle.vue#L699",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1126",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1131",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L375",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "audit-platform/frontend/src/components/workpaper/GtA17Bundle.vue#L696",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1127",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1132",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L376",
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "exclusive",
@@ -568,9 +568,9 @@
           "sourceKind": "registry_ast",
           "sourceSpan": {
             "endColumn": 1,
-            "endLine": 202,
+            "endLine": 204,
             "startColumn": 1,
-            "startLine": 202
+            "startLine": 204
           },
           "templateNodeOrdinal": 0,
           "wpExpression": ":wp-id=\"wpId\""
@@ -586,10 +586,10 @@
         ],
         "room_model_fact": "frontend_endpoint_without_backend_route",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1126",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1131",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L375",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1127",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1132",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L376",
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "exclusive",
@@ -754,9 +754,9 @@
         "room_model_fact": "frontend_endpoint_without_backend_route",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/OnlyOfficeWordDialog.vue#L72",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1126",
-          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1131",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1127",
+          "audit-platform/frontend/src/components/workpaper/WorkpaperWordEditor.vue#L1132",
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "exclusive",
@@ -1089,7 +1089,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -1224,7 +1224,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/b60/GtB60DocxPane.vue#L133",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -1372,7 +1372,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -1485,9 +1485,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 130,
-            "endLine": 562,
+            "endLine": 590,
             "startColumn": 9,
-            "startLine": 562
+            "startLine": 590
           },
           "templateNodeOrdinal": 109,
           "wpExpression": null
@@ -1602,18 +1602,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_744dfcfa5a86ae8d3fab",
+          "mountId": "mount_c75de300fff80d58ca5d",
           "needsOverlayRule": false,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 112,
-            "endLine": 462,
+            "endLine": 495,
             "startColumn": 9,
-            "startLine": 462
+            "startLine": 495
           },
-          "templateNodeOrdinal": 123,
+          "templateNodeOrdinal": 126,
           "wpExpression": null
         }
       ],
@@ -1864,9 +1864,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 112,
-            "endLine": 774,
+            "endLine": 783,
             "startColumn": 9,
-            "startLine": 774
+            "startLine": 783
           },
           "templateNodeOrdinal": 199,
           "wpExpression": null
@@ -1988,9 +1988,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 112,
-            "endLine": 796,
+            "endLine": 805,
             "startColumn": 9,
-            "startLine": 796
+            "startLine": 805
           },
           "templateNodeOrdinal": 256,
           "wpExpression": null
@@ -2119,9 +2119,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 130,
-            "endLine": 428,
+            "endLine": 446,
             "startColumn": 9,
-            "startLine": 428
+            "startLine": 446
           },
           "templateNodeOrdinal": 93,
           "wpExpression": null
@@ -2243,9 +2243,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 112,
-            "endLine": 721,
+            "endLine": 731,
             "startColumn": 9,
-            "startLine": 721
+            "startLine": 731
           },
           "templateNodeOrdinal": 160,
           "wpExpression": null
@@ -2505,9 +2505,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 130,
-            "endLine": 499,
+            "endLine": 508,
             "startColumn": 9,
-            "startLine": 499
+            "startLine": 508
           },
           "templateNodeOrdinal": 158,
           "wpExpression": null
@@ -2753,18 +2753,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_ce0da649f95ce55f36a4",
+          "mountId": "mount_d250af1b9ac98892472a",
           "needsOverlayRule": true,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 154,
-            "endLine": 517,
+            "endLine": 610,
             "startColumn": 33,
-            "startLine": 517
+            "startLine": 610
           },
-          "templateNodeOrdinal": 132,
+          "templateNodeOrdinal": 141,
           "wpExpression": null
         }
       ],
@@ -2884,18 +2884,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_339ce91d2bfc3a927dbf",
+          "mountId": "mount_125f36e25aa46ba00ace",
           "needsOverlayRule": true,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 154,
-            "endLine": 522,
+            "endLine": 615,
             "startColumn": 33,
-            "startLine": 522
+            "startLine": 615
           },
-          "templateNodeOrdinal": 132,
+          "templateNodeOrdinal": 141,
           "wpExpression": null
         }
       ],
@@ -4049,9 +4049,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 171,
-            "endLine": 246,
+            "endLine": 255,
             "startColumn": 66,
-            "startLine": 246
+            "startLine": 255
           },
           "templateNodeOrdinal": 94,
           "wpExpression": null
@@ -4173,9 +4173,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 173,
-            "endLine": 402,
+            "endLine": 412,
             "startColumn": 68,
-            "startLine": 402
+            "startLine": 412
           },
           "templateNodeOrdinal": 229,
           "wpExpression": null
@@ -4304,9 +4304,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 154,
-            "endLine": 256,
+            "endLine": 266,
             "startColumn": 31,
-            "startLine": 256
+            "startLine": 266
           },
           "templateNodeOrdinal": 46,
           "wpExpression": null
@@ -6167,7 +6167,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtA112DualChecklist.vue#L278",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -6326,7 +6326,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtA115DisclosureChecklist.vue#L338",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -8112,7 +8112,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtA38GoodwillImpairment.vue#L225",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -8679,7 +8679,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -8826,7 +8826,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -8959,7 +8959,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -9106,7 +9106,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -9242,9 +9242,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 7,
-            "endLine": 937,
+            "endLine": 942,
             "startColumn": 5,
-            "startLine": 928
+            "startLine": 933
           },
           "templateNodeOrdinal": 20,
           "wpExpression": ":wp-id=\"props.wpId\""
@@ -9290,9 +9290,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
-            "endLine": 924,
+            "endLine": 929,
             "startColumn": 7,
-            "startLine": 920
+            "startLine": 925
           },
           "templateNodeOrdinal": 19,
           "wpExpression": null
@@ -9307,9 +9307,9 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtB22AControlMatrix.vue#L928",
+          "audit-platform/frontend/src/components/workpaper/GtB22AControlMatrix.vue#L933",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -9459,9 +9459,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 7,
-            "endLine": 263,
+            "endLine": 266,
             "startColumn": 5,
-            "startLine": 254
+            "startLine": 257
           },
           "templateNodeOrdinal": 10,
           "wpExpression": ":wp-id=\"props.wpId\""
@@ -9476,9 +9476,9 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtB22BControlMatrix.vue#L254",
+          "audit-platform/frontend/src/components/workpaper/GtB22BControlMatrix.vue#L257",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -9646,7 +9646,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtB22BDeficiencyEvaluation.vue#L471",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -9795,9 +9795,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 7,
-            "endLine": 303,
+            "endLine": 304,
             "startColumn": 5,
-            "startLine": 294
+            "startLine": 295
           },
           "templateNodeOrdinal": 10,
           "wpExpression": ":wp-id=\"props.wpId\""
@@ -9812,9 +9812,9 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtB22CDesignEffectiveness.vue#L294",
+          "audit-platform/frontend/src/components/workpaper/GtB22CDesignEffectiveness.vue#L295",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -9967,7 +9967,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtB23ProcessControl.vue#L857",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -10113,9 +10113,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
-            "endLine": 1096,
+            "endLine": 1107,
             "startColumn": 7,
-            "startLine": 1088
+            "startLine": 1099
           },
           "templateNodeOrdinal": 17,
           "wpExpression": ":wp-id=\"ooSourceWpId\""
@@ -10130,9 +10130,9 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtB50RiskAssessment.vue#L1088",
+          "audit-platform/frontend/src/components/workpaper/GtB50RiskAssessment.vue#L1099",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -10337,7 +10337,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtCControlTest.vue#L109",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -10576,7 +10576,7 @@
           "audit-platform/frontend/src/components/workpaper/GtC22ItgcBundle.vue#L733",
           "audit-platform/frontend/src/components/workpaper/GtC22ItgcBundle.vue#L766",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -10731,7 +10731,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtCustomWpEditor.vue#L60",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -10901,17 +10901,17 @@
           "importKind": "static",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_693a7b313a2d8fa66db1",
+          "mountId": "mount_880b007270be8c0609fd",
           "runtimeCardinality": "single",
           "sheetExpression": ":sheet-name=\"props.sheetName || ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 450,
+            "endLine": 453,
             "startColumn": 9,
-            "startLine": 442
+            "startLine": 445
           },
-          "templateNodeOrdinal": 40,
+          "templateNodeOrdinal": 42,
           "wpExpression": ":wp-id=\"props.wpId\""
         },
         {
@@ -10981,7 +10981,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtD1NotesReceivable.vue#L38",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -11183,7 +11183,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue#L230",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -11483,7 +11483,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue#L35",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -11684,7 +11684,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtD4OperatingRevenue.vue#L44",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -11897,7 +11897,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue#L28",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -12110,7 +12110,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue#L28",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -12323,7 +12323,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue#L27",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -12543,7 +12543,7 @@
           "audit-platform/frontend/src/components/workpaper/GtE1MonetaryFund.vue#L160",
           "audit-platform/frontend/src/components/workpaper/GtE1MonetaryFund.vue#L75",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -12736,9 +12736,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 189,
+            "endLine": 190,
             "startColumn": 9,
-            "startLine": 182
+            "startLine": 183
           },
           "templateNodeOrdinal": 27,
           "wpExpression": ":wp-id=\"props.wpId\""
@@ -12801,10 +12801,10 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtF1Prepayment.vue#L182",
+          "audit-platform/frontend/src/components/workpaper/GtF1Prepayment.vue#L183",
           "audit-platform/frontend/src/components/workpaper/GtF1Prepayment.vue#L33",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -13066,7 +13066,7 @@
           "audit-platform/frontend/src/components/workpaper/GtF2InventoryMain.vue#L219",
           "audit-platform/frontend/src/components/workpaper/GtF2InventoryMain.vue#L24",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -13328,7 +13328,7 @@
           "audit-platform/frontend/src/components/workpaper/GtF2InventorySpecial.vue#L197",
           "audit-platform/frontend/src/components/workpaper/GtF2InventorySpecial.vue#L27",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -13590,7 +13590,7 @@
           "audit-platform/frontend/src/components/workpaper/GtF2InventoryValuation.vue#L142",
           "audit-platform/frontend/src/components/workpaper/GtF2InventoryValuation.vue#L17",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -13792,7 +13792,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtF2StocktakeBundle.vue#L22",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -14053,7 +14053,7 @@
           "audit-platform/frontend/src/components/workpaper/GtF3NotesPayable.vue#L266",
           "audit-platform/frontend/src/components/workpaper/GtF3NotesPayable.vue#L54",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -14314,7 +14314,7 @@
           "audit-platform/frontend/src/components/workpaper/GtF4AccountsPayable.vue#L169",
           "audit-platform/frontend/src/components/workpaper/GtF4AccountsPayable.vue#L55",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -14576,7 +14576,7 @@
           "audit-platform/frontend/src/components/workpaper/GtF5CostOfSales.vue#L147",
           "audit-platform/frontend/src/components/workpaper/GtF5CostOfSales.vue#L44",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -14858,7 +14858,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG1TradingFinancialAssets.vue#L270",
           "audit-platform/frontend/src/components/workpaper/GtG1TradingFinancialAssets.vue#L59",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -15127,7 +15127,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG10TradingFinancialLiabilities.vue#L183",
           "audit-platform/frontend/src/components/workpaper/GtG10TradingFinancialLiabilities.vue#L37",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -15395,7 +15395,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG11InvestmentIncome.vue#L178",
           "audit-platform/frontend/src/components/workpaper/GtG11InvestmentIncome.vue#L61",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -15663,7 +15663,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG12NetHedgeGains.vue#L154",
           "audit-platform/frontend/src/components/workpaper/GtG12NetHedgeGains.vue#L37",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -15931,7 +15931,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG13FairValueChanges.vue#L128",
           "audit-platform/frontend/src/components/workpaper/GtG13FairValueChanges.vue#L39",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -16199,7 +16199,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG14CreditImpairmentLoss.vue#L131",
           "audit-platform/frontend/src/components/workpaper/GtG14CreditImpairmentLoss.vue#L37",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -16481,7 +16481,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG2InterestReceivable.vue#L206",
           "audit-platform/frontend/src/components/workpaper/GtG2InterestReceivable.vue#L43",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -16757,7 +16757,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG3DividendReceivable.vue#L177",
           "audit-platform/frontend/src/components/workpaper/GtG3DividendReceivable.vue#L46",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -17039,7 +17039,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentEcl.vue#L126",
           "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentEcl.vue#L47",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -17307,7 +17307,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentMain.vue#L143",
           "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentMain.vue#L46",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -17588,7 +17588,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentSppi.vue#L46",
           "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentSppi.vue#L90",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -17856,7 +17856,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG5LongTermReceivable.vue#L188",
           "audit-platform/frontend/src/components/workpaper/GtG5LongTermReceivable.vue#L49",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -18082,7 +18082,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG6OtherBondInvestmentEcl.vue#L33",
           "audit-platform/frontend/src/components/workpaper/GtG6OtherBondInvestmentEcl.vue#L91",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -18350,7 +18350,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG6OtherBondMain.vue#L150",
           "audit-platform/frontend/src/components/workpaper/GtG6OtherBondMain.vue#L47",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -18633,7 +18633,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG6OtherBondSppi.vue#L115",
           "audit-platform/frontend/src/components/workpaper/GtG6OtherBondSppi.vue#L47",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -18846,7 +18846,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG7EquityMethod.vue#L46",
           "audit-platform/frontend/src/components/workpaper/GtG7EquityMethod.vue#L67",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -19058,7 +19058,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG7EquitySubsidiary.vue#L46",
           "audit-platform/frontend/src/components/workpaper/GtG7EquitySubsidiary.vue#L67",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -19319,7 +19319,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG7LongTermEquityMain.vue#L155",
           "audit-platform/frontend/src/components/workpaper/GtG7LongTermEquityMain.vue#L64",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -19587,7 +19587,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG8OtherEquityInstruments.vue#L170",
           "audit-platform/frontend/src/components/workpaper/GtG8OtherEquityInstruments.vue#L37",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -19855,7 +19855,7 @@
           "audit-platform/frontend/src/components/workpaper/GtG9OtherNoncurrentFinancial.vue#L162",
           "audit-platform/frontend/src/components/workpaper/GtG9OtherNoncurrentFinancial.vue#L37",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -20117,7 +20117,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH1FixedAssets.vue#L322",
           "audit-platform/frontend/src/components/workpaper/GtH1FixedAssets.vue#L39",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -20388,7 +20388,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH10AssetDisposalIncome.vue#L168",
           "audit-platform/frontend/src/components/workpaper/GtH10AssetDisposalIncome.vue#L50",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -20669,7 +20669,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH2ConstructionInProgress.vue#L299",
           "audit-platform/frontend/src/components/workpaper/GtH2ConstructionInProgress.vue#L38",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -20950,7 +20950,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH3InvestmentProperty.vue#L307",
           "audit-platform/frontend/src/components/workpaper/GtH3InvestmentProperty.vue#L48",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -21225,7 +21225,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH4EngineeringMaterials.vue#L203",
           "audit-platform/frontend/src/components/workpaper/GtH4EngineeringMaterials.vue#L40",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -21497,7 +21497,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH5OilGasAssets.vue#L293",
           "audit-platform/frontend/src/components/workpaper/GtH5OilGasAssets.vue#L43",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -21761,7 +21761,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH6AssetDisposalClearing.vue#L155",
           "audit-platform/frontend/src/components/workpaper/GtH6AssetDisposalClearing.vue#L53",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -22034,7 +22034,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH7BiologicalAssets.vue#L359",
           "audit-platform/frontend/src/components/workpaper/GtH7BiologicalAssets.vue#L51",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -22300,7 +22300,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH8RightOfUseAssets.vue#L325",
           "audit-platform/frontend/src/components/workpaper/GtH8RightOfUseAssets.vue#L66",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -22575,7 +22575,7 @@
           "audit-platform/frontend/src/components/workpaper/GtH9LeaseLiabilities.vue#L187",
           "audit-platform/frontend/src/components/workpaper/GtH9LeaseLiabilities.vue#L56",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -22782,9 +22782,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
-            "endLine": 258,
+            "endLine": 259,
             "startColumn": 9,
-            "startLine": 251
+            "startLine": 252
           },
           "templateNodeOrdinal": 33,
           "wpExpression": ":wp-id=\"props.wpId\""
@@ -22799,10 +22799,10 @@
         ],
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L251",
+          "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L252",
           "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L26",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -23018,7 +23018,7 @@
           "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L341",
           "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue#L52",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -23378,7 +23378,7 @@
           "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L26",
           "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L48",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -23593,7 +23593,7 @@
           "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L176",
           "audit-platform/frontend/src/components/workpaper/GtI4LongTermPrepaid.vue#L26",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -23819,7 +23819,7 @@
           "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue#L139",
           "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue#L26",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -24037,7 +24037,7 @@
           "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L160",
           "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue#L21",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -24246,7 +24246,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK1OtherReceivables.vue#L242",
           "audit-platform/frontend/src/components/workpaper/GtK1OtherReceivables.vue#L40",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -24469,7 +24469,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK10OtherIncome.vue#L144",
           "audit-platform/frontend/src/components/workpaper/GtK10OtherIncome.vue#L33",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -24678,7 +24678,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK11AssetImpairmentLoss.vue#L112",
           "audit-platform/frontend/src/components/workpaper/GtK11AssetImpairmentLoss.vue#L33",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -24887,7 +24887,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK12NonOperatingIncome.vue#L125",
           "audit-platform/frontend/src/components/workpaper/GtK12NonOperatingIncome.vue#L33",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -25096,7 +25096,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK13NonOperatingExpense.vue#L124",
           "audit-platform/frontend/src/components/workpaper/GtK13NonOperatingExpense.vue#L33",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -25305,7 +25305,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK2OtherCurrentAssets.vue#L150",
           "audit-platform/frontend/src/components/workpaper/GtK2OtherCurrentAssets.vue#L22",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -25513,7 +25513,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK3OtherPayables.vue#L170",
           "audit-platform/frontend/src/components/workpaper/GtK3OtherPayables.vue#L21",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -25721,7 +25721,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK4OtherCurrentLiabilities.vue#L137",
           "audit-platform/frontend/src/components/workpaper/GtK4OtherCurrentLiabilities.vue#L21",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -25929,7 +25929,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK5Provisions.vue#L159",
           "audit-platform/frontend/src/components/workpaper/GtK5Provisions.vue#L21",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -26137,7 +26137,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK6HeldForSale.vue#L154",
           "audit-platform/frontend/src/components/workpaper/GtK6HeldForSale.vue#L21",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -26345,7 +26345,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK7DeferredIncome.vue#L134",
           "audit-platform/frontend/src/components/workpaper/GtK7DeferredIncome.vue#L21",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -26560,7 +26560,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK8SellingExpenses.vue#L194",
           "audit-platform/frontend/src/components/workpaper/GtK8SellingExpenses.vue#L51",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -26776,7 +26776,7 @@
           "audit-platform/frontend/src/components/workpaper/GtK9AdminExpenses.vue#L187",
           "audit-platform/frontend/src/components/workpaper/GtK9AdminExpenses.vue#L29",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -26924,10 +26924,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -26945,9 +26945,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_aafc345b5b68d51554f3",
+          "mountId": "mount_3572006507c1e3c32473",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
@@ -26970,7 +26970,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtL1ShortTermLoans.vue#L24",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -26993,8 +26993,8 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName || 'L1A'\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\"",
+          ":sheet-name=\"props.sheetName || 'L1A'\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtL1ShortTermLoans.vue",
@@ -27119,10 +27119,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -27140,9 +27140,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_32654a6f3e4a0c06c6c0",
+          "mountId": "mount_b166c0e0de1e78249194",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
@@ -27165,7 +27165,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtL2InterestPayable.vue#L24",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -27188,8 +27188,8 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName || 'L2A'\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\"",
+          ":sheet-name=\"props.sheetName || 'L2A'\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtL2InterestPayable.vue",
@@ -27314,10 +27314,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -27335,9 +27335,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_3d9421be48be3a169345",
+          "mountId": "mount_75b80e73710508b96fcb",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
@@ -27360,7 +27360,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtL3LongTermLoans.vue#L24",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -27383,8 +27383,8 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName || 'L3A'\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\"",
+          ":sheet-name=\"props.sheetName || 'L3A'\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtL3LongTermLoans.vue",
@@ -27509,10 +27509,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -27530,9 +27530,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_d0e36dbbf3d7b83809f6",
+          "mountId": "mount_b97138facae7dd12d9cc",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
@@ -27555,7 +27555,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtL4BondsPayable.vue#L24",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -27578,8 +27578,8 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName || 'L4A'\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\"",
+          ":sheet-name=\"props.sheetName || 'L4A'\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtL4BondsPayable.vue",
@@ -27704,10 +27704,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -27725,9 +27725,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_060ecb728c77d9fc8aab",
+          "mountId": "mount_1de5dd400d2168be21b3",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
@@ -27750,7 +27750,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtL5LongTermPayables.vue#L25",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -27773,8 +27773,8 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName || 'L5A'\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\"",
+          ":sheet-name=\"props.sheetName || 'L5A'\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtL5LongTermPayables.vue",
@@ -27899,10 +27899,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -27920,9 +27920,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_c20193b4de462f199306",
+          "mountId": "mount_3c27ee1c8d42dfa25f9f",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
@@ -27945,7 +27945,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtL6SpecialPayables.vue#L25",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -27968,8 +27968,8 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName || 'L6A'\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\"",
+          ":sheet-name=\"props.sheetName || 'L6A'\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtL6SpecialPayables.vue",
@@ -28094,10 +28094,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -28115,9 +28115,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_13b7afb5749beeffe0c7",
+          "mountId": "mount_9c01f562a2b5605b1b97",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
@@ -28140,7 +28140,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtL7OtherNoncurrentLiabilities.vue#L25",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -28163,8 +28163,8 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName || 'L7A'\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\"",
+          ":sheet-name=\"props.sheetName || 'L7A'\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtL7OtherNoncurrentLiabilities.vue",
@@ -28289,10 +28289,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -28310,9 +28310,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_51ec1bd8f69539962856",
+          "mountId": "mount_5fd995c4b87c32695f4b",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
@@ -28335,7 +28335,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtL8FinancialExpenses.vue#L25",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -28358,8 +28358,8 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName || 'L8A'\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\"",
+          ":sheet-name=\"props.sheetName || 'L8A'\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtL8FinancialExpenses.vue",
@@ -28421,10 +28421,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -28442,9 +28442,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_5a7d0497726d5e42dcbf",
+          "mountId": "mount_f4d5c481cf7828c2ec45",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
@@ -28514,7 +28514,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -28537,7 +28537,7 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM1DividendsPayable.vue",
@@ -28601,10 +28601,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -28622,9 +28622,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_57a0a16b732adc828161",
+          "mountId": "mount_b43870ebbcb7a2240e41",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
@@ -28698,7 +28698,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -28722,7 +28722,7 @@
         "component_types": [],
         "sheet_expressions": [
           ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM10OtherEquityInstruments.vue",
@@ -28786,10 +28786,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -28807,9 +28807,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_4847c39b381e795193ce",
+          "mountId": "mount_bcb81a05e14a02278efc",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
@@ -28883,7 +28883,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -28907,7 +28907,7 @@
         "component_types": [],
         "sheet_expressions": [
           ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM2PaidInCapital.vue",
@@ -28971,10 +28971,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -28992,9 +28992,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_00cd30cb7c3471e8cc43",
+          "mountId": "mount_6c73e215e1ffb4eeb897",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
@@ -29068,7 +29068,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -29092,7 +29092,7 @@
         "component_types": [],
         "sheet_expressions": [
           ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM3TreasuryStock.vue",
@@ -29156,10 +29156,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -29177,9 +29177,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_d7b1fbfd30a9bf955933",
+          "mountId": "mount_d5a2c1fc8a908d4eb747",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
@@ -29253,7 +29253,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -29277,7 +29277,7 @@
         "component_types": [],
         "sheet_expressions": [
           ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM4CapitalReserve.vue",
@@ -29339,10 +29339,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -29360,9 +29360,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_7b87d38235957d9e2c1f",
+          "mountId": "mount_480ffc5a27b410d2ff22",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
@@ -29432,7 +29432,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -29455,7 +29455,7 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM5SurplusReserve.vue",
@@ -29532,10 +29532,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -29553,9 +29553,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_edfa7543ae1a995e0203",
+          "mountId": "mount_19f32469105cc8f6d68f",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
@@ -29629,7 +29629,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -29653,7 +29653,7 @@
         "component_types": [],
         "sheet_expressions": [
           ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM6RetainedEarnings.vue",
@@ -29716,10 +29716,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -29737,9 +29737,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_70f9b68da05e96b28c3d",
+          "mountId": "mount_452df3d298fbd6b9e598",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
@@ -29813,7 +29813,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -29837,7 +29837,7 @@
         "component_types": [],
         "sheet_expressions": [
           ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM7SpecialReserve.vue",
@@ -29899,10 +29899,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -29920,9 +29920,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_996aa22f727ecd183941",
+          "mountId": "mount_3f7e3a7863c838f5c999",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 11,
@@ -29992,7 +29992,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -30015,7 +30015,7 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM8GeneralRiskReserve.vue",
@@ -30077,10 +30077,10 @@
             },
             {
               "argument": "sheet-name",
-              "expression": "props.sheetName",
+              "expression": "props.sheetName ?? ''",
               "kind": "directive",
               "name": "bind",
-              "raw": ":sheet-name=\"props.sheetName\""
+              "raw": ":sheet-name=\"props.sheetName ?? ''\""
             },
             {
               "argument": null,
@@ -30098,9 +30098,9 @@
           "importKind": "dynamic",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_74190aaa6ef9509b17f2",
+          "mountId": "mount_231509a4ba7891144357",
           "runtimeCardinality": "single",
-          "sheetExpression": ":sheet-name=\"props.sheetName\"",
+          "sheetExpression": ":sheet-name=\"props.sheetName ?? ''\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 13,
@@ -30170,7 +30170,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -30193,7 +30193,7 @@
       "wp_match": {
         "component_types": [],
         "sheet_expressions": [
-          ":sheet-name=\"props.sheetName\""
+          ":sheet-name=\"props.sheetName ?? ''\""
         ],
         "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/GtM9OtherComprehensiveIncome.vue",
@@ -30390,7 +30390,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtN1DeferredTaxAssets.vue#L33",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -30697,7 +30697,7 @@
           "audit-platform/frontend/src/components/workpaper/GtN2TaxesPayable.vue#L22",
           "audit-platform/frontend/src/components/workpaper/GtN2TaxesPayable.vue#L34",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -30991,7 +30991,7 @@
           "audit-platform/frontend/src/components/workpaper/GtN3DeferredTaxLiabilities.vue#L27",
           "audit-platform/frontend/src/components/workpaper/GtN3DeferredTaxLiabilities.vue#L37",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -31275,7 +31275,7 @@
           "audit-platform/frontend/src/components/workpaper/GtN4TaxesAndSurcharges.vue#L18",
           "audit-platform/frontend/src/components/workpaper/GtN4TaxesAndSurcharges.vue#L38",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -31645,7 +31645,7 @@
           "audit-platform/frontend/src/components/workpaper/GtN5IncomeTaxExpense.vue#L33",
           "audit-platform/frontend/src/components/workpaper/GtN5IncomeTaxExpense.vue#L43",
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -31796,17 +31796,17 @@
           "importKind": "static",
           "localName": "GtOnlyOfficeSheet",
           "loop": null,
-          "mountId": "mount_c560096be152660fe648",
+          "mountId": "mount_bdc6b9e1bf81a8f8f0d4",
           "runtimeCardinality": "single",
           "sheetExpression": ":sheet-name=\"isWholeExcelTab ? wholeWorkbookSheetName : activeSheetName\"",
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 9,
-            "endLine": 249,
+            "endLine": 251,
             "startColumn": 7,
-            "startLine": 240
+            "startLine": 242
           },
-          "templateNodeOrdinal": 57,
+          "templateNodeOrdinal": 58,
           "wpExpression": ":wp-id=\"wpId\""
         }
       ],
@@ -31821,8 +31821,8 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "audit-platform/frontend/src/components/workpaper/GtWpRenderer.vue#L240",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "audit-platform/frontend/src/components/workpaper/GtWpRenderer.vue#L242",
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -31973,7 +31973,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -32124,7 +32124,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -32267,7 +32267,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -32411,7 +32411,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/h8/measurement/H8TabMeasurementAnnual.vue#L133",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -32555,7 +32555,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/h8/measurement/H8TabMeasurementMonthly.vue#L136",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -32696,7 +32696,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/j1/GtJ1EmployeeCompensation.vue#L26",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -32828,7 +32828,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -33979,7 +33979,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -34128,7 +34128,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -34277,7 +34277,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -34426,7 +34426,7 @@
         "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -34651,7 +34651,7 @@
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s12-cpa-expert/GtS12CpaExpert.vue#L115",
           "audit-platform/frontend/src/components/workpaper/s12-cpa-expert/GtS12CpaExpert.vue#L29",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -34873,7 +34873,7 @@
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s13-mgmt-expert/GtS13MgmtExpert.vue#L104",
           "audit-platform/frontend/src/components/workpaper/s13-mgmt-expert/GtS13MgmtExpert.vue#L29",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -35095,7 +35095,7 @@
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s14-accounting-estimate/GtS14AccountingEstimate.vue#L29",
           "audit-platform/frontend/src/components/workpaper/s14-accounting-estimate/GtS14AccountingEstimate.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -35317,7 +35317,7 @@
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s15-eps-roe/GtS15EpsRoe.vue#L29",
           "audit-platform/frontend/src/components/workpaper/s15-eps-roe/GtS15EpsRoe.vue#L79",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -35472,7 +35472,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s20-revenue-deduction/GtS20RevenueDeduction.vue#L40",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -35694,7 +35694,7 @@
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s21-data-asset/GtS21DataAsset.vue#L29",
           "audit-platform/frontend/src/components/workpaper/s21-data-asset/GtS21DataAsset.vue#L79",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -35915,7 +35915,7 @@
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s3-policy-change/GtS3PolicyChange.vue#L29",
           "audit-platform/frontend/src/components/workpaper/s3-policy-change/GtS3PolicyChange.vue#L95",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -36136,7 +36136,7 @@
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s4-nonmonetary-exchange/GtS4NonmonetaryExchange.vue#L29",
           "audit-platform/frontend/src/components/workpaper/s4-nonmonetary-exchange/GtS4NonmonetaryExchange.vue#L66",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -36357,7 +36357,7 @@
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s5-debt-restructuring/GtS5DebtRestructuring.vue#L29",
           "audit-platform/frontend/src/components/workpaper/s5-debt-restructuring/GtS5DebtRestructuring.vue#L66",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -36578,7 +36578,7 @@
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/s6-fund-occupation/GtS6FundOccupation.vue#L29",
           "audit-platform/frontend/src/components/workpaper/s6-fund-occupation/GtS6FundOccupation.vue#L66",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -36734,7 +36734,7 @@
         "source_refs": [
           "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
           "audit-platform/frontend/src/components/workpaper/shared/CycleStandaloneProcedureShell.vue#L70",
-          "backend/app/routers/wp_onlyoffice_router.py#L807"
+          "backend/app/routers/wp_onlyoffice_router.py#L816"
         ]
       },
       "room_model": "shared",
@@ -36765,11 +36765,11 @@
       }
     }
   ],
-  "manifest_digest": "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1",
-  "overlay_digest": "fb6e9afd46a0e8e73ec13cd94dc9f882ee4364df1fc3c2458fc6407d5ca330fd",
-  "profile_source_digest": "271456b6844f78426d222b17eda919ff73fb27ae7fdf518f3e6beb7c4b195e2e",
+  "manifest_digest": "8b8932a91c8c8f8d5de1c531bce3761c0504be52404a885a230db37925a05ea5",
+  "overlay_digest": "70cbc89de28bd751ea6dc304b86ab0f219aacd190c14f411b1f2118ec42687e2",
+  "profile_source_digest": "cafeb1ee880093e953e846b0e7b2e9b14c294dbf4304f3daab2c414852321dbc",
   "schema_version": 1,
-  "source_digest": "b13c406ec850b7ce30e9ea57ec9121a88c2f99e413c30c1240d38f8bc6bd8872",
+  "source_digest": "00cd3ea6490a59a9bbfe9855de782b59d9244a5103b0e8a669e4bedbb4e6ec85",
   "stats": {
     "by_component": {
       "GtOnlyOfficeSheet": 224,

@@ -48,13 +48,13 @@ export interface WorkpaperSyncManifestEntry {
   hasBrowserEvidence: boolean
 }
 
-export const WORKPAPER_SYNC_MANIFEST_DIGEST = "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1"
+export const WORKPAPER_SYNC_MANIFEST_DIGEST = "8b8932a91c8c8f8d5de1c531bce3761c0504be52404a885a230db37925a05ea5"
 
 export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a"
 
 export const WORKPAPER_SYNC_WP_CODE_ADJUDICATION_DIGEST = "4e3e43d80412f087f378c42913787c056c95221f7e255892378f51a2b7d49e47"
 
-export const WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST = "271456b6844f78426d222b17eda919ff73fb27ae7fdf518f3e6beb7c4b195e2e"
+export const WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST = "cafeb1ee880093e953e846b0e7b2e9b14c294dbf4304f3daab2c414852321dbc"
 
 export const WORKPAPER_SYNC_MANIFEST_STATS = {
   "by_component": {
@@ -6403,8 +6403,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName || 'L1A'\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\"",
+        ":sheet-name=\"props.sheetName || 'L1A'\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtL1ShortTermLoans.vue",
@@ -6444,8 +6444,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName || 'L2A'\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\"",
+        ":sheet-name=\"props.sheetName || 'L2A'\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtL2InterestPayable.vue",
@@ -6485,8 +6485,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName || 'L3A'\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\"",
+        ":sheet-name=\"props.sheetName || 'L3A'\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtL3LongTermLoans.vue",
@@ -6526,8 +6526,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName || 'L4A'\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\"",
+        ":sheet-name=\"props.sheetName || 'L4A'\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtL4BondsPayable.vue",
@@ -6567,8 +6567,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName || 'L5A'\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\"",
+        ":sheet-name=\"props.sheetName || 'L5A'\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtL5LongTermPayables.vue",
@@ -6608,8 +6608,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName || 'L6A'\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\"",
+        ":sheet-name=\"props.sheetName || 'L6A'\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtL6SpecialPayables.vue",
@@ -6649,8 +6649,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName || 'L7A'\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\"",
+        ":sheet-name=\"props.sheetName || 'L7A'\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtL7OtherNoncurrentLiabilities.vue",
@@ -6690,8 +6690,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName || 'L8A'\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\"",
+        ":sheet-name=\"props.sheetName || 'L8A'\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtL8FinancialExpenses.vue",
@@ -6733,7 +6733,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM1DividendsPayable.vue",
@@ -6778,7 +6778,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
       "component_types": [],
       "sheet_expressions": [
         ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM10OtherEquityInstruments.vue",
@@ -6823,7 +6823,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
       "component_types": [],
       "sheet_expressions": [
         ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM2PaidInCapital.vue",
@@ -6868,7 +6868,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
       "component_types": [],
       "sheet_expressions": [
         ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM3TreasuryStock.vue",
@@ -6913,7 +6913,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
       "component_types": [],
       "sheet_expressions": [
         ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM4CapitalReserve.vue",
@@ -6955,7 +6955,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM5SurplusReserve.vue",
@@ -7011,7 +7011,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
       "component_types": [],
       "sheet_expressions": [
         ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM6RetainedEarnings.vue",
@@ -7055,7 +7055,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
       "component_types": [],
       "sheet_expressions": [
         ":sheet-name=\"dualMode.resolveOoSheetName()\"",
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM7SpecialReserve.vue",
@@ -7097,7 +7097,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM8GeneralRiskReserve.vue",
@@ -7139,7 +7139,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [
-        ":sheet-name=\"props.sheetName\""
+        ":sheet-name=\"props.sheetName ?? ''\""
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM9OtherComprehensiveIncome.vue",

@@ -1,5 +1,5 @@
 {
-  "baseline_digest": "0039e460bd0b2dee79fee68351825e93d3e2d38176b4972e7eafe03b56a29d44",
+  "baseline_digest": "c5bf1dccc0cdf916e92db18020f672617da034291a3e5723bf35552f6afe9e52",
   "entries": [
     {
       "capability": null,
@@ -2937,7 +2937,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22AControlMatrix.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 928,
+            "line": 933,
             "snippet": "v-else-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -2993,7 +2993,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22BControlMatrix.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 254,
+            "line": 257,
             "snippet": "v-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -3105,7 +3105,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtB22CDesignEffectiveness.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 294,
+            "line": 295,
             "snippet": "v-if=\"renderMode === 'onlyoffice'\""
           }
         ],
@@ -8147,7 +8147,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtWpRenderer.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 240,
+            "line": 242,
             "snippet": "v-else-if=\"isOnlyOfficeSheet && !onlyOfficeFallback\""
           }
         ],
@@ -9587,7 +9587,7 @@
       }
     }
   ],
-  "manifest_digest": "e8487dbfb15d8a42b1c035deaf9e10470083be4abecad314d48a1522a850a7a1",
+  "manifest_digest": "8b8932a91c8c8f8d5de1c531bce3761c0504be52404a885a230db37925a05ea5",
   "schema_version": 1,
   "source_digest": "8a8a7776595b8a167bd4b12669c2409b31ec5dc12d81d9c0dc17d1db4718235e",
   "stats": {

@@ -1,15 +1,17 @@
 {
-  "adjudication_source_digest": "d51c5dfd2b3cdd806b8d179ea3ffe6cae6ef0707bc2f7e561e19d33d68b26c1b",
+  "adjudication_source_digest": "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a",
   "groups": {
     "abcs": {
       "counts": {
-        "capabilities": {},
+        "capabilities": {
+          "bidirectional": 1
+        },
         "counterparts": {
           "exists": 51,
           "pending": 2
         },
         "entries": 53,
-        "pending": 53
+        "pending": 52
       },
       "entries": [
         {
@@ -834,20 +836,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4",
-            "BP-5",
-            "BP-7",
-            "BP-8"
-          ],
-          "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+          "adapter_id": "b22a.control_matrix",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-b22-a-control-matrix",
           "entry_id": "xlsx/gt-b22-a-control-matrix",
@@ -857,7 +851,7 @@
             "audit-platform/frontend/src/components/workpaper/composables/useB22AFormData.ts#L52"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
@@ -1434,7 +1428,7 @@
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_abcs_cycle_manifest_slice.json",
-      "projection_digest": "3c2a2f9ab356fd58a6fc47a6e39c142866551aa538f0fe74348348d7b08fc45c",
+      "projection_digest": "5b42d816264e88b9aab24d54f57f01e333c79a44d3388fa9c96c0451687bc82e",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     },
     "d": {
@@ -2884,7 +2878,7 @@
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_i_cycle_manifest_slice.json",
-      "projection_digest": "60bbf35d63faad1aefbd0cbcbf77717354686522a3057c6278d95b8e0990f84a",
+      "projection_digest": "2537f1aa2fd0e06ddd45027a171e4fd529cc0bb6ffb076cc94124853e8366980",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     },
     "j": {
@@ -3880,10 +3874,10 @@
     }
   },
   "independent_entry_count": 145,
-  "manifest_digest": "a45714deb833e624b43faa0eaa44785027c24148784a2156ffe0c25f22fa7be6",
-  "projection_digest": "0b9605d71468be2c775eb25a24e8921420ad498eb55563e6273641f1b2172f32",
+  "manifest_digest": "8b8932a91c8c8f8d5de1c531bce3761c0504be52404a885a230db37925a05ea5",
+  "projection_digest": "ea8826c15080cb2e7fbdac5cc72987a84336a29fc0f9cccf3880c3e5d06ef43d",
   "schema_version": "workpaper-sync-cycle-current-projection:v1",
-  "snapshot_date": "2026-11-04",
-  "source_digest": "f4bdfe883f681e88cc105157c4429d710d272ac3a21f95ea87ba30712fefa506",
-  "wp_code_adjudication_digest": "26708767e63fd645ad049562b3609f99fee21c32ec075291fb6e70f4b9da4ad9"
+  "snapshot_date": "2026-12-14",
+  "source_digest": "00cd3ea6490a59a9bbfe9855de782b59d9244a5103b0e8a669e4bedbb4e6ec85",
+  "wp_code_adjudication_digest": "4e3e43d80412f087f378c42913787c056c95221f7e255892378f51a2b7d49e47"
 }
