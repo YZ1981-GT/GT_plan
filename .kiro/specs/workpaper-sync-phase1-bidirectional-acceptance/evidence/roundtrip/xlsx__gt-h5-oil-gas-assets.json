@@ -1,0 +1,64 @@
+{
+  "adapter_id": "h5.oil_gas_assets_detail",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "cdf9bb13feff07f12ee91b78ee5db9f64371759c4db83340fcf8b346c2b5d477",
+    "bundle_sha256": "fb65c1209126c62f1e1914a1140fb5ca07c87649bcd87dd833fbc5b0719c44a8",
+    "contract": "42caff06662e4a3800773eb71af20d0e31d0596955933889d167250aaa804179",
+    "generation": 1,
+    "instrumentation": "61398fbae162ecc42500ade1f39897954786bb04f2e8e3d0fc56da94fca4aaa9",
+    "representation_id": "c8edf25d-f6a1-41ec-9ee8-807f2a3e2f6a",
+    "template": "96a279d3741eab356553fd4e045b0aa19327a2a15d0b5d5f2421cc520899c9af"
+  },
+  "entry_id": "xlsx/gt-h5-oil-gas-assets",
+  "error_code": "excel_materialize_row_set_divergence",
+  "error_type": "RowSetDivergenceError",
+  "failure_count": 1,
+  "failures": [
+    "[excel_row_shift_shared_formula_orientation_unsupported] merged projection 的行身份 ['87511ff6-09a4-52d7-ac62-1d857a2cb4fa', '09d19b1a-c928-58d7-82d4-3541696a0252']（共 2 个）在 substrate 上没有物理行，需要结构性插行；但该插行**不可安全执行**：样式来源行 32 的 M32 属共享公式组 si=25（主格 M29, ref=M29:N32）—— 主格不在同一列（横向组），新行继承它需要**列**平移，而本模块只做行位移；猜一个列偏移会产出每格都算错的表"
+  ],
+  "fault": "none",
+  "generated_at": "2026-12-31T09:51:27.481175+00:00",
+  "mutated_field_count": 18,
+  "mutated_fields_sample": [
+    "oil_gas_assets_detail_rows/87511ff6-09a4-52d7-ac62-1d857a2cb4fa/category",
+    "oil_gas_assets_detail_rows/87511ff6-09a4-52d7-ac62-1d857a2cb4fa/name",
+    "oil_gas_assets_detail_rows/87511ff6-09a4-52d7-ac62-1d857a2cb4fa/cost_begin",
+    "oil_gas_assets_detail_rows/87511ff6-09a4-52d7-ac62-1d857a2cb4fa/cost_increase",
+    "oil_gas_assets_detail_rows/87511ff6-09a4-52d7-ac62-1d857a2cb4fa/increase_reason",
+    "oil_gas_assets_detail_rows/87511ff6-09a4-52d7-ac62-1d857a2cb4fa/cost_decrease",
+    "oil_gas_assets_detail_rows/87511ff6-09a4-52d7-ac62-1d857a2cb4fa/decrease_reason",
+    "oil_gas_assets_detail_rows/87511ff6-09a4-52d7-ac62-1d857a2cb4fa/depletion_begin",
+    "oil_gas_assets_detail_rows/87511ff6-09a4-52d7-ac62-1d857a2cb4fa/depletion_provision",
+    "oil_gas_assets_detail_rows/09d19b1a-c928-58d7-82d4-3541696a0252/category",
+    "oil_gas_assets_detail_rows/09d19b1a-c928-58d7-82d4-3541696a0252/name",
+    "oil_gas_assets_detail_rows/09d19b1a-c928-58d7-82d4-3541696a0252/cost_begin",
+    "oil_gas_assets_detail_rows/09d19b1a-c928-58d7-82d4-3541696a0252/cost_increase",
+    "oil_gas_assets_detail_rows/09d19b1a-c928-58d7-82d4-3541696a0252/increase_reason",
+    "oil_gas_assets_detail_rows/09d19b1a-c928-58d7-82d4-3541696a0252/cost_decrease",
+    "oil_gas_assets_detail_rows/09d19b1a-c928-58d7-82d4-3541696a0252/decrease_reason",
+    "oil_gas_assets_detail_rows/09d19b1a-c928-58d7-82d4-3541696a0252/depletion_begin",
+    "oil_gas_assets_detail_rows/09d19b1a-c928-58d7-82d4-3541696a0252/depletion_provision"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "failed",
+  "store": "empty",
+  "tables": {
+    "oil_gas_assets_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "H5",
+  "wp_id": "77fc3014-de41-4bee-b8bf-eb9966cd6621"
+}

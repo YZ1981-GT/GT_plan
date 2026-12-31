@@ -1,0 +1,75 @@
+{
+  "adapter_id": "i6.research_development_expense_detail",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "7d800abdca660631069e40e9e31a448f4b405a56563f2334b55c6178442a27e9",
+    "bundle_sha256": "f89b30c51966638d3be628d419b34af8c94761563949f6db8be735214f118c58",
+    "contract": "a5b3bcbaa22b98179d97f0c2772ac1286405224d51a6e11ec32555beec066813",
+    "generation": 1,
+    "instrumentation": "eedb179b6baf17df19390c133aa5a9af5cd1bd70fe1d3c554897ec03b6f77e30",
+    "representation_id": "9d9130dc-c170-4838-a1ca-1ec87d64228b",
+    "template": "5321081f47dd381ab8a33977d292b9ec201e39c76786016b31b79b6f9df4552a"
+  },
+  "entry_id": "xlsx/gt-i6-research-development-expense",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "9d9130dc-c170-4838-a1ca-1ec87d64228b",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:36.526504+00:00",
+  "mutated_field_count": 44,
+  "mutated_fields_sample": [
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/category",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_01",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_02",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_03",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_04",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_05",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_06",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_07",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_08",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_09",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_10",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_11",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/month_12",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/aje",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/rje",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/reconciliation",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/prior_unadj",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/prior_aje",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/prior_rje",
+    "rd_expense_detail_rows/3a26a295-8938-5dec-997c-ca1745740279/individual_reclass"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "rd_expense_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "I6",
+  "wp_id": "019126d5-4222-4b6d-9e38-4d57d8c70ad2"
+}

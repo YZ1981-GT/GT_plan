@@ -1,0 +1,33 @@
+# 任务：底稿双向同步第一期验收
+
+- [x] 1. 基线：真实项目同步数据指纹；第一期入口清单 `workpaper_sync_phase1_entries.json`（名义双向 27 + T1 24，带分组）
+  - _需求：R1.4、R4.5_
+- [x] 2. 工具限定项目：首版发布、结构预检、注册预检三个脚本加 `--project-id`（预检另加 `--entries` / `--output`，并纳入已终裁入口）；写 overlay 脚本的证据路径改成参数。配单测与变异
+  - _需求：R1.2_
+- [x] 3. 【测试】项目：`seed_wpsync_acceptance_project.py` 建项目与第一期全部底稿，输出入口→底稿对照
+  - _需求：R1.1_
+- [x] 4. 通用往返验证 `verify_entry_oo_roundtrip.py`：在一条已一致入口上跑通，并证明能报失败
+  - _需求：R1.3_
+  - 记录（2026-12-31）：D2 应收明细在测试项目首版发布后往返通过（116 个合成字段、3 张表各补 2 行）；`--inject-fault drop_field / alter_value` 两种改坏都由等值门报红。单测 9 例，变异 12/12。补了物化退役骨架身份传给抽回（同提交路径），否则骨架复用时假报丢行
+- [-] 5. 名义双向 27 条：发布 → 结构预检 → 注册预检 → 往返；通过的补证据，失败的修或降回待裁决
+  - _需求：R2_
+  - 中期记录（2026-12-31）：23/27 四步全过（证据 `evidence/roundtrip/`、`nominal-runtime-readiness.json` 23 条 runtime_ready、`nominal-structure-precheck.json` 23 条 already_consistent）。过程中修的缺陷：①9 条缺 wp_code 裁决行（K4/K5/K6/J3/M6/N1/N2/N3/N5）补登，清册里的幻影码随之换成真码 ②11 条契约已改、bundle 没重发（G1/G10/G12/G13/G4/G6/G8/G9/K4/K5/L4）在测试项目重发定义链 ③J3、J2 空载荷常量名写成 `EMPTY_PAYLOAD`，平台读 `EMPTY_STORE_PAYLOAD` ④G11~G14 与 H 循环公共 attach 不挂兄弟 binding，第二张受管表（审定表 / 公允价值表）写进去读不回来。守卫 `test_phase1_provider_wiring_guards.py`（变异 6/6）
+  - 剩余 4 条：G1、G9、H5 受管 sheet 有横向共享公式组，新增行时物化按设计拒绝（`excel_row_shift_shared_formula_orientation_unsupported`），按 L7 先例净化模板（展开共享公式）后重发；K6 模板内嵌 Word 对象被 OOXML 安全门拒绝，属安全策略，降回待裁决并写阻断项
+- [ ] 6. T1 批 A（只差发布）：D7、G4/G6 预期信用损失、H2、H4、I5、K10、N5
+  - _需求：R3_
+- [ ] 7. T1 批 B（结构漂移）：D5、D6、H3、H9、I1、I3、M6、N1、N2、N3
+  - _需求：R3_
+- [ ] 8. T1 批 C（代码缺陷）：E1 编码、D3 契约、C 循环控制测试冻结锚点
+  - _需求：R3_
+- [ ] 9. T1 批 D：a51 改按存储项组织、修宿主回写函数
+  - _需求：R3_
+- [ ] 10. T1 批 E：D2 检查工作簿独立宿主与同步通道
+  - _需求：R3_
+- [ ] 11. T1 批 F：B60 查清 HTML 对端后定双向或单向
+  - _需求：R3_
+- [ ] 12. 裁决落地：写 overlay、重生成清册与产物、改写钉住旧状态的测试
+  - _需求：R3.2、R4.1_
+- [ ] 13. 浏览器抽测（每循环一条）与真实项目指纹复核
+  - _需求：R4.4、R4.5_
+- [ ] 14. 回归差集、变异汇总、提交推送（按批提交），INDEX / CATALOG / memory 同步
+  - _需求：R4.2、R4.3_

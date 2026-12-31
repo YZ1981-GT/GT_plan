@@ -1,0 +1,75 @@
+{
+  "adapter_id": "m3.treasury_stock",
+  "assumed_bidirectional": false,
+  "base_field_count": 54,
+  "definitions": {
+    "authority_model": "75eb61fe23dc6190db4cd5eba79229181cf52aa9082bcebc6f87776cfc64bfb6",
+    "bundle_sha256": "d2473e8b2b74e34d6e52b05da08910e08adfe8dabb4c112b9cf5bb1e9d12ed10",
+    "contract": "ad927b51a6b32678fa57f826fd6bc765daeaac07be76f92e4595286fba2f01b6",
+    "generation": 1,
+    "instrumentation": "4ecf006f049f24120609c553c1f2a373e11d61f03f8fb5ed0c1e48498130b562",
+    "representation_id": "8e175c1b-8999-43e7-ae02-c8c50897dfdd",
+    "template": "5720746e801cdff2cafd21072bd3094fe7bb761a27c6b2efd22d0e8ba6ea18da"
+  },
+  "entry_id": "xlsx/gt-m3-treasury-stock",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "8e175c1b-8999-43e7-ae02-c8c50897dfdd",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:51.876048+00:00",
+  "mutated_field_count": 28,
+  "mutated_fields_sample": [
+    "m3_detail_rows/GTROW-M301-0015/category",
+    "m3_detail_rows/GTROW-M301-0015/prior_opening",
+    "m3_detail_rows/GTROW-M301-0015/current_increase",
+    "m3_detail_rows/GTROW-M301-0015/decrease_transfer",
+    "m3_detail_rows/GTROW-M301-0015/decrease_cancel",
+    "m3_detail_rows/GTROW-M301-0015/prior_adj_aje",
+    "m3_detail_rows/GTROW-M301-0015/prior_adj_rje",
+    "m3_detail_rows/GTROW-M301-0015/current_aje_increase",
+    "m3_detail_rows/GTROW-M301-0015/current_aje_decrease",
+    "m3_detail_rows/GTROW-M301-0015/current_rje_increase",
+    "m3_detail_rows/GTROW-M301-0015/current_rje_decrease",
+    "m3_detail_rows/GTROW-M301-0015/resolution_ref",
+    "m3_detail_rows/GTROW-M301-0015/accounting_correct",
+    "m3_detail_rows/GTROW-M301-0015/remark",
+    "m3_detail_rows/GTROW-M301-0016/category",
+    "m3_detail_rows/GTROW-M301-0016/prior_opening",
+    "m3_detail_rows/GTROW-M301-0016/current_increase",
+    "m3_detail_rows/GTROW-M301-0016/decrease_transfer",
+    "m3_detail_rows/GTROW-M301-0016/decrease_cancel",
+    "m3_detail_rows/GTROW-M301-0016/prior_adj_aje"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "m3_detail_rows": {
+      "added_rows": 0,
+      "existing_rows": 10,
+      "filled_existing": 2,
+      "identity_kind": "template_row_key"
+    }
+  },
+  "wp_code": "M3",
+  "wp_id": "90bc0d69-0a3f-427a-aedf-edc8c8444c60"
+}

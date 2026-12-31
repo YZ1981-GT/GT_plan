@@ -1,0 +1,75 @@
+{
+  "adapter_id": "g10.trading_liabilities_detail",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "3147a09f16caaff3be21919d2a94d8ef957375387d96893a4893a21ce87d869f",
+    "bundle_sha256": "86ca1a8f15aa86145b6366bd3f4b35a5d07ba5ba19e02a11b14bb6faae5d6db3",
+    "contract": "a378f8ebdf37f6092815c9a7e3311688479c0cf6a2bc69b1e79f05eb99a50f82",
+    "generation": 1,
+    "instrumentation": "d1e67e0732feca7c958523e114055f8902e8fdae9c76b18865a86242d436bc5f",
+    "representation_id": "5ca98d3c-f202-4534-bfc8-4d2d3d3f31a0",
+    "template": "56c1d77fa30d3be106dc0a837062bab10baaac330b064a373c75ab3e1690cc21"
+  },
+  "entry_id": "xlsx/gt-g10-trading-financial-liabilities",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "5ca98d3c-f202-4534-bfc8-4d2d3d3f31a0",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:57:02.444177+00:00",
+  "mutated_field_count": 26,
+  "mutated_fields_sample": [
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/liability_category",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/liability_name",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/opening_initial_amount",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/opening_fv_accum",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/opening_adjustment",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/movement_initial_amount",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/movement_fv_change",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/interest_expense",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/closing_adjustment",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/maturity_date",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/coupon_rate",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/accrued_interest",
+    "g10_detail_rows/8d59cfdd-4228-5dc4-aae0-14a4e04c8f55/issuance_doc_index",
+    "g10_detail_rows/fad29153-5f32-550e-a906-17545b45eefe/liability_category",
+    "g10_detail_rows/fad29153-5f32-550e-a906-17545b45eefe/liability_name",
+    "g10_detail_rows/fad29153-5f32-550e-a906-17545b45eefe/opening_initial_amount",
+    "g10_detail_rows/fad29153-5f32-550e-a906-17545b45eefe/opening_fv_accum",
+    "g10_detail_rows/fad29153-5f32-550e-a906-17545b45eefe/opening_adjustment",
+    "g10_detail_rows/fad29153-5f32-550e-a906-17545b45eefe/movement_initial_amount",
+    "g10_detail_rows/fad29153-5f32-550e-a906-17545b45eefe/movement_fv_change"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "g10_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "G10",
+  "wp_id": "0e2092c1-d302-4023-a650-54f8cb369305"
+}

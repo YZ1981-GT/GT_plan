@@ -1,0 +1,74 @@
+{
+  "adapter_id": "g13.fair_value_changes_detail",
+  "assumed_bidirectional": false,
+  "base_field_count": 6,
+  "definitions": {
+    "authority_model": "808fc58cf73ade93856825e8000fae2ab1b3fa51e91a5f3d541b69e4e8c1608c",
+    "bundle_sha256": "1aa735ce1ea035c80a414dc1d17853daa9e1275e484405135220c877f896a3fb",
+    "contract": "a7cfd5d4f18731daea3ad3b17dd720b932df5a3b2665fe690c8bfeaa6607a45d",
+    "generation": 1,
+    "instrumentation": "fd95b2141ca9cd360b0555a396e556e8fe61eca359774d50e07467880fe44d58",
+    "representation_id": "1fd02d85-fca1-4720-867b-cd849c1c7b20",
+    "template": "bb3b38ad513de755b22220f4dae0d3a2d95f57943376fea2f599499bee47911e"
+  },
+  "entry_id": "xlsx/gt-g13-fair-value-changes",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "1fd02d85-fca1-4720-867b-cd849c1c7b20",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T10:01:27.777809+00:00",
+  "mutated_field_count": 19,
+  "mutated_fields_sample": [
+    "g131_adj_main/item_name",
+    "g131_adj_main/current_unadjusted",
+    "g131_adj_main/current_aje",
+    "g13_detail_skeleton/d39f1b86-4fa7-5d42-9c9d-e80a092ca25c/item_label",
+    "g13_detail_skeleton/d39f1b86-4fa7-5d42-9c9d-e80a092ca25c/current_unadjusted",
+    "g13_detail_skeleton/d39f1b86-4fa7-5d42-9c9d-e80a092ca25c/adjustment",
+    "g13_detail_skeleton/d39f1b86-4fa7-5d42-9c9d-e80a092ca25c/belong_label",
+    "g13_detail_skeleton/d39f1b86-4fa7-5d42-9c9d-e80a092ca25c/cost",
+    "g13_detail_skeleton/d39f1b86-4fa7-5d42-9c9d-e80a092ca25c/period_fv_change",
+    "g13_detail_skeleton/d39f1b86-4fa7-5d42-9c9d-e80a092ca25c/cumulative_fv_change",
+    "g13_detail_skeleton/d39f1b86-4fa7-5d42-9c9d-e80a092ca25c/source_index",
+    "g13_detail_skeleton/0ff9ff83-97bf-5e38-a9be-cd8cd65e3abc/item_label",
+    "g13_detail_skeleton/0ff9ff83-97bf-5e38-a9be-cd8cd65e3abc/current_unadjusted",
+    "g13_detail_skeleton/0ff9ff83-97bf-5e38-a9be-cd8cd65e3abc/adjustment",
+    "g13_detail_skeleton/0ff9ff83-97bf-5e38-a9be-cd8cd65e3abc/belong_label",
+    "g13_detail_skeleton/0ff9ff83-97bf-5e38-a9be-cd8cd65e3abc/cost",
+    "g13_detail_skeleton/0ff9ff83-97bf-5e38-a9be-cd8cd65e3abc/period_fv_change",
+    "g13_detail_skeleton/0ff9ff83-97bf-5e38-a9be-cd8cd65e3abc/cumulative_fv_change",
+    "g13_detail_skeleton/0ff9ff83-97bf-5e38-a9be-cd8cd65e3abc/source_index"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "g13_detail_skeleton": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "G13",
+  "wp_id": "4631accb-dd97-45fc-84bc-ff7ed12a6a44"
+}

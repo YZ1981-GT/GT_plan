@@ -1,0 +1,65 @@
+{
+  "adapter_id": "g4.bond_main",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "85d363b19c3ade274b11265568316c291573360e3c6af4fcfd00d0f479adea27",
+    "bundle_sha256": "8a4cd73853cb71af11b5e641760fa918e05d4cdaf4cfd34ba0ac13018797f845",
+    "contract": "a6c29f3436179bbc80365afdd3f798349b5cc0e2b6e0d24025909d0e630b997e",
+    "generation": 1,
+    "instrumentation": "88c1975fb5c27b9abaa7bc33f8ff668cfefb640fe4c88971f9fb2e5f42678dfb",
+    "representation_id": "b07b5158-8f80-460e-bc4b-38da84c260a5",
+    "template": "24d2823cf7f98dacbd653aaa7aa09c7ef22a653cb757ad2c09ba23bd6aa31d7a"
+  },
+  "entry_id": "xlsx/gt-g4-bond-investment-main",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "b07b5158-8f80-460e-bc4b-38da84c260a5",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:57:19.305398+00:00",
+  "mutated_field_count": 10,
+  "mutated_fields_sample": [
+    "g4_7_items/ff6d9ef5-82c8-5a5a-a163-746ba5e00ff5/security_name",
+    "g4_7_items/ff6d9ef5-82c8-5a5a-a163-746ba5e00ff5/face_value",
+    "g4_7_items/ff6d9ef5-82c8-5a5a-a163-746ba5e00ff5/quantity",
+    "g4_7_items/ff6d9ef5-82c8-5a5a-a163-746ba5e00ff5/coupon_rate",
+    "g4_7_items/ff6d9ef5-82c8-5a5a-a163-746ba5e00ff5/maturity_date",
+    "g4_7_items/ba026152-6923-5513-9dc2-dcb21df734ea/security_name",
+    "g4_7_items/ba026152-6923-5513-9dc2-dcb21df734ea/face_value",
+    "g4_7_items/ba026152-6923-5513-9dc2-dcb21df734ea/quantity",
+    "g4_7_items/ba026152-6923-5513-9dc2-dcb21df734ea/coupon_rate",
+    "g4_7_items/ba026152-6923-5513-9dc2-dcb21df734ea/maturity_date"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "g4_7_items": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "G4",
+  "wp_id": "322547bb-435b-4980-b4a9-1a764454e649"
+}

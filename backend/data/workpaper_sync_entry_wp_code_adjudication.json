@@ -1,5 +1,5 @@
 {
-  "adjudication_digest": "bcc167549fc3ca35b1216093efde85f4d6808db71f747ee8a699dbf2c5a9f9ec",
+  "adjudication_digest": "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573",
   "adjudication_digest_algorithm": "sha256(json.dumps(adjudications, sort_keys=True, ensure_ascii=False, separators=(',',':')).encode('utf-8')).hexdigest()",
   "adjudication_digest_note": "🔴 2026-09-04：原 digest 的算法全仓无处记载（只有它自己出现一次），无法复算 ⇒ 改文件后留着它就是把错值当基线锁死。已换成算法自带的形态，见 `adjudication_digest_algorithm`。原值 c8b2bc2031e4041b143e6df973ee3d87ef641a23c28a5289b0da799ab3606125",
   "adjudications": [
@@ -2231,6 +2231,267 @@
         "wp_code_with_payload": null,
         "wp_count_with_payload": 0
       }
+    },
+    {
+      "basis": {
+        "heuristic_would_say": [
+          "K4O"
+        ],
+        "managed_excel_name": "调整分录汇总 K4-3",
+        "template_relative_path": "K/K4 其他流动负债.xlsx",
+        "wp_index_evidence": "2026-12-31 现查：wp_index.wp_code=K4 未删除 9 行、有 file_path 9 行；契约冻结的 template.relative_path 文件名前缀即 K4，受管 sheet「调整分录汇总 K4-3」在该模板内"
+      },
+      "contract_id": "k4.other_current_liabilities_adjustment",
+      "entry_id": "xlsx/gt-k4-other-current-liabilities",
+      "matcher_domain_conflict": null,
+      "resolvable_for_provisioning": true,
+      "store_payload_evidence": {
+        "max_payload_bytes": 0,
+        "measured_at": "2026-12-31",
+        "store_item_id": "K4-3-adj-entries",
+        "store_item_ids": [
+          "K4-3-adj-entries"
+        ],
+        "wp_code_with_payload": null,
+        "wp_codes_with_payload": [],
+        "wp_count_with_payload": 0,
+        "note": "spec workpaper-sync-phase1-bidirectional-acceptance 补登：首版发布时 adjudicated_wp_codes 缺行即抛"
+      },
+      "wp_codes": [
+        "K4"
+      ]
+    },
+    {
+      "basis": {
+        "heuristic_would_say": [
+          "K5P"
+        ],
+        "managed_excel_name": "调整分录汇总 K5-3",
+        "template_relative_path": "K/K5 预计负债.xlsx",
+        "wp_index_evidence": "2026-12-31 现查：wp_index.wp_code=K5 未删除 11 行、有 file_path 11 行；契约冻结的 template.relative_path 文件名前缀即 K5，受管 sheet「调整分录汇总 K5-3」在该模板内"
+      },
+      "contract_id": "k5.provisions_adjustment",
+      "entry_id": "xlsx/gt-k5-provisions",
+      "matcher_domain_conflict": null,
+      "resolvable_for_provisioning": true,
+      "store_payload_evidence": {
+        "max_payload_bytes": 0,
+        "measured_at": "2026-12-31",
+        "store_item_id": "K5-3-entries",
+        "store_item_ids": [
+          "K5-3-entries"
+        ],
+        "wp_code_with_payload": null,
+        "wp_codes_with_payload": [],
+        "wp_count_with_payload": 0,
+        "note": "spec workpaper-sync-phase1-bidirectional-acceptance 补登：首版发布时 adjudicated_wp_codes 缺行即抛"
+      },
+      "wp_codes": [
+        "K5"
+      ]
+    },
+    {
+      "basis": {
+        "heuristic_would_say": [
+          "K6H"
+        ],
+        "managed_excel_name": "调整分录汇总 K6-3",
+        "template_relative_path": "K/K6 持有待售资产和负债.xlsx",
+        "wp_index_evidence": "2026-12-31 现查：wp_index.wp_code=K6 未删除 10 行、有 file_path 10 行；契约冻结的 template.relative_path 文件名前缀即 K6，受管 sheet「调整分录汇总 K6-3」在该模板内"
+      },
+      "contract_id": "k6.held_for_sale_adjustment",
+      "entry_id": "xlsx/gt-k6-held-for-sale",
+      "matcher_domain_conflict": null,
+      "resolvable_for_provisioning": true,
+      "store_payload_evidence": {
+        "max_payload_bytes": 0,
+        "measured_at": "2026-12-31",
+        "store_item_id": "K6-3-adj-entries",
+        "store_item_ids": [
+          "K6-3-adj-entries"
+        ],
+        "wp_code_with_payload": null,
+        "wp_codes_with_payload": [],
+        "wp_count_with_payload": 0,
+        "note": "spec workpaper-sync-phase1-bidirectional-acceptance 补登：首版发布时 adjudicated_wp_codes 缺行即抛"
+      },
+      "wp_codes": [
+        "K6"
+      ]
+    },
+    {
+      "basis": {
+        "heuristic_would_say": [
+          "J3S"
+        ],
+        "managed_excel_name": "股份支付情况表J3-1",
+        "template_relative_path": "J/J3 股份支付.xlsx",
+        "wp_index_evidence": "2026-12-31 现查：wp_index.wp_code=J3 未删除 10 行、有 file_path 10 行；契约冻结的 template.relative_path 文件名前缀即 J3，受管 sheet「股份支付情况表J3-1」在该模板内"
+      },
+      "contract_id": "j3.share_based_payment_detail",
+      "entry_id": "xlsx/j3/gt-j3-share-based-payment",
+      "matcher_domain_conflict": null,
+      "resolvable_for_provisioning": true,
+      "store_payload_evidence": {
+        "max_payload_bytes": 0,
+        "measured_at": "2026-12-31",
+        "store_item_id": "J3-1-plans",
+        "store_item_ids": [
+          "J3-1-plans"
+        ],
+        "wp_code_with_payload": null,
+        "wp_codes_with_payload": [],
+        "wp_count_with_payload": 0,
+        "note": "spec workpaper-sync-phase1-bidirectional-acceptance 补登：首版发布时 adjudicated_wp_codes 缺行即抛"
+      },
+      "wp_codes": [
+        "J3"
+      ]
+    },
+    {
+      "basis": {
+        "heuristic_would_say": [
+          "M6R"
+        ],
+        "managed_excel_name": "明细表M6-2",
+        "template_relative_path": "M/M6 未分配利润.xlsx",
+        "wp_index_evidence": "2026-12-31 现查：wp_index.wp_code=M6 未删除 12 行、有 file_path 12 行；契约冻结的 template.relative_path 文件名前缀即 M6，受管 sheet「明细表M6-2」在该模板内"
+      },
+      "contract_id": "m6.retained_earnings",
+      "entry_id": "xlsx/gt-m6-retained-earnings",
+      "matcher_domain_conflict": null,
+      "resolvable_for_provisioning": true,
+      "store_payload_evidence": {
+        "max_payload_bytes": 0,
+        "measured_at": "2026-12-31",
+        "store_item_id": "M6-",
+        "store_item_ids": [
+          "M6-"
+        ],
+        "wp_code_with_payload": null,
+        "wp_codes_with_payload": [],
+        "wp_count_with_payload": 0,
+        "note": "spec workpaper-sync-phase1-bidirectional-acceptance 补登：首版发布时 adjudicated_wp_codes 缺行即抛"
+      },
+      "wp_codes": [
+        "M6"
+      ]
+    },
+    {
+      "basis": {
+        "heuristic_would_say": [
+          "N1D"
+        ],
+        "managed_excel_name": "递延所得税资产明细表N1-2",
+        "template_relative_path": "N/N1 递延所得税资产.xlsx",
+        "wp_index_evidence": "2026-12-31 现查：wp_index.wp_code=N1 未删除 13 行、有 file_path 13 行；契约冻结的 template.relative_path 文件名前缀即 N1，受管 sheet「递延所得税资产明细表N1-2」在该模板内"
+      },
+      "contract_id": "n1.deferred_tax_assets",
+      "entry_id": "xlsx/gt-n1-deferred-tax-assets",
+      "matcher_domain_conflict": null,
+      "resolvable_for_provisioning": true,
+      "store_payload_evidence": {
+        "max_payload_bytes": 0,
+        "measured_at": "2026-12-31",
+        "store_item_id": "N1-2-detail-rows",
+        "store_item_ids": [
+          "N1-2-detail-rows"
+        ],
+        "wp_code_with_payload": null,
+        "wp_codes_with_payload": [],
+        "wp_count_with_payload": 0,
+        "note": "spec workpaper-sync-phase1-bidirectional-acceptance 补登：首版发布时 adjudicated_wp_codes 缺行即抛"
+      },
+      "wp_codes": [
+        "N1"
+      ]
+    },
+    {
+      "basis": {
+        "heuristic_would_say": [
+          "N2T"
+        ],
+        "managed_excel_name": "应交税费明细表N2-2",
+        "template_relative_path": "N/N2 应交税费.xlsx",
+        "wp_index_evidence": "2026-12-31 现查：wp_index.wp_code=N2 未删除 13 行、有 file_path 13 行；契约冻结的 template.relative_path 文件名前缀即 N2，受管 sheet「应交税费明细表N2-2」在该模板内"
+      },
+      "contract_id": "n2.taxes_payable",
+      "entry_id": "xlsx/gt-n2-taxes-payable",
+      "matcher_domain_conflict": null,
+      "resolvable_for_provisioning": true,
+      "store_payload_evidence": {
+        "max_payload_bytes": 0,
+        "measured_at": "2026-12-31",
+        "store_item_id": "N2-2-detail-rows",
+        "store_item_ids": [
+          "N2-2-detail-rows"
+        ],
+        "wp_code_with_payload": null,
+        "wp_codes_with_payload": [],
+        "wp_count_with_payload": 0,
+        "note": "spec workpaper-sync-phase1-bidirectional-acceptance 补登：首版发布时 adjudicated_wp_codes 缺行即抛"
+      },
+      "wp_codes": [
+        "N2"
+      ]
+    },
+    {
+      "basis": {
+        "heuristic_would_say": [
+          "N3D"
+        ],
+        "managed_excel_name": "递延所得税负债明细表N3-2",
+        "template_relative_path": "N/N3 递延所得税负债.xlsx",
+        "wp_index_evidence": "2026-12-31 现查：wp_index.wp_code=N3 未删除 8 行、有 file_path 8 行；契约冻结的 template.relative_path 文件名前缀即 N3，受管 sheet「递延所得税负债明细表N3-2」在该模板内"
+      },
+      "contract_id": "n3.deferred_tax_liabilities",
+      "entry_id": "xlsx/gt-n3-deferred-tax-liabilities",
+      "matcher_domain_conflict": null,
+      "resolvable_for_provisioning": true,
+      "store_payload_evidence": {
+        "max_payload_bytes": 0,
+        "measured_at": "2026-12-31",
+        "store_item_id": "N3-2-rows",
+        "store_item_ids": [
+          "N3-2-rows"
+        ],
+        "wp_code_with_payload": null,
+        "wp_codes_with_payload": [],
+        "wp_count_with_payload": 0,
+        "note": "spec workpaper-sync-phase1-bidirectional-acceptance 补登：首版发布时 adjudicated_wp_codes 缺行即抛"
+      },
+      "wp_codes": [
+        "N3"
+      ]
+    },
+    {
+      "basis": {
+        "heuristic_would_say": [
+          "N5I"
+        ],
+        "managed_excel_name": "所得税费用明细表N5-2",
+        "template_relative_path": "N/N5 所得税费用.xlsx",
+        "wp_index_evidence": "2026-12-31 现查：wp_index.wp_code=N5 未删除 11 行、有 file_path 11 行；契约冻结的 template.relative_path 文件名前缀即 N5，受管 sheet「所得税费用明细表N5-2」在该模板内"
+      },
+      "contract_id": "n5.income_tax_expense",
+      "entry_id": "xlsx/gt-n5-income-tax-expense",
+      "matcher_domain_conflict": null,
+      "resolvable_for_provisioning": true,
+      "store_payload_evidence": {
+        "max_payload_bytes": 0,
+        "measured_at": "2026-12-31",
+        "store_item_id": "N5-2-rows",
+        "store_item_ids": [
+          "N5-2-rows"
+        ],
+        "wp_code_with_payload": null,
+        "wp_codes_with_payload": [],
+        "wp_count_with_payload": 0,
+        "note": "spec workpaper-sync-phase1-bidirectional-acceptance 补登：首版发布时 adjudicated_wp_codes 缺行即抛"
+      },
+      "wp_codes": [
+        "N5"
+      ]
     }
   ],
   "basis_rule": "真源 = 契约里**冻结**的 `template.relative_path`（其文件名前缀即 wp_code）+ 受管 sheet 的 `excel_name`（它是该工作簿里的一个 tab，不是独立底稿）。这两个字段都进了 contract definition 的 sha256，改不了；比「文件名 CamelCase 反推」可靠得多。",

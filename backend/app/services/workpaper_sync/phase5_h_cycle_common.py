@@ -808,6 +808,18 @@ async def resolve_published_frozen_definitions(
     return observation
 
 
+def _provider_module_of(identity: HEntryIdentity) -> Any:
+    """按交付登记表找该 entry 的取数模块（兄弟 binding 要读它的 instrumentation 声明）。"""
+    import importlib
+
+    from app.services.workpaper_sync.adapters.registry import DELIVERED_PER_ENTRY_CONTRACTS
+
+    for row in DELIVERED_PER_ENTRY_CONTRACTS:
+        if str(row.get("entry_id")) == identity.entry_id:
+            return importlib.import_module(str(row["provider_module"]))
+    raise HEntrySelectionError(f"entry {identity.entry_id} 不在交付登记表里，找不到取数模块")
+
+
 async def attach_h_entry_adapter(
     registry: WorkpaperSyncAdapterRegistry,
     identity: HEntryIdentity,
@@ -864,12 +876,23 @@ async def attach_h_entry_adapter(
     observation = await resolve_published_frozen_definitions(
         identity, session=session, representation=representation, contract=contract
     )
+    # 一个 workbook 里有多张受管表（H3 / H7 计量模式变体、I5、L5）：补兄弟 binding，
+    # 否则 extract 只读主表，第二张表写进去读不回来（第一期验收往返实测 H7 公允价值表）。
+    from app.services.workpaper_sync.phase5_row_table_sheet import attach_sibling_bindings
+
+    sibling_bindings = attach_sibling_bindings(
+        provider=_provider_module_of(identity),
+        primary=observation.identity_binding,
+        contract=contract,
+        dynamic_bindings=observation.identity_binding.dynamic_column_columns,
+    )
     register_adapter(
         registry,
         identity,
         adapter=build_excel_adapter(
             definitions=observation.definitions,
             binding=observation.identity_binding,
+            sibling_bindings=sibling_bindings,
             direction="html_to_oo",
         ),
         bundle=bundle,

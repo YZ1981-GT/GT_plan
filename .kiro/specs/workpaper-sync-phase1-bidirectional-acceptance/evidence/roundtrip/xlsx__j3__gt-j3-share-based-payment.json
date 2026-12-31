@@ -1,0 +1,75 @@
+{
+  "adapter_id": "j3.share_based_payment_detail",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "0fcf2a121dff291a34060f4c3b9d167048c1caf21cdca4fb283cd5d11f215a03",
+    "bundle_sha256": "fbbd866c32c1c0eb6528f2484135b2c6963501a879a578d8a89c3e1511f2aef0",
+    "contract": "a54c37d53b47fe6b3ba5d9b40a4e46fe94b8a1a69c45c171e017524cba11ad31",
+    "generation": 1,
+    "instrumentation": "f2f4245fed9fd80d558db8cb20710fc539ff0ca51229d2844007ec922a135ff3",
+    "representation_id": "2b425d45-bd9d-44f7-a4cd-4ac90251bc5b",
+    "template": "ff198e1532ebc3213c100e5d412cbe4a6ad5a49eb0cfd7690b69ffdcefd48c1d"
+  },
+  "entry_id": "xlsx/j3/gt-j3-share-based-payment",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "2b425d45-bd9d-44f7-a4cd-4ac90251bc5b",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T10:00:06.889981+00:00",
+  "mutated_field_count": 28,
+  "mutated_fields_sample": [
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/name",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/type",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/grant_date",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/approval_dept",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/exercise_date",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/instrument_qty",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/vesting_period",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/fv_method",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/agreement_change",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/bs_update",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/remaining_period",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/agreement_index",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/calc_table_index",
+    "share_based_payment_plans/a1919a18-8854-5366-9ff5-1dee7cd3168d/conclusion",
+    "share_based_payment_plans/1794fc2e-16b2-52a0-a3e0-c6d19df7836c/name",
+    "share_based_payment_plans/1794fc2e-16b2-52a0-a3e0-c6d19df7836c/type",
+    "share_based_payment_plans/1794fc2e-16b2-52a0-a3e0-c6d19df7836c/grant_date",
+    "share_based_payment_plans/1794fc2e-16b2-52a0-a3e0-c6d19df7836c/approval_dept",
+    "share_based_payment_plans/1794fc2e-16b2-52a0-a3e0-c6d19df7836c/exercise_date",
+    "share_based_payment_plans/1794fc2e-16b2-52a0-a3e0-c6d19df7836c/instrument_qty"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "share_based_payment_plans": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "J3",
+  "wp_id": "df189695-767a-40c8-9719-1f36bfee5bb1"
+}

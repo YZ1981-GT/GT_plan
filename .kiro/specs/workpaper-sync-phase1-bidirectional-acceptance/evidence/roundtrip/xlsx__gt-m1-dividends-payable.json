@@ -1,0 +1,75 @@
+{
+  "adapter_id": "m1.dividends_payable",
+  "assumed_bidirectional": false,
+  "base_field_count": 45,
+  "definitions": {
+    "authority_model": "111eee180a0589bb21867fcfa5ee3b7bda157530bf1794c4c9b3c63a94dec934",
+    "bundle_sha256": "c9084ef95b3edb424e1e0d93bf97d8bdd0aad660bfa151802aa6ef4b72aaa23e",
+    "contract": "38ea2832a7f6af4ea850b798495e4c803b2c04b8242d09ae1357d207ab3f3d19",
+    "generation": 1,
+    "instrumentation": "8ec20725df3537a7ed994082cc3eb71d20757f188228792a9e5864b7d321b608",
+    "representation_id": "15880833-fe2e-422b-8615-649f1a63fe3f",
+    "template": "274b71545337d6ef40bda5ac94798569645666b719344395a7c1c9e930b3814f"
+  },
+  "entry_id": "xlsx/gt-m1-dividends-payable",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "15880833-fe2e-422b-8615-649f1a63fe3f",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:47.672152+00:00",
+  "mutated_field_count": 32,
+  "mutated_fields_sample": [
+    "m1_detail_rows/GTROW-M101-0014/shareholder_name",
+    "m1_detail_rows/GTROW-M101-0014/company_code",
+    "m1_detail_rows/GTROW-M101-0014/shareholder_type",
+    "m1_detail_rows/GTROW-M101-0014/prior_opening",
+    "m1_detail_rows/GTROW-M101-0014/increase_amount",
+    "m1_detail_rows/GTROW-M101-0014/decrease_amount",
+    "m1_detail_rows/GTROW-M101-0014/prior_adj_aje",
+    "m1_detail_rows/GTROW-M101-0014/prior_adj_rje",
+    "m1_detail_rows/GTROW-M101-0014/current_aje_increase",
+    "m1_detail_rows/GTROW-M101-0014/current_aje_decrease",
+    "m1_detail_rows/GTROW-M101-0014/current_rje_increase",
+    "m1_detail_rows/GTROW-M101-0014/current_rje_decrease",
+    "m1_detail_rows/GTROW-M101-0014/aging",
+    "m1_detail_rows/GTROW-M101-0014/overdue_reason",
+    "m1_detail_rows/GTROW-M101-0014/ref_index",
+    "m1_detail_rows/GTROW-M101-0014/remark",
+    "m1_detail_rows/GTROW-M101-0015/shareholder_name",
+    "m1_detail_rows/GTROW-M101-0015/company_code",
+    "m1_detail_rows/GTROW-M101-0015/shareholder_type",
+    "m1_detail_rows/GTROW-M101-0015/prior_opening"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "m1_detail_rows": {
+      "added_rows": 0,
+      "existing_rows": 9,
+      "filled_existing": 2,
+      "identity_kind": "template_row_key"
+    }
+  },
+  "wp_code": "M1",
+  "wp_id": "4927eba6-3c9a-4726-b9db-1527f2c17041"
+}

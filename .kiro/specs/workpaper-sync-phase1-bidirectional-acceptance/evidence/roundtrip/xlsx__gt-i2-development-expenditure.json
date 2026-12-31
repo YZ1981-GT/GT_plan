@@ -1,0 +1,75 @@
+{
+  "adapter_id": "i2.development_expenditure_detail",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "92df3a094301796d939e8c624df7253cdd3621a05fc889c30e5bf026b84b90d9",
+    "bundle_sha256": "cdc2b124289d6f19ea3c53b6ea31c502905fadcf32bdceaea04ce2e917aeb4a7",
+    "contract": "7dff4ce17e1c0b39251d467dee4d1b5628f76ac681ff93d5c30f84e3e769d314",
+    "generation": 1,
+    "instrumentation": "859b8454e0489a9fd2d7d59588a444d044843d2f192c79c174fdfcc11f0a0561",
+    "representation_id": "fa1c22e3-b701-4cea-84dc-1cfc47456a05",
+    "template": "64cdb0fc2fed0411949ff4fa335a4330a68329d76a3efeccfa0bf9063c2fead3"
+  },
+  "entry_id": "xlsx/gt-i2-development-expenditure",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "fa1c22e3-b701-4cea-84dc-1cfc47456a05",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:34.581997+00:00",
+  "mutated_field_count": 26,
+  "mutated_fields_sample": [
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/project_name",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/unadj_opening",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/unadj_increase",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/increase_method",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/unadj_dec_to_ia",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/unadj_dec_to_pl",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/opening_adj",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/aje_increase",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/aje_dec_to_ia",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/aje_dec_to_pl",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/related_ia_audited_end",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/rd_progress",
+    "development_expenditure_rows/978415cd-9c6b-527e-bdce-2835b3666950/remark",
+    "development_expenditure_rows/b7d58aa8-2035-52a4-9420-7836b88305d7/project_name",
+    "development_expenditure_rows/b7d58aa8-2035-52a4-9420-7836b88305d7/unadj_opening",
+    "development_expenditure_rows/b7d58aa8-2035-52a4-9420-7836b88305d7/unadj_increase",
+    "development_expenditure_rows/b7d58aa8-2035-52a4-9420-7836b88305d7/increase_method",
+    "development_expenditure_rows/b7d58aa8-2035-52a4-9420-7836b88305d7/unadj_dec_to_ia",
+    "development_expenditure_rows/b7d58aa8-2035-52a4-9420-7836b88305d7/unadj_dec_to_pl",
+    "development_expenditure_rows/b7d58aa8-2035-52a4-9420-7836b88305d7/opening_adj"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "development_expenditure_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "I2",
+  "wp_id": "b12594be-f7de-43e7-abb1-2a11d5ee3a1d"
+}

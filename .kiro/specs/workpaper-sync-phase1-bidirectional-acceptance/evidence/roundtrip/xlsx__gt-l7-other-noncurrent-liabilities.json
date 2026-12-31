@@ -1,0 +1,75 @@
+{
+  "adapter_id": "l7.other_noncurrent_liabilities",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "99cb27c5255134e5f94a58b5ce772a21e10cd1172bd665e1b8ad0b03a76b9fd9",
+    "bundle_sha256": "bf9e5def1c7b7c940532334e5f4e352c6dccbf2aa001d6a054a7f9874b4c9278",
+    "contract": "5b43b18283530a0bed5439cf2df63ae5cc2a43dc64cf0930683f279a4a9b205e",
+    "generation": 1,
+    "instrumentation": "654c2f559c130e32486ce10ef26d4709b2e3b6cdb8db481d35c31e838388cc32",
+    "representation_id": "195c7d23-f958-436a-b48c-4029026fa590",
+    "template": "9a50cfeb6cef65d398d38484c3fa760c84300a257fbbde51a9f247a092dc1478"
+  },
+  "entry_id": "xlsx/gt-l7-other-noncurrent-liabilities",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "195c7d23-f958-436a-b48c-4029026fa590",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:45.854786+00:00",
+  "mutated_field_count": 26,
+  "mutated_fields_sample": [
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/item_name",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/begin_unadjusted",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/begin_aje",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/begin_rje",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/aje_increase",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/rje_increase",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/end_aje_increase",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/end_rje_decrease",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/end_aje_decrease",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/end_rje_increase",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/nature",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/reason",
+    "other_noncurrent_liability_detail_rows/93577381-bfbf-58b8-a335-27f558d12d08/maturity_info",
+    "other_noncurrent_liability_detail_rows/9ed2b81f-98fd-513b-988f-aefced73712f/item_name",
+    "other_noncurrent_liability_detail_rows/9ed2b81f-98fd-513b-988f-aefced73712f/begin_unadjusted",
+    "other_noncurrent_liability_detail_rows/9ed2b81f-98fd-513b-988f-aefced73712f/begin_aje",
+    "other_noncurrent_liability_detail_rows/9ed2b81f-98fd-513b-988f-aefced73712f/begin_rje",
+    "other_noncurrent_liability_detail_rows/9ed2b81f-98fd-513b-988f-aefced73712f/aje_increase",
+    "other_noncurrent_liability_detail_rows/9ed2b81f-98fd-513b-988f-aefced73712f/rje_increase",
+    "other_noncurrent_liability_detail_rows/9ed2b81f-98fd-513b-988f-aefced73712f/end_aje_increase"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "other_noncurrent_liability_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "L7",
+  "wp_id": "ffcec1a9-d375-47ae-921f-fd247fa0d69c"
+}

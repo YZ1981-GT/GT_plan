@@ -1,0 +1,75 @@
+{
+  "adapter_id": "l4.bonds_payable",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "0d30a77cf9ef9f6fb8a3756e9911af7664ddd238ca24156c348a2f4f59f38556",
+    "bundle_sha256": "20110fd0b7c224f0a5012cad9979c5e479415dceb377e02b7bb68a3aa2d93b22",
+    "contract": "a113a68d80c569453eec945cf09d615f1a86a461d127dc685f71cda993b60674",
+    "generation": 1,
+    "instrumentation": "5546daa4292018131f9366536d3d1570284d7eaf12217e8336a55aaf5415c54c",
+    "representation_id": "e568d551-7a96-4277-9b0b-10b615a1205d",
+    "template": "c1492066020898c5acb1fb202eff96837fa7db663f468a62768e830065a33b98"
+  },
+  "entry_id": "xlsx/gt-l4-bonds-payable",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "e568d551-7a96-4277-9b0b-10b615a1205d",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:57:42.289603+00:00",
+  "mutated_field_count": 56,
+  "mutated_fields_sample": [
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/instrument_name",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/issue_date",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/accounting_class",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/dividend_or_interest_rate",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/issue_price",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/issue_qty",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/issue_amount",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/maturity",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/conversion_terms",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/conversion_status",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/unaudited_prior_qty",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/unaudited_prior_amount",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/unaudited_increase_qty",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/unaudited_increase_amount",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/unaudited_decrease_qty",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/unaudited_decrease_amount",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/prior_aje_qty",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/prior_aje_amount",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/prior_rje_qty",
+    "financial_liability_instrument_rows/2c3af3a5-6471-5373-a67d-2c3692ee1dd2/prior_rje_amount"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "financial_liability_instrument_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "L4",
+  "wp_id": "ade9f3c0-b792-423c-af1a-23435ac98dea"
+}

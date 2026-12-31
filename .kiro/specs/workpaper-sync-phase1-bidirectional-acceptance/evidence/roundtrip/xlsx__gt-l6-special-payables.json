@@ -1,0 +1,75 @@
+{
+  "adapter_id": "l6.special_payables",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "6f1b6d20d4941d269c19625bff4a075cc412870e2999f84358a0e05b22bf56a1",
+    "bundle_sha256": "129db75baeae025b7ac6835b1df13cc29c4558e86477e09f396ad23451bc7591",
+    "contract": "3ddc567b895ee1afa332fbef7583a1be8ea85b9b73016fd4197865c93e39ceef",
+    "generation": 1,
+    "instrumentation": "340d483528ec9fc5ab0b3afe2a013964fbdbb0a4b59ee5d9b9c655acdca43ba6",
+    "representation_id": "2fbebe24-7b97-4392-a863-134039e345c2",
+    "template": "4dff4661f040d221ced7968b17afdf43a744b1365f50b045cae7100275011e9a"
+  },
+  "entry_id": "xlsx/gt-l6-special-payables",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "2fbebe24-7b97-4392-a863-134039e345c2",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:44.303990+00:00",
+  "mutated_field_count": 36,
+  "mutated_fields_sample": [
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/seq",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/item_name",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/begin_balance",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/credit_in",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/carry_forward",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/refund",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/prior_aje",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/prior_rje",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/aje_credit",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/aje_carry_forward",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/aje_refund",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/rje_credit",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/rje_carry_forward",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/rje_refund",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/doc_ref",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/index_ref",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/completion_status",
+    "special_payable_detail_rows/3578ff4a-09d6-577e-8597-39c5509464c2/remark",
+    "special_payable_detail_rows/af4e084c-e673-5709-abec-0f036ffff4e9/seq",
+    "special_payable_detail_rows/af4e084c-e673-5709-abec-0f036ffff4e9/item_name"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "special_payable_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "L6",
+  "wp_id": "69fc02c8-031b-469d-a661-c92da616d028"
+}

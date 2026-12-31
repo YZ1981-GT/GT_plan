@@ -1,0 +1,75 @@
+{
+  "adapter_id": "g6.other_bond_main",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "23895407d8ff4bf22215497341ba8f7a7fd135ca2bde769c6e119a0f0febdf3e",
+    "bundle_sha256": "bc687be1c9e6bbafe80eeb3687a5840351b95e6311796192a924945d271b8906",
+    "contract": "e8af654240efd182af0d814e41d338d1ec7de3c06860dc2552f2271aa82e33a1",
+    "generation": 1,
+    "instrumentation": "4bf0572bc3f4255bd884c2b63d2d8b21b6bdfec1b211488f0f8e81c5027a59c2",
+    "representation_id": "1f5d48bf-b1c9-4201-bf68-9a8565a9de16",
+    "template": "7d9324505183c2d27c7ab7b37e30c692c122354dd6161b9413823ee6ce307338"
+  },
+  "entry_id": "xlsx/gt-g6-other-bond-main",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "1f5d48bf-b1c9-4201-bf68-9a8565a9de16",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:57:31.935491+00:00",
+  "mutated_field_count": 30,
+  "mutated_fields_sample": [
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/invest_target",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/unaudited_quantity",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/unaudited_unit_fv",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/unaudited_fv_tier",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/audited_quantity",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/audited_unit_fv",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/audited_fv_tier",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/valuation_method",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/valuation_consistent",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/fv_source_mechanism",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/fv_input_factors",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/valuation_technique",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/unobservable_inputs",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/unobservable_value",
+    "g6_5_fair_value/6ce09d57-fa35-50eb-9ee6-6e33de6f9e44/valuation_ref",
+    "g6_5_fair_value/c36e7718-76ea-5f34-8e75-bca21d77c516/invest_target",
+    "g6_5_fair_value/c36e7718-76ea-5f34-8e75-bca21d77c516/unaudited_quantity",
+    "g6_5_fair_value/c36e7718-76ea-5f34-8e75-bca21d77c516/unaudited_unit_fv",
+    "g6_5_fair_value/c36e7718-76ea-5f34-8e75-bca21d77c516/unaudited_fv_tier",
+    "g6_5_fair_value/c36e7718-76ea-5f34-8e75-bca21d77c516/audited_quantity"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "g6_5_fair_value": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "G6",
+  "wp_id": "1607e2f0-0917-40a6-94f9-d2f06da43c11"
+}

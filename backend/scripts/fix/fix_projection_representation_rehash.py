@@ -220,21 +220,28 @@ def _plan_rows() -> list[Mapping[str, Any]]:
 
 
 async def _current_representation(
-    session: Any, *, entry_id: str
+    session: Any, *, entry_id: str, project_id: Any = None
 ) -> Mapping[str, Any] | None:
     """取该 entry 的 **current** published representation 及其 artifact 路径。
 
     可见性口径**委派** `projection_target_resolution.resolve_visible_current_representation_id`
     —— 与四个 pilot 的 `attach_pilot_adapters` 用同一个真源（BP-27：同一 entry 在多个
     底稿实例上有状态是合法设计，按 entry_id 裸查 `.first()` 会绑到已删项目那份）。
+
+    `project_id` 非空时只看该项目底稿上的版本（可见性与全序仍取生产模块的常量）。
     """
     from app.services.workpaper_sync.projection_target_resolution import (
         resolve_visible_current_representation_id,
     )
 
-    representation_id = await resolve_visible_current_representation_id(
-        session, entry_id=entry_id
-    )
+    if project_id is None:
+        representation_id = await resolve_visible_current_representation_id(
+            session, entry_id=entry_id
+        )
+    else:
+        representation_id = await _project_visible_representation_id(
+            session, entry_id=entry_id, project_id=project_id
+        )
     if representation_id is None:
         return None
     row = (
@@ -263,6 +270,33 @@ async def _current_representation(
         "artifact_sha256": str(row[6]),
         "project_id": row[7],
     }
+
+
+async def _project_visible_representation_id(
+    session: Any, *, entry_id: str, project_id: Any
+) -> Any | None:
+    """限定项目时的 current representation id：只多一个 `wp.project_id` 条件。"""
+    from app.services.workpaper_sync.projection_target_resolution import (
+        TARGET_VISIBILITY_SQL,
+        VISIBLE_REPRESENTATION_ORDER_SQL,
+    )
+
+    return (
+        await session.execute(
+            sa.text(
+                "SELECT s.current_representation_id "
+                "FROM working_paper_sync_entry_state s "
+                "JOIN working_paper wp ON wp.id = s.wp_id "
+                "JOIN wp_index wi ON wi.id = wp.wp_index_id "
+                "JOIN projects p ON p.id = wp.project_id "
+                "WHERE s.entry_id = :entry_id "
+                "  AND s.current_representation_id IS NOT NULL "
+                f"  AND {TARGET_VISIBILITY_SQL} AND wp.project_id = :pid "
+                f"ORDER BY {VISIBLE_REPRESENTATION_ORDER_SQL} LIMIT 1"
+            ),
+            {"entry_id": str(entry_id), "pid": str(project_id)},
+        )
+    ).scalar_one_or_none()
 
 
 #: 「artifact 真的不在磁盘上」的唯一标记前缀。
@@ -705,9 +739,11 @@ async def resolve_rehash_plan(
 
 
 async def _process_entry(
-    session: Any, *, row: Mapping[str, Any], apply: bool
+    session: Any, *, row: Mapping[str, Any], apply: bool, project_id: Any = None
 ) -> EntryOutcome:
-    """一个 entry 的完整处理。**不 commit** —— 事务边界属调用方。"""
+    """一个 entry 的完整处理。**不 commit** —— 事务边界属调用方。
+
+    `project_id` 非空时只处理该项目底稿上的版本（`resolve_rehash_plan` 的 project / wp 取自它）。"""
     from app.services.workpaper_sync import projection_first_publication as F
     from app.services.workpaper_sync.artifacts import CanonicalArtifactRepository
     from app.services.workpaper_sync.repository import WorkpaperSyncRepository
@@ -719,11 +755,21 @@ async def _process_entry(
     provider = importlib.import_module(str(row["provider_module"]))
 
     # ── 第 1 步：取 current representation ─────────────────────────
-    current = await _current_representation(session, entry_id=entry_id)
+    current = await _current_representation(
+        session, entry_id=entry_id, project_id=project_id
+    )
     if current is None:
         out.state = "not_published_use_first_publication_host"
         out.diagnosis = _STATE_UNBLOCK_OWNER[out.state]
         return out
+    from app.services.workpaper_sync.projection_target_resolution import same_uuid
+
+    if project_id is not None and not same_uuid(current["project_id"], project_id):
+        # 防线：限定项目时绝不处理别的项目上的版本（--apply 会写库）
+        raise RehashHostError(
+            f"{entry_id} 解析到项目 {current['project_id']} 的版本，与 --project-id "
+            f"{project_id} 不符"
+        )
     out.stages.append("current_representation_resolved")
     out.representation_id = str(current["representation_id"])
     out.wp_id = str(current["wp_id"])
@@ -1086,7 +1132,9 @@ async def _finalize_candidate_representation_only(
     )
 
 
-async def run(*, apply: bool, only_entry: str | None) -> dict[str, Any]:
+async def run(
+    *, apply: bool, only_entry: str | None, project_id: Any = None
+) -> dict[str, Any]:
     from app.core.config import settings
 
     if not settings.DATABASE_URL.startswith("postgresql"):
@@ -1118,7 +1166,9 @@ async def run(*, apply: bool, only_entry: str | None) -> dict[str, Any]:
             #    唯一提交出口执行，本脚本只在失败时 rollback。
             async with Session() as session:
                 try:
-                    outcome = await _process_entry(session, row=row, apply=apply)
+                    outcome = await _process_entry(
+                        session, row=row, apply=apply, project_id=project_id
+                    )
                     if not apply:
                         await session.rollback()
                 except Exception as exc:  # noqa: BLE001 - 逐 entry 隔离
@@ -1145,6 +1195,7 @@ async def run(*, apply: bool, only_entry: str | None) -> dict[str, Any]:
         )
     return {
         "mode": "apply" if apply else "check",
+        **({"project_id": str(project_id)} if project_id is not None else {}),
         "entries": [item.as_dict() for item in outcomes],
         "state_distribution": dist,
     }
@@ -1158,10 +1209,15 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--check", action="store_true", help="只读预演，一行库都不写")
     group.add_argument("--apply", action="store_true", help="真重投影（逐 entry 独立事务）")
     parser.add_argument("--entry", default=None, help="只处理指定 entry_id")
+    parser.add_argument(
+        "--project-id", type=uuid.UUID, default=None, help="只看该项目底稿上的版本"
+    )
     parser.add_argument("--json", dest="json_path", default=None, help="报告落盘路径")
     args = parser.parse_args(argv)
 
-    report = asyncio.run(run(apply=bool(args.apply), only_entry=args.entry))
+    report = asyncio.run(
+        run(apply=bool(args.apply), only_entry=args.entry, project_id=args.project_id)
+    )
 
     for item in report["entries"]:
         print(f"  {item['entry_id']}")

@@ -1,0 +1,75 @@
+{
+  "adapter_id": "k5.provisions_adjustment",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "f0d6cbf2a35558fc62a01b1e3f9db7cf0a5a89b74da99acb2371f653cad66acf",
+    "bundle_sha256": "29fd6c3001137a9a7991715e1540a58f10e68d90827493337594c16b6db17847",
+    "contract": "473b090ec760e6b1d686486faf5ae729e344f52ddbcd24af92bfa35393de6eed",
+    "generation": 1,
+    "instrumentation": "7b8a632cbc50d881c488d38ffac70c4b2366bbfe132a9cbea16325457bcea2a0",
+    "representation_id": "523ae30b-3b76-4b11-a1c7-5034c4c6ed67",
+    "template": "ae7b890f27018479423cf158579a5ea3930351873413fbd6deafc4935fdfa4da"
+  },
+  "entry_id": "xlsx/gt-k5-provisions",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "523ae30b-3b76-4b11-a1c7-5034c4c6ed67",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:57:39.305990+00:00",
+  "mutated_field_count": 20,
+  "mutated_fields_sample": [
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/description",
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/category",
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/report_item",
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/account_name",
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/note_item",
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/placeholder",
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/debit_amount",
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/credit_amount",
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/ref_index",
+    "adjustment_summary_rows/079124e0-9e25-5571-b86b-82c4be85798d/remark",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/description",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/category",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/report_item",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/account_name",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/note_item",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/placeholder",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/debit_amount",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/credit_amount",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/ref_index",
+    "adjustment_summary_rows/513be708-7091-5eb6-8370-49a9b2018f9d/remark"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "adjustment_summary_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "K5",
+  "wp_id": "21c7f2e6-9122-4e70-819f-7642fcb89e78"
+}

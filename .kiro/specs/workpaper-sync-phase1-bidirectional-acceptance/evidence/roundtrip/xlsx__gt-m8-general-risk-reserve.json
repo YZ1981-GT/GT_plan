@@ -1,0 +1,75 @@
+{
+  "adapter_id": "m8.general_risk_reserve",
+  "assumed_bidirectional": false,
+  "base_field_count": 36,
+  "definitions": {
+    "authority_model": "77d9cf3755cab0aff878c964af5edf7ec1620d7ce6d66488994a9fb61388cbda",
+    "bundle_sha256": "a591c85fb5d6a6ec7ddd742be3d93446e37828187256ce071cca144500344ccb",
+    "contract": "004884c5c5eb4471edf31951db0f430d0ee5fa9b21444422e661d9c748bc8b69",
+    "generation": 1,
+    "instrumentation": "06c06738407553e5cde2981b84b91949b51a9deb2f5e10fe8f9bfccac7367471",
+    "representation_id": "ca3cf6c6-819d-4344-8c30-4bd96eb4855a",
+    "template": "f97e383dc0333a2cdd8b4f03408d1959904ee25e3b60cef137e24f02c09807a1"
+  },
+  "entry_id": "xlsx/gt-m8-general-risk-reserve",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "ca3cf6c6-819d-4344-8c30-4bd96eb4855a",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:55.443277+00:00",
+  "mutated_field_count": 26,
+  "mutated_fields_sample": [
+    "m8_detail_rows/GTROW-M801-0010/item_name",
+    "m8_detail_rows/GTROW-M801-0010/prior_opening",
+    "m8_detail_rows/GTROW-M801-0010/increase_amount",
+    "m8_detail_rows/GTROW-M801-0010/decrease_amount",
+    "m8_detail_rows/GTROW-M801-0010/prior_adj_aje",
+    "m8_detail_rows/GTROW-M801-0010/prior_adj_rje",
+    "m8_detail_rows/GTROW-M801-0010/current_aje_increase",
+    "m8_detail_rows/GTROW-M801-0010/current_aje_decrease",
+    "m8_detail_rows/GTROW-M801-0010/current_rje_increase",
+    "m8_detail_rows/GTROW-M801-0010/current_rje_decrease",
+    "m8_detail_rows/GTROW-M801-0010/doc_reference",
+    "m8_detail_rows/GTROW-M801-0010/ref_index",
+    "m8_detail_rows/GTROW-M801-0010/remark",
+    "m8_detail_rows/GTROW-M801-0011/item_name",
+    "m8_detail_rows/GTROW-M801-0011/prior_opening",
+    "m8_detail_rows/GTROW-M801-0011/increase_amount",
+    "m8_detail_rows/GTROW-M801-0011/decrease_amount",
+    "m8_detail_rows/GTROW-M801-0011/prior_adj_aje",
+    "m8_detail_rows/GTROW-M801-0011/prior_adj_rje",
+    "m8_detail_rows/GTROW-M801-0011/current_aje_increase"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "m8_detail_rows": {
+      "added_rows": 0,
+      "existing_rows": 7,
+      "filled_existing": 2,
+      "identity_kind": "template_row_key"
+    }
+  },
+  "wp_code": "M8",
+  "wp_id": "f9c3f361-5f98-4a44-be37-e0d160c525bd"
+}

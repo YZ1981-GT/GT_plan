@@ -92,6 +92,9 @@ STORE_ITEM_ID: Final[str] = "J3-1-plans"
 #: 🔴 真库行身份字段是 `id`（纯序号 `1, 2, ...`）不是 `key`。
 ROW_IDENTITY_KEY: Final[str] = "id"
 EMPTY_PAYLOAD: Final[str] = "[]"
+#: 平台读的是这个名字（首版发布 / store 读取 `getattr(provider, "EMPTY_STORE_PAYLOAD")`）；
+#: 只有 `EMPTY_PAYLOAD` 时空表首版发不出来（HostError「未声明 EMPTY_STORE_PAYLOAD」）。
+EMPTY_STORE_PAYLOAD: Final[str] = EMPTY_PAYLOAD
 
 PAYLOAD_COLUMN: Final[str] = "remark"
 PAYLOAD_COLUMN_MODE: Final[str] = "remark_only"

@@ -305,15 +305,17 @@ def _adjudicated_wp_codes(entry_id: str) -> tuple[str, ...]:
 
 
 async def _resolve_target(
-    session: Any, *, wp_codes: Sequence[str], store_item_id: str
+    session: Any, *, wp_codes: Sequence[str], store_item_id: str, project_id: Any = None
 ) -> Any | None:
     """转引生产侧的目标解析（BP-24）。返回行含 `store_bytes`，全序第一项就是它。"""
     return await _TARGET_RESOLUTION.resolve_projection_target(
-        session, wp_codes=wp_codes, store_item_id=store_item_id
+        session, wp_codes=wp_codes, store_item_id=store_item_id, project_id=project_id
     )
 
 
-async def _no_target_diagnosis(session: Any, *, wp_codes: Sequence[str]) -> str:
+async def _no_target_diagnosis(
+    session: Any, *, wp_codes: Sequence[str], project_id: Any = None
+) -> str:
     """无目标时的诊断文案。**必须**区分「一条都没有」与「有但都不可见」（BP-26）。
 
     这两种情形的解除动作完全不同：前者要建底稿，后者要恢复项目或换目标项目。
@@ -321,16 +323,17 @@ async def _no_target_diagnosis(session: Any, *, wp_codes: Sequence[str]) -> str:
     `blocked_contract_not_reviewed` 误导性兜底是同一类问题。
     """
     hidden = await _TARGET_RESOLUTION.count_candidates_hidden_by_visibility(
-        session, wp_codes=list(wp_codes)
+        session, wp_codes=list(wp_codes), project_id=project_id
     )
+    scope = f"（限定项目 {project_id}）" if project_id is not None else ""
     if hidden:
         return (
-            f"裁决码族 {list(wp_codes)} 下有 {hidden} 条底稿，但**全部不可见**"
+            f"裁决码族 {list(wp_codes)}{scope} 下有 {hidden} 条底稿，但**全部不可见**"
             "（所在项目已删除 / 索引行已删除 / 底稿本身已删除）—— 前端 render-config "
             "对这类底稿返回 404，发在它们上面的 representation 审计师打不开。"
             "解除动作是恢复项目或改裁决表指向可见项目，不是新建底稿"
         )
-    return f"裁决码族 {list(wp_codes)} 下没有存活底稿，无目标可发布"
+    return f"裁决码族 {list(wp_codes)}{scope} 下没有存活底稿，无目标可发布"
 
 
 class EmptyStoreNotPublishableError(HostError):
@@ -508,7 +511,7 @@ CHECK_STAGES: Final[tuple[str, ...]] = (
 
 
 async def run_check(
-    *, only_entry: str | None = None
+    *, only_entry: str | None = None, project_id: Any = None
 ) -> list[EntrySettlement]:
     """只读预演。逐 entry 跑完六个阶段，**一行库都不写**。"""
     from app.services.workpaper_sync import projection_first_publication as F2
@@ -561,12 +564,13 @@ async def run_check(
                     session,
                     wp_codes=row["wp_codes"],
                     store_item_id=row["store_item_id"],
+                    project_id=project_id,
                 )
                 if target is None:
                     settlement.state = "blocked_lane_undecided"
                     settlement.error_code = "lane_undecided"
                     settlement.diagnosis = await _no_target_diagnosis(
-                        session, wp_codes=row["wp_codes"]
+                        session, wp_codes=row["wp_codes"], project_id=project_id
                     )
                     continue
                 settlement.project_id = str(target.project_id)
@@ -755,7 +759,9 @@ async def run_check(
 # ═══════════════════════════════════════════════════════════════════════════
 
 
-async def run_apply(*, only_entry: str | None = None) -> list[EntrySettlement]:
+async def run_apply(
+    *, only_entry: str | None = None, project_id: Any = None
+) -> list[EntrySettlement]:
     """只对 `--check` 结算为 `ready_to_publish` 的 entry 发布首版。
 
     🔴 **逐 (wp_id, entry_id) 独立事务**：绝不共用一个 `engine.begin()`。共用时一处失败
@@ -797,12 +803,13 @@ async def run_apply(*, only_entry: str | None = None) -> list[EntrySettlement]:
                         session,
                         wp_codes=row["wp_codes"],
                         store_item_id=row["store_item_id"],
+                        project_id=project_id,
                     )
                     if target is None:
                         settlement.state = "blocked_lane_undecided"
                         settlement.error_code = "lane_undecided"
                         settlement.diagnosis = await _no_target_diagnosis(
-                            session, wp_codes=row["wp_codes"]
+                            session, wp_codes=row["wp_codes"], project_id=project_id
                         )
                         continue
                     settlement.project_id = str(target.project_id)
@@ -963,6 +970,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     group.add_argument("--check", action="store_true", help="只读预演（不写库）")
     group.add_argument("--apply", action="store_true", help="真发布（逐 entry 独立事务）")
     parser.add_argument("--entry", default=None, help="只处理该 entry_id")
+    parser.add_argument("--project-id", type=uuid.UUID, default=None, help="只在该项目的底稿里选目标")
     parser.add_argument("--json", dest="json_path", default=None, help="结算快照落盘路径")
     args = parser.parse_args(argv)
 
@@ -972,7 +980,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     mode = "check" if args.check else "apply"
     runner = run_check if args.check else run_apply
-    results = asyncio.run(runner(only_entry=args.entry))
+    results = asyncio.run(runner(only_entry=args.entry, project_id=args.project_id))
 
     report = _render(results, mode=mode)
     print(report)
@@ -989,6 +997,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "error_code_to_state": dict(_ERROR_CODE_TO_STATE),
                     "state_unblock_owner": dict(_STATE_UNBLOCK_OWNER),
                     "target_order_sql": TARGET_ORDER_SQL,
+                    **({"project_id": str(args.project_id)} if args.project_id else {}),
                     "entries": [asdict(item) for item in results],
                 },
                 ensure_ascii=False,

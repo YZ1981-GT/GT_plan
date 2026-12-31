@@ -696,11 +696,24 @@ async def attach_pilot_adapters(
     observation = await resolve_published_frozen_definitions(
         session=session, representation=representation, contract=contract
     )
+    # 审定表静态区与明细表同在一个 workbook：补兄弟 binding，否则 extract 只读主表，
+    # 审定表的可编辑格写进去读不回来（第一期验收往返实测，同 G1 的写法）
+    import sys as _sys
+
+    from app.services.workpaper_sync.phase5_row_table_sheet import attach_sibling_bindings
+
+    sibling_bindings = attach_sibling_bindings(
+        provider=_sys.modules[__name__],
+        primary=observation.identity_binding,
+        contract=contract,
+        dynamic_bindings=observation.identity_binding.dynamic_column_columns,
+    )
     register_adapter(
         registry,
         adapter=build_excel_adapter(
             definitions=observation.definitions,
             binding=observation.identity_binding,
+            sibling_bindings=sibling_bindings,
             direction="html_to_oo",
         ),
         bundle=bundle,

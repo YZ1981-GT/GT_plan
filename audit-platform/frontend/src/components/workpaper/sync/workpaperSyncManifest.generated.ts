@@ -48,11 +48,11 @@ export interface WorkpaperSyncManifestEntry {
   hasBrowserEvidence: boolean
 }
 
-export const WORKPAPER_SYNC_MANIFEST_DIGEST = "3c16be28c4e576e7849043377d730c94304c248f7f28f09cdf998fda6b813f0f"
+export const WORKPAPER_SYNC_MANIFEST_DIGEST = "db21579636efb05c584cc5020d16202c8dec0cf9dfc675d5354a053c5fe1ad32"
 
 export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a"
 
-export const WORKPAPER_SYNC_WP_CODE_ADJUDICATION_DIGEST = "4e3e43d80412f087f378c42913787c056c95221f7e255892378f51a2b7d49e47"
+export const WORKPAPER_SYNC_WP_CODE_ADJUDICATION_DIGEST = "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"
 
 export const WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST = "cafeb1ee880093e953e846b0e7b2e9b14c294dbf4304f3daab2c414852321dbc"
 
@@ -6171,8 +6171,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtK4OtherCurrentLiabilities.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "K4O"
+        "K4"
       ]
     }
   },
@@ -6210,8 +6211,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtK5Provisions.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "K5P"
+        "K5"
       ]
     }
   },
@@ -6249,8 +6251,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtK6HeldForSale.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "K6H"
+        "K6"
       ]
     }
   },
@@ -7015,8 +7018,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtM6RetainedEarnings.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "M6R"
+        "M6"
       ]
     }
   },
@@ -7199,8 +7203,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtN1DeferredTaxAssets.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "N1D"
+        "N1"
       ]
     }
   },
@@ -7253,8 +7258,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtN2TaxesPayable.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "N2T"
+        "N2"
       ]
     }
   },
@@ -7308,8 +7314,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtN3DeferredTaxLiabilities.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "N3D"
+        "N3"
       ]
     }
   },
@@ -7406,8 +7413,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
       ],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/GtN5IncomeTaxExpense.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "N5I"
+        "N5"
       ]
     }
   },
@@ -7881,8 +7889,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
       "sheet_expressions": [],
       "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/j3/GtJ3ShareBasedPayment.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "J3S"
+        "J3"
       ]
     }
   },

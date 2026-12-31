@@ -1,0 +1,78 @@
+{
+  "adapter_id": "g1.trading_financial_assets_detail",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "28ffa9823306ad955c61391d33750d199ae0f61d219f22c781aab4db6d039fc7",
+    "bundle_sha256": "6d98399fc38d9123d8d1c749dd5375f1d7d989136453c64d1407378911675293",
+    "contract": "ed72ca0284040707b2ff568f064ec0ae88d539a82c8ec3c0bdee2109e0a9e3d2",
+    "generation": 1,
+    "instrumentation": "64aaf2067dee271a054f4cf6a52c0b196ef5155e40300d8378ed7397e9e485dc",
+    "representation_id": "33aa3322-2c43-42e3-8769-ccf88055592d",
+    "template": "7e3305ff5b447f668fa8aaf721646dbd24138ea576fb0c8fb7e06f93a7bd9c8f"
+  },
+  "entry_id": "xlsx/gt-g1-trading-financial-assets",
+  "error_code": "excel_materialize_row_set_divergence",
+  "error_type": "RowSetDivergenceError",
+  "failure_count": 1,
+  "failures": [
+    "[excel_row_shift_shared_formula_orientation_unsupported] merged projection 的行身份 ['c80074f9-c7d3-5dc7-8d89-391f8c1529b4', '2be229bd-c8ad-562c-8346-77ed0bc36936']（共 2 个）在 substrate 上没有物理行，需要结构性插行；但该插行**不可安全执行**：样式来源行 16 的 P16 属共享公式组 si=0（主格 P12, ref=P12:Q16）—— 主格不在同一列（横向组），新行继承它需要**列**平移，而本模块只做行位移；猜一个列偏移会产出每格都算错的表"
+  ],
+  "fault": "none",
+  "generated_at": "2026-12-31T09:56:59.786896+00:00",
+  "mutated_field_count": 88,
+  "mutated_fields_sample": [
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/invest_type",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/security_name",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/opening_cost",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/opening_cumulative_fv",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/opening_cost_adj",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/opening_fv_adj",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/opening_lt_deduction",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/period_cost_change",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/period_fv_change",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/dividend_income",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/closing_cost_adj",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/closing_lt_deduction",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/realization_restricted",
+    "g1_2_rows_r1/c80074f9-c7d3-5dc7-8d89-391f8c1529b4/confirmation_requested",
+    "g1_2_rows_r1/2be229bd-c8ad-562c-8346-77ed0bc36936/invest_type",
+    "g1_2_rows_r1/2be229bd-c8ad-562c-8346-77ed0bc36936/security_name",
+    "g1_2_rows_r1/2be229bd-c8ad-562c-8346-77ed0bc36936/opening_cost",
+    "g1_2_rows_r1/2be229bd-c8ad-562c-8346-77ed0bc36936/opening_cumulative_fv",
+    "g1_2_rows_r1/2be229bd-c8ad-562c-8346-77ed0bc36936/opening_cost_adj",
+    "g1_2_rows_r1/2be229bd-c8ad-562c-8346-77ed0bc36936/opening_fv_adj"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "failed",
+  "store": "empty",
+  "tables": {
+    "g1_2_rows_r1": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "g1_2_rows_r2": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "g1_2_rows_r3": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "G1",
+  "wp_id": "773d9103-28a8-484d-a3d2-5889748b4034"
+}

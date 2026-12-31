@@ -1,0 +1,98 @@
+{
+  "schema_version": "phase1-structure-precheck:v1",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "results": {
+    "xlsx/gt-g10-trading-financial-liabilities": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-g4-bond-investment-main": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-g6-other-bond-main": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-g8-other-equity-instruments": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-g12-net-hedge-gains": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-g13-fair-value-changes": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-h7-biological-assets": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-i2-development-expenditure": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-i6-research-development-expense": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-k4-other-current-liabilities": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-k5-provisions": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-l1-short-term-loans": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-l2-interest-payable": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-l3-long-term-loans": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-l4-bonds-payable": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-l6-special-payables": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-l7-other-noncurrent-liabilities": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-m1-dividends-payable": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-m10-other-equity-instruments": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-m3-treasury-stock": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-m7-special-reserve": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-m8-general-risk-reserve": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/j3/gt-j3-share-based-payment": {
+      "rc": 0,
+      "state": "already_consistent"
+    }
+  }
+}

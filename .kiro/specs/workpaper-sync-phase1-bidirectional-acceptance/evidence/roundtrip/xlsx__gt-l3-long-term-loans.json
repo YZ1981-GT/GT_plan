@@ -1,0 +1,75 @@
+{
+  "adapter_id": "l3.long_term_loans",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "c91d6f0cdc97f4dffd55beeeb827c62d6955bd60204495de2d103042e338c088",
+    "bundle_sha256": "3025d5a47a6d3c3d51fb7c0b867ee790de11d8418130b853de9de0db49d12a78",
+    "contract": "4576d053e557eb1de9c5f216113eafa6beb174f197be93861229cde97d494bf5",
+    "generation": 1,
+    "instrumentation": "ce0525b1642a004a56d140da8ec91574e3497042be0d567c4a7ed0e37c17ffe7",
+    "representation_id": "81557762-46be-4307-a501-f431e41af132",
+    "template": "26fb9aaeef51011701131a926b160a9c41ab71bfabe49738995a5e0e52e8bb90"
+  },
+  "entry_id": "xlsx/gt-l3-long-term-loans",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "81557762-46be-4307-a501-f431e41af132",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:42.582277+00:00",
+  "mutated_field_count": 32,
+  "mutated_fields_sample": [
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/date",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/voucher_no",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/business_content",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/counter_account",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/counter_sub_account",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/debit_amount",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/credit_amount",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/supporting_doc",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/check_1",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/check_2",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/check_3",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/check_4",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/check_5",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/index_no",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/abnormal",
+    "long_term_loan_voucher_rows/1266a1ab-892c-5b8d-9b21-e06cf1f8383e/remark",
+    "long_term_loan_voucher_rows/ea50615c-2ee2-585d-977c-5400fefcb562/date",
+    "long_term_loan_voucher_rows/ea50615c-2ee2-585d-977c-5400fefcb562/voucher_no",
+    "long_term_loan_voucher_rows/ea50615c-2ee2-585d-977c-5400fefcb562/business_content",
+    "long_term_loan_voucher_rows/ea50615c-2ee2-585d-977c-5400fefcb562/counter_account"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "long_term_loan_voucher_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "L3",
+  "wp_id": "fbf4aec9-8f09-4534-bbd6-a9b0daa6e0ac"
+}

@@ -1,0 +1,75 @@
+{
+  "adapter_id": "g8.other_equity_detail",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "773994c3e0da97c96e0bd2a189b93abe09d17d0fb72103c76ca5beb2ae73d697",
+    "bundle_sha256": "4b69a7e604ad002d85e189bea20ef7d50e80a220c125f39a322de02f1a206e8f",
+    "contract": "ce759062e9af5c86c05f26cabb8dbdf94d91ef7c0f696d87576ea40a17e523dd",
+    "generation": 1,
+    "instrumentation": "a835f403f754b5553db387d66143773247d595e8a15d8159eb86ed387c54bf58",
+    "representation_id": "0d6f889f-9914-4f50-b992-c40edb03f0b6",
+    "template": "d7bfeeedffda1eddcc58cdab35efc62e1bde3030fe3157c1cad835218de35e2f"
+  },
+  "entry_id": "xlsx/gt-g8-other-equity-instruments",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "0d6f889f-9914-4f50-b992-c40edb03f0b6",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:57:34.063082+00:00",
+  "mutated_field_count": 30,
+  "mutated_fields_sample": [
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/investee_name",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/investment_ratio",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/opening_cost",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/opening_fv_accum",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/opening_oci_cumulative",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/opening_adjustment",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/movement_cost",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/movement_fv_change",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/disposal_fv_transfer",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/oci_to_retained_earnings",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/dividend_income",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/closing_adjustment",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/designation_reason",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/transfer_reason",
+    "g8_detail_rows/e01603b5-29b4-55bf-a7a2-f1a9459f97e5/confirmation_status",
+    "g8_detail_rows/ff2a6387-8f3f-5b9f-9a8f-019e8e3784d6/investee_name",
+    "g8_detail_rows/ff2a6387-8f3f-5b9f-9a8f-019e8e3784d6/investment_ratio",
+    "g8_detail_rows/ff2a6387-8f3f-5b9f-9a8f-019e8e3784d6/opening_cost",
+    "g8_detail_rows/ff2a6387-8f3f-5b9f-9a8f-019e8e3784d6/opening_fv_accum",
+    "g8_detail_rows/ff2a6387-8f3f-5b9f-9a8f-019e8e3784d6/opening_oci_cumulative"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "g8_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "G8",
+  "wp_id": "feb1a49c-6dae-437d-b80d-8d9437ffe538"
+}

@@ -1,0 +1,75 @@
+{
+  "adapter_id": "l2.interest_payable",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "3a124d761f34f4e661061daf5c86b0ef479f6023588a7410507d9b25f85c3304",
+    "bundle_sha256": "b11fe7812f027b699627ef536cdb59b3bb29181a1af6e01c0d222ecdb34cbe6b",
+    "contract": "0588437cba5c4dec482529124ae0aa06b0acbaa70c2f621760d7a7aa87369eef",
+    "generation": 1,
+    "instrumentation": "d94d263f8ca77f57e2ff751346bfe58e79ecca048284a9aef488408ec4b46bba",
+    "representation_id": "dd9d6ad2-bcae-4a6f-b08e-88eb33242c7c",
+    "template": "825780173c387b9ca46730642879079117c6fdf7aaf19893dcb5a50ff451d2fb"
+  },
+  "entry_id": "xlsx/gt-l2-interest-payable",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "dd9d6ad2-bcae-4a6f-b08e-88eb33242c7c",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:40.379627+00:00",
+  "mutated_field_count": 32,
+  "mutated_fields_sample": [
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/date",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/voucher_no",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/business_content",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/counter_account",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/counter_sub_account",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/debit_amount",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/credit_amount",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/supporting_doc",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/check_1",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/check_2",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/check_3",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/check_4",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/check_5",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/index_no",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/abnormal",
+    "interest_payable_voucher_rows/9ca1c008-5ba9-539d-8afd-b4abc5314d2a/remark",
+    "interest_payable_voucher_rows/691b6d63-7f9e-5c91-b094-c1dc6e6be29b/date",
+    "interest_payable_voucher_rows/691b6d63-7f9e-5c91-b094-c1dc6e6be29b/voucher_no",
+    "interest_payable_voucher_rows/691b6d63-7f9e-5c91-b094-c1dc6e6be29b/business_content",
+    "interest_payable_voucher_rows/691b6d63-7f9e-5c91-b094-c1dc6e6be29b/counter_account"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "interest_payable_voucher_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "L2",
+  "wp_id": "1dabb72f-6b33-40f0-a65e-3fcec4f9403f"
+}

@@ -1,0 +1,75 @@
+{
+  "adapter_id": "l1.short_term_loans",
+  "assumed_bidirectional": false,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "5b4ba80279ac51e41698920e85d1b550296ec20f48dd51fa087b37bfa38ef9a0",
+    "bundle_sha256": "5efd6233a9a7d7a84c0ce1786c118525476022ab4f9387d83bab3187dc19449f",
+    "contract": "0567f0106127c6e97781fc8ecd8e66984c67bed3d26ce76d0249da858bdc7952",
+    "generation": 1,
+    "instrumentation": "f9ac1ae616e4eaaf051c72f7da10e0efbfa49cf2cbe2371f621dbbe0a2a8d5b1",
+    "representation_id": "4852d5f9-a1dd-4487-b465-e7ca5559295f",
+    "template": "eefe28aad137e45c25c5d32d89dd4f1b43c816269fd52d6bff983da29e63cb1b"
+  },
+  "entry_id": "xlsx/gt-l1-short-term-loans",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "4852d5f9-a1dd-4487-b465-e7ca5559295f",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:38.757391+00:00",
+  "mutated_field_count": 42,
+  "mutated_fields_sample": [
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/seq_no",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/bank",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/start_date",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/end_date",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/rate",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/prior_unadjusted",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/unadjusted_increase",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/unadjusted_decrease",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/prior_aje",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/prior_rje",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/aje_increase",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/aje_decrease",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/rje_increase",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/rje_decrease",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/purpose",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/guarantee",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/contract_no",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/is_overdue",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/confirmation_ref",
+    "short_term_loan_detail_rows/019e4c78-8114-5bdf-adcf-adc6dd372536/credit_report_checked"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "short_term_loan_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "L1",
+  "wp_id": "901c24dd-b4d7-4464-b2df-60f8f90636aa"
+}

@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **886** = 活跃 **14** + 已归档 **872**；
+> **统计**：全部 spec **887** = 活跃 **15** + 已归档 **872**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -19,8 +19,8 @@
 | **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 89 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 38 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
-| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 115 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 532 | `backend/app/services/auto_data_resolvers` | — |
+| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 116 | `backend/app/services/workpaper_sync` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 533 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 30 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 30 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
@@ -318,7 +318,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-writeback"></a>
-## 底稿双向回写 / OO 在线编辑（115 个）
+## 底稿双向回写 / OO 在线编辑（116 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -434,6 +434,7 @@
 | 📦已归档 | [`workpaper-sync-managed-row-convergence`](_archive/30-workpaper-sync-managed-row-convergence/workpaper-sync-managed-row-convergence/requirements.md) ⧉cycle | 16/33 | Requirements — 受管行双向收敛（刷新取数来源可选 + materialize 行收敛） |
 | 🟢活跃 | [`workpaper-sync-manifest-guard-closure`](workpaper-sync-manifest-guard-closure/requirements.md) ⧉cycle+platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
 | 📦已归档 | [`workpaper-sync-materialize-large-table-performance`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-materialize-large-table-performance/requirements.md) ⧉cycle | 12/12 | Requirements Document |
+| 🟢活跃 | [`workpaper-sync-phase1-bidirectional-acceptance`](workpaper-sync-phase1-bidirectional-acceptance/requirements.md) ⧉cycle | 4/13 | 需求：底稿双向同步第一期验收 |
 | 📦已归档 | [`workpaper-sync-registration-isolation-and-d2-republish`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-registration-isolation-and-d2-republish/requirements.md) ⧉cycle | 14/15 | Requirements — workpaper-sync 注册隔离 + 通用对齐守卫 + D2 sibling 发布 |
 | 📦已归档 | [`workpaper-sync-row-deletion-multi-region-propagation`](_archive/17-2026-10-03-verified-batch/workpaper-sync-row-deletion-multi-region-propagation/requirements.md) ⧉cycle | 74/74 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-static-cell-sheet-writeback`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-static-cell-sheet-writeback/requirements.md) ⧉cycle | 12/12 | Requirements Document |
@@ -441,7 +442,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（532 个）
+## A~S 循环底稿业务（科目/程序/检查表）（533 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -963,6 +964,7 @@
 | 📦已归档 | [`workpaper-sync-managed-row-convergence`](_archive/30-workpaper-sync-managed-row-convergence/workpaper-sync-managed-row-convergence/requirements.md) ⧉cycle | 16/33 | Requirements — 受管行双向收敛（刷新取数来源可选 + materialize 行收敛） |
 | 🟢活跃 | [`workpaper-sync-manifest-guard-closure`](workpaper-sync-manifest-guard-closure/requirements.md) ⧉cycle+platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
 | 📦已归档 | [`workpaper-sync-materialize-large-table-performance`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-materialize-large-table-performance/requirements.md) ⧉cycle | 12/12 | Requirements Document |
+| 🟢活跃 | [`workpaper-sync-phase1-bidirectional-acceptance`](workpaper-sync-phase1-bidirectional-acceptance/requirements.md) ⧉cycle | 4/13 | 需求：底稿双向同步第一期验收 |
 | 📦已归档 | [`workpaper-sync-registration-isolation-and-d2-republish`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-registration-isolation-and-d2-republish/requirements.md) ⧉cycle | 14/15 | Requirements — workpaper-sync 注册隔离 + 通用对齐守卫 + D2 sibling 发布 |
 | 📦已归档 | [`workpaper-sync-row-deletion-multi-region-propagation`](_archive/17-2026-10-03-verified-batch/workpaper-sync-row-deletion-multi-region-propagation/requirements.md) ⧉cycle | 74/74 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-static-cell-sheet-writeback`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-static-cell-sheet-writeback/requirements.md) ⧉cycle | 12/12 | Requirements Document |

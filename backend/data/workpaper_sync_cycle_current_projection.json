@@ -3874,10 +3874,10 @@
     }
   },
   "independent_entry_count": 145,
-  "manifest_digest": "3c16be28c4e576e7849043377d730c94304c248f7f28f09cdf998fda6b813f0f",
-  "projection_digest": "2184a2678e5a849321532dd6557ed745572ea5b66f9e031a1ee26671ef18c15d",
+  "manifest_digest": "db21579636efb05c584cc5020d16202c8dec0cf9dfc675d5354a053c5fe1ad32",
+  "projection_digest": "8cc08fae652fb5944dd29fca44cfa437d91986e3cafe76f6e3fc874f6e9619aa",
   "schema_version": "workpaper-sync-cycle-current-projection:v1",
   "snapshot_date": "2026-12-31",
   "source_digest": "d0fcde1b91f4b38630b73961ff47d3c299cdb6b63eb96392b07061377d2bc9c7",
-  "wp_code_adjudication_digest": "4e3e43d80412f087f378c42913787c056c95221f7e255892378f51a2b7d49e47"
+  "wp_code_adjudication_digest": "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"
 }

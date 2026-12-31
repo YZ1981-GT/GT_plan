@@ -1,0 +1,75 @@
+{
+  "adapter_id": "m10.other_equity_instruments",
+  "assumed_bidirectional": false,
+  "base_field_count": 5,
+  "definitions": {
+    "authority_model": "772f9d9fc31e422ce7e6dbb88502b4113768848b40e30375da9da0c9e55a912d",
+    "bundle_sha256": "47f2f4466a5f89c2bf35fe67a7e71d36201c7036d963228fb5d837abde5617a6",
+    "contract": "2d96b2839e3b21edac841bb04dd85c600c6bc93b324b95a5c68854fe19adbd39",
+    "generation": 1,
+    "instrumentation": "28e1dbf14a339b32726ef77f3422ffccd13c8276594a44c497dfca34b5ad89e6",
+    "representation_id": "b280d956-59a0-4e01-99a0-e68db6e9a4b6",
+    "template": "a1c090820bbf1d6661187e5987527ed29f4b10e7cd6128d453610a28aefb1e86"
+  },
+  "entry_id": "xlsx/gt-m10-other-equity-instruments",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "b280d956-59a0-4e01-99a0-e68db6e9a4b6",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T09:51:50.087357+00:00",
+  "mutated_field_count": 48,
+  "mutated_fields_sample": [
+    "m10_detail_rows/GTROW-M1001-0012/instrument_type",
+    "m10_detail_rows/GTROW-M1001-0012/issue_date",
+    "m10_detail_rows/GTROW-M1001-0012/interest_rate",
+    "m10_detail_rows/GTROW-M1001-0012/issue_price",
+    "m10_detail_rows/GTROW-M1001-0012/quantity",
+    "m10_detail_rows/GTROW-M1001-0012/maturity_renewal",
+    "m10_detail_rows/GTROW-M1001-0012/accounting_class",
+    "m10_detail_rows/GTROW-M1001-0012/issue_total_face",
+    "m10_detail_rows/GTROW-M1001-0012/opening_qty",
+    "m10_detail_rows/GTROW-M1001-0012/opening_amount",
+    "m10_detail_rows/GTROW-M1001-0012/issue_qty",
+    "m10_detail_rows/GTROW-M1001-0012/issue_amount",
+    "m10_detail_rows/GTROW-M1001-0012/transaction_cost",
+    "m10_detail_rows/GTROW-M1001-0012/decrease_qty",
+    "m10_detail_rows/GTROW-M1001-0012/decrease_amount",
+    "m10_detail_rows/GTROW-M1001-0012/other_change",
+    "m10_detail_rows/GTROW-M1001-0012/adj_increase_qty",
+    "m10_detail_rows/GTROW-M1001-0012/adj_increase_amount",
+    "m10_detail_rows/GTROW-M1001-0012/adj_decrease_qty",
+    "m10_detail_rows/GTROW-M1001-0012/adj_decrease_amount"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "m10_detail_rows": {
+      "added_rows": 0,
+      "existing_rows": 14,
+      "filled_existing": 2,
+      "identity_kind": "template_row_key"
+    }
+  },
+  "wp_code": "M10",
+  "wp_id": "53cdbbec-a346-4cec-b4e2-2fc01607f78d"
+}

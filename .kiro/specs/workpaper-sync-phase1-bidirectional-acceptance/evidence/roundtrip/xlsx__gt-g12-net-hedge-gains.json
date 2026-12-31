@@ -1,0 +1,75 @@
+{
+  "adapter_id": "g12.net_hedge_detail",
+  "assumed_bidirectional": false,
+  "base_field_count": 4,
+  "definitions": {
+    "authority_model": "adee393e74f2221c67a80c6f6e532163796cd585866795f4ad31a0922c75497a",
+    "bundle_sha256": "a027afc501967bd963200c0f437898c0c02ea665f1641c85ee46fd8de0ff8242",
+    "contract": "2217cb4b58ae3797a45af2ba72fe44cafbe010939eded1e427f99a1efbdc70ea",
+    "generation": 1,
+    "instrumentation": "81f25412e4f0d573b3502bbb260ee32b8219766a60928068e2c4520f2a8daefd",
+    "representation_id": "28ae7e5f-ec31-4796-b7e2-14a2fb7dcc5b",
+    "template": "7f8605ba7bddb3490cc0686589130c5257d36982410627869e83937599255d19"
+  },
+  "entry_id": "xlsx/gt-g12-net-hedge-gains",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "28ae7e5f-ec31-4796-b7e2-14a2fb7dcc5b",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T10:01:25.629279+00:00",
+  "mutated_field_count": 25,
+  "mutated_fields_sample": [
+    "g121_adj_main/item_name",
+    "g121_adj_main/prior_unadjusted",
+    "g121_adj_main/prior_aje",
+    "g121_adj_main/current_unadjusted",
+    "g121_adj_main/current_aje",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/item",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/net_position",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/hedging_instrument",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/instrument_fv_cumulative",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/sales_portion",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/purchase_portion",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/fv_check",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/hedge_adj_amortization",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/net_hedge_pnl",
+    "g12_hedge_detail_rows/08813ed9-2876-5140-a664-4370d95c8d70/index_ref",
+    "g12_hedge_detail_rows/e982e0d6-2a17-514f-ba5b-534c201f4cc2/item",
+    "g12_hedge_detail_rows/e982e0d6-2a17-514f-ba5b-534c201f4cc2/net_position",
+    "g12_hedge_detail_rows/e982e0d6-2a17-514f-ba5b-534c201f4cc2/hedging_instrument",
+    "g12_hedge_detail_rows/e982e0d6-2a17-514f-ba5b-534c201f4cc2/instrument_fv_cumulative",
+    "g12_hedge_detail_rows/e982e0d6-2a17-514f-ba5b-534c201f4cc2/sales_portion"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "2059ba784071e13694339cb3619144baf8b30dc6",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "g12_hedge_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "G12",
+  "wp_id": "8f713eef-20ce-4a9d-8188-26b594e07024"
+}

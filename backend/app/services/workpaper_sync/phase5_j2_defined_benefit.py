@@ -105,6 +105,8 @@ FOOTER_MARKER: Final[str] = "合计"
 STORE_ITEM_ID: Final[str] = "J2-2-main"
 ROW_IDENTITY_KEY: Final[str] = "key"
 EMPTY_PAYLOAD: Final[str] = "[]"
+#: 平台读的是这个名字（首版发布 / store 读取）；同 J3，只有 `EMPTY_PAYLOAD` 时空表首版发不出来。
+EMPTY_STORE_PAYLOAD: Final[str] = EMPTY_PAYLOAD
 
 PAYLOAD_COLUMN: Final[str] = "remark"
 PAYLOAD_COLUMN_MODE: Final[str] = "remark_only"
