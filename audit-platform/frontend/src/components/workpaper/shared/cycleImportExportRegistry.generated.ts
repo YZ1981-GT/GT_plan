@@ -24,6 +24,7 @@ import type { CycleImportExportEntry } from './cycleImportExportRegistry'
 
 /** 从 ACNR catalog 派生的 I/E 条目（不含 MANUAL_OVERRIDES 接管的前缀） */
 export const GENERATED_IMPORT_EXPORT: Record<string, CycleImportExportEntry> = {
+  'b60-hour-budget': { apiPrefix: 'b60-hour-budget', sheets: ['B60-1'] },
   d1: { apiPrefix: 'd1', sheets: ['D1-1', 'D1-10', 'D1-11', 'D1-12', 'D1-13', 'D1-14', 'D1-15', 'D1-16', 'D1-2', 'D1-3', 'D1-4', 'D1-5', 'D1-6', 'D1-7', 'D1-8', 'D1-9'] },
   d2: { apiPrefix: 'd2', sheets: ['D2-1', 'D2-10', 'D2-11', 'D2-12', 'D2-13', 'D2-2', 'D2-3', 'D2-4', 'D2-6', 'D2-7', 'D2-8', 'D2-9'] },
   d3: { apiPrefix: 'd3', sheets: ['D3-1', 'D3-2', 'D3-3', 'D3-5', 'D3-6', 'D3-7'] },
@@ -105,7 +106,7 @@ export const GENERATED_IMPORT_EXPORT: Record<string, CycleImportExportEntry> = {
 }
 
 /** 生成时的 catalog 前缀总数（含 MANUAL 接管的），供守卫核对覆盖面 */
-export const CATALOG_PREFIX_TOTAL = 88
+export const CATALOG_PREFIX_TOTAL = 89
 
 /** 本文件登记的前缀数 */
-export const GENERATED_PREFIX_COUNT = 78
+export const GENERATED_PREFIX_COUNT = 79
