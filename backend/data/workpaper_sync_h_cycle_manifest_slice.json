@@ -1472,8 +1472,8 @@
       },
       {
         "name": "H2 在建工程.xlsx",
-        "size": 135886,
-        "sha256": "789aa85c2bef4ba201aa1d11a2c014029658ac492619dbd5ea26a1774212e6f5",
+        "size": 136280,
+        "sha256": "6a5501d623d1e0be24c79359b525d6d372cc83e70101f6397338039e42f6978a",
         "normalized_structure_hash": "3ee3bcc817b0a6dc036a66176bfdf9a3e4eb4f176493f44e038a25af7df25465",
         "in_runtime_index": true,
         "belongs_to_entry": "xlsx/gt-h2-construction-in-progress"
@@ -1488,8 +1488,8 @@
       },
       {
         "name": "H4 工程物资.xlsx",
-        "size": 97345,
-        "sha256": "dfbe06ef6e0b8420d56d7bb142193fe0edd4656bb9a2980f503e0bd84b883e84",
+        "size": 99006,
+        "sha256": "50eb76d36dcd389c3672ba51d04095793732f7d4fedb18170137570d2723df52",
         "normalized_structure_hash": "b13f5dffb20cf69c448d972ce4b3ee8b86b11963a8945585209ce38dd7ffde41",
         "in_runtime_index": true,
         "belongs_to_entry": "xlsx/gt-h4-engineering-materials"

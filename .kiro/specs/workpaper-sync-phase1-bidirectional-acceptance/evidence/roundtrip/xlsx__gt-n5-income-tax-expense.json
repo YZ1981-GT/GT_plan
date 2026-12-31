@@ -1,0 +1,67 @@
+{
+  "adapter_id": "n5.income_tax_expense",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "6d8ede8010be3f989c41029c0b5a6558f7db2c1a0c929ecf6853352f52732666",
+    "bundle_sha256": "8049da25bf44bec9a3278fa3fed0ed25f3cdbf9754258159d50d22191977929f",
+    "contract": "0c2f9629726755011efd50276762ebd0ec12dcdf93722e14558fdbb8152e37b1",
+    "generation": 1,
+    "instrumentation": "61dadb8814baf3903824f38943ce875b852c4d14e2ea4a425f379a0d60c1b1b7",
+    "representation_id": "03a4138a-9bc4-4c64-a6a5-f5f3748bccc6",
+    "template": "34023e4f249232eaa8028bb7886b13a2e8149c130fedae247f5b52c723a0a6ff"
+  },
+  "entry_id": "xlsx/gt-n5-income-tax-expense",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "03a4138a-9bc4-4c64-a6a5-f5f3748bccc6",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T13:10:14.862065+00:00",
+  "mutated_field_count": 12,
+  "mutated_fields_sample": [
+    "income_tax_expense_detail_rows/0b68eb87-c6d9-53c1-92c9-8a7574ac4d2b/item_name",
+    "income_tax_expense_detail_rows/0b68eb87-c6d9-53c1-92c9-8a7574ac4d2b/current_amount",
+    "income_tax_expense_detail_rows/0b68eb87-c6d9-53c1-92c9-8a7574ac4d2b/current_index",
+    "income_tax_expense_detail_rows/0b68eb87-c6d9-53c1-92c9-8a7574ac4d2b/prior_amount",
+    "income_tax_expense_detail_rows/0b68eb87-c6d9-53c1-92c9-8a7574ac4d2b/prior_index",
+    "income_tax_expense_detail_rows/0b68eb87-c6d9-53c1-92c9-8a7574ac4d2b/remark",
+    "income_tax_expense_detail_rows/a3c0d0be-3445-5bca-b3a7-3c395dd6140a/item_name",
+    "income_tax_expense_detail_rows/a3c0d0be-3445-5bca-b3a7-3c395dd6140a/current_amount",
+    "income_tax_expense_detail_rows/a3c0d0be-3445-5bca-b3a7-3c395dd6140a/current_index",
+    "income_tax_expense_detail_rows/a3c0d0be-3445-5bca-b3a7-3c395dd6140a/prior_amount",
+    "income_tax_expense_detail_rows/a3c0d0be-3445-5bca-b3a7-3c395dd6140a/prior_index",
+    "income_tax_expense_detail_rows/a3c0d0be-3445-5bca-b3a7-3c395dd6140a/remark"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "9105ba86c06da8e939043b4433bd3a4933b39666",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "income_tax_expense_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "N5",
+  "wp_id": "9a0a2c8d-ce2a-449c-bdf3-1ec1b8fdb82d"
+}

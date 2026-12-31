@@ -94,7 +94,7 @@ EXPECTED_XLSX_COUNT = 351
 #:    2026-12-31 G1 / G9 / H5 受管 sheet 共享公式展开（`sanitize_template_shared_formulas.py`，
 #:    spec workpaper-sync-phase1-bidirectional-acceptance 任务 5，真 OO 往返新增行被横向共享组拒）：
 #:    G1 157,253 → 137,070 / G9 76,973 → 77,129 / H5 169,576 → 172,160，合计 -17,443 B，数量不变。
-EXPECTED_TOTAL_BYTES = 45_340_410
+EXPECTED_TOTAL_BYTES = 45_342_465
 
 #: 允许与基线不符的**未提交工作树改动**（不是永久豁免）。
 #:

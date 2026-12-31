@@ -1,0 +1,22 @@
+{
+  "schema_version": "phase1-structure-precheck:v1",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "results": {
+    "xlsx/gt-h2-construction-in-progress": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-h4-engineering-materials": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-i5-other-noncurrent-assets": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-n5-income-tax-expense": {
+      "rc": 0,
+      "state": "already_consistent"
+    }
+  }
+}

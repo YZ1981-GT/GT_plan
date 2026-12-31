@@ -302,7 +302,11 @@ FIELD_SPECS_H202: Final[
     ("name", "A", "editable", "text", "name", "工程项目名称", ""),
     ("budget", "B", "editable", "amount", "budget", "预算金额", ""),
     ("fund_source", "C", "editable", "text", "fundSource", "资金来源", ""),
-    ("completion_rate", "D", "formula", "amount", "completionRate", "工程累计投入占预算比例%", ""),
+    #: 🔴 D 列 `=IF(B=0,0,AG/B)` 是裸 IF：materialize 前 `neutralize_oo_crash_if_formulas` 摘掉 <f>
+    #:    ⇒ substrate 上无公式，formula mode 对已锚定骨架行必抛 ProtectedRegionWriteError（第一期
+    #:    测试项目首版发布实测）⇒ `auto_source`（HTML 的 normalizeH2DetailRows 已算好，照 L8 R 列 /
+    #:    G11-1102 G/K 列先例）。
+    ("completion_rate", "D", "auto_source", "amount", "completionRate", "工程累计投入占预算比例%", ""),
     ("planned_end_date", "E", "editable", "text", "plannedEndDate", "预计完工时间", ""),
     ("progress", "F", "editable", "text", "progressNote", "工程进度", ""),
     ("actual_end_date", "G", "editable", "text", "actualEndDate", "完工日期", ""),
@@ -348,9 +352,8 @@ FIELD_SPECS_H202: Final[
 #: 🔴 `Q` 用 `=J+L-N-O`（**含已判 template-only 的 L**）—— 缺口① 只表示 L 不参与
 #:    「HTML↔OO 值映射」，不表示它不在 Excel 公式里；回写不动 L，Q 的重算仍由 Excel 做。
 FORMULA_TEMPLATES_H202: Final[dict[str, str]] = {
-    # D / AV / AW 原取成右边一列 AH / R（「其中：累计资本化金额」），已修模板（spec
-    # oo-writeback-template-parity-closure R1）：比例 = 审定期末余额 AG / 预算 B，净值 = 余额 − 减值
-    "D": "=IF(B{r}=0,0,AG{r}/B{r})",
+    # AV / AW 原取成右边一列 AH / R（「其中：累计资本化金额」），已修模板（spec
+    # oo-writeback-template-parity-closure R1）：净值 = 余额 − 减值。D 列（比例）见下方 auto_source 说明
     "Q": "=J{r}+L{r}-N{r}-O{r}",
     "R": "=K{r}+M{r}-P{r}",
     "Z": "=J{r}+S{r}",
@@ -361,6 +364,12 @@ FORMULA_TEMPLATES_H202: Final[dict[str, str]] = {
     "AS": "=AP{r}+AQ{r}-AR{r}",
     "AW": "=AG{r}-AS{r}",
 }
+
+#: D 列比例（审定期末余额 AG / 预算 B，模板 spec oo-writeback-template-parity-closure R1 修过口径）。
+#: 裸 IF 被中性化摘掉 ⇒ 不进 formula_templates（那张表驱动 formula mode 比对），只留作文档与断言。
+COMPLETION_RATE_TEMPLATE_H202: Final[str] = "=IF(B{r}=0,0,AG{r}/B{r})"
+AUTO_SOURCE_COLUMNS_H202: Final[tuple[str, ...]] = ("D",)
+NEUTRALIZED_COLUMNS_H202: Final[tuple[str, ...]] = AUTO_SOURCE_COLUMNS_H202
 
 SPEC_H202: Final[RowTableSheetSpec] = RowTableSheetSpec(
     managed_sheet=MANAGED_SHEET_H202,

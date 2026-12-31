@@ -1,0 +1,26 @@
+{
+  "schema_version": "phase1-k10-blocked:v1",
+  "generated_at": "2026-12-31",
+  "entry_id": "xlsx/gt-k10-other-income",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "wp_id": "24f46f75-d481-488f-ad00-b44e1de25030",
+  "first_publication": {
+    "tool": "backend/scripts/fix/fix_projection_first_publication.py --check --project-id <测试项目> --entry xlsx/gt-k10-other-income --assume-pending-bidirectional",
+    "state": "blocked_ooxml_gate",
+    "error_code": "ooxml_security_rejected",
+    "gate": "embedded_objects",
+    "rejected_parts": [
+      "xl/embeddings/Microsoft_Word___.docx",
+      "xl/embeddings/Microsoft_Word___1.docx"
+    ],
+    "stopped_at": "substrate_instrumented",
+    "stages_executed": "3/10"
+  },
+  "verdict": "安全策略不放宽（OOXML 安全门 allow_embedded_objects=false）；K10 本来就是待裁决入口，保持 pending，overlay 不动",
+  "applied": {
+    "overlay": "无改动（K10 从未写过双向 override）",
+    "manifest": "无改动：capability=null、capability_target=bidirectional、capability_verdict_stage=step_4_blocked_by_step_3_result_exists",
+    "test_facts": "backend/tests/workpaper_sync/k_foundation_facts.py 的 K_PUBLISH_BLOCKED[10] 早已登记同一原因（与 K6 同处），本次实测一致，未改"
+  },
+  "unblock": "模板去掉 明细表K10-2 的两个内嵌 Word 对象（需业务确认可删）或安全门对该对象有经评审的放行规则，之后在【测试】项目重跑首版发布、结构预检、注册预检与往返，四步全过再在任务 12 写 overlay"
+}

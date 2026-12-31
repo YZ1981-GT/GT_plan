@@ -77,8 +77,15 @@ ADAPTER_ID: Final[str] = "h2.construction_in_progress_detail"
 WP_CODES: Final[frozenset[str]] = frozenset({"H2C"})
 EXPECTED_PROFILE_ID: Final[str] = "xlsx.editable.shared.single.room_service_wired.v1"
 TEMPLATE_RELATIVE_PATH: Final[str] = "H/H2 在建工程.xlsx"
-#: 2026-10-01 安全净化后实测（135,886 B）：Equation.3 OLE 已转静态预览。
+#: 🔴 二次净化后 sha（2026-12-31，`sanitize_template_shared_formulas.py` 把受管 sheet 明细表H2-2 的
+#: 187 个共享公式成员展开为逐格显式公式，openpyxl 逐格 0 diff；实测 136,280 B）。
+#: PRE_SANITIZE_TEMPLATE_SHA256 是 2026-10-01 安全净化（Equation.3 OLE 转静态预览，135,886 B）后、
+#: 展开共享公式前的值（真 OO 往返新增行时 materialize 对横向共享组抛
+#: excel_row_shift_shared_formula_orientation_unsupported，故净化后重发定义链）。
 TEMPLATE_SHA256: Final[str] = (
+    "6a5501d623d1e0be24c79359b525d6d372cc83e70101f6397338039e42f6978a"
+)
+PRE_SANITIZE_TEMPLATE_SHA256: Final[str] = (
     "789aa85c2bef4ba201aa1d11a2c014029658ac492619dbd5ea26a1774212e6f5"
 )
 

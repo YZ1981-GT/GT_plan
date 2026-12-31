@@ -212,11 +212,11 @@
     {
       "label": "h2",
       "adapter_id": "h2.construction_in_progress_detail",
-      "contract_payload_sha256": "2c153d2b26bcb0555579014d6b62f3a2a5f874cd59e85e6d44df99e5bbd1bec0",
+      "contract_payload_sha256": "035f26e51d5c988195a27fbf8e3f202a01f0acc56ddb546d01070a59e80cb0b0",
       "sheet_digests": {
-        "h202-managed": "d373c5511d2a0f77b011d961ae9f0acfd35b19f380ba70ce75c1f96c75a947fb"
+        "h202-managed": "02cf17d8948518179a95bcf3ca511fe44020625ed64bc28c8a845ce3625fa206"
       },
-      "store_projection_sha256": "d52e63a76072feafc9b66e3cfabf45d26ad42f9f15767885f443b0b1f20c3b9d",
+      "store_projection_sha256": "fa1f7e2035df08a34680223a96bc7ecb6c416fb6e848ef9e5de081d1f192ee0d",
       "instrumentation_sha256": "a5b0cd0628718b220781fbd71becdf64faf93493e8e141d1495477645c607ee6"
     },
     {
@@ -233,7 +233,7 @@
     {
       "label": "h4",
       "adapter_id": "h4.engineering_materials_detail",
-      "contract_payload_sha256": "3c7f1b791bc88cfe2656ea5e09149cf79fd4f3eb803804de26bdcd1a0f712b5b",
+      "contract_payload_sha256": "40abf1f10333a73455396bd722a2b44b218e99a58aa28e5112a2b28900f70969",
       "sheet_digests": {
         "h402-managed": "3fc11eed1c6f1edfc0cf89bffffd5421a39209c6846357e302369a2b1a4a71b7"
       },
@@ -243,7 +243,7 @@
     {
       "label": "h5",
       "adapter_id": "h5.oil_gas_assets_detail",
-      "contract_payload_sha256": "42caff06662e4a3800773eb71af20d0e31d0596955933889d167250aaa804179",
+      "contract_payload_sha256": "0469fbeff2da82dd5a184bd41be01c0a369ccd16651d6b33f1bb9af31462d48b",
       "sheet_digests": {
         "h502-managed": "0a747bfa1b19d3e2bc77b1f117674e402187057c0adfee4d8578cc271302e80b"
       },
@@ -294,7 +294,7 @@
     {
       "label": "g9",
       "adapter_id": "g9.other_noncurrent_detail",
-      "contract_payload_sha256": "00f38e3a643b5c9c2c26934b641a676daff726bf1cf0a9f89dfa9eddb5186cbb",
+      "contract_payload_sha256": "12c2a859778d6e45cc226821a6fdf547ad3b745c4c633bc27bc4af9071b29e9a",
       "sheet_digests": {
         "g902-managed": "d9abce4001bf33dd76b83104aea2fbfa223fab6a17baf9df34cfaf328275152e"
       },
@@ -368,7 +368,7 @@
     {
       "label": "g1",
       "adapter_id": "g1.trading_financial_assets_detail",
-      "contract_payload_sha256": "ed72ca0284040707b2ff568f064ec0ae88d539a82c8ec3c0bdee2109e0a9e3d2",
+      "contract_payload_sha256": "ea217e86df6b15b220c09315b675c4975f0dc2fb7186eb8c48b4359749967f50",
       "sheet_digests": {
         "g102-managed": "d0b0d033a35586e3c7d70b0235ad591d1ee1e8469b3fc5525cfd425be64aafe9"
       },

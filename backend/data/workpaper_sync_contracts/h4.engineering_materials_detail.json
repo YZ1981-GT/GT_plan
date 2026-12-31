@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "861fce94a493d8fe3c182a54ee2aa92388e077049f49c2cbf2d2d88537e07135",
+  "instrumentation_definition_sha256": "6cc5c22bc26b587611b8856aa4af33ccd840c300233f943cfef2334467ee58a6",
   "review": {
     "authority_root": "backend/wp_templates",
     "carrier": {
@@ -665,7 +665,7 @@
   "template": {
     "normalized_structure_hash": "b13f5dffb20cf69c448d972ce4b3ee8b86b11963a8945585209ce38dd7ffde41",
     "relative_path": "H/H4 工程物资.xlsx",
-    "template_sha256": "dfbe06ef6e0b8420d56d7bb142193fe0edd4656bb9a2980f503e0bd84b883e84"
+    "template_sha256": "50eb76d36dcd389c3672ba51d04095793732f7d4fedb18170137570d2723df52"
   },
-  "template_definition_sha256": "2b280b2d2e2f50dab5afee272836297bf43e55bb3375774dcd9946a2a895d0c7"
+  "template_definition_sha256": "8912ad0c0fb9b04ce067c463b9f91b4d7923ad5f8697a310cc7a6a7b6395a4ad"
 }

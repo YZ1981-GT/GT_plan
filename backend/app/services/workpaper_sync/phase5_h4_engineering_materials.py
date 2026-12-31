@@ -58,8 +58,15 @@ ADAPTER_ID: Final[str] = "h4.engineering_materials_detail"
 WP_CODES: Final[frozenset[str]] = frozenset({"H4E"})
 EXPECTED_PROFILE_ID: Final[str] = "xlsx.editable.shared.single.room_service_wired.v1"
 TEMPLATE_RELATIVE_PATH: Final[str] = "H/H4 工程物资.xlsx"
-#: 2026-10-01 安全净化后实测（97,345 B）：Equation.3 OLE 已转静态预览。
+#: 🔴 二次净化后 sha（2026-12-31，`sanitize_template_shared_formulas.py` 把受管 sheet 明细表H4-2 的
+#: 585 个共享公式成员展开为逐格显式公式，openpyxl 逐格 0 diff；实测 99,006 B）。
+#: PRE_SANITIZE_TEMPLATE_SHA256 是 2026-10-01 安全净化（Equation.3 OLE 转静态预览，97,345 B）后、
+#: 展开共享公式前的值（真 OO 往返新增行时 materialize 对横向共享组抛
+#: excel_row_shift_shared_formula_orientation_unsupported，故净化后重发定义链）。
 TEMPLATE_SHA256: Final[str] = (
+    "50eb76d36dcd389c3672ba51d04095793732f7d4fedb18170137570d2723df52"
+)
+PRE_SANITIZE_TEMPLATE_SHA256: Final[str] = (
     "dfbe06ef6e0b8420d56d7bb142193fe0edd4656bb9a2980f503e0bd84b883e84"
 )
 

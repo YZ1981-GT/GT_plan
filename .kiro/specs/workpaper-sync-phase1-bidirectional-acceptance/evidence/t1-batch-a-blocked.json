@@ -1,0 +1,59 @@
+{
+  "schema_version": "phase1-t1-batch-a-blocked:v1",
+  "generated_at": "2026-12-31",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "note": "批 A 里不是「只差发布」的三条：四步走不到首版，保持 pending、overlay 不动；剩余工作按条写在 remaining_work",
+  "entries": [
+    {
+      "entry_id": "xlsx/gt-d7-contract-liabilities",
+      "wp_id": "e71bcadf-3162-4f84-b222-66e264fe3c1d",
+      "first_publication": {
+        "check": "ready_to_publish（宿主 --check 只用主 binding、不算结构哈希，见 known_tool_gap）",
+        "apply": "回滚：ContractDriftError sync_contract_structure_drift，首个不一致 sheet='d71-managed' table='adj_aging_rows' field='d7_adj_aging/item_name' locator='A:static:20'"
+      },
+      "root_cause": "d567 扩容（spec d567-sync-coverage-via-row-table-engine）只做了一半：契约声明 6 张受管 sheet（d72/d75/d76/d74/d77 + 审定表 d71 静态区），而取数模块 phase5_d7_contract_liabilities 只暴露单数 instrumentation_spec（只插桩 d72）；phase5_d7_expansion 的 instrumentation_specs()/static_sheet_declarations()/all_store_item_ids() 没有接进取数模块，模块也没有 STORE_ITEM_IDS / build_combined_store_projection。首版产物里 5 张扩容 sheet 没有身份载体，发布时刻结构哈希按契约判漂移",
+      "same_family": "D5、D6 的取数模块同样只暴露单数 instrumentation_spec，扩容模块 phase5_d5_expansion / phase5_d6_expansion 未接线；二者在批 B（任务 7）",
+      "remaining_work": [
+        "取数模块补 instrumentation_specs()：主 spec 挂 static_sheets=static_sheet_declarations()，后接扩容 6 个 spec（照 phase5_d1_notes_receivable 薄转发 phase5_d1_expansion）",
+        "instrumentation_definition_payload 改按全部 spec 生成，重生成 d7 契约、同步 golden digest",
+        "多 store：STORE_ITEM_IDS、build_combined_store_projection、合并回写，attach 走 attach_sibling_bindings",
+        "前端宿主 GtD7 的 STORE_ITEM_IDS 与在线编辑接线核对",
+        "测试项目重发定义链后四步重跑"
+      ],
+      "decision": "与 D5/D6 同一根因，并入任务 7（批 B）一起修"
+    },
+    {
+      "entry_id": "xlsx/gt-g4-bond-investment-ecl",
+      "wp_id": "322547bb-435b-4980-b4a9-1a764454e649",
+      "first_publication": {
+        "check": "blocked_missing_approved_bundle（projection_bundle_not_provisioned）",
+        "provision": "fix_task76_provision_projection_definitions --check：unresolved，provider 没有 publish_pilot_definitions"
+      },
+      "root_cause": "phase5_g4_ecl_entry 只交付了契约、转置 spec（phase5_g4_09_ecl_stage.SPEC_G409）与 attach 骨架：没有 publish_pilot_definitions、没有任何 instrumentation 入口（instrumentation_spec(s) / static_only_instrumentation_spec 都缺）、没有 store 门面（build_store_projection / merge_projection_into_store_rows / iter_store_rows）；契约的 instrumentation_definition_sha256 是 {\"transposed_sheets\": [...]} 的摘要，不是标准 instrumentation 载荷",
+      "platform_gap": "projection_first_publication.stage_instrumented_substrate 只有三臂（instrumentation_specs / instrumentation_spec / static_only），转置表只能寄生在动态 primary spec 上（D4-12/D4-29 即如此）；本入口唯一的受管 sheet 是转置表，没有动态主表可寄生",
+      "remaining_work": [
+        "定插桩形态：平台加「纯转置」第四臂，或给 ECL 入口找可寄生的动态主表（需裁决，G4 一册三入口共用模板）",
+        "补 publish_pilot_definitions、store 门面（phase5_transposed_sheet 已有 build_store_projection / merge_projection_into_store 内核）、PILOT_WP_CODES",
+        "契约 instrumentation 段改标准载荷后重生成、同步 golden digest",
+        "测试项目发定义链后四步"
+      ],
+      "decision": "不是只差发布；保持 pending，移交后续（建议与批 C 代码缺陷同列）"
+    },
+    {
+      "entry_id": "xlsx/gt-g6-other-bond-investment-ecl",
+      "wp_id": "1607e2f0-0917-40a6-94f9-d2f06da43c11",
+      "first_publication": {
+        "check": "blocked_missing_approved_bundle（projection_bundle_not_provisioned）",
+        "provision": "unresolved，provider 没有 publish_pilot_definitions"
+      },
+      "root_cause": "与 G4 ECL 同形：phase5_g6_ecl_entry 是同一份空壳（缺 publish_pilot_definitions / instrumentation 入口 / store 门面），契约 instrumentation 段非标准",
+      "remaining_work": "同 G4 ECL",
+      "decision": "同 G4 ECL"
+    }
+  ],
+  "known_tool_gap": {
+    "what": "首版宿主 --check 与 --apply 走的不是同一条链：--check 只挂主 binding、不跑 unmanaged 基线归一化、不算发布时刻结构哈希；--apply 经 ContentMutationService 三样都跑",
+    "evidence": "批 A 里 D7（结构哈希）、H2（基线归一化 materialize，D13 公式被中性化）、I5（兄弟 binding 争表）--check 全报 ready_to_publish，--apply 各自失败并整条回滚（无脏数据）",
+    "status": "本任务未改（宿主行数门已贴线，改要先抽伴生模块）；--apply 失败即回滚，只是预演会误报"
+  }
+}

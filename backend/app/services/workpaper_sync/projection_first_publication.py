@@ -1518,10 +1518,14 @@ def _align_specs_to_sibling_tables(
     def _sheet_for(spec: Any) -> Any:
         managed = str(getattr(spec, "managed_sheet", "") or "")
         resolved = str(getattr(spec, "resolved_sheet_key", "") or "")
+        # 🔴 sheet_key 先于 excel_name：契约可把同一张 Excel sheet 拆成几个 sheet 条目
+        #    （I5-2 原值区 / 减值区各一个 sheet_key）。按名字先配，第二区会落到第一区的
+        #    sheet 上 ⇒ 两个 spec 争一张 table（2026-12-31 测试项目首版发布实测）。
+        for sheet in sheets:
+            if resolved and sheet.sheet_key == resolved:
+                return sheet
         for sheet in sheets:
             if managed and sheet.excel_name == managed:
-                return sheet
-            if resolved and sheet.sheet_key == resolved:
                 return sheet
         raise ProviderCapabilityError(
             f"provider {provider_name!r} 的 spec（managed_sheet={managed!r} / "

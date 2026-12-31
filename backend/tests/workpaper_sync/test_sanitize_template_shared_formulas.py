@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""`sanitize_template_shared_formulas.py`：受管 sheet 共享公式展开（G1 / G9 / H5）。
+"""`sanitize_template_shared_formulas.py`：受管 sheet 共享公式展开（G1 / G9 / H5 / H4 / H2）。
 
 钉住：①合成工作簿上横向 / 纵向共享组展开后逐格公式与 openpyxl 读法一致、只改受管 sheet、
-残留 0 ②冻结计数不等 / 逐格不一致时拒绝写盘 ③仓库里三册模板已是净化态（受管 sheet 无共享
-公式），且 provider 冻结的 sha 就是磁盘字节。
+残留 0 ②冻结计数不等 / 逐格不一致时拒绝写盘 ③仓库里登记的各册模板已是净化态（受管 sheet
+无共享公式），且 provider 冻结的 sha 就是磁盘字节。
 """
 from __future__ import annotations
 
@@ -169,6 +169,8 @@ _PROVIDERS = {
     "G/G1 交易性金融资产.xlsx": "app.services.workpaper_sync.phase5_g1_trading_financial_assets",
     "G/G9 其他非流动金融资产.xlsx": "app.services.workpaper_sync.phase5_g9_other_noncurrent",
     "H/H5 油气资产.xlsx": "app.services.workpaper_sync.phase5_h5_oil_gas_assets",
+    "H/H4 工程物资.xlsx": "app.services.workpaper_sync.phase5_h4_engineering_materials",
+    "H/H2 在建工程.xlsx": "app.services.workpaper_sync.phase5_h2_construction_in_progress",
 }
 
 

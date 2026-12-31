@@ -1,0 +1,75 @@
+{
+  "adapter_id": "h2.construction_in_progress_detail",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "94968e0e0921d33b8c15f1d83186bb9bc375300d3479c4f94930d37b24c68366",
+    "bundle_sha256": "a616a002f91b502c74aea177538c26a2010f245518b50ad1a7538e0c0cecd85d",
+    "contract": "035f26e51d5c988195a27fbf8e3f202a01f0acc56ddb546d01070a59e80cb0b0",
+    "generation": 1,
+    "instrumentation": "bf0713a2a86b34dd9a301af4e4b8bdd201d64c245a44bde796e1f57dfc5ae08b",
+    "representation_id": "a3e79f77-3723-448c-b4a2-9b357a2aa4d5",
+    "template": "44c6f435af0095a0606b80ae22c3eddad253fb9225aac5f72f09768e42baee23"
+  },
+  "entry_id": "xlsx/gt-h2-construction-in-progress",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "a3e79f77-3723-448c-b4a2-9b357a2aa4d5",
+    "revision": 2,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T13:10:07.165869+00:00",
+  "mutated_field_count": 48,
+  "mutated_fields_sample": [
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/name",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/budget",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/fund_source",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/planned_end_date",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/progress",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/actual_end_date",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/approval_doc_no",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/cap_rate",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/cip_begin",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/interest_begin",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/increase_interest",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/transfer_amount",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/decrease",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/interest_dec",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/adjust_begin",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/increase_adj",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/interest_inc_adj",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/transfer_adj",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/decrease_adj",
+    "construction_in_progress_detail_rows/1427aab1-2bed-5e7d-a5f5-982d0a028cc7/interest_dec_adj"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "9105ba86c06da8e939043b4433bd3a4933b39666",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "construction_in_progress_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "H2",
+  "wp_id": "7dde9744-73dc-4009-aa9e-3dc97e56a59f"
+}

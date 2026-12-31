@@ -147,3 +147,41 @@ def test_h_common_resolves_its_own_provider_module():
     )
     with pytest.raises(HC.HEntrySelectionError):
         HC._provider_module_of(bogus)
+
+
+# ③ 受管行表的 formula 列模板含裸 `IF(`，而该入口 materialize 前会跑 `neutralize_oo_crash_if_formulas`
+#    （摘掉含裸 IF 的 <f>）⇒ substrate 上那一列没有公式，formula mode 对已锚定骨架行必抛
+#    ProtectedRegionWriteError。H2-2 D 列（第一期 T1 批 A 首版发布实测）即此形态；先例 L8 R 列 /
+#    G11-1102 G/K 列都改成 auto_source。无豁免。
+
+
+def _neutralized_formula_columns() -> list[tuple[str, str, str]]:
+    from app.services.workpaper_sync.g7_oo_crash_if_neutralize import _BARE_IF_CALL
+    from app.services.workpaper_sync.store_item_registry import STORE_MERGE_REGISTRY
+
+    hits = []
+    for entry, contract_id, mod in _providers():
+        plan = STORE_MERGE_REGISTRY.get(contract_id)
+        specs_fn = getattr(mod, "managed_row_table_specs", None)
+        if plan is None or not getattr(plan, "oo_crash_neutralization_fn", None) or not callable(specs_fn):
+            continue
+        for spec in specs_fn():
+            modes = {col: mode for _k, col, mode, *_ in (getattr(spec, "field_specs", ()) or ())}
+            for col, template in dict(getattr(spec, "formula_templates", None) or {}).items():
+                if modes.get(col) == "formula" and _BARE_IF_CALL.search(str(template)):
+                    hits.append((entry, spec.sheet_key, col))
+    return hits
+
+
+def test_neutralized_bare_if_columns_are_not_formula_mode():
+    hits = _neutralized_formula_columns()
+    assert not hits, f"formula 列含裸 IF、会被中性化摘掉公式，应改 auto_source: {hits}"
+
+
+def test_h2_completion_rate_is_auto_source():
+    from app.services.workpaper_sync import phase5_h2_02_detail as H202
+
+    modes = {col: mode for _k, col, mode, *_ in H202.FIELD_SPECS_H202}
+    assert H202.NEUTRALIZED_COLUMNS_H202 == H202.AUTO_SOURCE_COLUMNS_H202 == ("D",)
+    assert modes["D"] == "auto_source" and "D" not in H202.FORMULA_TEMPLATES_H202
+    assert H202.COMPLETION_RATE_TEMPLATE_H202.startswith("=IF(")

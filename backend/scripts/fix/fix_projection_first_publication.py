@@ -57,6 +57,10 @@ from app.services.workpaper_sync import (  # noqa: E402
     projection_target_resolution as _TARGET_RESOLUTION,
 )
 
+if str(_BACKEND_ROOT / "scripts") not in sys.path:  # 脚本共用模块（同 _census_lock）
+    sys.path.append(str(_BACKEND_ROOT / "scripts"))
+import _pending_bidirectional_probe as _PROBE  # noqa: E402
+
 logger = logging.getLogger("fix_projection_first_publication")
 
 
@@ -99,6 +103,11 @@ CHECK_ENTRY_STATES: Final[tuple[str, ...]] = (
     "blocked_provider_capability",
     # Python 运行时错误（AttributeError / TypeError 等 provider 代码 bug）
     "blocked_runtime_error",
+    # 磁盘契约与库里已批准 bundle 的 contract slot 不一致（`StaleAdapterError`）。
+    # 2026-12-31 第一期验收实测：11 条名义双向与 D7/H2/H4/N5 撞到它时都落在兜底格，
+    # 报告让人「扩词表」，真正的解除动作却是重发定义链。与「bundle 缺失」分开：
+    # 那里是没有，这里是有但过期。
+    "blocked_definition_drift",
     # 🔴 兜底格，语义 = **词表要扩**（不是「某种已知阻塞」）。它必须长得一眼就不对劲，
     #    才不会像 `blocked_contract_not_reviewed` 那样被当成一个正常结论读过去。
     "blocked_unregistered_failure_shape",
@@ -150,6 +159,8 @@ _ERROR_CODE_TO_STATE: Final[Mapping[str, str]] = {
     # ── Python 运行时错误（AttributeError / TypeError 等）────────
     "AttributeError": "blocked_runtime_error",
     "TypeError": "blocked_runtime_error",
+    # ── 磁盘契约 ↔ 已批准 bundle 漂移（adapters.registry.StaleAdapterError）──
+    "adapter_stale": "blocked_definition_drift",
 }
 
 #: 结算格 → 解除方与解除动作。报告里必须写出来 —— 「卡住了」不带「谁能解」的
@@ -203,6 +214,11 @@ _STATE_UNBLOCK_OWNER: Final[Mapping[str, str]] = {
     "blocked_runtime_error": (
         "provider 代码运行时错误（AttributeError / TypeError 等）—— "
         "解除方：修复 provider 模块的接口缺失或参数错误"
+    ),
+    "blocked_definition_drift": (
+        "磁盘契约已改、库里批准的 bundle 还是旧的 —— 按 template → instrumentation → "
+        "contract → bundle 重发定义链：先跑 "
+        "backend/scripts/fix/fix_task76_provision_projection_definitions.py"
     ),
     "blocked_unregistered_failure_shape": (
         "🔴 词表要扩：把该 error_code 登记进 `_ERROR_CODE_TO_STATE` 并给出解除方"
@@ -557,7 +573,7 @@ async def run_check(
                         if verdict is REG.LaneVerdict.opaque
                         else "lane_undecided"
                     )
-                    settlement.diagnosis = f"lane 裁决为 {verdict.value}"
+                    settlement.diagnosis = _PROBE.lane_diagnosis(REG, entry_id, verdict)
                     continue
 
                 target = await _resolve_target(
@@ -912,54 +928,12 @@ def _receipt_facts(receipt: Any) -> dict[str, Any]:
 
 
 def _render(results: Sequence[EntrySettlement], *, mode: str) -> str:
-    lines: list[str] = [f"=== fix_projection_first_publication --{mode} ==="]
-    buckets: dict[str, int] = {}
-    for item in results:
-        buckets[item.state] = buckets.get(item.state, 0) + 1
-        lines.append("")
-        lines.append(f"  {item.entry_id}")
-        lines.append(
-            f"    state={item.state}"
-            + (f" error_code={item.error_code}" if item.error_code else "")
-        )
-        lines.append(
-            f"    裁决码族={item.adjudicated_wp_codes} 选中={item.wp_code or '—'} "
-            f"wp_id={item.wp_id[:8] if item.wp_id else '—'} store={item.store_bytes}B"
-        )
-        if item.stages:
-            done = [k for k, v in item.stages.items() if v]
-            stalled = [k for k, v in item.stages.items() if not v]
-            lines.append(f"    stages 已执行 {len(done)}/{len(item.stages)}")
-            if stalled:
-                lines.append(f"      止步于 {stalled[0]}（未执行 {stalled}）")
-        if item.projection_facts:
-            lines.append(f"    projection {item.projection_facts}")
-        if item.published:
-            for k, v in item.published.items():
-                shown = v if len(v) <= 40 else v[:12] + "…"
-                lines.append(f"      {k} = {shown}")
-        if item.diagnosis:
-            lines.append(f"    {item.diagnosis}")
-    lines.append("")
-    lines.append(f"  结算分布: {dict(sorted(buckets.items()))}")
-    unknown = sorted(set(buckets) - set(CHECK_ENTRY_STATES))
-    if unknown:
-        lines.append(f"  🔴 出现封闭词表外的结算: {unknown}")
-    if "blocked_unregistered_failure_shape" in buckets:
-        lines.append(
-            "  🔴 有 entry 的失败形态未登记进 `_ERROR_CODE_TO_STATE` —— "
-            "词表必须扩，不得让它继续落在兜底格里"
-        )
-    owners = {
-        state: _STATE_UNBLOCK_OWNER[state]
-        for state in sorted(buckets)
-        if state in _STATE_UNBLOCK_OWNER
-    }
-    if owners:
-        lines.append("  解除方：")
-        for state, owner in owners.items():
-            lines.append(f"    {state} → {owner}")
-    return "\n".join(lines)
+    """文本报告（实现在伴生模块 `_first_publication_render`，宿主行数门）。"""
+    from scripts.fix._first_publication_render import render_settlements
+
+    return render_settlements(
+        results, mode=mode, vocabulary=CHECK_ENTRY_STATES, unblock_owner=_STATE_UNBLOCK_OWNER
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -972,6 +946,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--entry", default=None, help="只处理该 entry_id")
     parser.add_argument("--project-id", type=uuid.UUID, default=None, help="只在该项目的底稿里选目标")
     parser.add_argument("--json", dest="json_path", default=None, help="结算快照落盘路径")
+    parser.add_argument(_PROBE.CLI_FLAG, action="store_true", help=_PROBE.CLI_HELP)
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -980,7 +955,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     mode = "check" if args.check else "apply"
     runner = run_check if args.check else run_apply
-    results = asyncio.run(runner(only_entry=args.entry, project_id=args.project_id))
+    try:
+        with _PROBE.cli_probe(args.assume_pending_bidirectional, entry_id=args.entry,
+                              project_id=args.project_id) as probe:
+            results = asyncio.run(runner(only_entry=args.entry, project_id=args.project_id))
+    except _PROBE.PendingProbeError as exc:
+        print(f"拒绝假设双向：{exc}")
+        return 2
 
     report = _render(results, mode=mode)
     print(report)
@@ -998,6 +979,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "state_unblock_owner": dict(_STATE_UNBLOCK_OWNER),
                     "target_order_sql": TARGET_ORDER_SQL,
                     **({"project_id": str(args.project_id)} if args.project_id else {}),
+                    **_PROBE.report_fields(probe),
                     "entries": [asdict(item) for item in results],
                 },
                 ensure_ascii=False,

@@ -1,0 +1,45 @@
+{
+  "candidate_count": 4,
+  "counts": {
+    "runtime_ready": 4
+  },
+  "database_mutated": false,
+  "entries_filter": [
+    "xlsx/gt-h2-construction-in-progress",
+    "xlsx/gt-h4-engineering-materials",
+    "xlsx/gt-i5-other-noncurrent-assets",
+    "xlsx/gt-n5-income-tax-expense"
+  ],
+  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
+  "meaning": "runtime_ready 只证明目标 representation 上 adapter/bundle/contract 可注册，不等于验收完成",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "real_onlyoffice_executed": false,
+  "results": [
+    {
+      "adapter_id": "h2.construction_in_progress_detail",
+      "bundle_sha256": "a616a002f91b502c74aea177538c26a2010f245518b50ad1a7538e0c0cecd85d",
+      "entry_id": "xlsx/gt-h2-construction-in-progress",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h4.engineering_materials_detail",
+      "bundle_sha256": "816a23852e90b8fd37705f32db3b9e0da738160c4ad79ddc135f8f254f8721a8",
+      "entry_id": "xlsx/gt-h4-engineering-materials",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "i5.other_noncurrent_assets_detail",
+      "bundle_sha256": "9454705fccc83fa8d3837b82c943201eec353ac26f362a5566b57ed1d57a6ac4",
+      "entry_id": "xlsx/gt-i5-other-noncurrent-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "n5.income_tax_expense",
+      "bundle_sha256": "8049da25bf44bec9a3278fa3fed0ed25f3cdbf9754258159d50d22191977929f",
+      "entry_id": "xlsx/gt-n5-income-tax-expense",
+      "verdict": "runtime_ready"
+    }
+  ],
+  "schema_version": "pending-entry-runtime-readiness:v1",
+  "source_digest": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d"
+}

@@ -1,0 +1,75 @@
+{
+  "adapter_id": "h4.engineering_materials_detail",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "7ad471d8ba6c102297d14b6fa949516a5c6e510b9f2eb9e2556f8810ad50ccfe",
+    "bundle_sha256": "816a23852e90b8fd37705f32db3b9e0da738160c4ad79ddc135f8f254f8721a8",
+    "contract": "40abf1f10333a73455396bd722a2b44b218e99a58aa28e5112a2b28900f70969",
+    "generation": 1,
+    "instrumentation": "6cc5c22bc26b587611b8856aa4af33ccd840c300233f943cfef2334467ee58a6",
+    "representation_id": "7d54e4d4-236c-463d-b278-9596936d1bc8",
+    "template": "8912ad0c0fb9b04ce067c463b9f91b4d7923ad5f8697a310cc7a6a7b6395a4ad"
+  },
+  "entry_id": "xlsx/gt-h4-engineering-materials",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "7d54e4d4-236c-463d-b278-9596936d1bc8",
+    "revision": 2,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T13:10:10.026583+00:00",
+  "mutated_field_count": 30,
+  "mutated_fields_sample": [
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/category",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/name",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/unit",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/begin_qty",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/begin_amount",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/increase_qty",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/decrease_qty",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/aje_begin",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/aje_increase",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/aje_decrease",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/impair_begin",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/impair_increase",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/impair_decrease",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/aging",
+    "engineering_materials_detail_rows/869ed2d8-b332-5b1c-8ef7-a79c32ee463e/quality",
+    "engineering_materials_detail_rows/6d1d783b-1a6d-5d2a-ab8e-fc6703302ec2/category",
+    "engineering_materials_detail_rows/6d1d783b-1a6d-5d2a-ab8e-fc6703302ec2/name",
+    "engineering_materials_detail_rows/6d1d783b-1a6d-5d2a-ab8e-fc6703302ec2/unit",
+    "engineering_materials_detail_rows/6d1d783b-1a6d-5d2a-ab8e-fc6703302ec2/begin_qty",
+    "engineering_materials_detail_rows/6d1d783b-1a6d-5d2a-ab8e-fc6703302ec2/begin_amount"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "9105ba86c06da8e939043b4433bd3a4933b39666",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "engineering_materials_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "H4",
+  "wp_id": "9fb1ceef-9012-4621-8c43-bc82ffb4fb56"
+}

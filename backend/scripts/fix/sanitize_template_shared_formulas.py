@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""展开 G1 / G9 / H5 权威模板受管 sheet 的共享公式（让受管表可安全插行）。
+"""展开 G1 / G9 / H5 / H4 / H2 权威模板受管 sheet 的共享公式（让受管表可安全插行）。
 
-spec: `workpaper-sync-phase1-bidirectional-acceptance` · 任务 5（照 L7 先例
+spec: `workpaper-sync-phase1-bidirectional-acceptance` · 任务 5、6（照 L7 先例
 `sanitize_l7_template_external_links.py` 第二步，复用它的 `_unshare` / `_sheet_part` 内核）
 
 触发事实（2026-12-31 测试项目真 OO 往返）：三册受管 sheet 的逐行公式写成了共享公式组，
@@ -11,7 +11,7 @@ spec: `workpaper-sync-phase1-bidirectional-acceptance` · 任务 5（照 L7 先�
 处置：**只在受管 sheet 内**把每个 `<f t="shared">` 成员展开成显式公式（openpyxl
 `Translator` 按主格→成员坐标平移），删 `t/ref/si` 属性。openpyxl 读模板时本就把共享公式
 展开成同样的逐格公式 ⇒ 判据是「展开前后 openpyxl 逐格快照 0 diff + 合并区不变」。
-三册本无外链（首版发布已过 OOXML 安全门），所以不做外链净化，只要求门前后都 PASS。
+这几册本无外链（首版发布已过 OOXML 安全门），所以不做外链净化，只要求门前后都 PASS。
 
 判成败（任一不满足就不写盘）：①受管 sheet 逐格 0 diff、合并区不变 ②受管 sheet 共享公式
 残留 0 ③展开成员数逐值等于冻结期望 ④净化前后安全门都 PASS。
@@ -59,6 +59,10 @@ TARGETS: tuple[Target, ...] = (
     Target("G/G9 其他非流动金融资产.xlsx", "明细表G9-2", 225),
     #: 34 组（横向 12）
     Target("H/H5 油气资产.xlsx", "明细表H5-2", 614),
+    #: 40 组（横向 22）—— 第一期 T1 批 A（任务 6）真 OO 往返新增行时同样报横向组
+    Target("H/H4 工程物资.xlsx", "明细表H4-2", 585),
+    #: 21 组（横向 3）—— 同上（任务 6）
+    Target("H/H2 在建工程.xlsx", "明细表H2-2", 187),
 )
 
 

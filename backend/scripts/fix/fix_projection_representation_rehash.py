@@ -523,10 +523,9 @@ def _managed_uuid_last_row(xml_bytes: bytes, *, column: str) -> int | None:
     if not column or not xml_bytes:
         return None
     text = xml_bytes.decode("utf-8")
-    rows = [
-        int(m.group(1))
-        for m in re.finditer(r'<c r="' + re.escape(column) + r"(\d+)\"", text)
-    ]
+    # 只数有值的格：自闭合 `<c r="R34" s="65"/>` 是模板样式格，不是身份（I5-2 实测把 34 误当末行）
+    cell = r'<c r="' + re.escape(column) + r'(\d+)"[^>]*(?<!/)>(?:(?!</c>).)*?<(?:v|is)\b'
+    rows = [int(m.group(1)) for m in re.finditer(cell, text, re.S)]
     return max(rows) if rows else None
 
 

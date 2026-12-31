@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "618f089c99279a510bea2d35ca250bd57e504e10f5a96ce73c9bfb82c7cabcc4",
+  "instrumentation_definition_sha256": "bf0713a2a86b34dd9a301af4e4b8bdd201d64c245a44bde796e1f57dfc5ae08b",
   "review": {
     "authority_root": "backend/wp_templates",
     "carrier": {
@@ -246,7 +246,7 @@
               "header_source_ref": "源xlsx!明细表H2-2!D12",
               "header_text": "工程累计投入占预算比例%",
               "json_pointer": "/rows/{row_uuid}/completionRate",
-              "mode": "formula",
+              "mode": "auto_source",
               "source_ref": "源xlsx!明细表H2-2!D13",
               "stable_field_key": "construction_in_progress_detail_rows/{row_uuid}/completion_rate",
               "store_item_id": "H2-2-rows",
@@ -709,7 +709,6 @@
             "search_column": "A"
           },
           "formula_mask": [
-            "D13:D20",
             "Q13:Q20",
             "R13:R20",
             "Z13:Z20",
@@ -734,7 +733,7 @@
   "template": {
     "normalized_structure_hash": "3ee3bcc817b0a6dc036a66176bfdf9a3e4eb4f176493f44e038a25af7df25465",
     "relative_path": "H/H2 在建工程.xlsx",
-    "template_sha256": "789aa85c2bef4ba201aa1d11a2c014029658ac492619dbd5ea26a1774212e6f5"
+    "template_sha256": "6a5501d623d1e0be24c79359b525d6d372cc83e70101f6397338039e42f6978a"
   },
-  "template_definition_sha256": "6997c6b7c83d9e4de8f63427f7519ca92bae3146cafd5aad21d15653481352aa"
+  "template_definition_sha256": "44c6f435af0095a0606b80ae22c3eddad253fb9225aac5f72f09768e42baee23"
 }

@@ -66,6 +66,9 @@ _BACKEND = Path(__file__).resolve().parents[2]
 if str(_BACKEND) not in sys.path:
     sys.path.insert(0, str(_BACKEND))
 os.environ.setdefault("DB_DISABLE_SSL", "True")
+if str(_BACKEND / "scripts") not in sys.path:  # 脚本共用模块（同 _census_lock）
+    sys.path.append(str(_BACKEND / "scripts"))
+import _pending_bidirectional_probe as _PROBE  # noqa: E402
 
 DEFAULT_ENTRY_ID = "xlsx/gt-d2-accounts-receivable"
 
@@ -428,7 +431,18 @@ def main() -> int:
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--apply", action="store_true")
     parser.add_argument("--json", dest="json_path", default=None)
+    parser.add_argument(_PROBE.CLI_FLAG, action="store_true", help=_PROBE.CLI_HELP)
     args = parser.parse_args()
+    try:
+        with _PROBE.cli_probe(args.assume_pending_bidirectional, entry_id=args.entry_id,
+                              wp_id=uuid.UUID(args.wp_id) if args.wp_id else None):
+            return _main_run(args)
+    except _PROBE.PendingProbeError as exc:
+        print(f"拒绝假设双向：{exc}")
+        return 2
+
+
+def _main_run(args: argparse.Namespace) -> int:
     if args.from_report:
         rep = json.loads(Path(args.from_report).read_text(encoding="utf-8"))
         report = asyncio.run(run_many(
