@@ -81,3 +81,5 @@
 - **R5 业务分类**：经 `PUT /api/projects/{id}/wizard/basic_info` 用向导现有基本信息 + `business_category="C"` 保存。执行前核对三个项目的向导数据与项目列逐字段一致，执行后其余 17 列零变化。
 - **K1 附注写入位置**：推送写 `sub_table_data["其他应收款"]`，页面与导出读这里；章节顶层 `rows` 是旧格式镜像，`sync_first_table_mirror` 对有 `sub_table_data` 的章节不动，所以顶层 `rows` 仍可能是旧数（原有行为，不在本 spec 改）。底稿披露同步覆盖后由 `reapply_pushed_cells` 恢复推送值，华氏实测同步后仍是试算表净额。
 - **未改的发现**：撤回复核（revoke）不改复核任务状态，因为覆盖 `decided_by` 会丢掉批准人。
+
+> 更正（2026-12-31 复盘）：上面「页面与导出读这里」只对附注页面和 Word 导出成立；附注校验、高级查询附注数据源、附注合计与试算表一致性检查当时直接读章节顶层旧镜像（华氏 K1 读到原值 266,734,721.92）。已由 spec `trim-review-residual-fixes` R1 改为读当前子表。
