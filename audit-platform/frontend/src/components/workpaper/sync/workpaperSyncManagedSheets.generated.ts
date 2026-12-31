@@ -31,7 +31,7 @@ export interface WorkpaperSyncManagedSheetsEntry {
   readonly managedSheets: readonly WorkpaperSyncManagedSheet[]
 }
 
-export const WORKPAPER_SYNC_MANAGED_SHEETS_DIGEST = "2d4fe2df5872c605d4bfc06a24f0e08d991f87519a3d57164b0b2786873db477"
+export const WORKPAPER_SYNC_MANAGED_SHEETS_DIGEST = "22858672a34b27f94f32c1f4f2f71524ac1e29f39adbaa8661f9d38e0d0c1a25"
 
 export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsEntry[] =
 [
@@ -166,10 +166,6 @@ export const WORKPAPER_SYNC_MANAGED_SHEETS: readonly WorkpaperSyncManagedSheetsE
     "contractId": "d2.inspection",
     "entryId": "xlsx/gt-d2-inspection",
     "managedSheets": [
-      {
-        "excelName": "预期信用损失的计量测试D2-10",
-        "sheetKey": "d210-managed"
-      },
       {
         "excelName": "坏账准备转回（收回）、核销检查表D2-11",
         "sheetKey": "d211-managed"

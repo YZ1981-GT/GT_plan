@@ -1,0 +1,52 @@
+{
+  "reviewed_at": "2027-01-01",
+  "trigger": "第一期验收任务 10：新建 D2 检查工作簿独立宿主 GtD2Inspection.vue（entry_id 由文件路径派生为 xlsx/gt-d2-inspection，挂 WorkpaperSyncEditorHost + 自己的同步桥 + GtEntrySyncCapabilityNotice），GtD2AccountsReceivable.vue 把 D2-6/D2-7/D2-9/D2-11/D2-12/D2-13 页签放进它的插槽；删除 overlay 的 supplemental_entries 规则、加 GtD2Inspection.vue 的 WorkpaperSyncEditorHost override（adapter_id 留空 ⇒ 生成器按 D 循环 slice 记 pending）。discovery.sourceDigest 随源码变更",
+  "decision": "approved",
+  "approved_source_digest_before": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d",
+  "approved_source_digest_after": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29",
+  "base_commit": "4e04a7bf9",
+  "method": "主工作区 = HEAD 4e04a7bf9 + 本批（git status 只有本批文件，无并发会话改动的 .vue）；现算 discovery，内存把 approved 换成现算值后调 build_manifest()，与磁盘 manifest 逐 entry 全字段对拍（tmp_wpsync_phase1/batch_e/probe_build.py，结果 probe_build.json）",
+  "result": {
+    "entries": "197 -> 197",
+    "added": [],
+    "removed": [],
+    "changed_entries": [
+      {"entry_id": "xlsx/gt-d2-accounts-receivable", "fields": ["mounts", "profile_source"]},
+      {"entry_id": "xlsx/gt-d2-inspection", "fields": ["adjudication_source", "capability_target_blocked_by", "evidence", "host_path", "html_counterpart_source_refs", "html_store", "migration_state", "mount_components", "mounts", "profile_source", "scenario_profile", "sync_editor_host_mounted", "wp_match"]}
+    ],
+    "changed_mounts": [
+      {
+        "entry_id": "xlsx/gt-d2-accounts-receivable",
+        "component": "GtOnlyOfficeSheet",
+        "mount_id": "mount_0f5b15fcfc9e006adad6 → mount_27bd7a75041acbaa32cf（由序号派生）",
+        "change": "模板节点序号 40 → 41、行号 230-238 → 241-249（前面多了 <GtD2Inspection> 一个节点）；v-else-if=\"useOnlyOfficeFallback\"、:wp-id / :sheet-name / :readonly 不变；WorkpaperSyncEditorHost 挂点 mount_e731b5cb407e962dc82e 不变"
+      },
+      {
+        "entry_id": "xlsx/gt-d2-inspection",
+        "component": "WorkpaperSyncEditorHost",
+        "mount_id": "新增 mount_cf7e7559bea2a9da08b5（GtD2Inspection.vue L23-27）",
+        "change": "原 supplemental entry 0 个挂点、profile 借主 D2 ⇒ 现为自己宿主上 1 个挂点，documentType 由模板里 entry-id=\"xlsx/gt-d2-inspection\" 静态字面量解析（L2），profile xlsx.editable.shared.single.room_service_wired.v1，inbound 引用 GtD2AccountsReceivable.vue"
+      }
+    ],
+    "capability_facts": {
+      "xlsx/gt-d2-accounts-receivable": "零变化（capability bidirectional / adapter d2.receivable_detail / migration_state adapter_registered）",
+      "xlsx/gt-d2-inspection": {
+        "capability": "None → None（仍 pending）",
+        "adapter_id": "None → None",
+        "adjudication_source": "reviewed_overlay.supplemental_entries → workpaper_sync_d_cycle_manifest_slice.json",
+        "migration_state": "provider_ready_host_pending → adapter_registered（与 a51 等已接同步宿主、待终裁的入口同形）",
+        "html_store": "{item_ids: 7 个} → projection_contract",
+        "capability_target_blocked_by": "[dedicated_host_binding, runtime_representation_and_evidence] → [BP-1, BP-3, BP-4, BP-5]（slice 现值）",
+        "wp_match.wp_code_patterns": "[D2-6, D2-7, D2-9, D2-10, D2-11, D2-12, D2-13] → [D2]（按裁决表：检查表数据落在 D2 主底稿）"
+      }
+    },
+    "stats_diff": {
+      "host_count": "195 → 196",
+      "mount_count": "338 → 339",
+      "by_component.WorkpaperSyncEditorHost": "108 → 109",
+      "scenario_profile_counts": "xlsx.editable.shared.none 1 → 0、xlsx.editable.shared.single 189 → 190",
+      "capability_counts / unadjudicated_count": "不变"
+    }
+  },
+  "verdict": "只有本批两条 entry 变化，且是任务 10 的预期：检查工作簿从「无挂点的补充 entry」变成独立宿主上的真实挂点，仍 pending（终裁在任务 12）；主 D2 只有一个挂点因模板序号后移重新编号。可批准"
+}

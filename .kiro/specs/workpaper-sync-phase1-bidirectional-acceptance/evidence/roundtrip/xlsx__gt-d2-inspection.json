@@ -1,0 +1,117 @@
+{
+  "adapter_id": "d2.inspection",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "af7bfb3bb7ab07299bb585c183d7b6b9eded8939e3d87abe26aa8ead8f09b1a7",
+    "bundle_sha256": "125840b6ab2a668875dac59d26695502ecdfd8f2dd0ec0feabccb126e5ccdcb6",
+    "contract": "8349e3b318dfef4d96798da6b1b67b57d10d70b337dda5f9304746129a8c7f26",
+    "generation": 1,
+    "instrumentation": "0170f67cd2b8d4b1de2861ab3cc6128be569101b267e5006e0cdd3d6b7ca6a16",
+    "representation_id": "4bb21f60-4b78-412b-9651-b92c958a7e34",
+    "template": "f662aa2b2d49c6185b7753d385b7dd4b8249ddccdcc75921b120d5bb15fe1209"
+  },
+  "entry_id": "xlsx/gt-d2-inspection",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "4bb21f60-4b78-412b-9651-b92c958a7e34",
+    "revision": 3,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T19:19:04.914194+00:00",
+  "mutated_field_count": 160,
+  "mutated_fields_sample": [
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/debtor_name",
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/relation_type",
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/prior_balance",
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/debit_amount",
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/credit_amount",
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/bad_debt_provision",
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/aging_period",
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/transaction_reason",
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/post_payment",
+    "related_party_rows/b06c175a-aa80-5f20-ac58-cca6f943b685/index_ref",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/debtor_name",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/relation_type",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/prior_balance",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/debit_amount",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/credit_amount",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/bad_debt_provision",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/aging_period",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/transaction_reason",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/post_payment",
+    "related_party_rows/df1a06fc-a0e4-5955-a85e-9b77181a1df6/index_ref"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "4e04a7bf905b996a4c243f6845cb06106d0a7b5d",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "bizmodel_group_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "ecl_single_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "pledge_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "related_party_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "vc_current_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "vc_post_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "writeoff_reversal_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "writeoff_writeoff_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "D2",
+  "wp_id": "1d02c4bc-b435-408f-8f31-30ab23ddb35e"
+}

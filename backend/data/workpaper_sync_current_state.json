@@ -1,5 +1,5 @@
 {
-  "adjudication_source_digest": "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a",
+  "adjudication_source_digest": "2af588b4810ff20707146eb2689dd5ef944fc4343b400fae2acfb6aec9cc28bd",
   "counts": {
     "capabilities": {
       "bidirectional": 67
@@ -1893,21 +1893,23 @@
       "capability": null,
       "capability_target": "bidirectional",
       "capability_target_blocked_by": [
-        "dedicated_host_binding",
-        "runtime_representation_and_evidence"
+        "BP-1",
+        "BP-3",
+        "BP-4",
+        "BP-5"
       ],
       "contract_id": "d2.inspection",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-d2-inspection",
       "entry_id": "xlsx/gt-d2-inspection",
-      "host_path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+      "host_path": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "provider_ready_host_pending",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.pilot_d2_inspection",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='host_binding_pending'，target='bidirectional'，blockers=['dedicated_host_binding', 'runtime_representation_and_evidence']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-3', 'BP-4', 'BP-5']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
     },
     {
       "acceptance_state": "unknown",
@@ -4560,18 +4562,18 @@
       "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-12', 'BP-2', 'BP-3', 'BP-4', 'BP-5', 'BP-7', 'BP-8']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
     }
   ],
-  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
-  "overlay_digest": "930d5f622e09256c5b42cc084888f99f6fec9ae686024fee1f14bcafa9654ccc",
-  "report_digest": "36c59b1dd4be35147e5c5a0fe99b226be182f5cc9f14cb6d8c61264025c22db0",
+  "manifest_digest": "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4",
+  "overlay_digest": "e257187c4dff47ed0ad2305db98fcf1f1b95cc9020e3f1e861091b9a86b2fe78",
+  "report_digest": "c184f82922528dc35b84577a6b4fdef0d2829071fe0b64b2c04e162b88f606e0",
   "runtime_scope": {
     "database_queried": false,
     "meaning": "runtime_readiness/acceptance_state are unknown, not failed or passed",
     "onlyoffice_queried": false
   },
   "schema_version": "workpaper-sync-current-state:v1",
-  "snapshot_date": "2026-12-31",
-  "source_digest": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d",
-  "source_review_ref": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/source-digest-review-2026-12-31-b60-io.json",
+  "snapshot_date": "2027-01-01",
+  "source_digest": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29",
+  "source_review_ref": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/source-digest-review-2027-01-01-d2-inspection-host.json",
   "spec": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure",
   "wp_code_adjudication_digest": "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"
 }

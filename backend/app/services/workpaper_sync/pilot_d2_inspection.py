@@ -114,7 +114,11 @@ EMPTY_STORE_PAYLOAD: Final[str] = "[]"
 _INCLUDE_D207_VOUCHER_CHECK: Final[bool] = True
 _INCLUDE_D208_POLICY_CHECK: Final[bool] = False   # 纯文本描述型，不需 provider
 _INCLUDE_D209_ECL_SINGLE: Final[bool] = True
-_INCLUDE_D210_ECL_MIGRATION: Final[bool] = True
+#: 🔴 第一期验收任务 10 关闭：前端 D2-10 是「每个债务人一行 + 嵌套 scenarios[]、单一现值」，模板是
+#: 平铺情景行、两年现值（oo-writeback-template-parity-closure R2 结构差异，待用户裁决）。受管着它，
+#: 出方向只把 balance 填进模板、情景名全空，回方向把平铺列写成页面不读的顶层键 ⇒ 两边都不是真同步。
+#: 关掉后 D2-10 在在线编辑里是模板原样的非受管页（同 D2-8），页面数据只在结构化视图维护。
+_INCLUDE_D210_ECL_MIGRATION: Final[bool] = False
 _INCLUDE_D211_WRITEOFF: Final[bool] = True
 _INCLUDE_D212_PLEDGE: Final[bool] = True
 _INCLUDE_D213_BIZMODEL: Final[bool] = True
@@ -435,6 +439,10 @@ def load_entry_contract() -> SyncContract:
     return load_contract(ADAPTER_ID)
 
 
+#: 与其余 provider 同名（凭证行元数据往返用例按 provider 取契约）。
+load_contract_from_disk = load_entry_contract
+
+
 def assert_contract_file_matches_source() -> SyncContract:
     """磁盘契约 ↔ 本模块现算 payload 双向锁死。"""
     expected = build_contract_payload()
@@ -607,3 +615,9 @@ assert_manifest_capability_enabled = _orch.assert_manifest_capability_enabled
 publish_pilot_definitions = publish_definitions
 attach_pilot_adapters = attach_adapters
 PILOT_WP_CODES = WP_CODES
+
+# ── 回方向（OO → HTML）：注册表 `merge_all_fn` 按名取（第一期验收任务 10）──────
+from app.services.workpaper_sync.pilot_d2_inspection_store import (  # noqa: E402
+    managed_row_table_specs as managed_row_table_specs,
+    merge_projection_into_all_d2_inspection_stores as merge_projection_into_all_d2_inspection_stores,
+)

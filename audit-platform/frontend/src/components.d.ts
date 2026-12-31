@@ -1175,6 +1175,7 @@ declare module 'vue' {
     GtCycleDirExtras: typeof import('./components/workpaper/GtCycleDirExtras.vue')['default']
     GtD1NotesReceivable: typeof import('./components/workpaper/GtD1NotesReceivable.vue')['default']
     GtD2AccountsReceivable: typeof import('./components/workpaper/GtD2AccountsReceivable.vue')['default']
+    GtD2Inspection: typeof import('./components/workpaper/GtD2Inspection.vue')['default']
     GtD3PrepaidAccounts: typeof import('./components/workpaper/GtD3PrepaidAccounts.vue')['default']
     GtD4OperatingRevenue: typeof import('./components/workpaper/GtD4OperatingRevenue.vue')['default']
     GtD5ReceivablesFinancing: typeof import('./components/workpaper/GtD5ReceivablesFinancing.vue')['default']

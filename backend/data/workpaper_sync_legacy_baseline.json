@@ -1,5 +1,5 @@
 {
-  "baseline_digest": "1fd8c1e9ab7e2c289f0d2a1bbe4bf734302667aaa39590c2cc9c2d867ed437a1",
+  "baseline_digest": "f673a7acf7254dfb452bd2b946a9b810ca8caf1735b964a02c7f05988b83487f",
   "entries": [
     {
       "capability": null,
@@ -3443,7 +3443,7 @@
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "47027291492c16abf803513a3617d9622fce84c0704e6ed0369f2cf03f12e3da",
+        "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "73e320b71ea2bc8a66c6cc6bc5a59444b6e667be5ec4d3f50dfaf553c9f7344b",
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
@@ -3464,7 +3464,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
             "kind": "mount_condition_mode_gate",
-            "line": 230,
+            "line": 241,
             "snippet": "v-else-if=\"useOnlyOfficeFallback\""
           }
         ],
@@ -3485,32 +3485,34 @@
         "single_mode_switch_visible": false,
         "template_only_open": false
       },
-      "host_path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+      "host_path": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
       "independent_entry": true,
-      "migration_state": "provider_ready_host_pending",
+      "migration_state": "adapter_registered",
       "reason_codes": [
         "missing_adapter",
         "no_durable_forcesave_ack",
         "pending_mode_switch_visible"
       ],
       "source_paths": [
-        "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue"
+        "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
+        "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue": "47027291492c16abf803513a3617d9622fce84c0704e6ed0369f2cf03f12e3da"
+        "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue": "eb6cfa119b9fda2219879a586550ea90f1151eac5de74a233d11ce2ffbfeef51",
+        "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
         "evidence": [
           {
-            "file": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+            "file": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
             "kind": "segmented_mode_switch",
-            "line": 10,
+            "line": 4,
             "snippet": "<el-segmented"
           },
           {
-            "file": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+            "file": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
             "kind": "dual_mode_state",
-            "line": 12,
+            "line": 6,
             "snippet": "v-model=\"renderMode\""
           }
         ],
@@ -9589,9 +9591,9 @@
       }
     }
   ],
-  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
+  "manifest_digest": "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4",
   "schema_version": 1,
-  "source_digest": "9c82793818ebcb6551a4e215be5abe247bcecddd90cce7d8880403859a88b7af",
+  "source_digest": "aef85241d0f36592f9705c74858b04a7dff8f57c841c166267e539d122c2ad95",
   "stats": {
     "claimed_bidirectional_without_adapter_count": 0,
     "entry_count": 197,

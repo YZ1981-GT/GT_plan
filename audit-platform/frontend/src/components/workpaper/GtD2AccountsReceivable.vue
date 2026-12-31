@@ -157,22 +157,62 @@
         :is-readonly="isReadonly"
       />
 
-      <!-- 检查程序组 -->
-      <D2TabRelatedParty
-        v-else-if="currentSheet === 'D2-6'"
+      <!-- 检查程序组：受管检查表走独立 entry 的宿主（自己的模式工具栏 + 在线编辑挂点） -->
+      <GtD2Inspection
+        v-else-if="isD2InspectionSheet"
         :wp-id="props.wpId"
         :project-id="props.projectId"
-        :all-responses="allResponses"
-        :is-readonly="isReadonly"
-      />
-      <D2TabVoucherCheck
-        v-else-if="currentSheet === 'D2-7'"
-        :wp-id="props.wpId"
-        :project-id="props.projectId"
-        :all-responses="allResponses"
-        :is-readonly="isReadonly"
-        :bs-date="bsDate"
-      />
+        :sheet-key="d2InspectionSheetKey"
+        :readonly="isReadonly"
+        :saving="saving"
+        :flush-pending-save="flushInspectionPendingSave"
+        :reload-data="reloadInspectionData"
+      >
+        <D2TabRelatedParty
+          v-if="currentSheet === 'D2-6'"
+          :wp-id="props.wpId"
+          :project-id="props.projectId"
+          :all-responses="allResponses"
+          :is-readonly="isReadonly"
+        />
+        <D2TabVoucherCheck
+          v-else-if="currentSheet === 'D2-7'"
+          :wp-id="props.wpId"
+          :project-id="props.projectId"
+          :all-responses="allResponses"
+          :is-readonly="isReadonly"
+          :bs-date="bsDate"
+        />
+        <D2TabEcl
+          v-else-if="currentSheet === 'D2-9'"
+          ecl-focus="D2-9"
+          :wp-id="props.wpId"
+          :project-id="props.projectId"
+          :all-responses="allResponses"
+          :is-readonly="isReadonly"
+        />
+        <D2TabWriteoffCheck
+          v-else-if="currentSheet === 'D2-11'"
+          :wp-id="props.wpId"
+          :project-id="props.projectId"
+          :all-responses="allResponses"
+          :is-readonly="isReadonly"
+        />
+        <D2TabPledgeCheck
+          v-else-if="currentSheet === 'D2-12'"
+          :wp-id="props.wpId"
+          :project-id="props.projectId"
+          :all-responses="allResponses"
+          :is-readonly="isReadonly"
+        />
+        <D2TabBizModel
+          v-else-if="currentSheet === 'D2-13'"
+          :wp-id="props.wpId"
+          :project-id="props.projectId"
+          :all-responses="allResponses"
+          :is-readonly="isReadonly"
+        />
+      </GtD2Inspection>
       <D2TabPolicyCheck
         v-else-if="currentSheet === 'D2-8'"
         :wp-id="props.wpId"
@@ -181,37 +221,8 @@
         :is-readonly="isReadonly"
       />
       <D2TabEcl
-        v-else-if="currentSheet === 'D2-9'"
-        ecl-focus="D2-9"
-        :wp-id="props.wpId"
-        :project-id="props.projectId"
-        :all-responses="allResponses"
-        :is-readonly="isReadonly"
-      />
-      <D2TabEcl
         v-else-if="currentSheet === 'D2-10'"
         ecl-focus="D2-10"
-        :wp-id="props.wpId"
-        :project-id="props.projectId"
-        :all-responses="allResponses"
-        :is-readonly="isReadonly"
-      />
-      <D2TabWriteoffCheck
-        v-else-if="currentSheet === 'D2-11'"
-        :wp-id="props.wpId"
-        :project-id="props.projectId"
-        :all-responses="allResponses"
-        :is-readonly="isReadonly"
-      />
-      <D2TabPledgeCheck
-        v-else-if="currentSheet === 'D2-12'"
-        :wp-id="props.wpId"
-        :project-id="props.projectId"
-        :all-responses="allResponses"
-        :is-readonly="isReadonly"
-      />
-      <D2TabBizModel
-        v-else-if="currentSheet === 'D2-13'"
         :wp-id="props.wpId"
         :project-id="props.projectId"
         :all-responses="allResponses"
@@ -277,6 +288,7 @@ import { trackPendingWrite } from './sync/pendingWrites'
 import { readStoreProjection } from './sync/workpaperSyncApi'
 import { capabilityForEntry } from './sync/workpaperSyncCapability'
 import WorkpaperSyncEditorHost from './sync/WorkpaperSyncEditorHost.vue'
+import GtD2Inspection from './GtD2Inspection.vue'
 // Re-export getSheetNameFromD2Code which was also in the deleted module.
 // The sheet name resolution function is kept inline since it's pure data.
 const D2_SHEET_MAP: Record<string, string> = {
@@ -305,9 +317,8 @@ const D2_SYNC_ENTRY_ID = 'xlsx/gt-d2-accounts-receivable'
  * - D2-1 审定表 → d21-managed（静态区，本 spec 扩容）
  * entryId 在 D2 内始终单值（一册一 entry），故各受管 sheet 共用 D2_SYNC_ENTRY_ID。
  *
- * spec d2-inspection-sync-coverage：检查工作簿 D2-6~D2-13 属于独立 entry
- * xlsx/gt-d2-inspection。下方 D2_INSPECTION_SHEET_KEYS 单独声明，待发布链完成后
- * 前端接入第二个 bridge 实例。当前阶段这些 sheet 的工具栏显示「在线编辑开发中」。
+ * 检查工作簿 D2-6~D2-13 属于独立 entry xlsx/gt-d2-inspection，由 GtD2Inspection.vue
+ * 承载（自己的同步桥与模式工具栏，第一期验收任务 10），下方 D2_INSPECTION_SHEET_KEYS 单独声明。
  */
 const D2_MANAGED_SHEET_KEYS: Record<string, string> = {
   'D2-2': 'd22-managed',
@@ -316,14 +327,13 @@ const D2_MANAGED_SHEET_KEYS: Record<string, string> = {
 }
 
 /**
- * D2 检查工作簿受管 sheet 集合（独立 entry xlsx/gt-d2-inspection）。
- * 后端 provider 已就绪，待发布链 + 前端第二 bridge 接入后启用。
+ * D2 检查工作簿受管 sheet 集合（独立 entry xlsx/gt-d2-inspection，与 pilot_d2_inspection 契约一致）。
+ * D2-8（纯文本政策）与 D2-10（前端模型与模板不同构）不受管，留在本宿主的结构化视图。
  */
 const D2_INSPECTION_SHEET_KEYS: Record<string, string> = {
   'D2-6': 'd26-managed',
   'D2-7': 'd27-managed',
   'D2-9': 'd29-managed',
-  'D2-10': 'd210-managed',
   'D2-11': 'd211-managed',
   'D2-12': 'd212-managed',
   'D2-13': 'd213-managed',
@@ -437,6 +447,12 @@ const currentSheet = computed(() => normalizeD2SheetName(props.sheetName))
  * 不再硬编码单张字面量 'D2-2'）。D2-2 明细表 + D2-3 坏账准备均可切在线编辑。
  */
 const isD2SyncedSheet = computed(() => currentSheet.value in D2_MANAGED_SHEET_KEYS)
+/** 当前 sheet 是否属检查工作簿（独立 entry，由 GtD2Inspection 承载）及其后端 sheet_key。 */
+const isD2InspectionSheet = computed(() => currentSheet.value in D2_INSPECTION_SHEET_KEYS)
+const d2InspectionSheetKey = computed(() => D2_INSPECTION_SHEET_KEYS[currentSheet.value] ?? '')
+/** 检查工作簿宿主的两个钩子：页面数据仍在本宿主的 formData 里。 */
+const flushInspectionPendingSave = () => formData.flushPendingSave()
+const reloadInspectionData = () => formData.loadAll()
 /** 当前受管 sheet 对应的后端 sheet_key（随 currentSheet 计算；非受管时回退 D2-2）。 */
 const currentSyncSheetKey = computed(
   () => D2_MANAGED_SHEET_KEYS[currentSheet.value] ?? D2_MANAGED_SHEET_KEY,
@@ -490,15 +506,9 @@ const syncBusy = computed(
 )
 const syncUnavailableReason = computed(() => {
   if (!isD2SyncedSheet.value) {
-    // 🔴 spec d2-inspection-sync-coverage：检查 sheet（D2-6~D2-13）已有后端 provider，
-    // 但尚未走完发布链（独立 entry xlsx/gt-d2-inspection 的 representation 未发布），
-    // 给出精确中文提示区分于完全未受管的 sheet。
-    if (currentSheet.value in D2_INSPECTION_SHEET_KEYS) {
-      return '在线编辑开发中（检查工作簿独立发布链待完成）；当前走结构化视图'
-    }
     // 🔴 spec Task 16（裁决 E5）：非受管 sheet 保持直接禁用 + 显式中文原因，
-    // 不得退化成静默无反应或落 legacy 假双向。
-    return '在线编辑仅开放 D2-1/D2-2/D2-3 审定表明细表；当前底稿走结构化视图'
+    // 不得退化成静默无反应或落 legacy 假双向。检查工作簿的受管表有自己的工具栏（GtD2Inspection）。
+    return '本页不在在线编辑范围（审定表明细表 D2-1/D2-2/D2-3 与检查表 D2-6/D2-7/D2-9/D2-11~D2-13 可切换）；当前走结构化视图'
   }
   const err = syncBridge.lastError.value
   return err ? `${err.errorCode}: ${err.message}` : ''
@@ -571,7 +581,8 @@ async function switchRenderMode(target: D2RenderMode): Promise<void> {
 const KNOWN_HTML_SHEETS = new Set(['D2', '目录', ...Object.keys(D2_SHEET_LABEL_MAP)])
 
 const showModeToolbar = computed(() =>
-  currentSheet.value !== 'skip' && currentSheet.value !== 'D2' && currentSheet.value !== '目录' && KNOWN_HTML_SHEETS.has(currentSheet.value),
+  currentSheet.value !== 'skip' && currentSheet.value !== 'D2' && currentSheet.value !== '目录'
+  && KNOWN_HTML_SHEETS.has(currentSheet.value) && !isD2InspectionSheet.value,
 )
 
 const useOnlyOfficeFallback = computed(() => {

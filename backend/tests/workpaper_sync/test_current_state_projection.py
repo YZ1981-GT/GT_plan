@@ -86,7 +86,9 @@ def test_d2_inspection_is_generated_pending_not_hand_edited_success() -> None:
     row = by_id["xlsx/gt-d2-inspection"]
     assert row["adjudication_state"] == "pending"
     assert row["capability"] is None
-    assert "dedicated_host_binding" in row["capability_target_blocked_by"]
+    # 第一期验收任务 10：独立宿主已接，阻断不再是「缺宿主」，而是终裁前的定义 / 证据前置
+    assert "dedicated_host_binding" not in row["capability_target_blocked_by"]
+    assert row["capability_target_blocked_by"]
     assert row["contract_id"] == "d2.inspection"
     assert row["runtime_readiness"] == "unknown"
 

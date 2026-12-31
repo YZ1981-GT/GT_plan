@@ -434,7 +434,7 @@
 | 📦已归档 | [`workpaper-sync-managed-row-convergence`](_archive/30-workpaper-sync-managed-row-convergence/workpaper-sync-managed-row-convergence/requirements.md) ⧉cycle | 16/33 | Requirements — 受管行双向收敛（刷新取数来源可选 + materialize 行收敛） |
 | 🟢活跃 | [`workpaper-sync-manifest-guard-closure`](workpaper-sync-manifest-guard-closure/requirements.md) ⧉cycle+platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
 | 📦已归档 | [`workpaper-sync-materialize-large-table-performance`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-materialize-large-table-performance/requirements.md) ⧉cycle | 12/12 | Requirements Document |
-| 🟢活跃 | [`workpaper-sync-phase1-bidirectional-acceptance`](workpaper-sync-phase1-bidirectional-acceptance/requirements.md) ⧉cycle | 8/14 | 需求：底稿双向同步第一期验收 |
+| 🟢活跃 | [`workpaper-sync-phase1-bidirectional-acceptance`](workpaper-sync-phase1-bidirectional-acceptance/requirements.md) ⧉cycle | 9/14 | 需求：底稿双向同步第一期验收 |
 | 📦已归档 | [`workpaper-sync-registration-isolation-and-d2-republish`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-registration-isolation-and-d2-republish/requirements.md) ⧉cycle | 14/15 | Requirements — workpaper-sync 注册隔离 + 通用对齐守卫 + D2 sibling 发布 |
 | 📦已归档 | [`workpaper-sync-row-deletion-multi-region-propagation`](_archive/17-2026-10-03-verified-batch/workpaper-sync-row-deletion-multi-region-propagation/requirements.md) ⧉cycle | 74/74 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-static-cell-sheet-writeback`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-static-cell-sheet-writeback/requirements.md) ⧉cycle | 12/12 | Requirements Document |
@@ -965,7 +965,7 @@
 | 📦已归档 | [`workpaper-sync-managed-row-convergence`](_archive/30-workpaper-sync-managed-row-convergence/workpaper-sync-managed-row-convergence/requirements.md) ⧉cycle | 16/33 | Requirements — 受管行双向收敛（刷新取数来源可选 + materialize 行收敛） |
 | 🟢活跃 | [`workpaper-sync-manifest-guard-closure`](workpaper-sync-manifest-guard-closure/requirements.md) ⧉cycle+platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
 | 📦已归档 | [`workpaper-sync-materialize-large-table-performance`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-materialize-large-table-performance/requirements.md) ⧉cycle | 12/12 | Requirements Document |
-| 🟢活跃 | [`workpaper-sync-phase1-bidirectional-acceptance`](workpaper-sync-phase1-bidirectional-acceptance/requirements.md) ⧉cycle | 8/14 | 需求：底稿双向同步第一期验收 |
+| 🟢活跃 | [`workpaper-sync-phase1-bidirectional-acceptance`](workpaper-sync-phase1-bidirectional-acceptance/requirements.md) ⧉cycle | 9/14 | 需求：底稿双向同步第一期验收 |
 | 📦已归档 | [`workpaper-sync-registration-isolation-and-d2-republish`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-registration-isolation-and-d2-republish/requirements.md) ⧉cycle | 14/15 | Requirements — workpaper-sync 注册隔离 + 通用对齐守卫 + D2 sibling 发布 |
 | 📦已归档 | [`workpaper-sync-row-deletion-multi-region-propagation`](_archive/17-2026-10-03-verified-batch/workpaper-sync-row-deletion-multi-region-propagation/requirements.md) ⧉cycle | 74/74 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-static-cell-sheet-writeback`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-static-cell-sheet-writeback/requirements.md) ⧉cycle | 12/12 | Requirements Document |

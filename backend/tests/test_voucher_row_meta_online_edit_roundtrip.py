@@ -10,12 +10,12 @@
 * 合并层：每个受管凭证检查 item 用 provider 的合并函数（回方向接通后用的就是它）。
 * 镜像层：经 `store_mirror.mirror_projection_into_store`（OO 回调与 adopt-substrate 共用的回方向执行层），
   走注册表分派 + 读基线 + 合并 + 写回，只把数据库换成假会话；投影是整册的（每张受管表各有行）。
-  D1-13 / D4-14 / F5-8 / D6-6 / D7-7 / D3-7 接通（D6-6 / D7-7：第一期验收任务 7；D3-7：任务 8）。F3-7 / F4-8 的 item 不在 store 投影与镜像的处理范围
+  D1-13 / D4-14 / F5-8 / D6-6 / D7-7 / D3-7 / D2-7 接通（D6-6 / D7-7：第一期验收任务 7；D3-7：任务 8；D2-7：任务 10）。F3-7 / F4-8 的 item 不在 store 投影与镜像的处理范围
   （provider 只登记单个 STORE_ITEM_ID、注册表无 dual_store_fn）⇒ OO 里改的这几张表回不到结构化视图。这是在线编辑
   框架的既有缺陷（范围外，design §4 任务 13 勘误），用 strict xfail 钉住：接通后转红，提示删掉标记。
   任务 13 时 D3 / F3 还会把兄弟表的行按主表字段合进主表（同样 strict xfail）；上游 oo-writeback-template-parity-closure
   9.4a~9.4e 把行表引擎改成只合本表的键后不再串表（任务 14 合入时 XPASS(strict) 转红），标记已删，现为普通断言。
-* 未接在线编辑的凭证检查表（D2-7 检查工作簿回方向未注册、F1-7 / F2-56 灰度开关关闭）钉住现状，接通时须补用例。
+* 未接在线编辑的凭证检查表（F1-7 / F2-56 灰度开关关闭）钉住现状，接通时须补用例。
 """
 from __future__ import annotations
 
@@ -53,6 +53,8 @@ INVENTORY: dict[str, tuple[str, str, str, bool]] = {
     "D6-6-block2-rows": ("d6.contract_assets_detail", "phase5_d6_contract_assets", "phase5_d6_expansion", True),
     "D7-7-period-rows": ("d7.contract_liabilities_detail", "phase5_d7_contract_liabilities", "phase5_d7_expansion", True),
     "D7-7-post-rows": ("d7.contract_liabilities_detail", "phase5_d7_contract_liabilities", "phase5_d7_expansion", True),
+    "D2-vc-current-rows": ("d2.inspection", "pilot_d2_inspection", "pilot_d2_inspection_store", True),
+    "D2-vc-post-rows": ("d2.inspection", "pilot_d2_inspection", "pilot_d2_inspection_store", True),
     "F3-7-debit-rows": ("f3.notes_payable_detail", "phase5_f3_notes_payable", "phase5_f3_notes_payable", False),
     "F3-7-credit-rows": ("f3.notes_payable_detail", "phase5_f3_notes_payable", "phase5_f3_notes_payable", False),
     "F3-7-subsequent-rows": ("f3.notes_payable_detail", "phase5_f3_notes_payable", "phase5_f3_notes_payable", False),
@@ -323,7 +325,7 @@ def test_unwired_voucher_check_sheets_stay_unwired() -> None:
     """接通在线编辑的那一天这里转红：给新接的凭证检查表补往返用例（加进 INVENTORY）后再改这里。"""
     from app.services.workpaper_sync.store_item_registry import STORE_MERGE_REGISTRY
 
-    assert "d2.inspection" not in STORE_MERGE_REGISTRY, "D2-7 检查工作簿的回方向接通了，补 D2-vc-* 往返用例"
-    assert not hasattr(_mod("pilot_d2_inspection"), "merge_projection_into_store_rows")
+    # D2-7 检查工作簿：第一期验收任务 10 接通回方向（D2-vc-* 已进 INVENTORY）。
+    assert "d2.inspection" in STORE_MERGE_REGISTRY, "D2-7 回方向的注册项没了，D2-vc-* 往返用例会测空"
     assert _mod("phase5_f1_prepayment")._INCLUDE_F107 is False, "F1-7 接进在线编辑了，补 F1-vc-* 往返用例"
     assert _mod("phase5_f2_inventory_special")._INCLUDE_F256 is False, "F2-56 接进在线编辑了，补 F2-56-rows 往返用例"

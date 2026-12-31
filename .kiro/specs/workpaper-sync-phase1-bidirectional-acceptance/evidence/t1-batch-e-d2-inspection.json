@@ -1,0 +1,43 @@
+{
+  "schema_version": "phase1-batch-evidence:v1",
+  "task": "10. T1 批 E：D2 检查工作簿独立宿主与同步通道",
+  "entry_id": "xlsx/gt-d2-inspection",
+  "recorded_at": "2027-01-01",
+  "test_project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "target_wp": {"wp_code": "D2", "wp_id": "1d02c4bc-b435-408f-8f31-30ab23ddb35e", "note": "检查表数据落在 D2 主底稿（裁决表 wp_codes=[D2]）；同一底稿上主 D2 与检查工作簿各有自己的 entry state"},
+  "root_causes": [
+    "前端：检查工作簿 D2-6~D2-13 与审定表明细表共用 GtD2AccountsReceivable.vue，宿主只接主 entry 的桥 ⇒ 清册靠 supplemental 规则补登、0 个挂点，注册预检报「无挂载点事实，无法推导 profile」",
+    "后端：注册表没有 d2.inspection、provider 没有回方向函数 ⇒ OO 里改的检查表回不到结构化视图（凭证行元数据往返用例钉住的未接通状态）",
+    "D2-10：前端是「每个债务人一行 + 嵌套 scenarios[]、单一现值」，模板是平铺情景行、两年现值（oo-writeback-template-parity-closure R2 结构差异，待用户裁决）；受管着它，出方向只把 balance 填进模板，回方向会把平铺列写成页面不读的顶层键，两边都不是真同步",
+    "测试项目上的定义链过期（磁盘契约已改，库里批准的 bundle 还是旧的），首版发布报 adapter_stale"
+  ],
+  "changes": {
+    "frontend_host": "新建 audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue（路径派生 entry_id=xlsx/gt-d2-inspection）：自己的 useWorkpaperSyncBridge / WorkpaperSyncEditorHost / GtEntrySyncCapabilityNotice / useEntrySyncReadiness；flushHtml 先调主宿主 formData.flushPendingSave 再读 store 投影，reloadHtml 调 formData.loadAll；结构化视图走默认插槽。GtD2AccountsReceivable.vue 把 D2-6/D2-7/D2-9/D2-11/D2-12/D2-13 页签放进它的插槽，主工具栏不在检查表上出现，D2-8 / D2-10 留在主宿主",
+    "manifest": "overlay 删 supplemental_entries 规则、加 GtD2Inspection.vue 的 WorkpaperSyncEditorHost override（adapter_id 留空 ⇒ 按 D 循环 slice 记 pending）；D slice 该行改指新宿主；approved_source_digest 8b928a4d… → 1e5141d1…（复核 source-digest-review-2027-01-01-d2-inspection-host.json）；清册 / 遗留基线 / 当前状态 / 循环投影 / 受管 sheet 清单重生成",
+    "matcher": "未改：运行时按 entry_id 解析注册（target_bound_registration 按 (wp_id, entry_id) 取 representation），两个 entry 的 matcher 域本就不相交（主 D2 = 幻影码 D2A、检查工作簿 = D2-6），同一 D2 底稿上两个 entry 各有自己的 representation；注册预检 runtime_ready 证实无需按 sheet_key 拆 matcher",
+    "backend_return_direction": "新伴生模块 pilot_d2_inspection_store.py：受管行表规格从磁盘契约派生（table_key / store_item_id / column_key → json 路径 / 模式 / 值类型），几何取同序 instrumentation spec 并逐项核对 sheet_key；合并交框架层行表引擎（phase5_d567_entry_wiring.merge_projection_into_all_stores），D2-7 幽灵行判据用凭证编号（凭证行常无客户名称）；注册表加 d2.inspection（dual_store_fn + merge_all_fn）",
+    "d210": "pilot_d2_inspection._INCLUDE_D210_ECL_MIGRATION 关闭，重生成契约（8349e3b3…，8 张受管行表）；D2-10 在在线编辑里是模板原样的非受管页（同 D2-8），页面数据只在结构化视图维护"
+  },
+  "four_steps": {
+    "first_publication": "provision 重发定义链后首版发布 revision 2（tmp_wpsync_phase1/batch_e/publish/d2i_apply1.log）；关 D2-10 后再次 provision，按模板重发 revision 3（representation 4bb21f60…，republish/d2i.apply1.log）",
+    "structure_precheck": "already_consistent（evidence/t1-structure-precheck-batch-e.json）",
+    "runtime_readiness": "runtime_ready，adapter d2.inspection，bundle 125840b6…（evidence/t1-runtime-readiness-batch-e.json）",
+    "oo_roundtrip": "真 OO 9.4 往返通过：8 张表各补 2 行、160 个合成字段（evidence/roundtrip/xlsx__gt-d2-inspection.json）"
+  },
+  "real_stack_store_check": {
+    "how": "测试项目 D2 底稿上同一事务内：写两条 HTML store（D2-6 一行、D2-7 一行带 _gt）→ 生产读路径投影 + 已发布底板 → materialize → 真 OO 重存 → 改 D2-6 期初余额 / 关联关系、D2-7 备注、D2-12 新增一行 → materialize → OO 重存 → 抽回 → store_mirror 经注册表镜像 → 读回 → 回滚（tmp_wpsync_phase1/batch_e/store_e2e.py）",
+    "html_to_oo": "D2-6 行落在第 16 行（模板 3 行骨架之后），C/D/E = 100/50/30、F 列公式 =C16+D16-E16 原样；D2-7 行在第 31 行，日期 / 借方 / 核对 1 原样",
+    "oo_to_html": "镜像只写改过的 3 个 item（D2-pledge-rows / D2-related-party-rows / D2-vc-current-rows）；期初余额 250、关联关系、D2-7 备注回来，页面自有键（D2-6 remark、D2-7 _gt / attachments）原样，D2-12 新行带 rowId 建出",
+    "rolled_back_equals_before": true
+  },
+  "browser": {
+    "script": "tmp_wpsync_phase1/batch_e/e2e_d2i.mjs（报告 e2e/edit_report.json）",
+    "result": "D2-6 / D2-7 由 GtD2Inspection 承载、显示检查工作簿自己的能力提示（「两侧数据未互通」，清册仍 pending）、不显示主 D2 的；D2-6 新增关联方填名称 → 防抖保存 PUT 200 → 刷新仍在；D2-2 / D2-10 回主宿主；控制台 / 页面错误 / 4xx·5xx 为 0",
+    "not_done": "在线编辑模式开关在清册裁决前隐藏（capability 仍 pending），页面上切在线编辑、OO 里改值再切回留到任务 12 落 overlay 后的任务 13",
+    "cleanup": "实测写的 1 条 D2-related-party-rows 已按备份删除（cleanup_browser_backup.jsonl），该底稿 checklist_responses 回到 0 行，无快照"
+  },
+  "remaining_work": [
+    "D2-10 预期信用损失计量测试：前端改成模板的平铺情景行 + 两年现值（迁移已存的 scenarios[] 数据、改推送格式）后再打开 _INCLUDE_D210_ECL_MIGRATION、重生成契约并在测试项目重发；属 oo-writeback-template-parity-closure R2 待用户裁决项",
+    "终裁：任务 12 在 overlay 写 adapter_id=d2.inspection 与证据引用后，模式开关才会显示"
+  ]
+}

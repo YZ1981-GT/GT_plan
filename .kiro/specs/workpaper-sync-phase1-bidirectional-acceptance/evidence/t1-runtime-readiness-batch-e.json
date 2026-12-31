@@ -1,0 +1,24 @@
+{
+  "candidate_count": 1,
+  "counts": {
+    "runtime_ready": 1
+  },
+  "database_mutated": false,
+  "entries_filter": [
+    "xlsx/gt-d2-inspection"
+  ],
+  "manifest_digest": "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4",
+  "meaning": "runtime_ready 只证明目标 representation 上 adapter/bundle/contract 可注册，不等于验收完成",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "real_onlyoffice_executed": false,
+  "results": [
+    {
+      "adapter_id": "d2.inspection",
+      "bundle_sha256": "125840b6ab2a668875dac59d26695502ecdfd8f2dd0ec0feabccb126e5ccdcb6",
+      "entry_id": "xlsx/gt-d2-inspection",
+      "verdict": "runtime_ready"
+    }
+  ],
+  "schema_version": "pending-entry-runtime-readiness:v1",
+  "source_digest": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29"
+}

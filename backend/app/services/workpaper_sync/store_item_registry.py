@@ -139,6 +139,10 @@ STORE_MERGE_REGISTRY: Final[Mapping[str, StoreMergePlan]] = {
         dual_store_fn="_mirror_d4_dual_stores",
         merge_all_fn="merge_projection_into_all_d2_stores",
     ),
+    # D2 检查工作簿（第一期验收任务 10）：受管行表合回各自 item，规格由契约派生（伴生 pilot_d2_inspection_store）。
+    "d2.inspection": StoreMergePlan(adapter_id="d2.inspection", provider_module="pilot_d2_inspection",
+        items=(StoreItemSpec(item_id="D2-related-party-rows", kind=StoreKind.rows),), dual_store_fn="_mirror_dual_stores",
+        merge_all_fn="merge_projection_into_all_d2_inspection_stores"),
     "d3.prepaid_receipts_detail": StoreMergePlan(
         adapter_id="d3.prepaid_receipts_detail",
         provider_module="phase5_d3_prepaid_receipts",

@@ -48,19 +48,19 @@ export interface WorkpaperSyncManifestEntry {
   hasBrowserEvidence: boolean
 }
 
-export const WORKPAPER_SYNC_MANIFEST_DIGEST = "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1"
+export const WORKPAPER_SYNC_MANIFEST_DIGEST = "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4"
 
-export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a"
+export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "2af588b4810ff20707146eb2689dd5ef944fc4343b400fae2acfb6aec9cc28bd"
 
 export const WORKPAPER_SYNC_WP_CODE_ADJUDICATION_DIGEST = "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"
 
-export const WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST = "cafeb1ee880093e953e846b0e7b2e9b14c294dbf4304f3daab2c414852321dbc"
+export const WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST = "4d38c7275659ccb7e1e481e6886a0d319b2ac243e5514ca1b687f637b56cfa14"
 
 export const WORKPAPER_SYNC_MANIFEST_STATS = {
   "by_component": {
     "GtOnlyOfficeSheet": 224,
     "OnlyOfficeWordDialog": 2,
-    "WorkpaperSyncEditorHost": 108,
+    "WorkpaperSyncEditorHost": 109,
     "WorkpaperWordEditor": 4
   },
   "capability_counts": {
@@ -71,10 +71,10 @@ export const WORKPAPER_SYNC_MANIFEST_STATS = {
     "editable": 197
   },
   "entry_count": 197,
-  "host_count": 195,
+  "host_count": 196,
   "independent_entry_count": 145,
   "legacy_fake_bidirectional_count": 59,
-  "mount_count": 338,
+  "mount_count": 339,
   "parent_duplicate_count": 52,
   "room_model_counts": {
     "exclusive": 6,
@@ -85,8 +85,7 @@ export const WORKPAPER_SYNC_MANIFEST_STATS = {
     "docx.editable.exclusive.dynamic.room_service_wired.v1": 1,
     "docx.editable.exclusive.single.room_service_wired.v1": 5,
     "docx.editable.shared.single.room_service_wired.v1": 1,
-    "xlsx.editable.shared.none.room_service_wired.v1": 1,
-    "xlsx.editable.shared.single.room_service_wired.v1": 189
+    "xlsx.editable.shared.single.room_service_wired.v1": 190
   },
   "unadjudicated_count": 78,
   "unreachable_count": 0
@@ -3489,44 +3488,44 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "capability": null,
     "capabilityTarget": "bidirectional",
     "capabilityTargetBlockedBy": [
-      "dedicated_host_binding",
-      "runtime_representation_and_evidence"
+      "BP-1",
+      "BP-3",
+      "BP-4",
+      "BP-5"
     ],
-    "capabilityVerdictStage": "host_binding_pending",
+    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-d2-inspection",
     "entryId": "xlsx/gt-d2-inspection",
     "hasBrowserEvidence": false,
     "hasContractEvidence": false,
-    "hostPath": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+    "hostPath": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
     "htmlCounterpartSourceRefs": [
-      "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue"
+      "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
+      "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+      "audit-platform/frontend/src/components/workpaper/composables/useD2RelatedParty.ts",
+      "audit-platform/frontend/src/components/workpaper/composables/useD2FormData.ts",
+      "backend/app/routers/checklist_responses.py#L92",
+      "backend/app/routers/checklist_responses.py#L140",
+      "backend/wp_templates/D/D2-6至D2-13  应收账款 -检查（Leap应对措施-检查）.xlsx!关联方及交易检查表D2-6!A12 = '关联方名称'"
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "provider_ready_host_pending",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
-    "reasonCodes": [
-      "dedicated_host_binding_missing",
-      "missing_adapter"
-    ],
+    "reasonCodes": [],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
-    "scenarioProfileId": "xlsx.editable.shared.none.room_service_wired.v1",
+    "scenarioProfileId": "xlsx.editable.shared.single.room_service_wired.v1",
     "wpMatch": {
       "component_types": [],
       "sheet_expressions": [],
       "sheet_literals": [],
-      "source_host": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+      "source_host": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
+      "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
-        "D2-6",
-        "D2-7",
-        "D2-9",
-        "D2-10",
-        "D2-11",
-        "D2-12",
-        "D2-13"
+        "D2"
       ]
     }
   },

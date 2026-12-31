@@ -96,15 +96,9 @@ NOTICE_COMPONENT_NAME = "GtEntrySyncCapabilityNotice"
 #: ``副 entry_id -> (主 entry_id, 宿主里的替代提示标记, 理由)``。可伪证判据见
 #: ``test_shared_host_secondary_entries_are_falsifiable``（副 entry 不再共用宿主 / 已注册 adapter /
 #: 替代提示被删 ⇒ 红）。🔴 这是已知体验缺口：宿主接第二个 bridge 时必须给副 entry 挂自己的通知并删掉这条。
-_SHARED_HOST_SECONDARY: dict[str, tuple[str, str, str]] = {
-    "xlsx/gt-d2-inspection": (
-        "xlsx/gt-d2-accounts-receivable",
-        "D2_INSPECTION_SHEET_KEYS",
-        "D2-6~D2-13 检查工作簿 2026-12-11 补登进 manifest，与 D2 主 entry 共用 GtD2AccountsReceivable.vue；"
-        "宿主只有一个模式工具栏、只挂主 entry 的通知，检查 sheet 由 D2_INSPECTION_SHEET_KEYS 在工具栏里"
-        "提示「在线编辑开发中」。",
-    ),
-}
+#: 2026-12-31 第一期验收任务 10：唯一一条 xlsx/gt-d2-inspection 改由独立宿主 GtD2Inspection.vue 承载
+#: （自己的 bridge + 通知），豁免删除；不在豁免里的 entry 一律不得共用宿主（见可伪证判据）。
+_SHARED_HOST_SECONDARY: dict[str, tuple[str, str, str]] = {}
 #: `SYNC_ADAPTER_REGISTERED_ENTRY_IDS` 现算形态所依赖的 generated manifest（真源之真源）。
 SYNC_MANIFEST_TS = SYNC_DIR / "workpaperSyncManifest.generated.ts"
 
@@ -1443,6 +1437,10 @@ class TestAc14HonestModeVisibility:
         """共用宿主的副 entry 豁免必须可伪证：真的与另一条 entry 共用宿主、宿主里真有替代提示。"""
         entries = manifest_slice["independent_entries"]
         by_id = {e["entry_id"]: e for e in entries}
+        # 豁免之外的 entry 各有各的宿主：共用宿主却不登记豁免 ⇒ 副 entry 的 sheet 没有自己的通知
+        hosts = [e["host_path"] for e in entries if e["entry_id"] not in _SHARED_HOST_SECONDARY]
+        shared = sorted({h for h in hosts if hosts.count(h) > 1})
+        assert not shared, f"这些宿主被多条 entry 共用却没登记豁免：{shared}"
         for entry_id, (primary_id, substitute_marker, _reason) in _SHARED_HOST_SECONDARY.items():
             assert entry_id in by_id, f"豁免 {entry_id} 已不在 slice 里 ⇒ 删掉这条豁免"
             assert primary_id in by_id, f"豁免 {entry_id} 指向的主 entry {primary_id} 不在 slice 里"
@@ -1755,6 +1753,11 @@ class TestSourceCodeStructure:
         #: 仍是 `...XX` 的前缀，且注释里另有同名词），属等价变异。
         migrated_by_host = {
             "GtD2AccountsReceivable.vue": (
+                "./sync/useWorkpaperSyncBridge",
+                "./sync/WorkpaperSyncEditorHost.vue",
+            ),
+            # 第一期验收任务 10：D2 检查工作簿独立宿主，同一条统一路径
+            "GtD2Inspection.vue": (
                 "./sync/useWorkpaperSyncBridge",
                 "./sync/WorkpaperSyncEditorHost.vue",
             ),

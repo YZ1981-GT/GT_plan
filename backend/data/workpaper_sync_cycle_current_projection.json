@@ -1,5 +1,5 @@
 {
-  "adjudication_source_digest": "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a",
+  "adjudication_source_digest": "2af588b4810ff20707146eb2689dd5ef944fc4343b400fae2acfb6aec9cc28bd",
   "groups": {
     "abcs": {
       "counts": {
@@ -1497,20 +1497,28 @@
           "capability": null,
           "capability_target": "bidirectional",
           "capability_target_blocked_by": [
-            "dedicated_host_binding",
-            "runtime_representation_and_evidence"
+            "BP-1",
+            "BP-3",
+            "BP-4",
+            "BP-5"
           ],
-          "capability_verdict_stage": "host_binding_pending",
+          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-d2-inspection",
           "entry_id": "xlsx/gt-d2-inspection",
-          "host_path": "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+          "host_path": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
           "html_counterpart_source_refs": [
-            "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue"
+            "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
+            "audit-platform/frontend/src/components/workpaper/GtD2AccountsReceivable.vue",
+            "audit-platform/frontend/src/components/workpaper/composables/useD2RelatedParty.ts",
+            "audit-platform/frontend/src/components/workpaper/composables/useD2FormData.ts",
+            "backend/app/routers/checklist_responses.py#L92",
+            "backend/app/routers/checklist_responses.py#L140",
+            "backend/wp_templates/D/D2-6至D2-13  应收账款 -检查（Leap应对措施-检查）.xlsx!关联方及交易检查表D2-6!A12 = '关联方名称'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "provider_ready_host_pending",
-          "scenario_profile_id": "xlsx.editable.shared.none.room_service_wired.v1"
+          "migration_state": "adapter_registered",
+          "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
           "adapter_id": null,
@@ -1654,7 +1662,7 @@
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_d_cycle_manifest_slice.json",
-      "projection_digest": "aee46fdd4efa7b00f60f15e46a9643bfee65a1c343ce7731bd43ebf9f79b1855",
+      "projection_digest": "df7eb51346f24d2890f2395bf2b17cc2389921b111328c1231db05ef0cf240b2",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     },
     "e": {
@@ -3882,10 +3890,10 @@
     }
   },
   "independent_entry_count": 145,
-  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
-  "projection_digest": "cd5536360c5a974cbe60b3d42b030d6da1ccaba3fc9ceb03f1144f05af8f3714",
+  "manifest_digest": "74a2e63773858af19f21299216fef3b947dac0aa0e2790908809febb290f15f4",
+  "projection_digest": "6043d7c5752b52e6820de9b7e1911622e1813421db1507846400038d0515995d",
   "schema_version": "workpaper-sync-cycle-current-projection:v1",
-  "snapshot_date": "2026-12-31",
-  "source_digest": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d",
+  "snapshot_date": "2027-01-01",
+  "source_digest": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29",
   "wp_code_adjudication_digest": "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"
 }
