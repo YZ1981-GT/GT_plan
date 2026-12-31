@@ -157,8 +157,8 @@ def test_frontend_guard_list_matches(real_paths: set[str]) -> None:
     match = re.search(r"NON_PATH_FORM_PREFIXES\s*=\s*\[([^\]]*)\]", text)
     assert match, "前端守卫里找不到 NON_PATH_FORM_PREFIXES 声明"
     fe = set(re.findall(r"'([^']+)'", match.group(1)))
-    assert fe == set(NON_PATH_FORM_PREFIXES), (
-        f"前后端非路径形态清单不一致：后端={sorted(NON_PATH_FORM_PREFIXES)} "
+    assert fe == set(NON_PATH_FORM_PREFIXES - SHAPE_B_BY_DESIGN_PREFIXES), (  # 设计形态 B 的禁挂由下一条 .vue 扫描兜
+        f"前后端非路径形态清单不一致：后端={sorted(NON_PATH_FORM_PREFIXES - SHAPE_B_BY_DESIGN_PREFIXES)} "
         f"前端={sorted(fe)}"
     )
 
