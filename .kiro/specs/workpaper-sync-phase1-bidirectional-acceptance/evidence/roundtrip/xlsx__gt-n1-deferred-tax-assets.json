@@ -1,0 +1,75 @@
+{
+  "adapter_id": "n1.deferred_tax_assets",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "0981827b63fe2f1375d7146894a05f3ba71fc85b404f12539752768355dd4c65",
+    "bundle_sha256": "448029331efb8ed3f0b10caac5cb2c3802c81b7cd9a4dfd27631198021701c48",
+    "contract": "61ef3fba1afbd434854224a7d73d096bdb9d387c49430d87dbebb39262dc3dae",
+    "generation": 1,
+    "instrumentation": "b1eba572e17d4bcd350ad5ac4b1e76a7d4b49b4a666b9ded3d1148701e0446d8",
+    "representation_id": "eed70076-a450-411d-8598-094da9fd5d38",
+    "template": "f1a9b0cb736262ec5cb8afe94f1ffadc101cd14ba1962f06f4a858ff3c4288f6"
+  },
+  "entry_id": "xlsx/gt-n1-deferred-tax-assets",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "eed70076-a450-411d-8598-094da9fd5d38",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T14:10:39.206141+00:00",
+  "mutated_field_count": 20,
+  "mutated_fields_sample": [
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/item_name",
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/category",
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/prior_temp_diff",
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/prior_tax_rate",
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/prior_aje",
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/prior_rje",
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/current_temp_diff",
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/current_tax_rate",
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/current_aje",
+    "deferred_tax_asset_detail_rows/5da53493-8720-566d-a0e9-98c87bbac19e/current_rje",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/item_name",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/category",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/prior_temp_diff",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/prior_tax_rate",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/prior_aje",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/prior_rje",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/current_temp_diff",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/current_tax_rate",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/current_aje",
+    "deferred_tax_asset_detail_rows/0c85b8de-fff8-5d71-8a4d-0e6c95beacf6/current_rje"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "28a8e10aac03dfe1ae75cec65a0b0a11c2c49f85",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "deferred_tax_asset_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "N1",
+  "wp_id": "3f907ddc-5642-4fa1-b5fa-4900af850023"
+}

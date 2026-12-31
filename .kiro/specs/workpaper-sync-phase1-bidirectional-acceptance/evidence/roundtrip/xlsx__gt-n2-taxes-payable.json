@@ -1,0 +1,75 @@
+{
+  "adapter_id": "n2.taxes_payable",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "470047659c1cd98d3de3884b278cc870c3b50d51a9abeee150ba13b5efd7d4d9",
+    "bundle_sha256": "84e8c1f1636db1242e60a98875649efd8c477b5362c4754a39ffe202553ea57a",
+    "contract": "8a940af9ffecde96b96e09046a9320e516152c9e47f95400f7ef6aa8ebb88b56",
+    "generation": 1,
+    "instrumentation": "874d0193427a05270b0158c955d2e7224c2a5c388e7aa994b8fd96396daf59aa",
+    "representation_id": "60b201a4-2482-4bac-ae38-13a479cee113",
+    "template": "26d030a62107aad8f23dab55d3bbc30d55276652c00d8c07050a0073efc810ed"
+  },
+  "entry_id": "xlsx/gt-n2-taxes-payable",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "60b201a4-2482-4bac-ae38-13a479cee113",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T14:10:42.342188+00:00",
+  "mutated_field_count": 24,
+  "mutated_fields_sample": [
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/tax_name",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/tax_rate",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/prior_opening",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/prior_accrued",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/prior_paid",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/adj_aje",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/adj_rje",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/aje_accrued",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/aje_paid",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/rje_accrued",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/rje_paid",
+    "taxes_payable_detail_rows/ded393ad-ac6e-5f69-82b4-266c5368496f/remark",
+    "taxes_payable_detail_rows/3ec3d67f-3a23-5e03-82b7-8f313ead7379/tax_name",
+    "taxes_payable_detail_rows/3ec3d67f-3a23-5e03-82b7-8f313ead7379/tax_rate",
+    "taxes_payable_detail_rows/3ec3d67f-3a23-5e03-82b7-8f313ead7379/prior_opening",
+    "taxes_payable_detail_rows/3ec3d67f-3a23-5e03-82b7-8f313ead7379/prior_accrued",
+    "taxes_payable_detail_rows/3ec3d67f-3a23-5e03-82b7-8f313ead7379/prior_paid",
+    "taxes_payable_detail_rows/3ec3d67f-3a23-5e03-82b7-8f313ead7379/adj_aje",
+    "taxes_payable_detail_rows/3ec3d67f-3a23-5e03-82b7-8f313ead7379/adj_rje",
+    "taxes_payable_detail_rows/3ec3d67f-3a23-5e03-82b7-8f313ead7379/aje_accrued"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "28a8e10aac03dfe1ae75cec65a0b0a11c2c49f85",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "taxes_payable_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "N2",
+  "wp_id": "538ee05d-30ec-4ecc-b1b8-cb8e763b35b2"
+}

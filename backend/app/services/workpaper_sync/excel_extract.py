@@ -3655,6 +3655,27 @@ def scoped_parse_memo(
     return value
 
 
+def _excel_date_serial_as_date(raw: Any, value_type: ValueType) -> Any:
+    """`date` 字段上，日期格式的序列值（openpyxl 读成零点 `datetime`）就是那个日期。
+
+    Excel 没有独立的日期类型：日期格 = 序列号 + 日期样式，openpyxl 一律给 `datetime`。
+    对 `date` 字段把**零点、无时区**的 `datetime` 还原成 `date`；带时分秒的仍原样交给
+    `normalize_value`（它拒绝把时点折叠成日期，记 type_normalization_failure）。
+    第一期验收任务 7：D5-4 模板 E12 / F12 的日期格让首版发布基线抽出 `datetime`，
+    materialize 规范化失败（`date 字段收到 datetime`）。
+    """
+    from datetime import datetime, time
+
+    if (
+        value_type is ValueType.date
+        and isinstance(raw, datetime)
+        and raw.tzinfo is None
+        and raw.time() == time(0)
+    ):
+        return raw.date()
+    return raw
+
+
 def _collect_fields(
     *,
     specs: Sequence[FieldSpec],
@@ -3734,7 +3755,7 @@ def _collect_fields(
         #    进 `normalize_value` 会被再包一层 `{"v": "<那串>"}` ⇒ Property 65 假红。
         #    解析失败（用户在 OO 里把 JSON 手改坏）→ 保留原串，让下方 normalize 校验记
         #    type_normalization_failure（交人工裁决，绝不静默吞）。
-        field_value: Any = raw
+        field_value: Any = _excel_date_serial_as_date(raw, spec.value_type)
         if spec.value_type is ValueType.json and isinstance(raw, str):
             text = raw.strip()
             if text == "":

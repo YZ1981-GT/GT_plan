@@ -1,0 +1,50 @@
+{
+  "schema_version": "phase1-structure-precheck:v1",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "results": {
+    "xlsx/gt-d5-receivables-financing": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-d6-contract-assets": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-d7-contract-liabilities": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-h3-investment-property": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-h9-lease-liabilities": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-i1-intangible-assets": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-i3-goodwill": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-m6-retained-earnings": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-n1-deferred-tax-assets": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-n2-taxes-payable": {
+      "rc": 0,
+      "state": "already_consistent"
+    },
+    "xlsx/gt-n3-deferred-tax-liabilities": {
+      "rc": 0,
+      "state": "already_consistent"
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "adapter_id": "d5.receivables_financing_detail",
+  "assumed_bidirectional": true,
+  "base_field_count": 1,
+  "definitions": {
+    "authority_model": "14ff5a6953820903ea0653fefc266ba7e54200bbbf3b45baa71300d4fcecf7b7",
+    "bundle_sha256": "84dfaec140fde6f8fbda643f4a02ba40e3101b0d0b063267446859463fdc18b2",
+    "contract": "b316005e0f95edfe2d33e3851a7e5061281c47ccae045217681a1b777b20c679",
+    "generation": 1,
+    "instrumentation": "f4ee5832085f155c31ee61406d9a2daffe81843bcfe813d70384158592703810",
+    "representation_id": "a6e22875-e5d3-4d1e-a308-e46b5e01bdec",
+    "template": "7bc8fe2bde9196c05b1dd8b1a9e14b286b26a4411d280fa3ca5e498fb919a536"
+  },
+  "entry_id": "xlsx/gt-d5-receivables-financing",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "a6e22875-e5d3-4d1e-a308-e46b5e01bdec",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T14:10:06.269340+00:00",
+  "mutated_field_count": 41,
+  "mutated_fields_sample": [
+    "d5_adj_main/item_name",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/item_name",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/prior_unadjusted",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/prior_aje",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/prior_rje",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/oci_impairment",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/period_increase",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/period_decrease",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/entity_reclass",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/end_aje",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/end_rje",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/end_oci_impairment",
+    "receivables_financing_detail_rows/80ae1e5a-dbc8-5558-ba10-cc9f90025f9e/remark",
+    "receivables_financing_detail_rows/26e101d7-21fc-5edc-b7c3-a38bd5c83a76/item_name",
+    "receivables_financing_detail_rows/26e101d7-21fc-5edc-b7c3-a38bd5c83a76/prior_unadjusted",
+    "receivables_financing_detail_rows/26e101d7-21fc-5edc-b7c3-a38bd5c83a76/prior_aje",
+    "receivables_financing_detail_rows/26e101d7-21fc-5edc-b7c3-a38bd5c83a76/prior_rje",
+    "receivables_financing_detail_rows/26e101d7-21fc-5edc-b7c3-a38bd5c83a76/oci_impairment",
+    "receivables_financing_detail_rows/26e101d7-21fc-5edc-b7c3-a38bd5c83a76/period_increase",
+    "receivables_financing_detail_rows/26e101d7-21fc-5edc-b7c3-a38bd5c83a76/period_decrease"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "28a8e10aac03dfe1ae75cec65a0b0a11c2c49f85",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "fair_value_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "receivables_financing_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "D5",
+  "wp_id": "7b51d25c-7b08-414f-aab7-70936c306353"
+}

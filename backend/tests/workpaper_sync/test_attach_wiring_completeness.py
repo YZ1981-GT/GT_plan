@@ -264,11 +264,10 @@ _D567_REASON = (
     "（design D15 / R12 A 组）。只接 attach 的兄弟 binding 无法实测，待 d567 lane 一并补"
 )
 #: contract_id → (原因, 「原因仍成立」判据)
+#: D5 / D6 / D7 三条 2026-12-31 删除：cfg 注入复数 instrumentation 与 specs、审定表以
+#: instrumentation 形态寄生在主 spec（第一期验收任务 7，`phase5_d567_entry_wiring`）。
 _KNOWN_GAPS: dict[str, tuple[str, Any]] = {
     "d3.prepaid_receipts_detail": (_D567_REASON, _factory_instrumentation_still_singular),
-    "d5.receivables_financing_detail": (_D567_REASON, _factory_instrumentation_still_singular),
-    "d6.contract_assets_detail": (_D567_REASON, _factory_instrumentation_still_singular),
-    "d7.contract_liabilities_detail": (_D567_REASON, _factory_instrumentation_still_singular),
 }
 _WIRED_MULTI: tuple[str, ...] = tuple(
     cid

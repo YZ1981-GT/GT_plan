@@ -91,13 +91,12 @@ _BACKEND = _REPO / "backend"
 #: 纪律：本名单只在「伴生模块入库后断口仍然存在」这个前提下有效。
 #: `test_basis_from_uncommitted_entries_have_real_gap_in_worktree` 在开发者工作树上
 #: 断言每条**真的**声明 >1 个 item；入库后若断口消失，失效检查会照常报出来。
-BASIS_FROM_UNCOMMITTED: frozenset[str] = frozenset(
-    {
-        "d5.receivables_financing_detail",
-        "d6.contract_assets_detail",
-        "d7.contract_liabilities_detail",
-    }
-)
+#:
+#: ✅ 2026-12-31 已清空：d5/d6/d7 的伴生扩容模块早已入库，且三家已接通两方向装配链
+#:    （第一期验收任务 7：entry 模块补 `all_store_item_ids()` / 复数 `STORE_ITEM_IDS` /
+#:    `build_combined_store_projection` / `merge_projection_into_all_d{5,6,7}_stores`，注册表加
+#:    `dual_store_fn` + `merge_all_fn`）。留在名单里会把「已接通」误报成「登记依据不在本检出」。
+BASIS_FROM_UNCOMMITTED: frozenset[str] = frozenset()
 
 #: 🔴 棘轮基线：已知「声明了但装配链看不到」的 adapter（只许变短）。
 #:
@@ -118,18 +117,7 @@ KNOWN_UNWIRED: dict[str, str] = {
         "归属 lane：d3-sync-coverage-via-row-table-engine。同型断口，声明 7 / 可见 1"
         "（扩容面在伴生模块 `phase5_d3_expansion`）。"
     ),
-    "d5.receivables_financing_detail": (
-        "归属 lane：d567-sync-coverage-via-row-table-engine。同型断口，声明 2 / 可见 1"
-        "（扩容面在 `phase5_d5_expansion`）。"
-    ),
-    "d6.contract_assets_detail": (
-        "归属 lane：d567-sync-coverage-via-row-table-engine。同型断口，声明 8 / 可见 1"
-        "（扩容面在 `phase5_d6_expansion`）。"
-    ),
-    "d7.contract_liabilities_detail": (
-        "归属 lane：d567-sync-coverage-via-row-table-engine。同型断口，声明 7 / 可见 1"
-        "（扩容面在 `phase5_d7_expansion`）。"
-    ),
+    # ── D5 / D6 / D7 已于 2026-12-31 接通（第一期验收任务 7，范式同 D1；条目按纪律删除）──
     # ── 无伴生模块、entry 自己有 `all_store_item_ids()` 但缺复数常量的八家 ──
     #    出方向的门槛是 `len(STORE_ITEM_IDS) > 1`，没有复数常量就进不了 combined 分支 ⇒
     #    即使 `all_store_item_ids()` 写得完整也用不上。修法相对简单（补复数常量 +

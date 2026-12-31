@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "a347721e3a0dd0978eb0857da5865b7ff8173927e462000f0d60e212a570ec2c",
+  "instrumentation_definition_sha256": "363e7ea67f50a3a89883786bfc7e96e6513030cfbd723abf88a26d14ace9e04f",
   "review": {
     "authority_root": "backend/wp_templates",
     "carrier": {
@@ -965,7 +965,7 @@
   "template": {
     "normalized_structure_hash": "fc074951ce4c1e40672473d8234ba326accf3d91abed82f8910b3a9d9742d889",
     "relative_path": "H/H3 投资性房地产.xlsx",
-    "template_sha256": "a103d407b20608eb349dc1234f440c1e3f158a39913a304e5494f0c0f056013c"
+    "template_sha256": "ab299e2730fff9a1d0b65be5e4c4bbc17aaae6662aaec1288cc3d7a914a44ba2"
   },
-  "template_definition_sha256": "d9fa6fbaf55825f305d160174c87439d8c054ac68a7df1b041f61fa4e2619716"
+  "template_definition_sha256": "9d121dc4cc07cfdbd858368cf5e46e155a0a5b9a6d3420d1c802be2b5286bfa0"
 }

@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "6696fcdabbcb059ce1dda5063f3eeb4d90968fae86f14f825ee233903e51c8b6",
+  "instrumentation_definition_sha256": "a1396c3e84c38823da0292be104baa2e89cca654d75b6d2de3b8772d1e56f760",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-d6-contract-assets",
@@ -765,7 +765,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "impairment_single_rows"
+          "table_key": "impairment_single_rows",
+          "uuid_col": "O"
         },
         {
           "anchor": "A11",
@@ -1010,7 +1011,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "impairment_group_rows"
+          "table_key": "impairment_group_rows",
+          "uuid_col": "P"
         }
       ]
     },
@@ -1220,7 +1222,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "related_party_rows"
+          "table_key": "related_party_rows",
+          "uuid_col": "O"
         }
       ]
     },
@@ -1370,7 +1373,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "ecl_single_rows"
+          "table_key": "ecl_single_rows",
+          "uuid_col": "I"
         }
       ]
     },
@@ -1664,7 +1668,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "inspection_block1_rows"
+          "table_key": "inspection_block1_rows",
+          "uuid_col": "R"
         },
         {
           "anchor": "A34",
@@ -1933,7 +1938,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "inspection_block2_rows"
+          "table_key": "inspection_block2_rows",
+          "uuid_col": "S"
         }
       ]
     },
@@ -2080,7 +2086,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "reversal_rows"
+          "table_key": "reversal_rows",
+          "uuid_col": "I"
         },
         {
           "anchor": "A19",
@@ -2218,7 +2225,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "writeoff_rows"
+          "table_key": "writeoff_rows",
+          "uuid_col": "J"
         }
       ]
     },

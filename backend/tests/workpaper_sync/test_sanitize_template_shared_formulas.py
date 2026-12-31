@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""`sanitize_template_shared_formulas.py`：受管 sheet 共享公式展开（G1 / G9 / H5 / H4 / H2）。
+"""`sanitize_template_shared_formulas.py`：受管 sheet 共享公式展开（G1 / G9 / H5 / H4 / H2 / H3）。
 
 钉住：①合成工作簿上横向 / 纵向共享组展开后逐格公式与 openpyxl 读法一致、只改受管 sheet、
 残留 0 ②冻结计数不等 / 逐格不一致时拒绝写盘 ③仓库里登记的各册模板已是净化态（受管 sheet
@@ -171,13 +171,54 @@ _PROVIDERS = {
     "H/H5 油气资产.xlsx": "app.services.workpaper_sync.phase5_h5_oil_gas_assets",
     "H/H4 工程物资.xlsx": "app.services.workpaper_sync.phase5_h4_engineering_materials",
     "H/H2 在建工程.xlsx": "app.services.workpaper_sync.phase5_h2_construction_in_progress",
+    "H/H3 投资性房地产.xlsx": "app.services.workpaper_sync.phase5_h3_investment_property",
 }
+
+
+def test_multi_sheet_target_expands_every_listed_sheet_and_checks_each_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """一册两张受管表（H3 成本 / 公允）：一条 Target 两张都展开；任一张计数不对都不写盘。"""
+    monkeypatch.setattr(S, "_gate", lambda data: (True, "PASS"))
+    src = _workbook(_SHEET_XML)
+    both = S.Target("X/x.xlsx", "明细表X-2", 4, also=(("其他", 4),))
+    out, counts = S.unshare_sheets(src, both)
+    assert counts == {"明细表X-2": 4, "其他": 4}
+    assert S.shared_left(out, "明细表X-2") == S.shared_left(out, "其他") == 0
+    assert _formulas(out, "其他") == _formulas(src, "其他")
+    assert S.verify(src, out, both, counts) == []
+    wrong = S.Target("X/x.xlsx", "明细表X-2", 4, also=(("其他", 5),))
+    assert any("[其他] 展开成员数" in p for p in S.verify(src, out, wrong, counts))
+    #: 只展开第一张 ⇒ 第二张残留必报
+    half, _ = S.unshare_sheet(src, "明细表X-2")
+    assert any("[其他] 共享公式残留" in p for p in S.verify(src, half, both, {"明细表X-2": 4, "其他": 4}))
+    monkeypatch.setattr(S, "_TPL_ROOT", tmp_path / "tpl")
+    monkeypatch.setattr(S, "_BACKUP_DIR", tmp_path / "bak")
+    tpl = tmp_path / "tpl" / "X" / "x.xlsx"
+    tpl.parent.mkdir(parents=True)
+    tpl.write_bytes(src)
+    assert S.run_one(both, apply=True)
+    assert S.shared_left(tpl.read_bytes(), "明细表X-2") == S.shared_left(tpl.read_bytes(), "其他") == 0
+    tpl.write_bytes(src)
+    S.backup_path(both).unlink()
+    assert not S.run_one(wrong, apply=True) and tpl.read_bytes() == src
+
+
+def test_one_target_per_workbook() -> None:
+    """同一册分两条 Target 会各自从备份重算、后写的盖掉先写的展开结果。"""
+    paths = [t.relative_path for t in S.TARGETS]
+    assert len(paths) == len(set(paths))
 
 
 @pytest.mark.parametrize("target", S.TARGETS, ids=lambda t: t.managed_sheet)
 def test_repo_templates_are_sanitized_and_provider_sha_tracks_disk(target: S.Target) -> None:
     data = (_BACKEND / "wp_templates" / target.relative_path).read_bytes()
-    assert S.shared_left(data, target.managed_sheet) == 0
+    for sheet, _expected in target.sheets:
+        assert S.shared_left(data, sheet) == 0, sheet
     mod = importlib.import_module(_PROVIDERS[target.relative_path])
+    #: 契约里这一册的受管 sheet 必须全部登记在 Target 里（漏一张 ⇒ 那张表新增行仍会撞横向组）
+    from app.services.workpaper_sync.contracts import load_contract
+
+    assert {s.excel_name for s in load_contract(mod.ADAPTER_ID).sheets} == {sheet for sheet, _ in target.sheets}
     assert hashlib.sha256(data).hexdigest() == mod.TEMPLATE_SHA256
     assert mod.PRE_SANITIZE_TEMPLATE_SHA256 != mod.TEMPLATE_SHA256

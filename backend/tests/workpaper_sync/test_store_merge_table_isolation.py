@@ -124,8 +124,12 @@ _CASES = _single_path_cases()
 
 def test_case_universe_is_not_vacuous() -> None:
     adapters = {a for a, _ in _CASES}
-    # 普查时 16 家；判据范围骤降说明注册表 / 契约形态变了，先复读再改阈值
-    assert len(adapters) >= 14, sorted(adapters)
+    # 普查时 16 家；判据范围骤降说明注册表 / 契约形态变了，先复读再改阈值。
+    # 2026-12-31 16 → 13：d5 / d6 / d7 接通多 item 回写（`dual_store_fn`，第一期验收任务 7）退出单 item
+    # 路径，逐 item 不串表由 `test_phase1_d567_entry_wiring.py` 的组合投影往返判据钉住。
+    for moved in ("d5.receivables_financing_detail", "d6.contract_assets_detail", "d7.contract_liabilities_detail"):
+        assert STORE_MERGE_REGISTRY[moved].dual_store_fn, f"{moved} 退回单 item 路径 ⇒ 应回到本判据范围"
+    assert len(adapters) >= 13, sorted(adapters)
     assert {"f2.stocktake_bundle", "e1.monetary_fund_detail", "g9.other_noncurrent_detail"} <= adapters
 
 

@@ -1,0 +1,73 @@
+{
+  "adapter_id": "m6.retained_earnings",
+  "assumed_bidirectional": true,
+  "base_field_count": 15,
+  "definitions": {
+    "authority_model": "a33c65eedf00b3d4394533cbd4cd4a720ae69121230af3ac54bfe932a9962479",
+    "bundle_sha256": "9024f3c7d1c6485809d2def0499ea0fa1b258e4c5de9ff0e9bcc7379ed40f5fc",
+    "contract": "e93b6fde8d92fb1eda283f81fdab7a9e982f2bea6848c781458e8ead586f69e1",
+    "generation": 1,
+    "instrumentation": "4f279c58a6131b46dec00b42cb2ef1e5b91263497aed7c3037833f218312afda",
+    "representation_id": "71802134-8b07-49db-88a8-dc4428a014bf",
+    "template": "12008c774edcdf2f73083f608df992693e41c24cb8c048d995daebb0e1f63447"
+  },
+  "entry_id": "xlsx/gt-m6-retained-earnings",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "71802134-8b07-49db-88a8-dc4428a014bf",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T14:10:36.763079+00:00",
+  "mutated_field_count": 18,
+  "mutated_fields_sample": [
+    "m6_detail_rows/GTROW-M601-0010/item_name",
+    "m6_detail_rows/GTROW-M601-0010/current_unadjusted",
+    "m6_detail_rows/GTROW-M601-0010/current_aje",
+    "m6_detail_rows/GTROW-M601-0010/current_rje",
+    "m6_detail_rows/GTROW-M601-0010/prior_unadjusted",
+    "m6_detail_rows/GTROW-M601-0010/prior_aje",
+    "m6_detail_rows/GTROW-M601-0010/prior_rje",
+    "m6_detail_rows/GTROW-M601-0010/index_ref",
+    "m6_detail_rows/GTROW-M601-0010/remark",
+    "m6_detail_rows/GTROW-M601-0011/item_name",
+    "m6_detail_rows/GTROW-M601-0011/current_unadjusted",
+    "m6_detail_rows/GTROW-M601-0011/current_aje",
+    "m6_detail_rows/GTROW-M601-0011/current_rje",
+    "m6_detail_rows/GTROW-M601-0011/prior_unadjusted",
+    "m6_detail_rows/GTROW-M601-0011/prior_aje",
+    "m6_detail_rows/GTROW-M601-0011/prior_rje",
+    "m6_detail_rows/GTROW-M601-0011/index_ref",
+    "m6_detail_rows/GTROW-M601-0011/remark"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "28a8e10aac03dfe1ae75cec65a0b0a11c2c49f85",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "m6_detail_rows": {
+      "added_rows": 0,
+      "existing_rows": 15,
+      "filled_existing": 2,
+      "identity_kind": "template_row_key"
+    }
+  },
+  "wp_code": "M6",
+  "wp_id": "e5f58ea5-9f30-4660-b2d7-134e08d007e3"
+}

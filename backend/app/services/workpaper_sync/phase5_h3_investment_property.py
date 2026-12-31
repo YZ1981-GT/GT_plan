@@ -87,8 +87,16 @@ ADAPTER_ID: Final[str] = "h3.investment_property_detail"
 WP_CODES: Final[frozenset[str]] = frozenset({"H3I"})
 EXPECTED_PROFILE_ID: Final[str] = "xlsx.editable.shared.single.room_service_wired.v1"
 TEMPLATE_RELATIVE_PATH: Final[str] = "H/H3 投资性房地产.xlsx"
-#: 2026-10-01 安全净化后实测（122,537 B）：Equation.3 OLE 已转静态预览。
+#: 🔴 二次净化后 sha（2026-12-31，`sanitize_template_shared_formulas.py` 把两张受管 sheet
+#: 明细表（成本模式）H3-2 / 明细表（公允价值模式）H3-2 的 394 / 235 个共享公式成员展开为逐格
+#: 显式公式，openpyxl 逐格 0 diff；实测 124,419 B）。
+#: PRE_SANITIZE_TEMPLATE_SHA256 是 2026-10-01 安全净化（Equation.3 OLE 转静态预览，122,614 B）后、
+#: 展开共享公式前的值（真 OO 往返新增行时 materialize 对横向共享组抛
+#: excel_row_shift_shared_formula_orientation_unsupported，故净化后重发定义链）。
 TEMPLATE_SHA256: Final[str] = (
+    "ab299e2730fff9a1d0b65be5e4c4bbc17aaae6662aaec1288cc3d7a914a44ba2"
+)
+PRE_SANITIZE_TEMPLATE_SHA256: Final[str] = (
     "a103d407b20608eb349dc1234f440c1e3f158a39913a304e5494f0c0f056013c"
 )
 

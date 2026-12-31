@@ -1,0 +1,75 @@
+{
+  "adapter_id": "h9.lease_liability_detail",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "7e25b7d858ce5ad7322e707342e684d1598611c4b492cc5aaf02c400459cc165",
+    "bundle_sha256": "00dbc160cd852bf8f50f929cac1a90644be84702a03a78b23c8e56794c438c33",
+    "contract": "419c1729af5bd3d965fc2a83c77e48db1da72d1bf9c495dc94c5968cb7dd721a",
+    "generation": 1,
+    "instrumentation": "9b569e96990fe1230da001c3ef56b431e0f7ccea1dda4355c5d3179e6f68ece9",
+    "representation_id": "f8787f39-b3ba-4840-8496-4a52b105aed6",
+    "template": "47b7f74345c0104a290e9dd0cb487c09ddcd0b0db299fa61e543946a6cae0e9c"
+  },
+  "entry_id": "xlsx/gt-h9-lease-liabilities",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "f8787f39-b3ba-4840-8496-4a52b105aed6",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T14:10:27.535503+00:00",
+  "mutated_field_count": 28,
+  "mutated_fields_sample": [
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/lessor",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/begin_balance",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/repayment",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/interest_accrued",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/begin_aje",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/repay_aje",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/interest_aje",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/reclassification",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/due_within_1y",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/due_1_to_2y",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/due_2_to_3y",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/due_over_3y",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/is_related_party",
+    "lease_liability_detail_rows/9fd43551-80a3-5464-9912-0cabd1ea866b/is_confirmed",
+    "lease_liability_detail_rows/92a7fd9d-8683-5c93-a6ff-53c2cfad56d0/lessor",
+    "lease_liability_detail_rows/92a7fd9d-8683-5c93-a6ff-53c2cfad56d0/begin_balance",
+    "lease_liability_detail_rows/92a7fd9d-8683-5c93-a6ff-53c2cfad56d0/repayment",
+    "lease_liability_detail_rows/92a7fd9d-8683-5c93-a6ff-53c2cfad56d0/interest_accrued",
+    "lease_liability_detail_rows/92a7fd9d-8683-5c93-a6ff-53c2cfad56d0/begin_aje",
+    "lease_liability_detail_rows/92a7fd9d-8683-5c93-a6ff-53c2cfad56d0/repay_aje"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "28a8e10aac03dfe1ae75cec65a0b0a11c2c49f85",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "lease_liability_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "H9",
+  "wp_id": "3de4c636-5a74-436c-ad96-331a0d9af19e"
+}

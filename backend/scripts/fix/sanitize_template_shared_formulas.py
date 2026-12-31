@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""展开 G1 / G9 / H5 / H4 / H2 权威模板受管 sheet 的共享公式（让受管表可安全插行）。
+"""展开 G1 / G9 / H5 / H4 / H2 / H3 权威模板受管 sheet 的共享公式（让受管表可安全插行）。
 
-spec: `workpaper-sync-phase1-bidirectional-acceptance` · 任务 5、6（照 L7 先例
+spec: `workpaper-sync-phase1-bidirectional-acceptance` · 任务 5、6、7（照 L7 先例
 `sanitize_l7_template_external_links.py` 第二步，复用它的 `_unshare` / `_sheet_part` 内核）
 
 触发事实（2026-12-31 测试项目真 OO 往返）：三册受管 sheet 的逐行公式写成了共享公式组，
@@ -50,6 +50,13 @@ class Target:
     managed_sheet: str
     #: 受管 sheet 里 `t="shared"` 成员（含主格）总数 —— 现算冻结，变了就拒绝写盘。
     expected_unshared: int
+    #: 同一册里另有受管 sheet 也要展开（H3 成本 / 公允价值两张明细表）：`((sheet, 冻结计数), ...)`。
+    #: 一册只能登记一条 Target —— 分两条会各自从备份重算、后写的盖掉先写的。
+    also: tuple[tuple[str, int], ...] = ()
+
+    @property
+    def sheets(self) -> tuple[tuple[str, int], ...]:
+        return ((self.managed_sheet, self.expected_unshared), *self.also)
 
 
 TARGETS: tuple[Target, ...] = (
@@ -63,6 +70,9 @@ TARGETS: tuple[Target, ...] = (
     Target("H/H4 工程物资.xlsx", "明细表H4-2", 585),
     #: 21 组（横向 3）—— 同上（任务 6）
     Target("H/H2 在建工程.xlsx", "明细表H2-2", 187),
+    #: 成本 27 组（横向 12）+ 公允 16 组（横向 10）—— 第一期 T1 批 B（任务 7）真 OO 往返两张表各补行
+    Target("H/H3 投资性房地产.xlsx", "明细表（成本模式）H3-2", 394,
+           also=(("明细表（公允价值模式）H3-2", 235),)),
 )
 
 
@@ -89,21 +99,32 @@ def unshare_sheet(src: bytes, sheet: str) -> tuple[bytes, int]:
     return out.getvalue(), unshared
 
 
-def verify(src: bytes, out: bytes, t: Target, unshared: int) -> list[str]:
-    """返回不满足的判据（空 = 可写盘）。"""
+def unshare_sheets(src: bytes, t: Target) -> tuple[bytes, dict[str, int]]:
+    """按 `t.sheets` 逐张展开（每趟只改一个部件）；返回 `{sheet: 展开成员数}`。"""
+    out, counts = src, {}
+    for sheet, _expected in t.sheets:
+        out, counts[sheet] = unshare_sheet(out, sheet)
+    return out, counts
+
+
+def verify(src: bytes, out: bytes, t: Target, unshared: int | dict[str, int]) -> list[str]:
+    """返回不满足的判据（空 = 可写盘）。`unshared` 为整数时只对应 `t.managed_sheet`。"""
     problems: list[str] = []
-    b_snap, b_merged = _snapshot(src, t.managed_sheet)
-    a_snap, a_merged = _snapshot(out, t.managed_sheet)
-    diffs = [k for k in sorted(set(b_snap) | set(a_snap)) if b_snap.get(k) != a_snap.get(k)]
-    if diffs:
-        problems.append(f"受管 sheet 逐格不一致 {len(diffs)} 格：{diffs[:8]}")
-    if b_merged != a_merged:
-        problems.append("合并区变了")
-    left = shared_left(out, t.managed_sheet)
-    if left:
-        problems.append(f"共享公式残留 {left}")
-    if unshared != t.expected_unshared:
-        problems.append(f"展开成员数 {unshared} ≠ 冻结期望 {t.expected_unshared}")
+    counts = unshared if isinstance(unshared, dict) else {t.managed_sheet: unshared}
+    for sheet, expected in t.sheets:
+        where = "" if sheet == t.managed_sheet and not t.also else f"[{sheet}] "
+        b_snap, b_merged = _snapshot(src, sheet)
+        a_snap, a_merged = _snapshot(out, sheet)
+        diffs = [k for k in sorted(set(b_snap) | set(a_snap)) if b_snap.get(k) != a_snap.get(k)]
+        if diffs:
+            problems.append(f"{where}受管 sheet 逐格不一致 {len(diffs)} 格：{diffs[:8]}")
+        if b_merged != a_merged:
+            problems.append(f"{where}合并区变了")
+        left = shared_left(out, sheet)
+        if left:
+            problems.append(f"{where}共享公式残留 {left}")
+        if counts.get(sheet) != expected:
+            problems.append(f"{where}展开成员数 {counts.get(sheet)} ≠ 冻结期望 {expected}")
     for label, data in (("净化前", src), ("净化后", out)):
         passed, reason = _gate(data)
         if not passed:
@@ -119,14 +140,16 @@ def backup_path(t: Target) -> Path:
 def run_one(t: Target, *, apply: bool) -> bool:
     path = _TPL_ROOT / t.relative_path
     bak = backup_path(t)
-    if not bak.exists() and shared_left(path.read_bytes(), t.managed_sheet) == 0:
+    label = " / ".join(sheet for sheet, _ in t.sheets)
+    if not bak.exists() and all(shared_left(path.read_bytes(), sheet) == 0 for sheet, _ in t.sheets):
         #: 备份已清理、模板已是净化态 ⇒ 无事可做（再展开一次计数必为 0，不能当失败）
-        print(f"== {t.relative_path} / {t.managed_sheet}：已是净化态（无备份）")
+        print(f"== {t.relative_path} / {label}：已是净化态（无备份）")
         return True
     src = bak.read_bytes() if bak.exists() else path.read_bytes()
-    out, unshared = unshare_sheet(src, t.managed_sheet)
-    problems = verify(src, out, t, unshared)
-    print(f"== {t.relative_path} / {t.managed_sheet}")
+    out, counts = unshare_sheets(src, t)
+    problems = verify(src, out, t, counts)
+    unshared = counts[t.managed_sheet] if not t.also else counts
+    print(f"== {t.relative_path} / {label}")
     print(f"   before sha256={hashlib.sha256(src).hexdigest()} size={len(src)}")
     print(f"   after  sha256={hashlib.sha256(out).hexdigest()} size={len(out)} unshared={unshared}")
     if problems:

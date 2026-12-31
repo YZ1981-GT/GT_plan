@@ -570,27 +570,29 @@ def test_known_broken_list_is_falsifiable() -> None:
         )
 
 
-def test_two_census_differ_and_the_gap_is_registered() -> None:
-    """🔴 B8（storage 口径）与 specs 口径**都是 18 但不是同一个集合**。
+def test_every_storage_census_group_has_a_spec_declaration() -> None:
+    """🔴 B8（storage 口径）的每一组都在 specs 口径里有声明（差集为空）。
 
-    断言「参数条数 == 18」会恰好为真却覆盖另一个集合 —— 这条把差集显式登记下来，
-    让缺口可见。
+    原判据是「两个口径差集非空」：D6-6 / D6-9 / D7-4 / D7-7 四组在历史产物里有，而 D6 / D7 的
+    provider 只发单数 instrumentation、specs 口径里没有它们。第一期验收任务 7
+    （spec workpaper-sync-phase1-bidirectional-acceptance）把 d567 扩容接进复数 specs 后差集为空 ——
+    再出现差集说明某个 provider 退回了单数 instrumentation，或 B8 清单过期。
     """
     spec_prefixes = {
         str(getattr(spec, "table_name", "")).rsplit("_", 1)[0]
         for specs in _SPEC_CENSUS.values()
         for spec in specs
     }
-    # storage 有而 specs 没有的循环（历史产物里存在、当前 provider 不再声明）
+    assert spec_prefixes, "specs 口径为空 ⇒ 本判据空转"
+    # storage 有而 specs 没有的循环（历史产物里存在、当前 provider 不声明）
     b8_only = sorted(
         p for p in _B8_TABLE_PREFIXES if not any(q.startswith(p) for q in spec_prefixes)
     )
-    assert b8_only, (
-        "两个口径的差集为空 ⇒ 要么某一侧的清单过期了，要么本判据的前缀比对写错了；"
-        f"spec 前缀现算 {sorted(spec_prefixes)[:8]}…"
+    assert not b8_only, (
+        f"这些 storage 口径的多区组在 specs 口径里没有声明：{b8_only}（provider 退回单数 instrumentation？）"
     )
-    # 登记（不断言具体成员，避免把快照写死）：差集非空这件事本身就是结论
-    assert len(b8_only) <= len(_B8_TABLE_PREFIXES), b8_only
+    for prefix in ("GT_D66", "GT_D69", "GT_D74", "GT_D77"):
+        assert any(q.startswith(prefix) for q in spec_prefixes), prefix
 
 
 @pytest.mark.parametrize("sheet_name", _CENSUS_SHEETS)

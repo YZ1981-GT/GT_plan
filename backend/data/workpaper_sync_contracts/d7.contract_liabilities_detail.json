@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "94f6d0ccf70b61d14ba973fb3d643da99a3c7cc06a3dcf2e4d4f11fb8b1ca3ce",
+  "instrumentation_definition_sha256": "e52017b7443ecb09a60098416c789da6fb3dbc65c09d3a7c8614879da95235e2",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-d7-contract-liabilities",
@@ -603,18 +603,14 @@
               "value_type": "text"
             }
           ],
-          "footer_anchor": {
-            "carries_total_formula": true,
-            "marker": "合计",
-            "search_column": "A"
-          },
           "formula_mask": [],
           "header_rows": 1,
           "row_identity": {
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "long_term_rows"
+          "table_key": "long_term_rows",
+          "uuid_col": "I"
         }
       ]
     },
@@ -795,11 +791,6 @@
               "value_type": "text"
             }
           ],
-          "footer_anchor": {
-            "carries_total_formula": true,
-            "marker": "合计",
-            "search_column": "A"
-          },
           "formula_mask": [
             "F12:F14"
           ],
@@ -808,7 +799,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "related_party_rows"
+          "table_key": "related_party_rows",
+          "uuid_col": "L"
         }
       ]
     },
@@ -895,7 +887,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "analysis_debit_rows"
+          "table_key": "analysis_debit_rows",
+          "uuid_col": "H"
         },
         {
           "anchor": "A19",
@@ -988,7 +981,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "analysis_credit_rows"
+          "table_key": "analysis_credit_rows",
+          "uuid_col": "I"
         }
       ]
     },
@@ -1282,7 +1276,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "inspection_period_rows"
+          "table_key": "inspection_period_rows",
+          "uuid_col": "S"
         },
         {
           "anchor": "A34",
@@ -1551,7 +1546,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "inspection_post_rows"
+          "table_key": "inspection_post_rows",
+          "uuid_col": "T"
         }
       ]
     },

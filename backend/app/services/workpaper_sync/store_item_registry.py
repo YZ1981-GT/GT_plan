@@ -176,20 +176,30 @@ STORE_MERGE_REGISTRY: Final[Mapping[str, StoreMergePlan]] = {
             ),
         ),
     ),
+    # 🔴 2026-12-31（第一期验收任务 7）：D5 / D6 / D7 扩容面接进两方向装配链。此前三家只认
+    #    主明细表一个 item ⇒ OO 里改了扩容 sheet（D5-4 / D6-3… / D7-4…）回方向只镜像主表、
+    #    其余静默丢掉。清单取 provider 的 `all_store_item_ids()`（主 spec + 扩容 spec 去重），
+    #    回写走 `phase5_d567_entry_wiring.merge_projection_into_all_stores`（同 item 多区穿线）。
     "d5.receivables_financing_detail": StoreMergePlan(
         adapter_id="d5.receivables_financing_detail",
         provider_module="phase5_d5_receivables_financing",
         items=(StoreItemSpec(item_id="D5-2-rows", kind=StoreKind.rows),),
+        dual_store_fn="_mirror_dual_stores",
+        merge_all_fn="merge_projection_into_all_d5_stores",
     ),
     "d6.contract_assets_detail": StoreMergePlan(
         adapter_id="d6.contract_assets_detail",
         provider_module="phase5_d6_contract_assets",
         items=(StoreItemSpec(item_id="D6-2-rows", kind=StoreKind.rows),),
+        dual_store_fn="_mirror_dual_stores",
+        merge_all_fn="merge_projection_into_all_d6_stores",
     ),
     "d7.contract_liabilities_detail": StoreMergePlan(
         adapter_id="d7.contract_liabilities_detail",
         provider_module="phase5_d7_contract_liabilities",
         items=(StoreItemSpec(item_id="D7-2-rows", kind=StoreKind.rows),),
+        dual_store_fn="_mirror_dual_stores",
+        merge_all_fn="merge_projection_into_all_d7_stores",
     ),
     # 🔴 E1（spec e1-sync-coverage-and-first-canary）：provider 已建、声明层已就绪，但
     #    adapter 尚未注册（平台级供给缺口 umbrella BP-61-1）⇒ 此处先登记 plan，使

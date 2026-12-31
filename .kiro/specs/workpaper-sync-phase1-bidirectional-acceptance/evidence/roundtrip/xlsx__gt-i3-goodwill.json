@@ -1,0 +1,75 @@
+{
+  "adapter_id": "i3.goodwill_detail",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "14bcf78f065579e5c75f94195cc5ece266c2e76d4c497178a88e18d55d43ce5f",
+    "bundle_sha256": "740d8274a8c4b9d67b3e4268d925faf87b17eea47109b61d8949d6e647429e28",
+    "contract": "32e103a8ff757bfd779c9967d9461bb42a971a211d15a34fdc88f497e0e24c3d",
+    "generation": 1,
+    "instrumentation": "455a5bb5aa77dfb5d2482e508654c651272b12af4c766620803d25e4d0090641",
+    "representation_id": "d88fce82-8d11-4ede-9b15-84cbac938ebc",
+    "template": "0303a2c0d9d5d76e44922e71590bc34ac4890dd6d86af3f2fba98a490b355186"
+  },
+  "entry_id": "xlsx/gt-i3-goodwill",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "d88fce82-8d11-4ede-9b15-84cbac938ebc",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T14:10:34.611128+00:00",
+  "mutated_field_count": 26,
+  "mutated_fields_sample": [
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/investee",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/cost_opening",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/cost_increase",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/cost_increase_method",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/cost_decrease",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/cost_decrease_reason",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/cost_aje",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/imp_opening",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/imp_increase",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/imp_increase_method",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/imp_decrease",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/imp_decrease_reason",
+    "goodwill_detail_rows/5d42fac0-e4db-5caa-af99-cd7b03fe5fa5/imp_aje",
+    "goodwill_detail_rows/a063455a-25af-5157-9398-18d490cd44e4/investee",
+    "goodwill_detail_rows/a063455a-25af-5157-9398-18d490cd44e4/cost_opening",
+    "goodwill_detail_rows/a063455a-25af-5157-9398-18d490cd44e4/cost_increase",
+    "goodwill_detail_rows/a063455a-25af-5157-9398-18d490cd44e4/cost_increase_method",
+    "goodwill_detail_rows/a063455a-25af-5157-9398-18d490cd44e4/cost_decrease",
+    "goodwill_detail_rows/a063455a-25af-5157-9398-18d490cd44e4/cost_decrease_reason",
+    "goodwill_detail_rows/a063455a-25af-5157-9398-18d490cd44e4/cost_aje"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "28a8e10aac03dfe1ae75cec65a0b0a11c2c49f85",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "goodwill_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "I3",
+  "wp_id": "70b9a70c-99c9-4808-b7f2-3a4fb861aed2"
+}

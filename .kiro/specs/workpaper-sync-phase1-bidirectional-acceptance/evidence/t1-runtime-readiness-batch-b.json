@@ -1,0 +1,94 @@
+{
+  "candidate_count": 11,
+  "counts": {
+    "runtime_ready": 11
+  },
+  "database_mutated": false,
+  "entries_filter": [
+    "xlsx/gt-d5-receivables-financing",
+    "xlsx/gt-d6-contract-assets",
+    "xlsx/gt-d7-contract-liabilities",
+    "xlsx/gt-h3-investment-property",
+    "xlsx/gt-h9-lease-liabilities",
+    "xlsx/gt-i1-intangible-assets",
+    "xlsx/gt-i3-goodwill",
+    "xlsx/gt-m6-retained-earnings",
+    "xlsx/gt-n1-deferred-tax-assets",
+    "xlsx/gt-n2-taxes-payable",
+    "xlsx/gt-n3-deferred-tax-liabilities"
+  ],
+  "manifest_digest": "695fb57b81eb5a85ac697962db1b6f08191eb576ae0ca216637a40a26849bfb1",
+  "meaning": "runtime_ready 只证明目标 representation 上 adapter/bundle/contract 可注册，不等于验收完成",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "real_onlyoffice_executed": false,
+  "results": [
+    {
+      "adapter_id": "d5.receivables_financing_detail",
+      "bundle_sha256": "84dfaec140fde6f8fbda643f4a02ba40e3101b0d0b063267446859463fdc18b2",
+      "entry_id": "xlsx/gt-d5-receivables-financing",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "d6.contract_assets_detail",
+      "bundle_sha256": "987a88d1568ef197b2d084cce29c585712b418c8c94d9e59fdc2acf3149557f4",
+      "entry_id": "xlsx/gt-d6-contract-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "d7.contract_liabilities_detail",
+      "bundle_sha256": "8aab8d1ca94226fb10858c58f214a1eb7e3ea6a7ac5fcacdfbfd4c3ccbbee377",
+      "entry_id": "xlsx/gt-d7-contract-liabilities",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h3.investment_property_detail",
+      "bundle_sha256": "5f7f9e00cd0ed0fae12009d9b90a46fd1288cab2134a82f830cb1144d1c29407",
+      "entry_id": "xlsx/gt-h3-investment-property",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h9.lease_liability_detail",
+      "bundle_sha256": "00dbc160cd852bf8f50f929cac1a90644be84702a03a78b23c8e56794c438c33",
+      "entry_id": "xlsx/gt-h9-lease-liabilities",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "i1.intangible_assets_detail",
+      "bundle_sha256": "a03555675bd6082f15a034680362241208b1c602435c4b9b8aaeabe3b0afc94c",
+      "entry_id": "xlsx/gt-i1-intangible-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "i3.goodwill_detail",
+      "bundle_sha256": "740d8274a8c4b9d67b3e4268d925faf87b17eea47109b61d8949d6e647429e28",
+      "entry_id": "xlsx/gt-i3-goodwill",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "m6.retained_earnings",
+      "bundle_sha256": "9024f3c7d1c6485809d2def0499ea0fa1b258e4c5de9ff0e9bcc7379ed40f5fc",
+      "entry_id": "xlsx/gt-m6-retained-earnings",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "n1.deferred_tax_assets",
+      "bundle_sha256": "448029331efb8ed3f0b10caac5cb2c3802c81b7cd9a4dfd27631198021701c48",
+      "entry_id": "xlsx/gt-n1-deferred-tax-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "n2.taxes_payable",
+      "bundle_sha256": "84e8c1f1636db1242e60a98875649efd8c477b5362c4754a39ffe202553ea57a",
+      "entry_id": "xlsx/gt-n2-taxes-payable",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "n3.deferred_tax_liabilities",
+      "bundle_sha256": "08047df3b7734bc892f5f437211053201bc66d3968c03bd06ccc66873606dccd",
+      "entry_id": "xlsx/gt-n3-deferred-tax-liabilities",
+      "verdict": "runtime_ready"
+    }
+  ],
+  "schema_version": "pending-entry-runtime-readiness:v1",
+  "source_digest": "8b928a4d8121524747477149598dcaa25d455ff839ed88f01735805035394e1d"
+}

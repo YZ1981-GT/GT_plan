@@ -7,7 +7,7 @@
     "excel_table",
     "hidden_uuid_column"
   ],
-  "instrumentation_definition_sha256": "023aff125ad403322cbfbca32155346209ae61356e311d82aee308b4142d5d10",
+  "instrumentation_definition_sha256": "f4ee5832085f155c31ee61406d9a2daffe81843bcfe813d70384158592703810",
   "review": {
     "authority_root": "backend/wp_templates",
     "entry_id": "xlsx/gt-d5-receivables-financing",
@@ -550,7 +550,8 @@
             "json_pointer": "/rows/*/rowId",
             "kind": "field"
           },
-          "table_key": "fair_value_rows"
+          "table_key": "fair_value_rows",
+          "uuid_col": "N"
         }
       ]
     },

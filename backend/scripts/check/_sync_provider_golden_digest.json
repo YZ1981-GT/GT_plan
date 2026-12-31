@@ -48,7 +48,7 @@
     {
       "label": "d3",
       "adapter_id": "d3.prepaid_receipts_detail",
-      "contract_payload_sha256": "8c97713b7b64eff87d2355cc008ff23c856279a10f9fac293ebca3ded7ccd73a",
+      "contract_payload_sha256": "486d1d7acf4e879a3c71e2177b90f4457a81b5024029c34c6eec816c7e55bea0",
       "sheet_digests": {
         "d32-managed": "621527ec5b826f0b827a6a4b423897628003a26b472031822522db2657347445",
         "d36-managed": "c3e09fa8c797eaf043e1a987306c4b1dd723a9b98ddda58c0d85a667cda43f63",
@@ -108,45 +108,45 @@
     {
       "label": "d5",
       "adapter_id": "d5.receivables_financing_detail",
-      "contract_payload_sha256": "884a2cc400d6eb2ed1d23ae28fd7e697cb00d311488607533b66a3f74f01514d",
+      "contract_payload_sha256": "b316005e0f95edfe2d33e3851a7e5061281c47ccae045217681a1b777b20c679",
       "sheet_digests": {
         "d52-managed": "082abbb59ae589a806b753c4775522faff62b8105e726d81bf435cc53c45d9dc",
-        "d54-managed": "a4246aff1745fbd949fba6bc0404438977c44a6b16c333410ac3812180f32745",
+        "d54-managed": "5f30251f31e17ef7c706e76f68ddfc104b15028147dd6afae1bcba2c80e7d1c4",
         "d51-managed": "a26911b2bc48d9f6e1ca6cf1498e840a379b327ff9e79792a62cf9086d24e79d"
       },
       "store_projection_sha256": "c8b6c72ac05ea864cd01da68fefc81ce524e2df70acb80b98565f1c903086e5e",
-      "instrumentation_sha256": "fe82696295c51345b43bcb947de5633153f23a6b3ddfecb96bbdeb3f4603a198"
+      "instrumentation_sha256": "15d19c2a273e5d2839f9eb475535e0761f170ec7c05960df384ad9f82a02ee4e"
     },
     {
       "label": "d6",
       "adapter_id": "d6.contract_assets_detail",
-      "contract_payload_sha256": "ed71e5aac15bee552214a645a77ec932ce25da3d18fc58dd9e17d3426be4a537",
+      "contract_payload_sha256": "3dbf3faef24fb6712d8576291573201eb8fdfd93e469e7c35612fbfea179a9ee",
       "sheet_digests": {
         "d62-managed": "18e8757cb34f21c1f8d21cf656dfee34dd34ec6dfbaf96051b2f0f1eb8a6bef5",
-        "d63-managed": "5acb6cea794122c8ec2a5de894eaf96a4a414f6ec3060bd40c21cfc96fe2efd0",
-        "d65-managed": "287e87471fd6143ae5be9584993c6f0d203c59f7dc2efb7d9b79f58c77f7d462",
-        "d68-managed": "82d3cf8a30767d09d342518ea4f9d654c4f4440e21041850be33d553e0d0dc20",
-        "d66-managed": "2cbc2e2bdcb8185063ca0c532c96f41ffa58ab257872035bf8f5ffcd09a9bc13",
-        "d69-managed": "481c97e54a4062e87730f255798d35852930eea561f3e78e4f17d1f998215d2c",
+        "d63-managed": "9bb8700ae0b2ba8ddb7be3d15e40bde5055819b970edff935864b00378381a01",
+        "d65-managed": "2832c43e5ce00b96b085c82134c0bbe624a045648f5e38000d8d1256a8ed16db",
+        "d68-managed": "f94a7117b243348023e8945634340ef91513341493a11be205b96edd3aeffd5c",
+        "d66-managed": "97e6deb8b669a31efdca599ab6376b7310fc3c689a5f3da605ea9fcad4d23775",
+        "d69-managed": "ed02533c096184c35a006cb62e7f5ce9350a3c67d032ac24c74ee5ac58f44cce",
         "d61-managed": "2d0e21b50424bf353038d4fab5ed10b1b7ddfb3a7a2940f6c5b59e9b52f81c5f"
       },
       "store_projection_sha256": "25eba0577460f820b97bced90b5b1c66b60459f5ed21e2f620923390b95556c9",
-      "instrumentation_sha256": "9e74119f9a9bc19efeac6aa60ba6c411fc2ebca3871db5125893d3da17282af6"
+      "instrumentation_sha256": "13d63f3b7770c2a4b07da200f193dabc64ca1d756d01ce82cf0254f5dc495c8e"
     },
     {
       "label": "d7",
       "adapter_id": "d7.contract_liabilities_detail",
-      "contract_payload_sha256": "3d7e05eeb619842acf668f6d10c3bb25ac3b519f9b0d5196031548b01cfc2f2d",
+      "contract_payload_sha256": "82adc24209c2a3c9ccf885eefe56ecf75583236556290edcba113d58c080ab4f",
       "sheet_digests": {
         "d72-managed": "7560a4793aa396b7acbe971c2608a910920a146035f179b9f4597932d2c9b7fe",
-        "d75-managed": "30478894c3757656da8d39505ff4af81de50e65d790ab631e355addb770098c4",
-        "d76-managed": "c92d1b37b89c3014e807d82006ccb373cf36701a251c14439ff27ad750c03fbd",
-        "d74-managed": "2b12df9d667214275fb55394e0b3e352a1144b49682af586a4b49e03fc45303e",
-        "d77-managed": "4691724d22c5794950996465c00a87c44b04bc63e7a3c5d6c343f8f7d9b4cdaa",
+        "d75-managed": "cd9587efb6973641a96b5bf75691673cb6205a0262794c7a6741f64f1727c759",
+        "d76-managed": "38b91e8ea8085ce56bb2c13781d657c7fd45998b49e23f4ee368c4ac49c7fdcd",
+        "d74-managed": "8e260279d9812e0f95672249f613be0545dc87ba5c9f2b31f3f9c901f63a0ac8",
+        "d77-managed": "1b6c93b966e988ec8d321c4c95160c478da30b25322dc12c65d8223cada01dde",
         "d71-managed": "6031dd32c3a2bbac5b9bcfe3b25296549a8f14c323baa7b97a057a4e509bfdf9"
       },
       "store_projection_sha256": "9d316b8dac90f9fcdcfb0e29e432b14e5bd3135bce79b0970409a76c008c7abe",
-      "instrumentation_sha256": "249f93d172353e78cbb32751a15bfdb4f34a41e6ed4be3ae0efc79f5c7bf62a3"
+      "instrumentation_sha256": "9c9d9b3e7c95b1063e5bb7581717ea2ac0bc1c7675d3c7c83bda779b77d26cae"
     },
     {
       "label": "e1",
@@ -222,7 +222,7 @@
     {
       "label": "h3",
       "adapter_id": "h3.investment_property_detail",
-      "contract_payload_sha256": "d62b2e644f708339c3769c859ef1c0839d59d4a075aad6ee1de411e5f03b078e",
+      "contract_payload_sha256": "bd3153cafec2da4f13f8ea47795db9c7ca6ca82876941343cf806abacd3f7c94",
       "sheet_digests": {
         "h302cost-managed": "396399d5464682aa6e2d35e1085b197830686cbe1e9fc1b7cff722d117eff624",
         "h302fair-managed": "36b3ec2d1cce26433b47df595f4766d5e9b36962ff854dd30f5b92c2121d7037"

@@ -353,7 +353,8 @@ def _d567_expansion_sheets() -> list[dict[str, Any]]:
         build_adjudication_sheet, build_expansion_sheets,
     )
 
-    sheets = build_expansion_sheets(_exp.managed_row_table_specs())
+    #: D7-4 / D7-7 同 sheet 双区：兄弟 binding 靠表上的 uuid_col 把 spec 与 table 配对
+    sheets = build_expansion_sheets(_exp.managed_row_table_specs(), with_uuid_col=True)
     if getattr(_exp, "_INCLUDE_D701_ADJUDICATION", False):
         from app.services.workpaper_sync.phase5_d7_01_adjudication import SPEC_D701
         sheets.extend(build_adjudication_sheet(SPEC_D701, key_prefix="d7_adj"))
@@ -466,6 +467,85 @@ def merge_projection_into_store_rows(
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# 扩容面接进发布与同步链（spec workpaper-sync-phase1-bidirectional-acceptance 任务 7）
+#
+# 契约 6 张受管 sheet（D7-2 主表 + D7-5 / D7-6 / D7-4 双区 / D7-7 双区 + 审定表D7-1）原先只插桩
+# D7-2、attach 只挂主 binding、store 只认 `D7-2-rows` ⇒ 首版发布报审定表结构漂移。实现在
+# `phase5_d567_entry_wiring`（D5 / D6 / D7 共用），本处只给本家的 spec。
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def _adjudication_spec() -> Any | None:
+    from app.services.workpaper_sync import phase5_d7_expansion as _exp
+
+    if not getattr(_exp, "_INCLUDE_D701_ADJUDICATION", False):
+        return None
+    from app.services.workpaper_sync.phase5_d7_01_adjudication import SPEC_D701
+
+    return SPEC_D701
+
+
+def _row_table_specs() -> tuple[Any, ...]:
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+    from app.services.workpaper_sync import phase5_d7_expansion as _exp
+
+    return _wire.row_table_specs(SPEC_D72, _exp)
+
+
+def instrumentation_specs() -> tuple[ExcelInstrumentationSpec, ...]:
+    """全部受管 sheet 的 instrumentation：D7-2 主表在前，审定表D7-1 寄生在主 spec 上。"""
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+    from app.services.workpaper_sync import phase5_d7_expansion as _exp
+
+    return _wire.instrumentation_specs(
+        primary=_orch.instrumentation_spec(), expansion=_exp, adjudication=_adjudication_spec()
+    )
+
+
+def _instrumentation_definition_payload() -> dict[str, Any]:
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+
+    return _wire.instrumentation_definition_payload(
+        specs=instrumentation_specs(),
+        template_definition_payload=_orch.template_definition_payload(),
+        template_sha256=TEMPLATE_SHA256,
+        gate=_orch.excel_carrier_gate(),
+    )
+
+
+def all_store_item_ids() -> tuple[str, ...]:
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+
+    return _wire.all_store_item_ids(_row_table_specs())
+
+
+def __getattr__(name: str) -> Any:  # PEP 562：扩容模块反向 import 本模块，模块级常量会循环
+    if name == "STORE_ITEM_IDS":
+        return all_store_item_ids()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def build_combined_store_projection(
+    payloads: Mapping[str, Any], *, contract: SyncContract, limits: Any | None = None
+) -> Any:
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+
+    return _wire.build_combined_store_projection(
+        _row_table_specs(), payloads, contract=contract, limits=limits, error_cls=StorePayloadError
+    )
+
+
+def merge_projection_into_all_d7_stores(
+    *, projection: Any, base_by_item: Mapping[str, Any]
+) -> dict[str, tuple[list[dict[str, Any]], int, int, set[str]]]:
+    from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+
+    return _wire.merge_projection_into_all_stores(
+        _row_table_specs(), projection=projection, base_by_item=base_by_item
+    )
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # 共享发布编排（Task 16/17 声明化）
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -497,6 +577,8 @@ _orch = build_orchestration(Phase5EntryConfig(
     store_item_id=STORE_ITEM_ID,
     error_code_prefix="sync_phase5_d7",
     build_contract_payload_fn=build_contract_payload,
+    instrumentation_definition_payload_fn=_instrumentation_definition_payload,
+    instrumentation_specs_fn=instrumentation_specs,
 ))
 
 # ── 导出工厂产出的名字 ──

@@ -108,7 +108,12 @@ GOLDEN_BASELINE: dict[str, str] = {
     # 🔴 2026-12-11 `7b1d6362…` → `7ee46749…`：bffd4d57f（2026-10-28 openpyxl 重存 D4 模板，换模板身份）
     #    与 65709f0b2（2026-11-05 D4-32 建模修正）两次真实契约变更后本表未同步 ⇒ 自那时起恒红。
     "d4.revenue_detail.json": "7ee467496cf131bf",
-    "d5.receivables_financing_detail.json": "b76e345cc29797b5",
+    # 🔴 2026-12-31 d5 / d6 / d7 同批更新（`b76e345c…` / `9c03e432…` / `ce92c2f5…` → 现值，spec
+    #    workpaper-sync-phase1-bidirectional-acceptance 任务 7）：d567 扩容接进发布链 ——
+    #    `instrumentation_definition_sha256` 改为复数 payload（扩容行表 + 审定表静态区）、扩容表补
+    #    `uuid_col`（同 sheet 双区配对）、D7-5 / D7-6 footer 行 A 列无标签不再声明「合计」footer_anchor。
+    #    由 `test_phase1_d567_entry_wiring.py` 与 `test_published_instrumentation_covers_contract_sheets.py` 守护。
+    "d5.receivables_financing_detail.json": "f7c54c8a9f10a8fb",
     # 🔴 2026-10-27 同批更新 d6 / d7（spec oo-writeback-template-parity-closure R3 任务 9 批 A2）：
     #    D6-3 由单区改双区（单项 R13-16 / 组合 R18-21，共用 D6-3-rows、按 category 分区），B/C/D 三列
     #    改接 priorUnadjusted / priorAje / priorRje（原 B 接成 category、priorRje 没接）；
@@ -117,8 +122,8 @@ GOLDEN_BASELINE: dict[str, str] = {
     #    同 spec 批 B2a（`8d53379f…` / `617ef0d3…` → 现值）：D6-5 按模板 12 列改（J 发生原因 / K 索引号 /
     #    L 备注，删模板没有的 M / N）；D6-6 区② G 改贷方、H 改支持性文件，两区改两级表头；D7-7 两区按模板
     #    A..Q 重排（原整表错位）、区② 只有借方金额，核对内容接 checkItems/0..4。
-    "d6.contract_assets_detail.json": "9c03e432e6549433",
-    "d7.contract_liabilities_detail.json": "ce92c2f5a57c8ec1",
+    "d6.contract_assets_detail.json": "519b9c42d9200d32",
+    "d7.contract_liabilities_detail.json": "56d27b129b73a7e9",
     "e1.monetary_fund_detail.json": "ddfa0e9a7e5379a3",
     "f1.prepayment_detail.json": "0439591e2e504c74",
     "g7.soe_subsidiary_disclosure.json": "6fdd12a7e008eb24",

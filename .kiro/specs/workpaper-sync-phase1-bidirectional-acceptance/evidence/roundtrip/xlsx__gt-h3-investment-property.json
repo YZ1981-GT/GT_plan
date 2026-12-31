@@ -1,0 +1,81 @@
+{
+  "adapter_id": "h3.investment_property_detail",
+  "assumed_bidirectional": true,
+  "base_field_count": 30,
+  "definitions": {
+    "authority_model": "efc26e6d85b893ea3d73b6e8127ec923ecf8d87eaa745e6636ba2461a5745cd4",
+    "bundle_sha256": "5f7f9e00cd0ed0fae12009d9b90a46fd1288cab2134a82f830cb1144d1c29407",
+    "contract": "bd3153cafec2da4f13f8ea47795db9c7ca6ca82876941343cf806abacd3f7c94",
+    "generation": 1,
+    "instrumentation": "363e7ea67f50a3a89883786bfc7e96e6513030cfbd723abf88a26d14ace9e04f",
+    "representation_id": "af20cda8-c9eb-454e-bd62-b8d158c18c6b",
+    "template": "9d121dc4cc07cfdbd858368cf5e46e155a0a5b9a6d3420d1c802be2b5286bfa0"
+  },
+  "entry_id": "xlsx/gt-h3-investment-property",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "af20cda8-c9eb-454e-bd62-b8d158c18c6b",
+    "revision": 2,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T14:10:24.976441+00:00",
+  "mutated_field_count": 36,
+  "mutated_fields_sample": [
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/asset_type",
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/asset_name",
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/cost_begin",
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/dep_begin",
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/dep_provision",
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/dep_reversal",
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/impair_begin",
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/impair_provision",
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/impair_reversal",
+    "investment_property_cost_detail_rows/41f2c5db-7997-5d31-9d57-5c833bbcb40f/mortgaged",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/asset_type",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/asset_name",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/cost_begin",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/dep_begin",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/dep_provision",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/dep_reversal",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/impair_begin",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/impair_provision",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/impair_reversal",
+    "investment_property_cost_detail_rows/7742913b-aaef-5ff7-9bc1-917f68e6bc8b/mortgaged"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "28a8e10aac03dfe1ae75cec65a0b0a11c2c49f85",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "investment_property_cost_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    },
+    "investment_property_fair_detail_rows": {
+      "added_rows": 2,
+      "existing_rows": 15,
+      "filled_existing": 2,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "H3",
+  "wp_id": "359eefbb-47e5-4681-9cce-065f0df8cc64"
+}

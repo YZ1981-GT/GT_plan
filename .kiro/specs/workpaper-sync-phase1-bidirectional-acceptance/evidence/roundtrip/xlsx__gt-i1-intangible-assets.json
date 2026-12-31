@@ -1,0 +1,75 @@
+{
+  "adapter_id": "i1.intangible_assets_detail",
+  "assumed_bidirectional": true,
+  "base_field_count": 0,
+  "definitions": {
+    "authority_model": "ccbe348b9decb827c5a8bda672a80cee3ba1d85aea6abab20aea64833d876cb4",
+    "bundle_sha256": "a03555675bd6082f15a034680362241208b1c602435c4b9b8aaeabe3b0afc94c",
+    "contract": "78bd37c26f1e60ac68b39609e641981a12719a755c58d60f53dc5622b014e4d2",
+    "generation": 1,
+    "instrumentation": "454645054314743eefd695768920aee7caa546ac0828492f9fc9aa88084ef684",
+    "representation_id": "8ac952eb-585f-4e1c-8c56-fb94938dcc8e",
+    "template": "33832fc6035837261e820f92a12ab1a19e2b568abbb46acc3f2ca27bf67eaf3a"
+  },
+  "entry_id": "xlsx/gt-i1-intangible-assets",
+  "failure_count": 0,
+  "failures": [],
+  "fault": "none",
+  "fingerprint": {
+    "generation": 1,
+    "representation_id": "8ac952eb-585f-4e1c-8c56-fb94938dcc8e",
+    "revision": 1,
+    "store_md5": "d41d8cd98f00b204e9800998ecf8427e",
+    "store_rows": 0
+  },
+  "generated_at": "2026-12-31T14:10:30.672965+00:00",
+  "mutated_field_count": 56,
+  "mutated_fields_sample": [
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/name",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/category",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/cost_begin",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/cost_increase",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/cost_increase_method",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/cost_decrease",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/cost_decrease_method",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/cost_begin_adj",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/cost_adj_inc",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/cost_adj_dec",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/acc_amort_begin",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/amort_provision",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/amort_other_increase",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/amort_disposal",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/amort_other_decrease",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/acc_amort_begin_adj",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/amort_adj_inc",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/amort_adj_dec",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/impairment_begin",
+    "intangible_assets_rows/a64ad5e3-60ec-508b-8e50-8a1e9eb22420/impairment_provision"
+  ],
+  "onlyoffice": {
+    "source": "docker:audit-onlyoffice/dpkg-query",
+    "version": "9.4.0-129"
+  },
+  "onlyoffice_convert": {
+    "end": true,
+    "percent": 100
+  },
+  "overlay_applied": true,
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "read_only": true,
+  "retired_skeleton_rows": 0,
+  "schema_version": "entry-oo-roundtrip-evidence:v1",
+  "source_commit": "28a8e10aac03dfe1ae75cec65a0b0a11c2c49f85",
+  "status": "passed",
+  "store": "empty",
+  "tables": {
+    "intangible_assets_rows": {
+      "added_rows": 2,
+      "existing_rows": 0,
+      "filled_existing": 0,
+      "identity_kind": "field"
+    }
+  },
+  "wp_code": "I1",
+  "wp_id": "c340c8e8-02cc-4d65-8d0a-b61ea0086f13"
+}

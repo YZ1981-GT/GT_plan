@@ -126,15 +126,16 @@ def test_stale_baseline_entry_is_reported(monkeypatch: pytest.MonkeyPatch) -> No
     ]
 
 
-def test_baseline_is_exactly_thirteen_with_owning_lanes() -> None:
-    """基线恰 13 条（棘轮只许往变短的方向走）。
+def test_baseline_is_exactly_ten_with_owning_lanes() -> None:
+    """基线恰 10 条（棘轮只许往变短的方向走）。
 
     2026-09-28 D1 接通后 14 → 13；8edf1d45a 加 F2/F4 parity 棘轮后 15；2026-10-28 G4 / G6 接通后 13
-    （spec oo-writeback-template-parity-closure R3 批 B3）。
+    （spec oo-writeback-template-parity-closure R3 批 B3）；2026-12-31 D5 / D6 / D7 接通后 10
+    （spec workpaper-sync-phase1-bidirectional-acceptance 任务 7）。
     """
     mod = _load_module()
-    assert len(mod.KNOWN_UNWIRED) == 13, (
-        f"基线应恰 13 条，实得 {len(mod.KNOWN_UNWIRED)}：{sorted(mod.KNOWN_UNWIRED)}。"
+    assert len(mod.KNOWN_UNWIRED) == 10, (
+        f"基线应恰 10 条，实得 {len(mod.KNOWN_UNWIRED)}：{sorted(mod.KNOWN_UNWIRED)}。"
         "变长 ⇒ 有新断口被放行；变短 ⇒ 请同时更新本判据的期望数。"
     )
     assert "d1.notes_receivable_detail" not in mod.KNOWN_UNWIRED, (
@@ -142,6 +143,11 @@ def test_baseline_is_exactly_thirteen_with_owning_lanes() -> None:
     )
     for wired in ("g4.bond_main", "g6.other_bond_main"):
         assert wired not in mod.KNOWN_UNWIRED, f"{wired} 已于 2026-10-28 接通（批 B3），不得回填进基线"
+    for wired in (
+        "d5.receivables_financing_detail", "d6.contract_assets_detail", "d7.contract_liabilities_detail",
+    ):
+        assert wired not in mod.KNOWN_UNWIRED, f"{wired} 已于 2026-12-31 接通（第一期任务 7），不得回填进基线"
+        assert wired not in mod.BASIS_FROM_UNCOMMITTED, f"{wired} 已接通，不得再挂「依据不在本检出」"
     for adapter_id, reason in mod.KNOWN_UNWIRED.items():
         assert "归属 lane" in reason, f"{adapter_id} 未写归属 lane"
 

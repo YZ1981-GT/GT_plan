@@ -52,14 +52,9 @@ KNOWN_UNCOVERED: Mapping[str, frozenset[str]] = {
     "xlsx/gt-d3-prepaid-accounts": frozenset(
         {"d34-managed", "d35-managed", "d36-managed", "d37-managed"}
     ),
-    "xlsx/gt-d5-receivables-financing": frozenset({"d51-managed", "d54-managed"}),
-    "xlsx/gt-d6-contract-assets": frozenset(
-        {"d61-managed", "d63-managed", "d65-managed", "d66-managed", "d68-managed", "d69-managed"}
-    ),
-    "xlsx/gt-d7-contract-liabilities": frozenset(
-        {"d71-managed", "d74-managed", "d75-managed", "d76-managed", "d77-managed"}
-    ),
     "xlsx/gt-e1-monetary-fund": frozenset({"e14-managed"}),
+    # D5 / D6 / D7 三条 2026-12-31 删除：扩容面与审定表静态区接进复数 instrumentation
+    # （第一期验收任务 7，`phase5_d567_entry_wiring`）
     # G1~G14 审定表 13 条 2026-12-08 删除：G11~G14 审定表已挂进 instrumentation 静态区，
     # 其余 G 审定表已关闭、不再进契约（workpaper-sync-online-edit-availability-closure）
 }

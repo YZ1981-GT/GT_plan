@@ -15,10 +15,16 @@ from __future__ import annotations
 from typing import Any
 
 
-def build_expansion_sheets(managed_row_table_specs: Any) -> list[dict[str, Any]]:
+def build_expansion_sheets(
+    managed_row_table_specs: Any, *, with_uuid_col: bool = False
+) -> list[dict[str, Any]]:
     """把扩容面行表 spec 列表翻成契约 sheets[] 条目（按 sheet_key 分组）。
 
     :param managed_row_table_specs: 各家 expansion 模块的 `managed_row_table_specs()` 返回值
+    :param with_uuid_col: 表上写 `uuid_col`。同 sheet 双区的兄弟 binding 靠它把 spec 与 table
+        一一配对（`projection_first_publication._align_specs_to_sibling_tables` 读契约 payload）；
+        D5 / D6 / D7 接进发布链时打开（第一期验收任务 7）。D3 仍走默认 False —— 它的扩容接线
+        归第一期批 C，此处不动它的契约 digest。
     """
     from app.services.workpaper_sync.excel_extract import TABLE_SHEET_ANCHOR
     from app.services.workpaper_sync.phase5_row_table_sheet import (
@@ -65,7 +71,7 @@ def build_expansion_sheets(managed_row_table_specs: Any) -> list[dict[str, Any]]
             #    d5/d6/d7 现有 spec 这两个字段全取默认值 ⇒ 本次改为读字段对它们是零 diff
             #    （由三家生成脚本 check 模式实测确认）。
             "footer_anchor": {
-                "marker": spec.footer_marker or "合计",
+                "marker": spec.footer_marker,
                 "search_column": getattr(spec, "footer_search_column", "A") or "A",
                 "carries_total_formula": bool(
                     getattr(spec, "footer_carries_total_formula", True)
@@ -74,6 +80,14 @@ def build_expansion_sheets(managed_row_table_specs: Any) -> list[dict[str, Any]]
             "formula_mask": list(spec.formula_mask),
             "fields": fields,
         }
+        # 🔴 footer 行 A 列无标签（D7-5 R14 / D7-6 R15 只有 SUM 公式）的 spec 声明
+        #    `footer_marker=""`：不声明 footer_anchor（与框架层 `spec_to_contract_sheet_payload`
+        #    同口径，`assert_footer_anchor_stable` 对无 footer_anchor 的表跳过）。原先补成「合计」，
+        #    materialize 在 A 列找不到 ⇒ FooterAnchorDriftError（第一期验收任务 7 首版发布实测）。
+        if not spec.footer_marker:
+            del table_payload["footer_anchor"]
+        if with_uuid_col and spec.uuid_col:
+            table_payload["uuid_col"] = spec.uuid_col
 
         entry = by_sheet_key.get(spec.sheet_key)
         if entry is None:
