@@ -687,20 +687,23 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
     ensurePortfolioLabels()
     // 🔴 按项目账龄段聚合（按段 key 取值），否则 3 年段的 over3 会丢
     const agg = aggregateK12ForK11(rows, agingSegments?.value)
+    // K1-2 一户坏账准备都没填（辅助余额导入的占位 0）⇒ 不拿 0 覆盖 K1-1 的坏账准备与账龄 / 性质坏账分布
+    // （后端统一刷新此时按试算表 1231-03 列示，spec trim-review-residual-fixes R2.3）
+    const hasProvision = rows.some((r) => r.badDebtProvision !== 0)
 
     K1_PORTFOLIO_ROW_DEFS.forEach((_, i) => {
       _writeUnadj('receivable', `r${i}`, agg.portfolioGross[i] ?? 0)
-      _writeUnadj('baddebt', `r${i}`, agg.portfolioProvision[i] ?? 0)
+      if (hasProvision) _writeUnadj('baddebt', `r${i}`, agg.portfolioProvision[i] ?? 0)
     })
 
     agingDataDefs.value.forEach((def, i) => {
       _writeUnadj('aging-gross', def.rowKey, agg.agingGross[i] ?? 0)
-      _writeUnadj('aging-prov', def.rowKey, _round2(agg.agingProvision[i] ?? 0))
+      if (hasProvision) _writeUnadj('aging-prov', def.rowKey, _round2(agg.agingProvision[i] ?? 0))
     })
 
     K1_NATURE_ROW_DEFS.filter((d) => !d.isSubtotal).forEach((def, i) => {
       _writeUnadj('nature-gross', def.rowKey, agg.natureGross[i] ?? 0)
-      _writeUnadj('nature-prov', def.rowKey, agg.natureProvision[i] ?? 0)
+      if (hasProvision) _writeUnadj('nature-prov', def.rowKey, agg.natureProvision[i] ?? 0)
     })
 
     const recTotal = String(_round2(agg.detailSubtotal))
@@ -709,7 +712,8 @@ export function useK1Adjudication(opts: UseK1AdjudicationOpts) {
 
     return {
       applied: true,
-      message: `已从 K1-2 同步 ${rows.length} 户明细：原值合计 ${recTotal}`,
+      message: `已从 K1-2 同步 ${rows.length} 户明细：原值合计 ${recTotal}`
+        + (hasProvision ? '' : '；K1-2 没填坏账准备，坏账准备未审数保持原值'),
       rowCount: rows.length,
     }
   }
