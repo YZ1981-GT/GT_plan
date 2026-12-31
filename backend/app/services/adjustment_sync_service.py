@@ -327,22 +327,6 @@ class AdjustmentSyncService:
         )
 
     # ------------------------------------------------------------------
-    # remove_by_source_ref
-    # ------------------------------------------------------------------
-    async def remove_by_source_ref(self, project_id: UUID, source_ref: str) -> int:
-        """底稿删除该分录组时软删除对应集中条目。返回软删行数。"""
-        rows = await self._get_active_rows_by_source_ref(project_id, source_ref)
-        if not rows:
-            return 0
-        group_id = rows[0].entry_group_id
-        for row in rows:
-            row.soft_delete()
-        for e in await self._adj._get_entry_rows(group_id):
-            e.soft_delete()
-        await self.db.flush()
-        return len(rows)
-
-    # ------------------------------------------------------------------
     # get_status_by_source_ref（回流）
     # ------------------------------------------------------------------
     async def get_status_by_source_ref(

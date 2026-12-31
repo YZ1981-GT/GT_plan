@@ -198,20 +198,18 @@ async def test_p4_recalc_excludes_workpaper_origin(db_session, pid):
     assert Decimal(str(aje)) == Decimal("2000")
 
 
-# ─── P5 软删清理 ──────────────────────────────────────────────────────────────
-@pytest.mark.asyncio
-async def test_p5_remove_by_source_ref(db_session, pid):
-    svc = AdjustmentSyncService(db_session)
-    await svc.sync_from_workpaper(pid, _req(), _USER_ID)
-    await db_session.flush()
-    source_ref = f"{_WP_ID}:D4-4-rows"
-    n = await svc.remove_by_source_ref(pid, source_ref)
-    assert n >= 1
-    assert await _count_active_groups(db_session, pid, source_ref) == 0
-    # 再次 sync 可重建
-    await svc.sync_from_workpaper(pid, _req(), _USER_ID)
-    await db_session.flush()
-    assert await _count_active_groups(db_session, pid, source_ref) == 1
+# ─── P5 软删清理：`remove_by_source_ref` 生产从未接上调用方，且不看复核状态软删分录（不回退试算表、不作废复核任务），
+# 接上就绕过撤回复核 ⇒ 已删除（spec trim-review-retro-improvements R4）。底稿删除分录组的集中条目处理如需实现，另立 spec。
+def test_p5_remove_by_source_ref_is_gone():
+    # 按源码判定：406 个文件的大回归里 `hasattr(AdjustmentSyncService, ...)` 曾被同进程更早的测试污染成 True
+    import ast
+    import inspect
+
+    import app.services.adjustment_sync_service as mod
+
+    tree = ast.parse(inspect.getsource(mod))
+    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "AdjustmentSyncService")
+    assert "remove_by_source_ref" not in {n.name for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
 
 
 # ─── P6 approved 锁定 ─────────────────────────────────────────────────────────
