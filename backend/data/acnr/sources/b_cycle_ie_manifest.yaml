@@ -1,0 +1,35 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# ACNR B 循环 Import/Export 手维清单（b_cycle_ie_manifest.yaml）
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# 用途：ACNR 生成器（generate_catalog.py）的 B 循环 import_export 输入源
+#       （spec b60-bulk-package-b-cycle）。
+#
+# 铁律：本文件为「手工整理」，禁止 AST 自动扫描导入导出模块。
+#
+# 数据来源（逐字段抄，不新造键）：
+#   backend/app/routers/b60_hour_budget_io.py   形态 B 前缀 /api/b60-hour-budget/{wp_id}/…
+#   backend/app/services/b60_hour_budget_io.py  STORE_ITEM_ID（= pilot_simple_checklist.STORE_ITEM_ID）
+#     sheet_code    ← B60-1（数据存在 B60-1 自己的底稿名下，整册 PER_SHEET_BUNDLES 不换成 B60）
+#     item_id       ← B60-1-hour-budget-rows（remark 存 JSON 行数组，行身份 rowUuid）
+#
+# 字段说明：同 d_cycle_ie_manifest.yaml。
+#
+# 备注：
+#   - B 循环只有 B60-1 有导出导入实现，其余 B 页签不登记（没有可调用的导出导入）。
+#   - 批量适配器是手写的（bulk_tab/_b_cycle_adapters.py）：通用工厂按 /{prefix}/{suffix} 认端点，
+#     形态 B 的 /api/b60-hour-budget/{wp_id}/export-data 认不出。
+# ═══════════════════════════════════════════════════════════════════════════════
+
+version: "1"
+cycle: B
+
+entries:
+  # ───────────────────────── B60-1 工时表（api_prefix: b60-hour-budget） ─────────────────────────
+  - sheet_code: B60-1
+    api_prefix: b60-hour-budget
+    item_id: B60-1-hour-budget-rows
+    storage_field: remark
+    storage_mode: row_json
+    import_order: 10
+    depends_on_sheets: []

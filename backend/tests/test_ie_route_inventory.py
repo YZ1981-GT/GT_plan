@@ -251,10 +251,10 @@ def _adapter_registry_keys() -> set[str]:
 
     注册表由 `register_*_adapters()` 填充，import 模块不会自动触发，必须显式调。
     """
-    from app.services.bulk_tab import _d_cycle_adapters, _kfgh_cycle_adapters
+    from app.services.bulk_tab import _b_cycle_adapters, _d_cycle_adapters, _kfgh_cycle_adapters
     from app.services.bulk_tab.single_tab_adapter import IE_ADAPTER_REGISTRY
 
-    for mod in (_d_cycle_adapters, _kfgh_cycle_adapters):
+    for mod in (_d_cycle_adapters, _kfgh_cycle_adapters, _b_cycle_adapters):
         for fn_name in dir(mod):
             if fn_name.startswith("register_") and fn_name.endswith("_adapters"):
                 try:

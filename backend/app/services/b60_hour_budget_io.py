@@ -278,12 +278,18 @@ def _same(old: Any, new: Any, vtype: str) -> bool:
 
 
 def merge_rows(
-    parsed: Sequence[ParsedRow], base_rows: Sequence[Mapping[str, Any]]
+    parsed: Sequence[ParsedRow], base_rows: Sequence[Mapping[str, Any]], *, fill_empty: bool = False
 ) -> tuple[list[dict[str, Any]], ImportStats]:
     """把文件行合进现存行。值与原值规范化后相同（``"8"`` 与 ``8``）就喂原值，存储不变。
 
+    ``fill_empty``（批量导入「只填空位」）：已有行里非空的格不动，只填空格；新行照建。
     现存行缺行身份或身份重复时拒绝（合并按身份建索引，会丢行或把两行并成一行）。
     """
+    if fill_empty:
+        # 判空与批量导入其他科目同一口径（None / 空串 / 纯空白）；惰性导入：bulk_tab 包导入时会导入本模块
+        from app.services.bulk_tab.conflict_resolver import is_field_empty
+    else:
+        is_field_empty = None
     ids = [str(r.get(ROW_ID_KEY) or "").strip() for r in base_rows]
     if not all(ids):
         raise ValueError("现存工时行里有缺行身份的行，无法按行合并，请先在页面上检查工时表")
@@ -297,6 +303,8 @@ def merge_rows(
             new = prow.values.get(key)
             if not prow.explicit and new in (None, ""):
                 continue  # 空白模板 / 新插入的行：空格不清原值
+            if is_field_empty is not None and base is not None and not is_field_empty(base.get(key)):
+                continue  # 只填空位：已有内容不覆盖
             if base is not None and key in base and _same(base[key], new, vtype):
                 new = base[key]
             values[f"{_pilot.ROWS_TABLE_KEY}/{prow.row_uuid}/{key}"] = _FieldValue(prow.row_uuid, new)
@@ -374,12 +382,28 @@ async def export_data(db: AsyncSession, wp_id: Any) -> bytes:
     return build_workbook(await load_rows(db, wp_id))
 
 
-async def import_data(db: AsyncSession, wp_id: Any, content: bytes) -> ImportStats:
-    """解析 → 合并 → 有变化才写；只 flush 不 commit（路由提交）。"""
+#: 批量导入的冲突策略（``bulk_tab.single_tab_adapter.ConflictStrategy``）；页面导入只用 overwrite。
+_STRATEGIES: Final[frozenset[str]] = frozenset({"overwrite", "fill-empty", "reject"})
+
+
+async def import_data(db: AsyncSession, wp_id: Any, content: bytes, *, strategy: str = "overwrite") -> ImportStats:
+    """解析 → 合并 → 有变化才写；只 flush 不 commit（路由 / 批量导入的 worker 提交）。
+
+    ``strategy``：overwrite = 按行合并；fill-empty = 已有行只填空格；reject = 工时表已有数据且这次会改动时
+    抛 ``ConflictRejected``（整表不写），不改动时照常返回。未知策略报错，不回退成覆盖。
+    """
     from app.services.checklist_response_writer import ChecklistResponseWriter
 
+    if strategy not in _STRATEGIES:
+        raise ValueError(f"不支持的导入策略：{strategy}")
     base = await load_rows(db, wp_id)
-    merged, stats = merge_rows(parse_workbook(content), base)
+    merged, stats = merge_rows(parse_workbook(content), base, fill_empty=strategy == "fill-empty")
+    if strategy == "reject" and stats.written and any(
+        any(row.get(key) not in (None, "") for key, _col, _vt in EDITABLE) for row in base
+    ):
+        from app.services.bulk_tab.conflict_resolver import ConflictRejected
+
+        raise ConflictRejected(sheet_code=WP_CODE, conflicting_item_ids=[STORE_ITEM_ID])
     if stats.written:
         writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
         await writer.upsert(STORE_ITEM_ID, remark=json.dumps(merged, ensure_ascii=False))

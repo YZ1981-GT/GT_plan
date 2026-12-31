@@ -284,6 +284,17 @@ def validate_import_mode(
 #: 「未纳入的循环」段。写死在任一处都会在改文案时漏掉另外两处。
 UNSUPPORTED_CYCLE_REASON = "该循环暂未接入批量导入导出（平台尚未为其登记可导入导出的表格）"
 
+#: 驾驶舱 ``CYCLE_NAMES`` 只有 D~N；批量包另外接入的循环在这里补中文名（与前端 ``CYCLE_LABELS`` 同名）。
+#: 不往 ``CYCLE_NAMES`` 加：刷新范围发现等按它产 ``workpaper:{循环}``，加了会多出范围项。
+_EXTRA_CYCLE_NAMES: dict[str, str] = {"B": "初步业务"}
+
+
+def cycle_display_name(code: str) -> str:
+    """批量对话框 / README 用的循环中文名；查不到返回空串（调用方自己决定是否回退到编码）。"""
+    from app.services.dashboard_aggregator_service import CYCLE_NAMES
+
+    return CYCLE_NAMES.get(code) or _EXTRA_CYCLE_NAMES.get(code, "")
+
 
 def cycle_options_for_ui() -> list[dict[str, object]]:
     """产出对话框的循环清单（Req 8.5）：哪些能勾、不能勾的为什么。
@@ -308,7 +319,7 @@ def cycle_options_for_ui() -> list[dict[str, object]]:
             返回「全部支持」又会让导出全部落空。
     """
     from app.services.bulk_tab.manifest_builder import supported_cycles
-    from app.services.dashboard_aggregator_service import CYCLES, CYCLE_NAMES
+    from app.services.dashboard_aggregator_service import CYCLES
 
     enabled = set(supported_cycles())
     candidates = sorted(set(CYCLES) | enabled)
@@ -319,8 +330,8 @@ def cycle_options_for_ui() -> list[dict[str, object]]:
         out.append(
             {
                 "code": code,
-                # 驾驶舱同一份中文名；对话框原来自己拼「D - D 销售循环」，编码重复且与驾驶舱不一致
-                "name": CYCLE_NAMES.get(code, code),
+                # 驾驶舱同一份中文名（B 等驾驶舱没有的补在 _EXTRA_CYCLE_NAMES）；对话框原来自己拼「D - D 销售循环」
+                "name": cycle_display_name(code) or code,
                 "supported": is_supported,
                 "unsupportedReason": "" if is_supported else UNSUPPORTED_CYCLE_REASON,
             }

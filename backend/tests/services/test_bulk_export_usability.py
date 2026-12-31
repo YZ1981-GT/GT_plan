@@ -445,6 +445,7 @@ def test_cycle_options_cover_dashboard_cycles_and_flag_unsupported():
     from app.services.bulk_tab.manifest_builder import supported_cycles
     from app.services.bulk_tab.scenario_registry import (
         UNSUPPORTED_CYCLE_REASON,
+        cycle_display_name,
         cycle_options_for_ui,
     )
     from app.services.dashboard_aggregator_service import CYCLES, CYCLE_NAMES
@@ -460,7 +461,12 @@ def test_cycle_options_cover_dashboard_cycles_and_flag_unsupported():
 
     enabled = set(supported_cycles())
     for opt in options:
-        assert opt["name"] == CYCLE_NAMES.get(opt["code"], opt["code"])
+        # 驾驶舱有的循环用驾驶舱的名字；驾驶舱没有的（B）也得有中文名，不能显示成光秃秃的编码
+        assert opt["name"] == (cycle_display_name(opt["code"]) or opt["code"])
+        if opt["code"] in CYCLE_NAMES:
+            assert opt["name"] == CYCLE_NAMES[opt["code"]]
+        if opt["supported"]:
+            assert opt["name"] != opt["code"], f"可勾选的循环 {opt['code']} 没有中文名"
         assert opt["supported"] is (opt["code"] in enabled)
         if opt["supported"]:
             assert opt["unsupportedReason"] == ""

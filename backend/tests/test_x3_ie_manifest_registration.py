@@ -98,6 +98,9 @@ _PARTIAL_CYCLES: tuple[str, ...] = ("L", "M", "N")
 #: 控制组循环（`_ALL_CYCLES` 里非本 spec 新增的那五个）
 _CONTROL_CYCLES: tuple[str, ...] = ("d", "k", "f", "g", "h")
 
+#: 本 spec 之后追加到 `_ALL_CYCLES` 末尾的循环（b：B60-1 工时表进批量包，spec b60-bulk-package-b-cycle）
+_LATER_CYCLES: tuple[str, ...] = ("b",)
+
 #: manifest entry 允许出现的字段（任务 8.1 指定的七个，一个不多一个不少）
 _ENTRY_FIELDS: frozenset[str] = frozenset({
     "sheet_code",
@@ -432,11 +435,11 @@ def test_generator_all_cycles_derives_the_sixteen_import_export_segments(
 
 
 def test_generator_delta_versus_control_is_exactly_the_sixteen(expected, generated_all):
-    """零附带：`cycle='all'` 相对控制组 d+k+f+g+h 的 I/E 增量恰为这 16 张。"""
+    """零附带：`cycle='all'` 相对控制组 d+k+f+g+h（及其后登记的 b）的 I/E 增量恰为这 16 张。"""
     from scripts.acnr.generate_catalog import generate_catalog
 
     control: set[str] = set()
-    for cycle in _CONTROL_CYCLES:
+    for cycle in (*_CONTROL_CYCLES, *_LATER_CYCLES):
         catalog_data, _r, _b = generate_catalog(
             offline=True, registry_version=_FIXED_REGISTRY_VERSION, cycle=cycle
         )
@@ -454,9 +457,9 @@ def test_generator_delta_versus_control_is_exactly_the_sixteen(expected, generat
 
 
 def test_all_cycles_literal_includes_the_three_partial_cycles():
-    """结构判据（补充）：`_ALL_CYCLES` 恰好在既有五项后追加 l/m/n，次序不打乱。"""
+    """结构判据（补充）：`_ALL_CYCLES` 恰好在既有五项后追加 l/m/n，次序不打乱（其后才是后来登记的循环）。"""
     literal = all_cycles_literal()
-    assert literal == list(_CONTROL_CYCLES) + [c.lower() for c in _PARTIAL_CYCLES], literal
+    assert literal == list(_CONTROL_CYCLES) + [c.lower() for c in _PARTIAL_CYCLES] + list(_LATER_CYCLES), literal
     assert len(literal) == len(set(literal)), f"`_ALL_CYCLES` 有重复项：{literal}"
 
 

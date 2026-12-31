@@ -233,7 +233,8 @@ def generate_catalog(
     # 部分登记模式报告，不抄进真源（把未经核验的存量条目写进生成源 = 把错值锁成基线）。
     # 这三条加进来后，`cycle='all'` 的输出会比 committed catalog 多出这 16 条
     # import_export 段；差额由该 spec 任务 9.1 的 catalog 外科补丁抹平。
-    _ALL_CYCLES = ["d", "k", "f", "g", "h", "l", "m", "n"]
+    # b：B60-1 工时表进批量包（spec b60-bulk-package-b-cycle；B 循环只登记这一张，清单完整覆盖）
+    _ALL_CYCLES = ["d", "k", "f", "g", "h", "l", "m", "n", "b"]
 
     if cycle.lower() == "all":
         cycles_to_load = _ALL_CYCLES

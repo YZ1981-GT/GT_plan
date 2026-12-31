@@ -50,6 +50,9 @@ import app.services.bulk_tab._d_cycle_adapters  # noqa: F401
 # Task 8.1: 注册 K/F/G/H 循环 adapter，模块导入即注册
 import app.services.bulk_tab._kfgh_cycle_adapters  # noqa: F401
 
+# B 循环（B60-1 工时表，spec b60-bulk-package-b-cycle），模块导入即注册
+import app.services.bulk_tab._b_cycle_adapters  # noqa: F401
+
 __all__ = [
     "AdapterSpec",
     "AtomicityMode",

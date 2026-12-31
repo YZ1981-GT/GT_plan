@@ -38,8 +38,9 @@ _ACNR_DATA_DIR = _BACKEND_ROOT / "data" / "acnr"
 _CATALOG_PATH = _ACNR_DATA_DIR / "global_catalog.json"
 _MANIFEST_DIR = _ACNR_DATA_DIR / "sources"
 
-# 全量登记的循环（波 1: D, 波 2: K/F/G/H）—— Step 3 + Step 4 都跑
-_SUPPORTED_CYCLES = ["D", "K", "F", "G", "H"]
+# 全量登记的循环（波 1: D, 波 2: K/F/G/H；B 只有 B60-1 一张、清单完整覆盖，spec b60-bulk-package-b-cycle）
+# —— Step 3 + Step 4 都跑
+_SUPPORTED_CYCLES = ["D", "K", "F", "G", "H", "B"]
 
 # 部分登记的循环（spec x3-adjustment-entry-import-export 任务 8.2）。
 # 这三份 manifest 标了 `partial: true`：只登记本循环的 X-3 调整分录汇总表

@@ -35,6 +35,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._ie_prefix_shape_b import SHAPE_B_BY_DESIGN_PREFIXES
+
 _REPO = Path(__file__).resolve().parents[2]
 _REGISTRY_DIR = (
     _REPO / "audit-platform/frontend/src/components/workpaper/shared"
@@ -45,11 +47,9 @@ _ACTIONS = ("export-template", "export-data", "import-data")
 #: 已知的「非路径形态」前缀 —— registry 有登记，但三态路径一条都不可达。
 #:
 #: 它们的能力由 ``/api/{prefix}/*`` 形态的专属 router 提供（wp_id 走 body / Form），
-#: 故**禁止给它们挂 CycleImportExportDropdown**。前端守卫
-#: ``ieWiringIntegrity.spec.ts`` 的 ``NON_PATH_FORM_PREFIXES`` 与此清单双向锁死。
-#:
-#: 🔴 这个清单只许缩小，不许扩大：新增即意味着又有一个前缀的路径形态没注册。
-NON_PATH_FORM_PREFIXES: frozenset[str] = frozenset({"h5", "n4"})
+#: 故**禁止给它们挂 CycleImportExportDropdown**。前端守卫 ``ieWiringIntegrity.spec.ts`` 的 ``NON_PATH_FORM_PREFIXES`` 与此清单双向锁死。
+#: 🔴 h5 / n4 只许缩小、不许扩大（新增 = 又有前缀的路径形态没注册）；设计上就是形态 B 的前缀见 ``_ie_prefix_shape_b``，并进来同样禁挂 dropdown，但不计入上限。
+NON_PATH_FORM_PREFIXES: frozenset[str] = frozenset({"h5", "n4"}) | SHAPE_B_BY_DESIGN_PREFIXES
 
 #: 「sheet 无关」前缀 —— registry 声明了多个 sheet，但后端三端点**不接受 sheet 参数**，
 #: 语义是整表导出。
@@ -202,8 +202,8 @@ def test_reachability_snapshot_is_recorded() -> None:
     assert len(prefixes) >= 72, (
         f"registry 前缀数 {len(prefixes)} 少于基线 72 —— 覆盖面回退了"
     )
-    assert len(NON_PATH_FORM_PREFIXES) <= 2, (
-        f"非路径形态前缀增至 {len(NON_PATH_FORM_PREFIXES)} 个（基线 2）"
+    assert len(NON_PATH_FORM_PREFIXES - SHAPE_B_BY_DESIGN_PREFIXES) <= 2, (
+        f"非路径形态前缀增至 {sorted(NON_PATH_FORM_PREFIXES - SHAPE_B_BY_DESIGN_PREFIXES)}（基线 2）"
         " ⇒ 又有前缀的路径形态没注册，或有人拿清单当垃圾桶"
     )
 
