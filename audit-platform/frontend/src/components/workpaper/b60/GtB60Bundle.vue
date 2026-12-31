@@ -33,6 +33,7 @@ import GtEntrySyncCapabilityNotice from '../sync/GtEntrySyncCapabilityNotice.vue
 import WorkpaperSyncEditorHost from '../sync/WorkpaperSyncEditorHost.vue'
 import { B60_STRUCTURED_CODES } from './constants/subSheetSchemas'
 import { pickB60Tab } from './b60InitialTab'
+import { useB601HourBudgetIo } from './useB601HourBudgetIo'
 import { useWorkpaperVersionToolbar } from '../composables/useWorkpaperVersionToolbar'
 import { useWorkpaperReviewProvide } from '../composables/useWorkpaperReviewProvide'
 
@@ -217,6 +218,31 @@ const hourBudgetPanelRef = ref<{
   reload: () => Promise<void>
 } | null>(null)
 const syncEditorHostRef = ref<{ forceSave: () => Promise<{ operationId: string }> } | null>(null)
+
+// 🔴 这三个组件都在 `<el-tab-pane v-for>` 里：模板里写字符串 ref 会被 Vue 收集成**数组**，
+//    `x.value?.flushPendingSave()` 取到的是数组 ⇒ 抛「不是函数」或经两层 `?.` 静默不执行
+//    （浏览器实测：切在线编辑前面板落库、主册章节落库、有改动时强制保存都因此失效）。
+//    每个只在一个页签里渲染 ⇒ 用函数 ref 取单个实例；卸载时 Vue 以 null 调用，正好清掉。
+const setChapterEditorRef = (el: unknown) => { chapterEditorRef.value = el as typeof chapterEditorRef.value }
+const setHourBudgetPanelRef = (el: unknown) => { hourBudgetPanelRef.value = el as typeof hourBudgetPanelRef.value }
+const setSyncEditorHostRef = (el: unknown) => { syncEditorHostRef.value = el as typeof syncEditorHostRef.value }
+
+// ─── B60-1 工时表 Excel 导出导入（spec b60-hour-budget-excel-roundtrip）───
+// 工具栏的导出 / 导入只在 B60-1 页签生效，数据按 B60-1 自己的 wp_id 读写；其他页签取到 undefined，
+// 渲染器照旧走通用兜底。在线编辑模式下面板不在，导出按库里已保存的行。
+const b601ImportInput = ref<HTMLInputElement | null>(null)
+const b601Io = useB601HourBudgetIo({
+  wpId: b601WpId,
+  active: computed(() => activeTab.value === 'B60-1'),
+  readonly: () => !!props.readonly,
+  panel: hourBudgetPanelRef,
+  fileInput: b601ImportInput,
+})
+defineExpose({
+  get handleExportTemplate() { return b601Io.exposed('handleExportTemplate') },
+  get handleExportData() { return b601Io.exposed('handleExportData') },
+  get handleImportClick() { return b601Io.exposed('handleImportClick') },
+})
 
 const syncBridge = useWorkpaperSyncBridge({
   entryId: ref(B60_SYNC_ENTRY_ID),
@@ -466,6 +492,15 @@ onMounted(async () => {
 
 <template>
   <div class="gt-b60-bundle" v-loading="loading">
+    <!-- B60-1 工时表导入的文件选择（工具栏「导入」在 B60-1 页签时点它） -->
+    <input
+      ref="b601ImportInput"
+      type="file"
+      accept=".xlsx"
+      style="display: none"
+      data-testid="b601-import-input"
+      @change="b601Io.onFileChange"
+    />
     <!-- Empty state when no sub-workpapers generated -->
     <el-empty
       v-if="!loading && showEmptyState"
@@ -551,7 +586,7 @@ onMounted(async () => {
             <!-- 结构化主底稿（15 章 / 38 表 + SCOT+ 接 B50） -->
             <ErrorBoundary v-if="mainMode === 'html'">
               <GtB60MainDoc
-                ref="chapterEditorRef"
+                :ref="setChapterEditorRef"
                 :wp-id="props.wpId"
                 :project-id="props.projectId"
                 :readonly="props.readonly"
@@ -594,7 +629,7 @@ onMounted(async () => {
 
               <ErrorBoundary v-if="b601Mode === 'html'">
                 <GtB60HourBudgetPanel
-                  ref="hourBudgetPanelRef"
+                  :ref="setHourBudgetPanelRef"
                   :wp-id="b601WpId"
                   :project-id="props.projectId"
                   :readonly="props.readonly"
@@ -605,7 +640,7 @@ onMounted(async () => {
               <div v-else class="oo-container">
                 <WorkpaperSyncEditorHost
                   v-if="syncOoDescriptor"
-                  ref="syncEditorHostRef"
+                  :ref="setSyncEditorHostRef"
                   :descriptor="syncOoDescriptor"
                   :bridge="syncBridge"
                 />

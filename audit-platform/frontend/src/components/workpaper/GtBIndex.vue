@@ -81,6 +81,7 @@
     <!-- ─── B60 总体审计策略专属组件（章节结构化 + 子底稿双模式/结构化） ─── -->
     <GtB60Bundle
       v-if="isB60Series"
+      ref="b60BundleRef"
       :project-id="projectId"
       :wp-id="wpId"
       :sub-wp-id-map="b60SubWpIdMap"
@@ -310,6 +311,16 @@ onBeforeUnmount(() => {
     clearTimeout(saveTimer)
     saveTimer = null
   }
+})
+
+// ─── 工具栏导出 / 导入转给内嵌的 B60 整册（spec b60-hour-budget-excel-roundtrip）───
+// 整册只在「B60-1 工时表」页签给出函数；其他情况取到 undefined，渲染器走原有兜底。
+type B60BundleIo = Partial<Record<'handleExportTemplate' | 'handleExportData' | 'handleImportClick', () => unknown>>
+const b60BundleRef = ref<B60BundleIo | null>(null)
+defineExpose({
+  get handleExportTemplate() { return isB60Series.value ? b60BundleRef.value?.handleExportTemplate : undefined },
+  get handleExportData() { return isB60Series.value ? b60BundleRef.value?.handleExportData : undefined },
+  get handleImportClick() { return isB60Series.value ? b60BundleRef.value?.handleImportClick : undefined },
 })
 </script>
 
