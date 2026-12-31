@@ -16,6 +16,8 @@ export interface AccountHostInfo {
   host_wp_id: string | null
   host_wp_code: string | null
   sheet: string | null
+  /** 整册子底稿（B60-1）：转到整册主底稿后选中的整册页签；数据仍在子底稿名下（spec trim-review-retro-improvements R1） */
+  tab?: string | null
   blocked: boolean
   divergent: AccountHostDivergence[]
   message: string
@@ -28,7 +30,23 @@ export function hostRedirectTarget(to: RouteLocationNormalized, info: AccountHos
   if (!info?.host_wp_id || info.blocked || info.host_wp_id === String(to.params.wpId || '')) return null
   const query: Record<string, any> = { ...to.query }
   if (!query.sheet && info.sheet) query.sheet = info.sheet
+  // 整册页签用 `tab`，不用 `sheet`：`sheet` 是 render-config 页签名，整册页签编码在那里解析不到
+  if (!query.tab && info.tab) query.tab = info.tab
   return { name: 'WorkpaperEditor', params: { ...to.params, wpId: info.host_wp_id }, query, replace: true }
+}
+
+/** 转走时的提示：整册页签的数据仍在子底稿名下，同组件子底稿是同一套页签与数据 */
+export function redirectNotice(info: AccountHostInfo): { title: string; message: string } {
+  if (info.tab) {
+    return {
+      title: `已打开 ${info.host_wp_code} 整册的 ${info.tab} 页签`,
+      message: `${info.wp_code} 在 ${info.host_wp_code} 整册里编辑，数据仍存在 ${info.wp_code} 名下。`,
+    }
+  }
+  return {
+    title: `已打开科目主底稿 ${info.host_wp_code}`,
+    message: `${info.wp_code} 与 ${info.host_wp_code} 是同一套页签与数据，在主底稿里编辑。`,
+  }
 }
 
 function notify(type: 'info' | 'warning', title: string, message: string) {
@@ -55,7 +73,8 @@ export async function accountHostRedirect(to: RouteLocationNormalized): Promise<
   }
   const target = hostRedirectTarget(to, info)
   if (target) {
-    notify('info', `已打开科目主底稿 ${info!.host_wp_code}`, `${info!.wp_code} 与 ${info!.host_wp_code} 是同一套页签与数据，在主底稿里编辑。`)
+    const { title, message } = redirectNotice(info!)
+    notify('info', title, message)
     return target
   }
   if (info?.blocked) notify('warning', `${info.wp_code} 有未合并的数据`, divergenceText(info))

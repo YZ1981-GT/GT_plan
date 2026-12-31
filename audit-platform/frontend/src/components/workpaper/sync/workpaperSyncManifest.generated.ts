@@ -48,7 +48,7 @@ export interface WorkpaperSyncManifestEntry {
   hasBrowserEvidence: boolean
 }
 
-export const WORKPAPER_SYNC_MANIFEST_DIGEST = "8b8932a91c8c8f8d5de1c531bce3761c0504be52404a885a230db37925a05ea5"
+export const WORKPAPER_SYNC_MANIFEST_DIGEST = "3c16be28c4e576e7849043377d730c94304c248f7f28f09cdf998fda6b813f0f"
 
 export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "2845dfb3ae2e574a6a8175ef0828fc016be8e3d70e53cebbf9f4233f120dd07a"
 

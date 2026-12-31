@@ -1,0 +1,38 @@
+{
+  "reviewed_at": "2026-12-31",
+  "trigger": "spec trim-review-retro-improvements：GtB60Bundle.vue 脚本区加初始页签逻辑（读 ?tab=、选中后滚到页签栏），删掉 B60-1 页签里的「在主页面打开 →」按钮 ⇒ 两个同步挂点行号下移，工时表挂点模板节点序号 41→40，discovery.sourceDigest 变更",
+  "decision": "approved",
+  "approved_source_digest_before": "00cd3ea6490a59a9bbfe9855de782b59d9244a5103b0e8a669e4bedbb4e6ec85",
+  "approved_source_digest_after": "d0fcde1b91f4b38630b73961ff47d3c299cdb6b63eb96392b07061377d2bc9c7",
+  "base_commit": "0db680524",
+  "method": "在 HEAD 0db680524 + 本批的推送 worktree 里，内存把 approved 换成现算值后调 build_manifest()，与磁盘 manifest 逐 entry 全字段对拍（tmp_followup/review_digest_b60.py）",
+  "result": {
+    "entries": "197 -> 197",
+    "added": [],
+    "removed": [],
+    "stats_equal": true,
+    "capability_facts_changed": 0,
+    "changed_entries": [
+      {
+        "entry_id": "xlsx/b60/gt-b60-bundle",
+        "fields": ["mounts"]
+      }
+    ],
+    "changed_mounts": [
+      {
+        "component": "GtOnlyOfficeSheet",
+        "mount_id": "mount_6a171acf6064551f7f79（不变）",
+        "change": "行号 546-550 → 563-567；模板节点序号 29、页签名 sheet-name=\"B60\"、底稿 id :wp-id=\"props.wpId\" 均不变"
+      },
+      {
+        "component": "WorkpaperSyncEditorHost",
+        "mount_id": "mount_a33457a7879befc7168e → mount_be43ec9d6b37293bf354（由序号派生）",
+        "change": "行号 592-597 → 606-611；模板节点序号 41 → 40（同一页签里删掉了前面的按钮）；条件 v-if=\"syncOoDescriptor\" 不变"
+      }
+    ],
+    "old_mount_ids_referenced_by": [
+      "backend/data/workpaper_sync_entry_manifest.json（本次重生成）"
+    ]
+  },
+  "verdict": "零能力损失，可批准"
+}

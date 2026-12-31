@@ -1,5 +1,5 @@
 {
-  "baseline_digest": "c5bf1dccc0cdf916e92db18020f672617da034291a3e5723bf35552f6afe9e52",
+  "baseline_digest": "87c25c8605d3f8a3148b70f1a9792dfb0dd4041b48045263d877e290c6386090",
   "entries": [
     {
       "capability": null,
@@ -378,7 +378,7 @@
       ],
       "source_sha256": {
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
-        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue": "3ceaa4267b24512c0ac1ee50e5d2e465342bf00fb243834400f6d1b935e6af22",
+        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue": "1909a5fad10976756bb2bda8619dd68bb1c26d34bbab8e08875e48e06c197a30",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -386,7 +386,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
             "kind": "segmented_mode_switch",
-            "line": 488,
+            "line": 504,
             "snippet": "<el-segmented"
           }
         ],
@@ -9587,9 +9587,9 @@
       }
     }
   ],
-  "manifest_digest": "8b8932a91c8c8f8d5de1c531bce3761c0504be52404a885a230db37925a05ea5",
+  "manifest_digest": "3c16be28c4e576e7849043377d730c94304c248f7f28f09cdf998fda6b813f0f",
   "schema_version": 1,
-  "source_digest": "8a8a7776595b8a167bd4b12669c2409b31ec5dc12d81d9c0dc17d1db4718235e",
+  "source_digest": "6bbb98da3fea01716cdda883f095e554fa7f601af16701e6c4f6bcb8f9895f88",
   "stats": {
     "claimed_bidirectional_without_adapter_count": 0,
     "entry_count": 197,

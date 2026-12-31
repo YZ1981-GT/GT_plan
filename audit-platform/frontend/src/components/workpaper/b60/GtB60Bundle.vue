@@ -17,7 +17,8 @@
  * Spec: .kiro/specs/b60-dedicated-component/
  * Requirements: 1.1, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 12.1, 12.4
  */
-import { ref, computed, toRef, onMounted, defineAsyncComponent, provide } from 'vue'
+import { ref, computed, toRef, onMounted, defineAsyncComponent, provide, watch, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http from '@/utils/http'
 import ErrorBoundary from '@/components/ErrorBoundary.vue'
@@ -31,6 +32,7 @@ import { useEntrySyncReadiness } from '../sync/useEntrySyncReadiness'
 import GtEntrySyncCapabilityNotice from '../sync/GtEntrySyncCapabilityNotice.vue'
 import WorkpaperSyncEditorHost from '../sync/WorkpaperSyncEditorHost.vue'
 import { B60_STRUCTURED_CODES } from './constants/subSheetSchemas'
+import { pickB60Tab } from './b60InitialTab'
 import { useWorkpaperVersionToolbar } from '../composables/useWorkpaperVersionToolbar'
 import { useWorkpaperReviewProvide } from '../composables/useWorkpaperReviewProvide'
 
@@ -52,10 +54,6 @@ const props = defineProps<{
   year?: number
   /** 由父级（GtBIndex）从 cycle_workpapers 派生的 B60-* 子底稿 wp_id 映射 */
   subWpIdMap?: Record<string, string>
-}>()
-
-const emit = defineEmits<{
-  (e: 'navigate-sheet', sheetName: string): void
 }>()
 
 // ─── Version Trail ───
@@ -416,11 +414,29 @@ function isTabPendingGeneration(tab: B60TabDef): boolean {
 // 主底稿章节编辑器 + 结构化子底稿（持久化到主 B60 wp_id）恒可用，故 bundle 永不为空
 const showEmptyState = computed(() => false)
 
+// ─── 初始页签：打开 B60-1 等子底稿时路由守卫转到 B60 并带 `?tab=`（spec trim-review-retro-improvements R1）───
+// 同一请求值只选一次：页签可见性随适用性 / 子底稿映射加载后变化，选中后用户再切页签不被拉回。
+const route = useRoute()
+const bundleTabsRef = ref<any>(null)
+let appliedTab = ''
+function applyRequestedTab(): void {
+  const requested = route?.query?.tab
+  if (typeof requested !== 'string' || !requested || requested === appliedTab) return
+  const picked = pickB60Tab(requested, visibleTabs.value.map(t => t.id))
+  if (!picked) return
+  activeTab.value = picked
+  appliedTab = requested
+  // 页签栏在适用性矩阵下方、首屏外 ⇒ 选中后滚到页签栏，否则用户看到的仍是矩阵
+  void nextTick(() => bundleTabsRef.value?.$el?.scrollIntoView?.({ block: 'start' }))
+}
+watch(() => [route?.query?.tab, visibleTabs.value.length], applyRequestedTab)
+
 // ─── Tab click handler ───
 function handleTabClick(_tab: any): void {
   // 🔴 原实现：点 B60-1 Tab 就 `emit('navigate-sheet','B60-1')` 把用户弹去主页面 ——
-  //    受管 sheet 在 bundle 内根本不渲染，桥无处可接。现在 B60-1 在 Tab 内直接双模式，
-  //    跳转改为 Tab 里的显式按钮（用户主动点才走）。
+  //    受管 sheet 在 bundle 内根本不渲染，桥无处可接。现在 B60-1 在 Tab 内直接双模式。
+  //    Tab 里曾留一个「在主页面打开 →」按钮，跳去的是 B60 借用 B60-1 分类得到的工具栏页签（页签名与文件对不上，
+  //    恒显示「数据尚未导入」），已删除（spec trim-review-retro-improvements R2）。
 }
 
 // ─── Lifecycle ───
@@ -432,6 +448,7 @@ onMounted(async () => {
       loadRenderData(),
       loadChapterDefinitions(),
     ])
+    applyRequestedTab()
     // 🔴 这里曾调 `mainDual.checkOOHealth()` —— usePilotBridgeAdapter 没有该方法
     // （OO 健康探测已收归 bridge 的 materialize 协议，适配器刻意不做）。
     // 结果是 onMounted 抛 `mainDual.checkOOHealth is not a function`
@@ -494,7 +511,7 @@ onMounted(async () => {
       </el-card>
 
       <!-- ─── Tab Navigation ─── -->
-      <el-tabs v-model="activeTab" @tab-click="handleTabClick" class="gt-b60-bundle__tabs">
+      <el-tabs ref="bundleTabsRef" v-model="activeTab" @tab-click="handleTabClick" class="gt-b60-bundle__tabs">
         <el-tab-pane
           v-for="tab in visibleTabs"
           :key="tab.id"
@@ -573,9 +590,6 @@ onMounted(async () => {
                 <!-- 同上：B60-1 这块的原因也要讲（它是另一张底稿，readiness 另算） -->
                 <GtEntrySyncCapabilityNotice :entry-id="B60_SYNC_ENTRY_ID" :wp-id="b601WpId" />
                 <el-tag v-if="syncSwitching" type="info" size="small" effect="light">切换中…</el-tag>
-                <el-button size="small" @click="emit('navigate-sheet', 'B60-1')">
-                  在主页面打开 →
-                </el-button>
               </div>
 
               <ErrorBoundary v-if="b601Mode === 'html'">

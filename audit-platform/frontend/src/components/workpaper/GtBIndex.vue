@@ -78,13 +78,12 @@
       @navigate="handleNavigate"
     />
 
-    <!-- ─── B60 总体审计策略专属组件（章节结构化 + 子底稿双模式/结构化 + 工时表切页） ─── -->
+    <!-- ─── B60 总体审计策略专属组件（章节结构化 + 子底稿双模式/结构化） ─── -->
     <GtB60Bundle
       v-if="isB60Series"
       :project-id="projectId"
       :wp-id="wpId"
       :sub-wp-id-map="b60SubWpIdMap"
-      @navigate-sheet="handleB60Navigate"
     />
 
     <!-- ─── 底稿架构导航（流程图，取代表格式索引导航） ─── -->
@@ -237,15 +236,6 @@ const b60SubWpIdMap = computed<Record<string, string>>(() => {
   }
   return map
 })
-// 从 navigation_rows 提取工时表（B60-1）真实 sheet 名，供 GtB60Bundle 工时表切页
-const worktimeSheetName = computed<string>(() => {
-  const rows = props.htmlData?.navigation_rows ?? []
-  const hit = rows.find(
-    (r) => (r.index_ref || '').startsWith('B60-1') || String(r.content || '').includes('工时'),
-  )
-  return hit?.content || ''
-})
-
 // 编制信息折叠状态（默认展开）；收起时在标题栏显示概要
 const prepCollapsed = ref(false)
 // 索引号置于标题栏右上角常显（取代表内单独的索引号行）
@@ -288,15 +278,6 @@ watch(() => props.htmlData, () => {
 function handleNavigate(sheetName: string) {
   // 架构图节点点击 → 冒泡给父组件切换 sheet
   emit('jump-to-section', sheetName)
-}
-
-// GtB60Bundle 的工时表切页：B60-1 → 映射到 render-config 已渲染的真实工时表 sheet 名
-function handleB60Navigate(sheetName: string) {
-  if (sheetName && sheetName.startsWith('B60-1') && worktimeSheetName.value) {
-    handleNavigate(worktimeSheetName.value)
-  } else {
-    handleNavigate(sheetName)
-  }
 }
 
 function onCycleCardClick(wp: CycleWorkpaper) {

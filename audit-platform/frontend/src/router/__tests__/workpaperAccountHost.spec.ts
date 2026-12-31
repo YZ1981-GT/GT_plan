@@ -4,7 +4,7 @@ const { get, notify } = vi.hoisted(() => ({ get: vi.fn(), notify: vi.fn() }))
 vi.mock('@/utils/http', () => ({ default: { get } }))
 vi.mock('element-plus', () => ({ ElNotification: notify }))
 
-import { accountHostGuard, accountHostRedirect, divergenceText, hostRedirectTarget, type AccountHostInfo } from '../workpaperAccountHost'
+import { accountHostGuard, accountHostRedirect, divergenceText, hostRedirectTarget, redirectNotice, type AccountHostInfo } from '../workpaperAccountHost'
 
 const base: AccountHostInfo = {
   wp_id: 'sub', wp_code: 'D2-6', host_wp_id: 'main', host_wp_code: 'D2', sheet: '应收账款检查表D2-7',
@@ -45,6 +45,19 @@ describe('子编码底稿转科目主底稿（spec trim-refresh-sampling-defect-
     get.mockResolvedValueOnce({ data: blocked })
     expect(await accountHostRedirect(route())).toBe(true)
     expect(divergenceText(blocked)).toContain('D2-vc-current-rows（与主底稿不同）、D2-vc-post-rows（主底稿没有）')
+  })
+
+  it('整册子底稿：转到整册主底稿并带整册页签 tab，不带页签名；深链已带 tab 不覆盖（spec trim-review-retro-improvements R1）', () => {
+    const bundle: AccountHostInfo = { ...base, wp_id: 'b601', wp_code: 'B60-1', host_wp_id: 'b60', host_wp_code: 'B60',
+      sheet: null, tab: 'B60-1', message: '已打开 B60 整册的 B60-1 页签' }
+    expect(hostRedirectTarget(route({ params: { projectId: 'p', wpId: 'b601' } }), bundle)).toEqual({
+      name: 'WorkpaperEditor', params: { projectId: 'p', wpId: 'b60' }, query: { tab: 'B60-1' }, replace: true,
+    })
+    expect((hostRedirectTarget(route({ query: { tab: 'B60-3' } }), bundle) as any).query.tab).toBe('B60-3')
+    expect(redirectNotice(bundle)).toEqual({
+      title: '已打开 B60 整册的 B60-1 页签', message: 'B60-1 在 B60 整册里编辑，数据仍存在 B60-1 名下。',
+    })
+    expect(redirectNotice(base).title).toBe('已打开科目主底稿 D2')
   })
 
   it('同一底稿内切页签不查；其他页面不查', async () => {

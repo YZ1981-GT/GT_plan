@@ -1015,9 +1015,9 @@
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 17,
-            "endLine": 550,
+            "endLine": 567,
             "startColumn": 15,
-            "startLine": 546
+            "startLine": 563
           },
           "templateNodeOrdinal": 29,
           "wpExpression": ":wp-id=\"props.wpId\""
@@ -1063,18 +1063,18 @@
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_a33457a7879befc7168e",
+          "mountId": "mount_be43ec9d6b37293bf354",
           "needsOverlayRule": false,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 19,
-            "endLine": 597,
+            "endLine": 611,
             "startColumn": 17,
-            "startLine": 592
+            "startLine": 606
           },
-          "templateNodeOrdinal": 41,
+          "templateNodeOrdinal": 40,
           "wpExpression": null
         }
       ],
@@ -36765,11 +36765,11 @@
       }
     }
   ],
-  "manifest_digest": "8b8932a91c8c8f8d5de1c531bce3761c0504be52404a885a230db37925a05ea5",
-  "overlay_digest": "70cbc89de28bd751ea6dc304b86ab0f219aacd190c14f411b1f2118ec42687e2",
+  "manifest_digest": "3c16be28c4e576e7849043377d730c94304c248f7f28f09cdf998fda6b813f0f",
+  "overlay_digest": "dd8adcee589af3293de0f0e6026ec5d75c59552f35dafbfa21695b21f5422269",
   "profile_source_digest": "cafeb1ee880093e953e846b0e7b2e9b14c294dbf4304f3daab2c414852321dbc",
   "schema_version": 1,
-  "source_digest": "00cd3ea6490a59a9bbfe9855de782b59d9244a5103b0e8a669e4bedbb4e6ec85",
+  "source_digest": "d0fcde1b91f4b38630b73961ff47d3c299cdb6b63eb96392b07061377d2bc9c7",
   "stats": {
     "by_component": {
       "GtOnlyOfficeSheet": 224,
