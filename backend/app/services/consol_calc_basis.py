@@ -816,7 +816,7 @@ from app.services.consol_calc_basis_trial import (  # noqa: E402,F401
 
 # ──────────── 伴生 re-export（连库装载与诊断；置底避免循环导入） ────────────
 # 拆分见 consol_calc_basis_io.py（spec 合并模块改进批 #5b）：调用方 import 路径不变。
-from app.services import consol_calc_basis_io as _calc_io  # noqa: E402
+# 伴生函数用到的本模块名字在其函数体里按需 import，这里不再往伴生 globals 注入。
 from app.services.consol_calc_basis_io import (  # noqa: E402,F401  伴生：连库装载与诊断（re-export）
     _STATUS_TEXT,
     account_options,
@@ -827,21 +827,3 @@ from app.services.consol_calc_basis_io import (  # noqa: E402,F401  伴生：连
     load_tree_entries,
     orphan_diagnostics,
 )
-# 伴生函数体引用的宿主纯函数/类型：此刻主模块已初始化完毕，显式注入其 globals（循环导入安全）。
-_calc_io.TbRow = TbRow  # noqa: E402
-_calc_io.EntryRecord = EntryRecord  # noqa: E402
-_calc_io.OrphanEntry = OrphanEntry  # noqa: E402
-_calc_io.CalcBasis = CalcBasis  # noqa: E402
-_calc_io._canonical_tb_rows = _canonical_tb_rows  # noqa: E402
-_calc_io._entry_sort_key = _entry_sort_key  # noqa: E402
-_calc_io._enum_value = _enum_value  # noqa: E402
-_calc_io.account_sign = account_sign  # noqa: E402
-_calc_io.attribute_entries = attribute_entries  # noqa: E402
-_calc_io.attribute_entry = attribute_entry  # noqa: E402
-_calc_io.data_leaves = data_leaves  # noqa: E402
-_calc_io.index_tree = index_tree  # noqa: E402
-_calc_io.records_from_entries = records_from_entries  # noqa: E402
-_calc_io.node_values = node_values  # noqa: E402
-_calc_io.iter_nodes = iter_nodes  # noqa: E402
-_calc_io.load_calc_basis = load_calc_basis  # noqa: E402
-_calc_io.build_tree = build_tree  # noqa: E402

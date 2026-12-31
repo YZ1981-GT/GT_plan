@@ -40,7 +40,7 @@ class TestRollbackPermission:
     @pytest.mark.asyncio
     async def test_auditor_cannot_rollback(self):
         """Router-level permission check: auditor role → 403."""
-        from app.routers.version_trail import _ROLLBACK_ALLOWED_ROLES, rollback_version
+        from app.routers.version_trail import rollback_version
 
         user = _make_user(role="auditor")
         pid = uuid.uuid4()

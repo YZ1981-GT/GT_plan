@@ -1,14 +1,17 @@
 """合并计算口径的连库装载与诊断（从 consol_calc_basis 拆出，spec 合并模块改进批 #5b）。
 
-宿主 ``consol_calc_basis`` re-export 这些名字，调用方 import 路径不变。
-本模块从宿主 import 纯函数/类型（宿主不 import 本模块，无环）。
+宿主 ``consol_calc_basis`` 在文件末尾 re-export 这些名字，调用方 import 路径不变。
+
+宿主 import 本模块，本模块又要用宿主的纯函数 / 类型 ⇒ 不能在顶部 import 宿主（环）。
+类型注解走 ``TYPE_CHECKING``；运行时用到的宿主名字在函数体里按需 import —— 函数只在
+调用期执行，那时宿主早已初始化完毕。不再由宿主往本模块 globals 注入名字：注入让单独
+import 本模块后调用即 NameError，ruff 也看不到这些名字（F821 17 条）。
 """
 from __future__ import annotations
 
-import itertools
 from collections.abc import Iterable
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -17,24 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.audit_platform_models import TrialBalance
 from app.models.consolidation_models import EliminationEntry, ReviewStatusEnum
 from app.services.consol_group_tree import TreeNode, Diagnostic
-from app.services.ledger_import.direction_resolver import resolve_account_direction  # noqa: F401  语义占位（与宿主同源）
 
-# 宿主（consol_calc_basis）纯函数/类型不在此 import：宿主尾部 re-export 本模块时把
-# 它们注入本模块 globals（见宿主文件末尾），双向 import 环由此消除。
-
-
-def _host_ref(name: str):  # noqa: ANN001, ANN202
-    """宿主名字延迟解析（主模块 import 本模块时自身尚未初始化完，避免环）。"""
-    import importlib
-    return getattr(importlib.import_module('app.services.consol_calc_basis'), name)
-
-
-def __getattr__(name: str):
-    """模块级懒解析：函数体内引用的宿主纯函数/类型在调用期从宿主取（循环导入安全）。"""
-    try:
-        return _host_ref(name)
-    except AttributeError:
-        raise AttributeError(f'module {__name__!r} has no attribute {name!r}') from None
+if TYPE_CHECKING:
+    from app.services.consol_calc_basis import EntryRecord, OrphanEntry, TbRow
 
 
 ZERO = Decimal('0')
@@ -74,6 +62,13 @@ def account_options(tree: TreeNode, tb_rows: Iterable[TbRow], entries: Iterable[
     所以面板里看到的「借方性质 / 贷方性质」就是金额归一用的方向。按科目码排序。
     """
     from app.services.account_chart_service import _infer_category
+    from app.services.consol_calc_basis import (
+        _canonical_tb_rows,
+        _entry_sort_key,
+        _enum_value,
+        account_sign,
+        data_leaves,
+    )
 
     names: dict[str, str] = {}
     categories: dict[str, Any] = {}
@@ -115,6 +110,8 @@ def account_options(tree: TreeNode, tb_rows: Iterable[TbRow], entries: Iterable[
 
 async def load_tb_rows(db: AsyncSession, project_ids: Iterable[UUID], year: int) -> list[TbRow]:
     """数据叶子单体项目的审定数（``audited_amount``，未删，按标准科目码）。"""
+    from app.services.consol_calc_basis import TbRow
+
     ids = sorted(set(project_ids), key=str)
     if not ids:
         return []
@@ -139,6 +136,8 @@ async def load_tree_entries(
     db: AsyncSession, tree: TreeNode, year: int, *, approved_only: bool = True,
 ) -> list[EliminationEntry]:
     """树内全部合并节点的合并项目在该年度的分录（未删；默认只取已审批，需求 6.3）。"""
+    from app.services.consol_calc_basis import index_tree
+
     consol_ids = sorted(index_tree(tree).consol_by_project, key=str)
     if not consol_ids:
         return []
@@ -160,6 +159,13 @@ async def load_orphan_diagnostics(db: AsyncSession, tree: TreeNode, year: int) -
     与重算同一归属函数；已审批的就是重算里没计入的那批。草稿等未审批分录也列出 —— 它们的归属节点
     已不在树上，差额面板里找不到，不提示就只能等提交审批时被拦。
     """
+    from app.services.consol_calc_basis import (
+        _enum_value,
+        attribute_entries,
+        index_tree,
+        records_from_entries,
+    )
+
     entries = await load_tree_entries(db, tree, year, approved_only=False)
     statuses = {e.id: _enum_value(e.review_status) for e in entries}
     records, invalid = records_from_entries(entries)
@@ -169,6 +175,8 @@ async def load_orphan_diagnostics(db: AsyncSession, tree: TreeNode, year: int) -
 
 async def load_account_options(db: AsyncSession, tree: TreeNode, year: int) -> list[dict]:
     """差额录入可选科目：数据叶子试算表 + 本树全部未删分录（明细行无法识别的分录不提供科目）。"""
+    from app.services.consol_calc_basis import data_leaves, records_from_entries
+
     leaves = data_leaves(tree)
     tb_rows = await load_tb_rows(db, (n.project_id for n in leaves if n.project_id is not None), year)
     records, _invalid = records_from_entries(await load_tree_entries(db, tree, year, approved_only=False))
