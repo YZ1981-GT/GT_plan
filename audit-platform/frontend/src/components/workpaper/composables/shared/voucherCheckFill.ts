@@ -5,7 +5,7 @@
  * 抽凭引擎回填、「从序时账挂入导入」、撤销抽凭都经这里改宿主的凭证检查行：
  *
  * - 行元数据收在一个键 `_gt`：凭证键 vk、分录指纹 lfp、阶段 ph、批次 b、来源 src、配对状态 pr、
- *   展开时的对方科目 cp、存续核对 sv、选取原因 why。宿主解析 / 保存时经 `withRowMeta` 透传，不认识也不丢。
+ *   展开时的对方科目 cp、存续核对 sv、选取原因 why、内容字段哈希 ch。宿主解析 / 保存时经 `withRowMeta` 透传，不认识也不丢。
  * - 两种回填模式：「追加」按分录指纹去重（已在表里的分录保留原行全部内容，来源记为两者）；
  *   「替换本阶段抽凭行」只删同阶段、来源只有抽凭的行，其中已填内容的行先确认。旧的「合并」按追加。
  * - 没有 `_gt` 的旧行视为来源手工、阶段未标；凭证号 + 日期 + 金额都相同即视为同一分录：不再插入，
@@ -83,6 +83,11 @@ export interface VoucherRowMeta {
   ai?: Record<string, AiSuggestion>
   /** 采纳记录。任务 6 才写入；这里只透传，没有就不带这个键 */
   ai_adopt?: Record<string, AiAdopt>
+  /**
+   * 内容字段短哈希（后端一键抽凭写入时记，spec voucher-sampling-batch-hardening ADR-2）：字段路径 → 8 位哈希。
+   * 按批撤销、重抽据此认出用户改过的行；页面只透传，不读不改。没有就不带这个键
+   */
+  ch?: Record<string, string>
 }
 
 export interface AiSuggestion {
@@ -149,6 +154,16 @@ const SOURCES: ReadonlySet<string> = new Set(['engine', 'attach', 'manual'])
 const STATUSES: ReadonlySet<string> = new Set(['paired', 'multi', 'large', 'unknown_side'])
 const SURVIVAL_STATUSES: ReadonlySet<string> = new Set(['unchanged', 'modified', 'renumbered', 'deleted'])
 const AI_VERDICTS: ReadonlySet<string> = new Set(['yes', 'no', 'unknown', 'fill'])
+
+/** `_gt.ch`：只留「字符串 → 字符串」的项；空对象当没有 */
+function readDigest(raw: unknown): VoucherRowMeta['ch'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof value === 'string' && value) out[key] = value
+  }
+  return Object.keys(out).length ? out : undefined
+}
 
 function readAi(raw: unknown): VoucherRowMeta['ai'] {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
@@ -326,6 +341,7 @@ export function metaOf(row: unknown): VoucherRowMeta | null {
   const src = Array.isArray(raw.src) ? raw.src.filter((s): s is RowSource => SOURCES.has(String(s))) : []
   const ai = readAi(raw.ai)
   const aiAdopt = readAiAdopt(raw.ai_adopt)
+  const digest = readDigest(raw.ch)
   return {
     vk: typeof raw.vk === 'string' ? raw.vk : null,
     lfp: typeof raw.lfp === 'string' ? raw.lfp : null,
@@ -339,6 +355,7 @@ export function metaOf(row: unknown): VoucherRowMeta | null {
     ...(typeof raw.why === 'string' && raw.why.trim() ? { why: raw.why.trim() } : {}),
     ...(ai ? { ai } : {}),
     ...(aiAdopt ? { ai_adopt: aiAdopt } : {}),
+    ...(digest ? { ch: digest } : {}),
   }
 }
 

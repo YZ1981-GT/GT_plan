@@ -47,6 +47,11 @@
           @update:model-value="(v: number | undefined) => set('key_top_n', v ?? 0)" />
       </label>
     </template>
+    <label v-if="showClosing" class="plan-field" data-testid="batch-plan-closing">
+      <span>排除结转损益凭证</span>
+      <el-switch :model-value="modelValue.exclude_closing === true" size="small" :disabled="disabled"
+        @update:model-value="(v: string | number | boolean) => set('exclude_closing', !!v)" />
+    </label>
     <label class="plan-field">
       <span>随机种子</span>
       <el-input-number :model-value="modelValue.seed ?? undefined" :min="0" :max="2147483646" :controls="false"
@@ -111,6 +116,8 @@ const emit = defineEmits<{ (e: 'update:modelValue', value: PlanDraft): void }>()
 const walkthrough = computed(() => isWalkthrough(props.target))
 const sideFixed = computed(() => isSideFixed(props.target))
 const cutoff = computed(() => props.modelValue.cutoff)
+/** 损益类非截止表（后端 rule.closing_default）才给开关；截止表用截止区里那一个。 */
+const showClosing = computed(() => !cutoff.value && props.target.rule?.closing_default === true)
 const lastPlan = computed(() => !!props.target.last_plan)
 
 function set<K extends keyof PlanDraft>(key: K, value: PlanDraft[K]) {

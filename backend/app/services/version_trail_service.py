@@ -38,6 +38,10 @@ logger = logging.getLogger(__name__)
 _MAX_DATA_SIZE_BYTES = 2 * 1024 * 1024
 # 每底稿最多保留最近 N 个版本（含手动/自动），避免 checklist 快照膨胀
 _MAX_SNAPSHOTS_PER_WORKPAPER = 5
+# 内容与上一份相同就不新建的类型
+_DEDUP_TYPES = frozenset({"auto", "auto_sampling"})
+# 超过份数时先删的自动类（手工 / 签字 / 状态变更 / 回滚留得更久）
+_AUTO_TYPES = ("auto", "auto_sampling", "auto_import")
 
 
 # ─── Pydantic Models ──────────────────────────────────────────────────────────
@@ -199,7 +203,8 @@ class VersionTrailService:
                     change_summary = diff.summary
                     # 编辑后自动快照内容与上一份相同（保存失败、改了又改回）就不再建：
                     # 每张底稿只留 5 份，空快照会把真正的旧版本挤掉（spec page-4xx-and-open-without-write R4.5）
-                    if snapshot_type == "auto" and not (diff.added or diff.deleted or diff.modified):
+                    # 抽凭写前快照同理（预检后再确认、撤销后重抽时内容常与上一份相同，spec voucher-sampling-batch-hardening R3.3）
+                    if snapshot_type in _DEDUP_TYPES and not (diff.added or diff.deleted or diff.modified):
                         return SnapshotMeta(
                             id=prev_row["id"],
                             snapshot_type=prev_row["snapshot_type"],
@@ -675,7 +680,8 @@ class VersionTrailService:
     ) -> int:
         """生命周期管理：仅保留最近 max_snapshots 个版本（按 created_at）。
 
-        创建前若已达上限，删除最旧记录腾出空位（不区分 manual/auto）。
+        创建前若已达上限，先删最旧的自动类快照（auto / auto_sampling / auto_import），不够再删其他最旧的：
+        一次一键抽凭会连续建自动快照，不先删自动类会把手工 / 签字版本挤掉（spec voucher-sampling-batch-hardening R3.2）。
         返回被清理的数量。
         """
         count_query = sa.text(
@@ -697,12 +703,13 @@ class VersionTrailService:
             "WHERE id IN ("
             "  SELECT id FROM workpaper_snapshots "
             "  WHERE workpaper_id = :workpaper_id "
-            "  ORDER BY created_at ASC "
+            "  ORDER BY CASE WHEN snapshot_type IN (:a0, :a1, :a2) THEN 0 ELSE 1 END, created_at ASC "
             "  LIMIT :excess"
             ")"
         )
         await db.execute(
-            delete_query, {"workpaper_id": workpaper_id, "excess": excess}
+            delete_query, {"workpaper_id": workpaper_id, "excess": excess,
+                           **{f"a{i}": t for i, t in enumerate(_AUTO_TYPES)}}
         )
         await db.flush()
 

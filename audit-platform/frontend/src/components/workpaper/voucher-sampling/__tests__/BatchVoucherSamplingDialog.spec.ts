@@ -4,7 +4,7 @@ import BatchVoucherSamplingDialog from '../BatchVoucherSamplingDialog.vue'
 
 const { post, success, warning, confirm } = vi.hoisted(() => ({ post: vi.fn(), success: vi.fn(), warning: vi.fn(), confirm: vi.fn() }))
 const { get, subscribe, cancel, retry } = vi.hoisted(() => ({ get: vi.fn(), subscribe: vi.fn(), cancel: vi.fn(), retry: vi.fn() }))
-const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+const { push, open } = vi.hoisted(() => ({ push: vi.fn(), open: vi.fn() }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/utils/http', () => ({ default: { post, get } }))
 vi.mock('@/services/platformJobs', () => ({
@@ -18,6 +18,7 @@ vi.mock('element-plus', () => ({ ElMessage: { success, warning }, ElMessageBox: 
 vi.mock('../VoucherSamplingLedgerDialog.vue', () => ({ default: {} }))
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.stubGlobal('open', open)
   get.mockResolvedValue({ data: { targets: [] } })
 })
 
@@ -162,9 +163,9 @@ it('目标列表区分未映射与无本级明细账，给修正入口，未预�
   expect(state.canSelect(state.targets[1])).toBe(false)
   expect(state.canSelect(state.targets[2])).toBe(false)
   state.goFix(state.targets[1].actions[0])
-  expect(push).toHaveBeenCalledWith('/projects/p/mapping')
+  expect(open).toHaveBeenCalledWith('/projects/p/mapping', '_blank', 'noopener')
   state.goFix(state.targets[2].actions[0])
-  expect(push).toHaveBeenCalledWith('/projects/p/ledger-import')
+  expect(open).toHaveBeenCalledWith('/projects/p/ledger-import', '_blank', 'noopener')
   w.unmount()
 })
 

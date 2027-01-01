@@ -115,18 +115,29 @@ def _first_amount(row: dict, keys: tuple[str, ...]) -> Decimal:
     return Decimal("0")
 
 
+#: 以 check 开头但不是核对结果的字段：K10 的检查项名称与检查金额（引擎写入即非空）
+_CHECK_LABEL_KEYS = frozenset({"checkItem", "checkAmount"})
+
+
+def _marked(value: Any) -> bool:
+    """核对栏有没有标记：列表 / 对象看里面任一项（D3、D7 的 checkItems 缺省是五个 false）。"""
+    if isinstance(value, dict):
+        return any(_marked(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_marked(item) for item in value)
+    if isinstance(value, str):
+        return bool(value.strip())
+    return value not in (None, False, 0)
+
+
 def is_checked(row: dict) -> bool:
     """有勾选、核对栏有值或写了结论（「待核实」不算）。一键抽凭写入的行这几项都是空的。"""
-    checks = row.get("checks")
-    if isinstance(checks, dict):
-        checks = list(checks.values())
-    if isinstance(checks, list) and any(bool(item) for item in checks):
-        return True
     for key, value in row.items():
-        if key == "checks" or not (key.startswith("check") or key.endswith("Check")):
+        if key in _CHECK_LABEL_KEYS:
             continue
-        if value not in (None, "", False):
-            return True
+        if key == "checks" or key.startswith("check") or key.endswith("Check"):
+            if _marked(value):
+                return True
     return norm_text(row.get("conclusion")) not in _UNSET_CONCLUSIONS
 
 

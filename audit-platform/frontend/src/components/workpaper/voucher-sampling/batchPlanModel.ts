@@ -29,12 +29,14 @@ export interface PlanDraft {
   key_top_n: number
   /** null = 每次随机 */
   seed: number | null
+  /** 非截止表是否排除结转损益凭证；null = 按科目默认（后端 closing_default） */
+  exclude_closing: boolean | null
   cutoff: CutoffDraft | null
 }
 
 export interface PlanTarget {
   item_id: string
-  rule?: { kind: string; label: string } | null
+  rule?: { kind: string; label: string; closing_default?: boolean } | null
   defaults?: Record<string, any> | null
   last_plan?: Record<string, any> | null
   cutoff_params?: Record<string, any> | null
@@ -92,8 +94,17 @@ export function draftFromTarget(t: PlanTarget): PlanDraft {
     key_cap: num(pick('key_cap'), FALLBACK.key_cap),
     key_top_n: num(pick('key_top_n'), FALLBACK.key_top_n),
     seed: null,
+    exclude_closing: closingDraft(t, last),
     cutoff: isCutoff(t) ? cutoffDraft(t) : null,
   }
+}
+
+/** 非截止表的结转开关：上次确认的 plan 优先，否则用规则默认。截止表走 cutoff.exclude_closing。 */
+function closingDraft(t: PlanTarget, last: Record<string, any>): boolean | null {
+  if (isCutoff(t)) return null
+  if (typeof last.exclude_closing === 'boolean') return last.exclude_closing
+  const def = t.defaults?.exclude_closing
+  return typeof def === 'boolean' ? def : null
 }
 
 export const hasLastPlan = (t: PlanTarget) => !!t.last_plan && typeof t.last_plan === 'object'
@@ -105,7 +116,7 @@ function cutoffChanged(a: CutoffDraft | null, b: CutoffDraft | null): boolean {
 
 /** 参数是否与基线不同（基线 = 打开弹窗时的草稿）；用来判断改了哪张表。 */
 export function draftChanged(a: PlanDraft, b: PlanDraft): boolean {
-  return (['method', 'risk', 'sample_size', 'key_ratio', 'key_cap', 'key_top_n', 'seed'] as const)
+  return (['method', 'risk', 'sample_size', 'key_ratio', 'key_cap', 'key_top_n', 'seed', 'exclude_closing'] as const)
     .some(key => a[key] !== b[key]) || cutoffChanged(a.cutoff, b.cutoff)
 }
 
@@ -129,6 +140,10 @@ export function buildPlan(
     plan.sample_size = draft.sample_size
   }
   if (mode === 'rule' && scale !== '1') plan.scale = scale
+  if (!isCutoff(t) && draft.exclude_closing != null
+      && (mode === 'custom' || draft.exclude_closing !== baseline.exclude_closing)) {
+    plan.exclude_closing = draft.exclude_closing
+  }
   if (draft.cutoff && baseline.cutoff && cutoffChanged(draft.cutoff, baseline.cutoff)) {
     const c = draft.cutoff
     const cutoff: Record<string, unknown> = {
@@ -160,6 +175,10 @@ export function planSummary(t: PlanTarget, draft: PlanDraft, mode: SamplingMode)
   if (c) {
     parts.push(`截止 ${c.cutoff_date || '项目期末'} 前 ${c.days_before} 天 / 后 ${c.days_after} 天`
       + ` · 取${SIDE_LABELS[c.window_side]}${c.exclude_closing ? ' · 排除结转' : ''}`)
+  } else if (draft.exclude_closing === true) {
+    parts.push('排除结转')
+  } else if (draft.exclude_closing === false) {
+    parts.push('含结转凭证')
   }
   return parts.join('；')
 }

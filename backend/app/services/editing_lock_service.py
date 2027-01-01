@@ -369,6 +369,36 @@ async def find_blocking_lock(
     return None
 
 
+async def find_active_lock(
+    db: AsyncSession, resource_type: str, resource_id: str
+) -> EditingLock | None:
+    """该资源上任何人持有的有效锁（含请求人自己的其他窗口）；没有返回 None。只读查询。
+
+    后台任务改写内容前用：页面打开着就会拿写前版本保存，被判冲突后未保存的修改要重做，
+    所以不分持锁人，一律先不写（spec voucher-sampling-batch-hardening R9）。
+    """
+    stmt = (
+        select(EditingLock)
+        .where(
+            EditingLock.resource_type == resource_type,
+            EditingLock.resource_id == resource_id,
+            EditingLock.released_at.is_(None),
+            EditingLock.heartbeat_at >= _expiry_threshold(),
+        )
+        .order_by(EditingLock.heartbeat_at.desc())
+        .limit(1)
+    )
+    return (await db.execute(stmt)).scalars().first()
+
+
+def lock_holder_text(lock: EditingLock) -> str:
+    """「张三（最后活动 14:05）」；没有姓名时写「有人」。"""
+    who = (getattr(lock, "holder_name", None) or "").strip() or "有人"
+    beat = getattr(lock, "heartbeat_at", None)
+    when = beat.astimezone().strftime("%H:%M") if isinstance(beat, datetime) else ""
+    return f"{who}（最后活动 {when}）" if when else who
+
+
 async def get_active_locks(
     db: AsyncSession,
     resource_type: str | None = None,

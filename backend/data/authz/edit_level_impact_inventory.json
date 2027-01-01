@@ -16560,6 +16560,28 @@
     },
     {
       "conditional": false,
+      "domain": "unregistered",
+      "endpoints": [],
+      "file": "app/routers/voucher_sampling_batch.py",
+      "form": "authorize_wp_edit",
+      "function": "_process_target",
+      "gate_internal": null,
+      "in_note_coverage": false,
+      "level": "edit",
+      "ordinal": 1,
+      "overlays": {
+        "consol_lock": false,
+        "global_capability": "WORKPAPER_WRITE",
+        "global_role_bypass": [
+          "admin",
+          "partner"
+        ],
+        "operations": []
+      },
+      "via_helper": null
+    },
+    {
+      "conditional": false,
       "domain": "workpaper",
       "endpoints": [
         "POST /api/projects/{pid}/sampling/batch-jobs/{job_id}/confirm"
@@ -16620,32 +16642,6 @@
         "operations": []
       },
       "via_helper": null
-    },
-    {
-      "conditional": false,
-      "domain": "workpaper",
-      "endpoints": [
-        "POST /api/projects/{pid}/sampling/batch-run"
-      ],
-      "file": "app/routers/voucher_sampling_batch.py",
-      "form": "authorize_wp_edit",
-      "function": "run_batch_target",
-      "gate_internal": null,
-      "in_note_coverage": false,
-      "level": "edit",
-      "ordinal": 1,
-      "overlays": {
-        "consol_lock": false,
-        "global_capability": "WORKPAPER_WRITE",
-        "global_role_bypass": [
-          "admin",
-          "partner"
-        ],
-        "operations": []
-      },
-      "via_helper": [
-        "_process_target"
-      ]
     },
     {
       "conditional": false,
@@ -21916,19 +21912,19 @@
     "unregistered": {
       "direct_comparisons": 10,
       "endpoints": 0,
-      "files": 31,
-      "gate_points": 38
+      "files": 32,
+      "gate_points": 39
     },
     "workpaper": {
       "direct_comparisons": 0,
-      "endpoints": 242,
+      "endpoints": 241,
       "files": 73,
-      "gate_points": 249
+      "gate_points": 248
     }
   },
   "totals": {
     "direct_comparisons": 11,
-    "endpoints": 957,
+    "endpoints": 956,
     "files": 275,
     "gate_points": 1025
   }

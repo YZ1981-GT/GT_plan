@@ -31,85 +31,22 @@ from app.models.dataset_models import DatasetStatus, LedgerDataset
 from app.routers import voucher_sampling_batch as batch
 from app.services import voucher_sampling_batch_plan as bp
 from app.services.ledger_sampling_service import _ledger_row_to_item, enrich_voucher_context
-from app.services.voucher_sampling_batch import BATCH_TARGETS, select_samples, target_by_item
+from app.services.voucher_sampling_batch import target_by_item
 from app.services.voucher_sampling_plan import SamplingPlan
 from tests import test_voucher_sampling_plan as plan_t
+from tests._voucher_batch_no_lock import no_editing_lock  # noqa: F401
 
 SQLiteTypeCompiler.visit_JSONB = SQLiteTypeCompiler.visit_JSON
 
 PID = uuid.uuid4()
 WP = uuid.uuid4()
 END = date(2025, 12, 31)
-# 任务 1 才把方向写进 side 的两张表：统一笔数方式下样本按设计改变，不参与「与改前一致」
-SIDE_FIXED_IN_TASK1 = {"F2-33-rows", "F2-34-rows"}
 
 
-# ─── 统一笔数：与改前一致 ────────────────────────────────────────────────────
-
-
-def _legacy_filters(target, codes, end, *, post=False):
-    """改前 `_process_target` 用的序时账条件（冻结副本，HEAD 的 extract_filters）。"""
-    filters = {"account_codes": list(codes)}
-    if target.side in ("debit", "credit"):
-        filters["direction_filter"] = target.side
-    if (post or target.period == "post") and end is not None:
-        filters["date_from"] = (end + timedelta(days=1)).isoformat()
-        filters["date_to"] = (end + timedelta(days=90)).isoformat()
-    return filters
-
-
-def _fake_extract(seed: int, calls: list, tags: list | None = None):
-    """同条件同种子出同一批样本（模拟 voucher_extract 的可重现性），跨期、借贷都有。
-
-    ``cutoff_item_id``（截止表另排除页面截止已抽，任务 7）只影响已抽排除、不是取数条件：单独记进 ``tags``。
-    """
-    async def extract(filters, mode):
-        filters = dict(filters)
-        tag = filters.pop("cutoff_item_id", None)
-        if tags is not None:
-            tags.append(tag)
-        calls.append((json.dumps(filters, sort_keys=True), mode))
-        rng = random.Random(f"{seed}|{json.dumps(filters, sort_keys=True)}|{mode}")
-        items = []
-        for n in range(6):
-            day = END + timedelta(days=rng.randint(-40, 40))
-            credit = rng.random() < 0.5
-            amount = str(rng.randint(1, 9999))
-            items.append({"voucher_date": day.isoformat(), "voucher_no": f"记-{n}", "line_fp": f"fp-{rng.random()}",
-                          "debit_amount": None if credit else amount, "credit_amount": amount if credit else None})
-        items.append(dict(items[0]))  # 期后段与本期段重复的分录只留一次
-        return {"items": items, "stats": {"population_count": 40}, "cross_workpaper_duplicates": []}
-    return extract
-
-
-async def _legacy_run(target, codes, end, final_mode, extract):
-    mode = "full_minus_interim" if target.period == "post" else final_mode
-    extracted = await extract(_legacy_filters(target, codes, end), mode)
-    items = list(extracted["items"])
-    population = extracted["stats"]["population_count"]
-    if (target.post_key or target.shape == "g6_rows") and end is not None:
-        post = await extract(_legacy_filters(target, codes, end, post=True), "full_minus_interim")
-        seen = {it.get("line_fp") for it in items if it.get("line_fp")}
-        items += [it for it in post["items"] if not it.get("line_fp") or it["line_fp"] not in seen]
-        population += post["stats"]["population_count"]
-    return select_samples(items, target.side, target.period, str(end)[:10]), population
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("final_mode", [None, "remaining"])
-async def test_uniform_mode_same_calls_and_samples_as_before(final_mode):
-    checked = 0
-    for target in BATCH_TARGETS:
-        if target.item_id in SIDE_FIXED_IN_TASK1:
-            continue
-        old_calls, new_calls, tags = [], [], []
-        old_items, old_pop = await _legacy_run(target, ["1122"], END, final_mode, _fake_extract(7, old_calls))
-        ex = await bp.uniform_extract(target, ["1122"], END, final_mode, _fake_extract(7, new_calls, tags))
-        assert new_calls == old_calls, target.item_id
-        assert set(tags) == {target.item_id if target.kind == "cutoff" else None}, target.item_id
-        assert ex.items == old_items and ex.population == old_pop, target.item_id
-        checked += 1
-    assert checked == len(BATCH_TARGETS) - len(SIDE_FIXED_IN_TASK1)
+def test_uniform_plan_is_a_fixed_size_plan():
+    plan = bp.uniform_plan(8, "mus")
+    assert plan.mode == "uniform" and plan.sample_size == 8 and plan.method == "mus"
+    assert bp.uniform_plan(3, "bogus").method is None
 
 
 # ─── 参数越界 422 中文说明 ──────────────────────────────────────────────────
@@ -230,11 +167,13 @@ async def test_list_returns_rule_defaults_last_plan_and_blocks_post_tables(monke
     by_item = {r["item_id"]: r for r in result["targets"]}
     cur, post = by_item["D2-vc-current-rows"], by_item["D2-vc-post-rows"]
     assert cur["ready"] is True and cur["last_plan"] == {"risk": "low"}
-    assert cur["rule"] == {"kind": "detail", "label": "细节测试"} and cur["defaults"]["method"] == "mus"
+    assert cur["rule"]["kind"] == "detail" and cur["rule"]["label"] == "细节测试"
+    assert cur["rule"]["closing_default"] is False and cur["defaults"]["exclude_closing"] is False
+    assert cur["defaults"]["method"] == "mus"
     assert "sample_size_used" not in cur and cur["defaults"]["sample_size"] is None  # 列表不算默认笔数（ADR-2）
     assert post["population_status"] == "no_post_ledger" and post["ready"] is False
     assert post["rule"]["label"] == "期后测试" and post["last_plan"] is None
-    assert post["population_status_label"] == "需导入期后序时账"
+    assert post["population_status_label"] == "期后序时账未与本年一起导入"
     # 截止表：参数按页面保存读（没保存给默认 5/5 与该表默认取侧）；单据到账那张取期后段，同样不可选
     pre, after = by_item["I2-13-rows"], by_item["I2-14-rows"]
     assert pre["cutoff_params"]["days_before"] == 5 and pre["cutoff_params"]["window_side"] == "pre"
@@ -297,9 +236,8 @@ def _item(no, fp):
 async def test_confirm_writes_preview_samples_without_reextracting(monkeypatch):
     monkeypatch.setattr(batch, "authorize_wp_edit", AsyncMock())
     monkeypatch.setattr(batch, "project_phase", AsyncMock(return_value="preliminary"))
-    monkeypatch.setattr(batch.VersionTrailService, "create_snapshot_fire_and_forget", AsyncMock())
-    extract = AsyncMock(side_effect=AssertionError("确认写入不应重抽"))
-    monkeypatch.setattr(batch, "voucher_extract", extract)
+    snap = AsyncMock()
+    monkeypatch.setattr(bp, "snapshot_before_write", snap)
     fetched = [_item("记-1", "fa"), _item("记-2", "fb")]
     fetch = AsyncMock(return_value=fetched)
     monkeypatch.setattr(bp, "fetch_preview_lines", fetch)
@@ -315,7 +253,7 @@ async def test_confirm_writes_preview_samples_without_reextracting(monkeypatch):
     db = _target_db(Mock(), Mock(first=lambda: None), Mock(scalar=lambda: None))  # FOR UPDATE；读原表；读方法学
     result = await batch._process_target(PID, body, db, SimpleNamespace(id=uuid.uuid4()), preview=False)
     assert result["ok"] and result["sample_count"] == 2 and result["population_count"] == 30
-    extract.assert_not_awaited()
+    fetch.assert_awaited()
     # 方法学条读的条目也写了：本次方法、总体、种子（R6.1）
     m_call = writer.upsert.await_args_list[-1]
     assert m_call.args[0] == "D1-sampling-methodology"
@@ -325,6 +263,9 @@ async def test_confirm_writes_preview_samples_without_reextracting(monkeypatch):
     assert methodology["tables"][0]["itemId"] == "D1-sampling-vouching-rows"
     request = fill.await_args.args[1]
     assert request.filled_line_fps == ["fa", "fb"]
+    # 写前快照由路由按底稿建一份，截止回填不再各建一份（R3.1）
+    snap.assert_awaited_once()
+    assert fill.await_args.kwargs["snapshot"] is False
     criteria = request.extraction_criteria
     assert criteria["plan"]["risk"] == "high" and criteria["plan_resolved"] == {"kind": "detail", "method": "mus"}
     assert criteria["random_seed"] == 5 and criteria["sampling_method"] == "mus"

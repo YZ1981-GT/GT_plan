@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from app.services.voucher_sampling_ledger_rows import is_checked
+from app.services.voucher_sampling_row_state import engine_pristine
 from app.services.voucher_sampling_rows import _line_side, build_sample_row
 
 from app.services.voucher_sampling_batch_targets import (  # noqa: F401  目录在伴生模块，这里转出给旧调用方
@@ -54,6 +55,29 @@ def catalog_rows() -> list[dict[str, Any]]:
     return rows
 
 
+def scope_codes(target: BatchTarget, account_codes: list[str]) -> list[str]:
+    """实际抽样科目：有子科目只抽子科目，否则用映射科目去掉排除项（备抵 / 非本表科目）。"""
+    if target.sub_accounts:
+        return [str(c) for c in target.sub_accounts]
+    banned = tuple(target.exclude_accounts)
+
+    def excluded(code: str) -> bool:
+        digits = "".join(ch for ch in code if ch.isdigit())
+        return any(digits == b or digits.startswith(b) for b in banned)
+
+    return [str(c) for c in account_codes if str(c).strip() and not excluded(str(c))]
+
+
+def closing_default(target: BatchTarget, account_codes: list[str]) -> bool:
+    """非截止表且实际抽样科目全是损益类（标准科目 6 开头）时，默认排除结转损益凭证。"""
+    from app.services.voucher_sampling_rules import declared_kind
+
+    if declared_kind(target) == "cutoff":
+        return False
+    digits = ["".join(ch for ch in str(c) if ch.isdigit()) for c in account_codes if str(c).strip()]
+    return bool(digits) and all(d.startswith("6") for d in digits)
+
+
 POPULATION_STATUS_LABELS: dict[str, str] = {
     "unmapped": "未映射科目",
     "no_ledger": "无项目本级明细账",
@@ -62,7 +86,7 @@ POPULATION_STATUS_LABELS: dict[str, str] = {
     "filtered_zero": "筛选后总体为零",
     "extractable": "可抽取",
     "pending_precheck": "待预检",
-    "no_post_ledger": "需导入期后序时账",
+    "no_post_ledger": "期后序时账未与本年一起导入",
     "no_anchor_party": "锚点行没有往来单位",
 }
 
@@ -137,7 +161,7 @@ def population_diagnosis(
                 "href": f"/projects/{pid}/workpapers/{wp_id}/edit",
             })
     elif status == "no_post_ledger":
-        message = "需导入期后序时账：项目没有资产负债表日后的分录，这张表暂不能抽；原表未改动"
+        message = "期后序时账要与本年一起导入：项目没有资产负债表日后的分录，这张表暂不能抽；原表未改动"
         actions = [{"kind": "import_ledger", "label": "去导入期后序时账", "href": import_href}]
     elif status == "no_anchor_party":
         message = "锚点行没有往来单位：先在本表的往来行填写单位名称再抽；原表未改动"
@@ -200,12 +224,18 @@ POST_WINDOW_DAYS = 90
 
 
 def extract_filters(target: BatchTarget, account_codes: list[str], period_end: date | None, *, post: bool = False) -> dict[str, Any]:
-    """一次抽样的序时账条件。借贷表只抽本方分录；期后表只抽资产负债表日后的分录。"""
-    filters: dict[str, Any] = {"account_codes": list(account_codes)}
+    """一次抽样的序时账条件。借贷表只抽本方分录；期后表只抽资产负债表日后的分录。
+
+    科目用 ``scope_codes``。损益类非截止表默认带上结转排除；调用方把 ``exclude_closing`` 显式写成 False 即可关掉。
+    """
+    codes = scope_codes(target, account_codes)
+    filters: dict[str, Any] = {"account_codes": list(codes)}
     if target.kind == "cutoff":  # 截止表另排除页面截止填充抽过的分录（ADR-13）
         filters["cutoff_item_id"] = target.item_id
     if target.side in ("debit", "credit"):
         filters["direction_filter"] = target.side
+    if closing_default(target, codes):
+        filters["exclude_closing"] = True
     if (post or target.period == "post") and period_end is not None:
         filters["date_from"] = (period_end + timedelta(days=1)).isoformat()
         filters["date_to"] = (period_end + timedelta(days=POST_WINDOW_DAYS)).isoformat()
@@ -303,8 +333,9 @@ def _engine_row(row: dict) -> bool:
     return isinstance(meta, dict) and meta.get("src") == ["engine"]
 
 
-def _replaceable(row: dict, phase: str) -> bool:
-    if not isinstance(row, dict) or not _engine_row(row) or _touched(row):
+def _replaceable(row: dict, phase: str, style: str) -> bool:
+    """重抽只换同阶段、引擎写入后没人动过的行（判据与按批撤销同一个，见 voucher_sampling_row_state）。"""
+    if not isinstance(row, dict) or not _engine_row(row) or not engine_pristine(row, style):
         return False
     stored = (row.get("_gt") or {}).get("ph")
     return stored in (None, "", phase)
@@ -323,7 +354,7 @@ def _merge_list(
     if any(not isinstance(row, dict) for row in rows):
         raise ValueError("抽凭表包含无法识别的行，未改写")
     replace = write_mode == "replace" and bool(samples)
-    kept = [row for row in rows if not replace or not _replaceable(row, phase)]
+    kept = [row for row in rows if not replace or not _replaceable(row, phase, style)]
     seen = {fp for fp in (_fingerprint(row) for row in kept) if fp}
     added = 0
     existing_slots = [int(row[key]) for row in kept for key in ("seq", "attSlot") if str(row.get(key)).isdecimal()]

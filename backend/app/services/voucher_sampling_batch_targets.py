@@ -61,6 +61,8 @@ class BatchTarget:
     criteria_format: str = ""
     cutoff_date_key: str = ""
     cutoff_side: str = ""
+    # 映射科目里不抽的编码（备抵 / 非本表科目）；实际抽样科目见 scope_codes
+    exclude_accounts: tuple[str, ...] = ()
 
 
 def _cutoff(
@@ -109,8 +111,10 @@ BATCH_TARGETS: tuple[BatchTarget, ...] = (
     BatchTarget("F1", "F1-vc-current-rows", "array", "f1_debit", "借方发生额检查", side="debit"),
     BatchTarget("F1", "F1-vc-credit-rows", "array", "f1_credit", "贷方发生额检查", side="credit", period="current"),
     BatchTarget("F1", "F1-vc-post-rows", "array", "f1_credit", "期后贷方检查", side="credit", period="post"),
-    BatchTarget("F2", "F2-33-rows", "array", "f2_purchase", "采购入库检查", side="debit"),
-    BatchTarget("F2", "F2-34-rows", "array", "f2_material", "材料领用检查", side="credit"),
+    BatchTarget("F2", "F2-33-rows", "array", "f2_purchase", "采购入库检查", side="debit",
+                exclude_accounts=("1461", "1471", "1472")),
+    BatchTarget("F2", "F2-34-rows", "array", "f2_material", "材料领用检查", side="credit",
+                exclude_accounts=("1461", "1471", "1472")),
     BatchTarget("F2", "F2-56-rows", "sample_pack", "f2_56", "合同履约成本检查", sub_accounts=("1472",)),
     BatchTarget("F5", "F5-8-rows", "array", "f5", "重大调整核查"),
     BatchTarget("F3", "F3-7-debit-rows", "array", "f4", "借方凭证检查", side="debit", period="current"),
@@ -135,21 +139,21 @@ BATCH_TARGETS: tuple[BatchTarget, ...] = (
     BatchTarget("G10", "G10-voucher-rows", "g10_pack", "g10", "凭证检查"),
     BatchTarget("G11", "G11-voucher-rows", "array", "g11", "凭证检查"),
     BatchTarget("G12", "G12-voucher-rows", "array", "g12", "凭证检查"),
-    BatchTarget("H1", "H1-7-rows", "array", "h1", "增加检查"),
-    BatchTarget("H1", "H1-8-rows", "array", "h1_dec", "减少检查"),
-    BatchTarget("H2", "H2-8-rows", "array", "h2_add", "增加检查"),
-    BatchTarget("H2", "H2-9-rows", "array", "h2_dec", "减少检查"),
-    BatchTarget("H3", "H3-5-cost-rows", "array", "h3_cost", "成本模式增加检查"),
-    BatchTarget("H3", "H3-5-fair-rows", "array", "h3_fair", "公允价值模式增加检查"),
-    BatchTarget("H4", "H4-4-rows", "array", "h4_add", "增加检查"),
-    BatchTarget("H4", "H4-5-rows", "array", "h4_dec", "减少检查"),
-    BatchTarget("H5", "H5-7-rows", "array", "h5_add", "增加检查"),
-    BatchTarget("H5", "H5-8-rows", "array", "h5_dec", "减少检查"),
+    BatchTarget("H1", "H1-7-rows", "array", "h1", "增加检查", side="debit", sub_accounts=("1601",)),
+    BatchTarget("H1", "H1-8-rows", "array", "h1_dec", "减少检查", side="credit", sub_accounts=("1601",)),
+    BatchTarget("H2", "H2-8-rows", "array", "h2_add", "增加检查", side="debit"),
+    BatchTarget("H2", "H2-9-rows", "array", "h2_dec", "减少检查", side="credit"),
+    BatchTarget("H3", "H3-5-cost-rows", "array", "h3_cost", "成本模式增加检查", side="debit"),
+    BatchTarget("H3", "H3-5-fair-rows", "array", "h3_fair", "公允价值模式增加检查", side="debit"),
+    BatchTarget("H4", "H4-4-rows", "array", "h4_add", "增加检查", side="debit"),
+    BatchTarget("H4", "H4-5-rows", "array", "h4_dec", "减少检查", side="credit"),
+    BatchTarget("H5", "H5-7-rows", "array", "h5_add", "增加检查", side="debit"),
+    BatchTarget("H5", "H5-8-rows", "array", "h5_dec", "减少检查", side="credit"),
     BatchTarget("H6", "H6-4-rows", "array", "h6", "清理检查"),
-    BatchTarget("H8", "H8-12-rows", "array", "h8", "减少检查"),
+    BatchTarget("H8", "H8-12-rows", "array", "h8", "减少检查", side="credit"),
     BatchTarget("H10", "H10-check-rows", "array", "h10", "处置检查"),
-    BatchTarget("I1", "I1-5-rows", "array", "i1", "增加检查"),
-    BatchTarget("I1", "I1-6-rows", "array", "i1_dec", "减少检查"),
+    BatchTarget("I1", "I1-5-rows", "array", "i1", "增加检查", side="debit", sub_accounts=("1701",)),
+    BatchTarget("I1", "I1-6-rows", "array", "i1_dec", "减少检查", side="credit", sub_accounts=("1701",)),
     BatchTarget("D7", "D7-7-period-rows", "array", "d7", "本期凭证检查", period="d7_period"),
     BatchTarget("D7", "D7-7-post-rows", "array", "d7_post", "期后结转检查", side="debit", period="post"),
     BatchTarget("I2", "I2-8-rows", "array", "i2_material", "材料投入检查"),

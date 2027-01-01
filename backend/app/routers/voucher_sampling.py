@@ -55,7 +55,7 @@ from app.services.sampling_registry_service import (
 from app.services.voucher_identity import VoucherKey, parse_voucher_keys
 from app.services.voucher_sampling_exclusion import collect_exclusions, compare_identity, log_identity
 from app.services.voucher_sampling_plan import (
-    population_probe, probe_population, reconcile_once, skip_sampling_snapshot,
+    population_probe, probe_population, reconcile_once, sampling_snapshot_off, skip_sampling_snapshot,
 )
 from app.services.voucher_sampling_algorithms import (
     MAX_RESULT_ITEMS,
@@ -139,7 +139,8 @@ async def voucher_extract(
 
     try:
         # ── 版本链：抽凭前自动快照（按规则两段抽取时表内只建一次，ADR-4） ──
-        if not skip_sampling_snapshot.get():
+        # 一键抽凭（sampling_snapshot_off）由调用方按底稿只建一份
+        if not skip_sampling_snapshot.get() and not sampling_snapshot_off.get():
             await VersionTrailService.create_snapshot_fire_and_forget(
                 db=db,
                 project_id=pid,

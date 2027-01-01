@@ -31,6 +31,13 @@ from app.services.voucher_sampling_rules import declared_kind, load_rules, resol
 logger = logging.getLogger(__name__)
 
 skip_sampling_snapshot: ContextVar[bool] = ContextVar("skip_sampling_snapshot", default=False)
+# 一键抽凭整条路径不在抽取时建快照：预检本来就回滚，确认写入由调用方按底稿只建一份（spec voucher-sampling-batch-hardening R3）。
+# 与 skip_sampling_snapshot 分开：后者还管总体核对缓存与结转排除计数，不能借用。
+sampling_snapshot_off: ContextVar[bool] = ContextVar("sampling_snapshot_off", default=False)
+# 当前确认任务号：同一任务同一底稿只建一份写前快照（按快照说明里的任务号查库，单表回滚后下一张表照样能建）
+batch_job_id: ContextVar[Optional[str]] = ContextVar("batch_job_id", default=None)
+# 一次确认 / 预检任务内共用：总体探针与总体完整性核对按条件缓存（R11）
+batch_job_cache: ContextVar[Optional[dict]] = ContextVar("batch_job_cache", default=None)
 population_probe: ContextVar[Optional[dict]] = ContextVar("population_probe", default=None)
 
 CENT = Decimal("0.01")
@@ -57,7 +64,7 @@ def _range_errors(data: dict, ranges: dict) -> list[str]:
 class SamplingPlan(BaseModel):
     """一键抽凭单表参数（design §2.2）。None = 用规则默认值（data/voucher_sampling_rules.json）。"""
 
-    mode: Literal["rule", "custom"] = "rule"
+    mode: Literal["rule", "custom", "uniform"] = "rule"
     method: Optional[Literal["random", "mus"]] = None
     risk: Optional[Literal["low", "medium", "high"]] = None
     sample_size: Optional[int] = Field(None, ge=0, le=200)  # None = 按样本量表；穿行测试为用户笔数
@@ -66,6 +73,7 @@ class SamplingPlan(BaseModel):
     key_top_n: Optional[int] = Field(None, ge=0, le=100)  # 没有重要性时
     cutoff: Optional[CutoffParams] = None
     scale: Literal["0.5", "1", "1.5"] = "1"  # 只乘样本量表默认笔数，用户填的笔数不乘
+    exclude_closing: Optional[bool] = None  # None = 按科目默认（损益类非截止表排除结转）；False = 这张表关掉
 
     @model_validator(mode="before")
     @classmethod
@@ -102,7 +110,7 @@ class PlanResult:
     plan_resolved: dict[str, Any]
     seed: int
     population_count: int = 0
-    status: str = ""  # "" 正常；no_post_ledger 需导入期后序时账；no_anchor_party 锚点行没有往来单位
+    status: str = ""  # "" 正常；no_post_ledger 期后序时账要与本年一起导入；no_anchor_party 锚点行没有往来单位
     message: str = ""
     stats: dict[str, Any] = field(default_factory=dict)  # 抽样调用的 stats（final_population / dataset_id）
     cross_workpaper_duplicates: list = field(default_factory=list)
@@ -123,7 +131,7 @@ async def probe_population(db: AsyncSession, query: Any, probe: dict, *, plain: 
         db, query, [v for v in kth.values() if v is not None and v > 0])
     closing = (await population_stats(db, plain)).count - stats.count if plain is not None else None
     return {"probe": {"count": stats.count, "amount": stats.amount, "key_count": stats.key_count,
-                      "key_amount": stats.key_amount, "kth": kth, "closing_excluded": closing,
+                      "key_amount": stats.key_amount, "kth": kth, "tops": tops, "closing_excluded": closing,
                       "kth_hits": {k: hits[v] for k, v in kth.items() if v in hits}}}
 
 
@@ -134,6 +142,12 @@ async def reconcile_once(db: Any, resolve: Callable[..., Awaitable[Any]], projec
                          account_codes: list[str], dataset_id: Any) -> Any:
     """总体完整性核对（序时账 vs 余额表）只依赖项目 / 年度 / 科目 / 账套版本：按规则两段抽取的第 2 次起
     （``skip_sampling_snapshot``）同一会话里复用第一次的结果（spec trim-refresh-sampling-defect-closure R9）。"""
+    cache = batch_job_cache.get()
+    shared = ("reconcile", str(project_id), year, tuple(sorted(account_codes or ())), str(dataset_id))
+    if cache is not None:
+        if shared not in cache:
+            cache[shared] = await resolve(db, project_id, year, account_codes, dataset_id)
+        return cache[shared]
     cache = db.info.setdefault(RECONCILE_CACHE_KEY, {}) if skip_sampling_snapshot.get() and isinstance(
         getattr(db, "info", None), dict) else None
     if cache is None:
@@ -195,6 +209,24 @@ def _identity(item: dict) -> Any:
     return item.get("line_fp") or (item.get("voucher_key"), item.get("id"), item.get("account_code"))
 
 
+def cap_threshold(tops: list, k: int) -> Decimal | None:
+    """抬阈值后的新门槛：第 k 大与第 k+1 大不同额时就是第 k 大；同额时取严格大于这一档的最小金额。
+
+    同额分录整体留在代表性样本段，不再被「只留前 k 笔」从两段里同时漏掉（R7）。
+    没有严格更大的金额（整档都同额）返回 None，表示不单列关键项目。
+    """
+    amounts = sorted((Decimal(str(a)) for a in tops if a is not None), reverse=True)
+    if k <= 0 or not amounts:
+        return None
+    if len(amounts) < k:
+        return amounts[-1]
+    cut = amounts[k - 1]
+    if len(amounts) == k or amounts[k] < cut:
+        return cut
+    above = [a for a in amounts if a > cut]
+    return min(above) if above else None
+
+
 def merge_segments(*segments: list[dict]) -> list[dict]:
     """按分录指纹去重合并，先到先得（关键项目段在前）。"""
     seen, out = set(), []
@@ -215,6 +247,7 @@ class _Calls:
         self.extract, self.seed, self.mode, self.count = extract, seed, population_mode, 0
         self.stats: dict[str, Any] = {}
         self.duplicates: list = []
+        self.random_topup = 0
 
     async def run(self, method: str, params: dict, filters: dict) -> dict:
         token = skip_sampling_snapshot.set(True) if self.count else None
@@ -226,11 +259,19 @@ class _Calls:
                 skip_sampling_snapshot.reset(token)
 
     async def probe(self, filters: dict, *, threshold: Optional[Decimal] = None, ks: list[int] = ()) -> dict:
+        import json
+        key = ("probe", json.dumps(filters, sort_keys=True, default=str), None if threshold is None else str(threshold), tuple(ks))
+        cache = batch_job_cache.get()
+        if cache is not None and key in cache:
+            return cache[key]
         token = population_probe.set({"threshold": threshold, "ks": list(ks)})
         try:
-            return (await self.run("random", {"sample_size": 1}, filters))["probe"]
+            found = (await self.run("random", {"sample_size": 1}, filters))["probe"]
         finally:
             population_probe.reset(token)
+        if cache is not None:
+            cache[key] = found
+        return found
 
     async def sample(self, method: str, size: int, filters: dict, why: str) -> list[dict]:
         """按方法抽 size 笔；MUS 命中不足时用随机补齐（同一总体、去重），写入笔数不少于设定。"""
@@ -240,6 +281,7 @@ class _Calls:
         if len(items) < size and method == "mus":
             extra = (await self._take("random", size, filters)).get("items") or []
             items = merge_segments(items, [dict(it, why="random") for it in extra])[:size]
+            self.random_topup += sum(1 for it in items if it.get("why") == "random")
         return items
 
     async def take_key(self, threshold: Decimal, filters: dict) -> tuple[list[dict], int, Decimal]:
@@ -291,16 +333,28 @@ async def run_plan(
     key_top_n = plan.key_top_n if plan.key_top_n is not None else d["key_top_n"]
     declared = declared_kind(target)
     filters = dict(base_filters)
-    if getattr(target, "sub_accounts", ()):
-        filters["account_codes"] = list(target.sub_accounts)
+    from app.services.voucher_sampling_batch import closing_default, scope_codes
+
+    filters["account_codes"] = scope_codes(target, list(filters.get("account_codes") or []))
     notes: list[str] = []
     resolved: dict[str, Any] = {
         "kind": declared, "method": method, "risk": risk, "threshold": None, "threshold_source": "none",
         "threshold_raised_from": None, "key_hits": 0, "key_taken": 0, "key_unchecked": 0, "sample_size_used": 0,
-        "size_basis": None, "cutoff": None, "rule_version": data["version"], "notes": notes,
+        "size_basis": None, "cutoff": None, "rule_version": data["version"], "notes": notes, "mode": plan.mode,
     }
+    uniform = plan.mode == "uniform"
+    if uniform:
+        # 统一笔数：不读重要性、不设关键项目（大额检查除外，取金额最大的 N 笔）、小总体不改判全查（R6）
+        n = plan.sample_size if plan.sample_size is not None else 0
+        if declared == "large":
+            key_cap = n
+            key_top_n = n
+        else:
+            key_cap = 0
+            key_top_n = 0
 
     def done(items: list[dict], count: int = 0, status: str = "", message: str = "") -> PlanResult:
+        resolved["random_topup"] = calls.random_topup
         return PlanResult(items, resolved, seed, count, status, message, calls.stats, calls.duplicates)
 
     calls = _Calls(extract, seed, population_mode)
@@ -319,11 +373,17 @@ async def run_plan(
             filters["amount_min"] = str(params.amount_min)
         resolved["cutoff"] = {"date": cut.isoformat(), "window": [start.isoformat(), end.isoformat()],
                               "side": side, "closing_excluded": None}
+        resolved["closing"] = params.exclude_closing
         post_after = cut if side == "post" else None
+    else:
+        closing = plan.exclude_closing if plan.exclude_closing is not None else closing_default(
+            target, list(filters.get("account_codes") or []))
+        filters["exclude_closing"] = closing
+        resolved["closing"] = closing
     if post_after is not None:
         status = post_ledger_status(declared, side, await has_post_ledger(db, project_id, year, post_after))
         if status:
-            return done([], status=status, message=f"需导入期后序时账：项目没有 {post_after.isoformat()} 之后的分录")
+            return done([], status=status, message=f"期后序时账要与本年一起导入：项目没有 {post_after.isoformat()} 之后的分录")
     if declared == "anchored":
         names = [str(a.get("counterparty") or "").strip() for a in anchors or () if isinstance(a, dict)]
         if not any(names):
@@ -334,19 +394,22 @@ async def run_plan(
         filters["include_voucher_keys"] = [k.to_str() for k in keys]
 
     # 第 3~4 步：总体统计与阈值
-    pm = None if declared == "walkthrough" or key_cap <= 0 else await performance_materiality(db, project_id, year)
+    pm = None if uniform or declared == "walkthrough" or key_cap <= 0 else await performance_materiality(db, project_id, year)
     t0 = (pm * ratio).quantize(CENT) if pm is not None else None
-    ks = [key_cap] if declared != "walkthrough" and key_cap > 0 else []
+    ks = [key_cap, key_cap + 1] if declared != "walkthrough" and key_cap > 0 else []
     if ks and t0 is None and key_top_n > 0:
         ks.append(key_top_n)
     probe = await calls.probe(filters, threshold=t0, ks=ks)
     count = probe["count"]
     excluded = probe["closing_excluded"]
+    resolved["closing_excluded"] = excluded
     if resolved["cutoff"] is not None and excluded is not None:
         resolved["cutoff"]["closing_excluded"] = excluded
         if count + excluded:
             notes.append(f"窗口内 {count + excluded} 笔，其中结转凭证 {excluded} 笔已排除")
-    kind = resolve_kind(target, count, rules=data)
+    elif resolved.get("closing") and excluded:
+        notes.append(f"结转凭证 {excluded} 笔已排除")
+    kind = declared if uniform else resolve_kind(target, count, rules=data)
     resolved.update(kind=kind, population_count=count, population_amount=str(probe["amount"]))
     if count == 0:
         return done([], 0)
@@ -370,13 +433,17 @@ async def run_plan(
     elif ks and key_top_n > 0:
         threshold = probe["kth"].get(key_top_n) or Decimal("0")  # 总体不足 N 笔：全部算关键项目
         resolved["threshold_source"] = "top_n"
-        notes.append(f"项目未录实际执行的重要性，关键项目取金额最大的 {key_top_n} 笔，请去设置重要性")
+        if not uniform:
+            notes.append(f"项目未录实际执行的重要性，关键项目取金额最大的 {key_top_n} 笔，请去设置重要性")
         cached = (probe.get("kth_hits") or {}).get(key_top_n)  # 总体统计时已算（注入的 extract 没给就再统计一次）
         key_hits = count if threshold <= 0 else cached if cached is not None else (
             await calls.probe(filters, threshold=threshold))["key_count"]
     if threshold is not None and key_hits > key_cap:
         resolved["threshold_raised_from"] = str(threshold)
-        threshold = probe["kth"][key_cap]
+        raised = cap_threshold(probe.get("tops") or [], key_cap)
+        threshold = raised if probe.get("tops") else probe["kth"].get(key_cap)
+    if key_cap and key_hits > key_cap * 10:
+        notes.append(f"关键项目命中 {key_hits} 笔，超过上限 {key_cap} 的 10 倍，实际执行的重要性可能偏小")
     key_items: list[dict] = []
     key_pop, key_amount = 0, Decimal("0")
     if threshold is not None:  # 第 5 步：关键项目
@@ -386,9 +453,11 @@ async def run_plan(
         key_items = sorted(key_items, key=_mag, reverse=True)[:key_cap]
     resolved.update(threshold=None if threshold is None else str(threshold), key_hits=key_hits,
                     key_taken=len(key_items), key_unchecked=max(key_hits - len(key_items), 0))
-    if resolved["threshold_raised_from"] is not None:
+    if resolved["threshold_raised_from"] is not None and threshold is not None:
         notes.append(f"阈值由 {resolved['threshold_raised_from']} 抬到 {threshold}，"
                      f"另有 {resolved['key_unchecked']} 笔超过原阈值未全查")
+    elif resolved["threshold_raised_from"] is not None:
+        notes.append(f"原阈值 {resolved['threshold_raised_from']} 处同额超过上限，同额分录改在代表性样本里抽")
     if kind == "large":
         notes.append("大额检查只抽关键项目")
         return done(key_items, count)

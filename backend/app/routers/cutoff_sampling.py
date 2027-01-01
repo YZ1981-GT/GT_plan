@@ -235,24 +235,26 @@ async def cutoff_fill(
     return result
 
 
-async def stage_cutoff_fill(pid: UUID, req: CutoffFillRequest, db: AsyncSession, current_user: User):
+async def stage_cutoff_fill(pid: UUID, req: CutoffFillRequest, db: AsyncSession, current_user: User,
+                            *, snapshot: bool = True):
+    """``snapshot=False``：调用方已建写前快照（一键抽凭按底稿只建一份，spec voucher-sampling-batch-hardening R3）。"""
     await _authorize_cutoff_wp(db, current_user, pid, req.workpaper_id, edit=True)
     try:
         # ── 版本链：填充前自动快照 ──
-        snapshot_type = "auto_sampling"
         desc_parts = [f"截止测试填充: {req.extraction_type}"]
         if req.filled_count:
             desc_parts.append(f"填充{req.filled_count}笔")
         if req.fill_mode:
             desc_parts.append(f"模式={req.fill_mode}")
-        await VersionTrailService.create_snapshot_fire_and_forget(
-            db=db,
-            project_id=pid,
-            workpaper_id=req.workpaper_id,
-            user_id=current_user.id,
-            snapshot_type=snapshot_type,
-            description="，".join(desc_parts),
-        )
+        if snapshot:
+            await VersionTrailService.create_snapshot_fire_and_forget(
+                db=db,
+                project_id=pid,
+                workpaper_id=req.workpaper_id,
+                user_id=current_user.id,
+                snapshot_type="auto_sampling",
+                description="，".join(desc_parts),
+            )
 
         # 样本身份并入 extraction_criteria（排除已提取、登记、幂等键都读它）
         criteria = dict(req.extraction_criteria)

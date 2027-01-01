@@ -85,7 +85,16 @@ async def test_auto_with_changes_still_inserts(current, summary):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("kind", ["manual", "auto_import", "auto_sampling", "review_sign", "status_change"])
+async def test_sampling_snapshot_identical_to_previous_is_not_rebuilt():
+    """抽凭写前快照同理：预检后确认、撤销后重抽时内容常与上一份相同（spec voucher-sampling-batch-hardening R3.3）。"""
+    db, meta, snap = await _create(ROWS, _prev(ROWS), snapshot_type="auto_sampling")
+    assert meta.id == PREV_ID
+    snap.assert_not_called()
+    db.add.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["manual", "auto_import", "review_sign", "status_change"])
 async def test_other_types_insert_even_if_identical(kind):
     db, _meta, snap = await _create(ROWS, _prev(ROWS), snapshot_type=kind)
     snap.assert_called_once()

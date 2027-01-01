@@ -218,6 +218,24 @@ describe('一键抽凭写入的方法学：显示方法、总体、阈值、样�
     expect(rows[1]).not.toContain('覆盖率')  // 总体金额取不到就不写覆盖率
   })
 
+  it('单张表也显示风险、结转排除与提示', async () => {
+    const { parseMethodology } = await import('../../composables/shared/samplingFillTarget')
+    const traced = {
+      ...TABLE_DEBIT, risk: 'high', closingExcluded: 7, keyHits: 12, keyTaken: 2,
+      thresholdRaisedFrom: '40000', notes: ['结转凭证 7 笔已排除'],
+    }
+    const m = parseMethodology(batchRemark([traced], {
+      samplingMethod: 'mus', sampleSize: 12, populationCount: 120, populationAmount: '800000',
+      sampleAmount: '240000', coverageRate: 0.3, threshold: '50000.00', randomSeed: '4242',
+    }))
+    const text = mountBar(m).text()
+    expect(text).toContain('风险 高')
+    expect(text).toContain('排除结转 7 笔')
+    expect(text).toContain('关键项目 2/12')
+    expect(text).toContain('结转凭证 7 笔已排除')
+    expect(mountBar(m).find('[data-testid="msb-tables"]').exists()).toBe(false)
+  })
+
   it('页面抽凭引擎写的方法学（没有一键抽凭字段）照旧显示，不多出空项', () => {
     const text = mountBar(makeMethodology()).text()
     expect(text).not.toContain('一键抽凭')

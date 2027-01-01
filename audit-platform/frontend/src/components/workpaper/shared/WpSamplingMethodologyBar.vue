@@ -40,6 +40,8 @@
       <span class="msb-label">金额覆盖率</span>{{ coverageText }}
     </span>
 
+    <span v-if="soleTrace" class="msb-item" data-testid="msb-trace">{{ soleTrace }}</span>
+
     <el-tag v-if="isBatch" size="small" type="success" effect="plain">一键抽凭</el-tag>
 
     <span v-if="intervalText" class="msb-item">
@@ -92,6 +94,7 @@
         <span v-for="part in t.parts" :key="part">{{ part }}</span>
       </div>
     </div>
+    <div v-if="noteText" class="msb-notes" data-testid="msb-notes">{{ noteText }}</div>
   </div>
 </template>
 
@@ -148,18 +151,38 @@ const populationText = computed(() =>
 const thresholdText = computed(() => fmtMoney(props.methodology?.threshold))
 const coverageText = computed(() => coverageRateText(props.methodology?.coverageRate))
 
+const RISK_LABEL: Record<string, string> = { low: '低', medium: '中', high: '高' }
+
 const tableRows = computed(() => (props.methodology?.tables ?? []).map((t, i) => ({
   key: t.itemId || String(i),
   name: t.sheetName || t.itemId,
   method: samplingMethodLabel(t.samplingMethod),
+  notes: (t.notes ?? []).filter(Boolean),
   parts: [
     populationOf(t.populationCount, t.populationAmount) && `总体 ${populationOf(t.populationCount, t.populationAmount)}`,
+    t.risk && `风险 ${RISK_LABEL[t.risk] || t.risk}`,
     fmtMoney(t.threshold) && `阈值 ${fmtMoney(t.threshold)}`,
+    t.thresholdRaisedFrom && `自 ${fmtMoney(t.thresholdRaisedFrom) || t.thresholdRaisedFrom} 抬高`,
+    t.keyHits != null && `关键项目 ${t.keyTaken ?? 0}/${t.keyHits}`,
+    t.closingExcluded != null && `排除结转 ${t.closingExcluded} 笔`,
+    t.randomTopup ? `随机补齐 ${t.randomTopup} 笔` : '',
     `样本 ${Number(t.sampleSize) || 0} 笔`,
     t.randomSeed ? `种子 ${t.randomSeed}` : '',
     coverageRateText(t.coverageRate) && `覆盖率 ${coverageRateText(t.coverageRate)}`,
   ].filter(Boolean) as string[],
 })))
+
+const noteText = computed(() => {
+  const lines = tableRows.value.flatMap((t) => t.notes.map((n) => `${t.name}：${n}`))
+  return lines.join('；')
+})
+
+const soleTrace = computed(() => {
+  const rows = tableRows.value
+  if (rows.length !== 1) return ''
+  const skip = rows[0].parts.filter((part) => !part.startsWith('总体') && !part.startsWith('样本') && !part.startsWith('种子') && !part.startsWith('覆盖率') && !part.startsWith('阈值 '))
+  return skip.join('，')
+})
 
 const intervalText = computed(() => fmtMoney(props.methodology?.samplingInterval))
 const tolerableText = computed(() => fmtMoney(props.methodology?.tolerableMisstatement))

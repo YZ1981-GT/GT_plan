@@ -1,7 +1,8 @@
 """一键抽凭单表取样（spec voucher-sampling-subject-rules 任务 5；design §2.2、§2.3、§4.2、ADR-2/5/10/11）。
 
 三条路径，`routers/voucher_sampling_batch._process_target` 按请求选一条：
-- 统一笔数（请求不带 plan）：`uniform_extract`，与改前同一组调用（同参数、同种子样本相同，R3.3）。
+- 统一笔数（请求不带 plan）：`uniform_plan` 转成 `SamplingPlan(mode="uniform")` 走 `planned_extract` / `run_plan`
+  （截止窗口、结转排除、子科目、方向、锚点、期后检查都生效，不读重要性、不改判全查，R6）。
 - 按科目规则（带 plan）：`planned_extract`，本期一次 `run_plan`，有期后区的表（post_key / G6）对期后
   窗口再调一次，第二次跳过自动快照（ADR-4）。
 - 确认写入（带 preview_ref）：`fetch_preview_lines` 按预检抽中的分录指纹取回分录（ADR-10），账套版本
@@ -15,7 +16,7 @@ import logging
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any, Optional
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -37,7 +38,6 @@ from app.services.voucher_sampling_rules import KIND_LABELS, declared_kind, load
 logger = logging.getLogger(__name__)
 
 SAMPLE_PREVIEW_LIMIT = 200
-UniformExtract = Callable[[dict, Optional[str]], Awaitable[dict]]
 
 
 class PreviewStale(RuntimeError):
@@ -78,23 +78,10 @@ def population_mode_of(target: Any, final_mode: Optional[str]) -> Optional[str]:
     return "full_minus_interim" if target.period == "post" else final_mode
 
 
-async def uniform_extract(target: Any, account_codes: list[str], period_end: Optional[date],
-                          final_mode: Optional[str], extract: UniformExtract) -> Extracted:
-    """统一笔数：与改前 `_process_target` 同一组 voucher_extract 调用。"""
-    extracted = await extract(extract_filters(target, account_codes, period_end),
-                              population_mode_of(target, final_mode))
-    items = list(extracted.get("items") or [])
-    stats = extracted.get("stats") or {}
-    population = int(stats.get("population_count") or 0)
-    duplicates = list(extracted.get("cross_workpaper_duplicates") or [])
-    if needs_post_pass(target) and period_end is not None:
-        post = await extract(extract_filters(target, account_codes, period_end, post=True), "full_minus_interim")
-        seen = {it.get("line_fp") for it in items if it.get("line_fp")}
-        items += [it for it in post.get("items") or [] if not it.get("line_fp") or it.get("line_fp") not in seen]
-        population += int((post.get("stats") or {}).get("population_count") or 0)
-        duplicates += list(post.get("cross_workpaper_duplicates") or [])
-    items = select_samples(items, target.side, target.period, _period_end_text(period_end))
-    return Extracted(items, population, stats, duplicates)
+def uniform_plan(sample_size: int, method: Optional[str] = None) -> SamplingPlan:
+    """统一笔数：固定抽 N 笔，其余规则（窗口、结转、科目、方向、锚点、期后）仍走 run_plan。"""
+    chosen = method if method in ("random", "mus") else None
+    return SamplingPlan(mode="uniform", sample_size=sample_size, method=chosen)
 
 
 async def planned_extract(*, db: AsyncSession, project_id: UUID, year: int, target: Any, plan: SamplingPlan,
@@ -170,6 +157,7 @@ def preview_fields(ex: Extracted, *, seed: Optional[int], default_reason: str) -
         "voucher_date": it.get("voucher_date"), "voucher_no": it.get("voucher_no"),
         "account_code": it.get("account_code"), "side": _line_side(it), "amount": str(_magnitude(it)),
         "reason": it.get("why") or default_reason, "other_wp_codes": wp_codes.get(it.get("voucher_key"), []),
+        "line_fp": it.get("line_fp"),
     } for it in ex.items[:SAMPLE_PREVIEW_LIMIT]]
     fps = [it.get("line_fp") for it in ex.items]
     complete = all(fps)
@@ -180,6 +168,34 @@ def preview_fields(ex: Extracted, *, seed: Optional[int], default_reason: str) -
         "line_reasons": [it.get("why") for it in ex.items] if complete else None,
         "dataset_id": ex.stats.get("dataset_id"), "final_population": ex.stats.get("final_population"),
     }
+
+
+def annotate_same_workpaper(rows: list[dict]) -> None:
+    """同一底稿本批其他抽凭表也抽到的分录：样本标表名，行上给重复笔数。不互斥（R8）。"""
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        if row.get("ok") and row.get("wp_code"):
+            groups.setdefault(str(row["wp_code"]), []).append(row)
+    for group in groups.values():
+        owners: dict[str, list[str]] = {}
+        for row in group:
+            name = str(row.get("sheet_name") or row.get("item_id") or "")
+            for fp in row.get("line_fps") or []:
+                if fp and name not in owners.setdefault(str(fp), []):
+                    owners[str(fp)].append(name)
+        for row in group:
+            name = str(row.get("sheet_name") or row.get("item_id") or "")
+            duplicated = 0
+            for fp in row.get("line_fps") or []:
+                if any(other != name for other in owners.get(str(fp), [])):
+                    duplicated += 1
+            row["same_wp_duplicates"] = duplicated
+            for sample in row.get("samples") or []:
+                others = [other for other in owners.get(str(sample.get("line_fp") or ""), []) if other != name]
+                if others:
+                    sample["same_wp_tables"] = others
+                else:
+                    sample.pop("same_wp_tables", None)
 
 
 def preview_ref_of(row: dict) -> Optional[dict]:
@@ -195,7 +211,8 @@ def preview_ref_of(row: dict) -> Optional[dict]:
     ).model_dump(mode="json")
 
 
-def target_rule_fields(target: Any, rules: Optional[dict] = None) -> dict[str, Any]:
+def target_rule_fields(target: Any, rules: Optional[dict] = None,
+                       account_codes: Optional[list[str]] = None) -> dict[str, Any]:
     """列表每表的规则与默认参数（读规则文件，不算默认笔数）。"""
     d = (rules or load_rules())["defaults"]
     kind = declared_kind(target)
@@ -204,7 +221,12 @@ def target_rule_fields(target: Any, rules: Optional[dict] = None) -> dict[str, A
                                 "sample_size": d["walkthrough_size"] if kind == "walkthrough" else None}
     if kind == "cutoff":
         defaults["cutoff"] = {**d["cutoff"], "window_side": target.cutoff_side}
-    return {"rule": {"kind": kind, "label": KIND_LABELS[kind]}, "defaults": defaults}
+    from app.services.voucher_sampling_batch import closing_default, scope_codes
+
+    actual = scope_codes(target, list(account_codes or []))
+    closing = closing_default(target, actual)
+    defaults["exclude_closing"] = closing
+    return {"rule": {"kind": kind, "label": KIND_LABELS[kind], "closing_default": closing}, "defaults": defaults}
 
 
 async def last_plans(db: AsyncSession, project_id: UUID) -> dict[tuple[str, str], Any]:
@@ -258,3 +280,25 @@ async def target_plan_extras(db: AsyncSession, project_id: UUID, year: Optional[
     out["post_data"] = {"after": after.isoformat(), "has_post_ledger": has_post,
                         "status": post_ledger_status(kind, side, has_post)}
     return out
+
+
+async def snapshot_before_write(db: AsyncSession, *, project_id: UUID, wp_id: UUID, user_id: UUID) -> None:
+    """一键抽凭确认写入前的快照：同一任务同一底稿只建一份（R3.1）。
+
+    任务号写进快照说明，按说明查库判断建没建过：某张表失败回滚时它建的快照一起回滚，同底稿下一张表照样补建。
+    不在任务里（没有任务号）每次都建。
+    """
+    from app.services.version_trail_service import VersionTrailService
+    from app.services.voucher_sampling_plan import batch_job_id
+
+    job = batch_job_id.get()
+    description = f"一键抽凭确认写入前（任务 {job}）" if job else "一键抽凭确认写入前"
+    if job:
+        exists = await db.scalar(sa.text(
+            "SELECT 1 FROM workpaper_snapshots WHERE workpaper_id = :wp AND description = :d LIMIT 1"),
+            {"wp": str(wp_id), "d": description})
+        if exists:
+            return
+    await VersionTrailService.create_snapshot_fire_and_forget(
+        db=db, project_id=project_id, workpaper_id=wp_id, user_id=user_id,
+        snapshot_type="auto_sampling", description=description)

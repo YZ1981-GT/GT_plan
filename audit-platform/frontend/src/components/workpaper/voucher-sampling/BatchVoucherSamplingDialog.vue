@@ -18,6 +18,7 @@
         <el-radio value="custom">逐表自定义</el-radio>
       </el-radio-group>
     </div>
+    <p v-if="samplingMode === 'uniform'" class="batch-note" data-testid="batch-uniform-note">{{ uniformNote }}</p>
     <div v-if="samplingMode === 'uniform'" class="batch-bar">
       <span>抽样方法</span>
       <el-select v-model="method" size="small" style="width: 160px" :disabled="running">
@@ -61,6 +62,9 @@
       <el-checkbox v-model="onlyReady" size="small" :disabled="running" data-testid="batch-only-ready">
         只看可抽取（{{ readyCount }}）
       </el-checkbox>
+      <el-select v-model="cycleFilter" size="small" clearable placeholder="全部循环" style="width: 120px" :disabled="running" data-testid="batch-cycle-filter">
+        <el-option v-for="cycle in cycles" :key="cycle" :label="`${cycle} 循环`" :value="cycle" />
+      </el-select>
       <el-button size="small" :disabled="running || !readyCount" data-testid="batch-select-all-ready" @click="selectAllReady">
         全选可抽取（{{ readyCount }}）
       </el-button>
@@ -184,6 +188,7 @@
     <ul v-if="progress.length" class="batch-log">
       <li v-for="line in progress" :key="line.item_id">
         {{ line.wp_code }} {{ line.sheet_name }}：{{ line.message }}
+        <span v-for="note in noticesOf(line)" :key="note" class="batch-tag batch-tag-warn">{{ note }}</span>
         <span v-if="staleItems.includes(line.item_id)" class="batch-tag batch-tag-warn">参数已改，需重新预检</span>
         <el-button v-if="isPreviewJob && line.ok && (line.samples || line.plan_resolved)" link type="primary" size="small"
           @click="() => toggle(openSamples, line.item_id)">
@@ -192,11 +197,8 @@
         <BatchPreviewSamples v-if="openSamples.includes(line.item_id)" :row="line" />
       </li>
     </ul>
-    <el-button v-if="canConfirm" type="primary" :disabled="running" @click="confirmPreview">
-      按以上预检结果{{ previewAction }}（{{ progress.filter(row => row.ok && row.sample_count > 0).length }} 张出样表）
-    </el-button>
     <!-- 本次抽凭台账（spec voucher-sampling-ledger-evidence R1.2）：跑完自动打开 -->
-    <VoucherSamplingLedgerDialog v-model="ledgerOpen" :project-id="projectId" :batch-ids="runBatchIds" :job-id="job?.job_id" />
+    <VoucherSamplingLedgerDialog v-model="ledgerOpen" :project-id="projectId" :batch-ids="runBatchIds" :job-id="writeJobId" />
     <template #footer>
       <el-button :disabled="busy" @click="emit('update:modelValue', false)">{{ active ? '后台运行并关闭' : '关闭' }}</el-button>
       <el-button v-if="active" :disabled="busy || job?.cancel_requested" @click="cancelJob">取消任务</el-button>
@@ -207,19 +209,22 @@
 <el-button :disabled="running || runBatchIds.length === 0" data-testid="batch-open-ledger" @click="ledgerOpen = true">
         查看本次抽凭台账
       </el-button>
-      <el-button type="primary" :loading="running" :disabled="running || !selected.length" @click="run()">{{ writeMode === 'replace' ? '预检重抽' : '预检追加' }}（{{ selected.length }} 张表）</el-button>
+      <el-button v-if="canConfirm" type="primary" :disabled="running" data-testid="batch-confirm" @click="confirmPreview">
+        确认写入（{{ progress.filter(row => row.ok && row.sample_count > 0).length }} 张）
+      </el-button>
+      <el-button :type="canConfirm ? 'default' : 'primary'" :loading="running" :disabled="running || !selected.length" @click="run()">{{ writeMode === 'replace' ? '预检重抽' : '预检追加' }}（{{ selected.length }} 张表）</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { cancelPlatformJob, isPlatformJobFailed, isPlatformJobTerminal, retryPlatformJob, subscribePlatformJob,
   type PlatformJobSnapshot, type PlatformJobSubscription } from '@/services/platformJobs'
 import { newUuid } from '@/utils/uuid'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '@/utils/http'
+import { formatAmount } from '@/utils/formatAmount'
 import { handleApiError } from '@/utils/errorHandler'
 import VoucherSamplingLedgerDialog from './VoucherSamplingLedgerDialog.vue'
 import BatchPlanEditor from './BatchPlanEditor.vue'
@@ -228,7 +233,9 @@ import {
   RISK_LABELS, buildPlan, draftChanged, draftFromTarget, isWalkthrough, planSummary, randomSeed, resolvedBrief,
   usesTopN, workload, type PlanDraft, type PlanTarget, type Risk, type SamplingMode, type Scale,
 } from './batchPlanModel'
-import { formatAmount } from '@/utils/formatAmount'
+import {
+  UNIFORM_MODE_NOTE, canUndoWriteJob, cycleOf, lineNotices, remainingText, undoReceipt,
+} from './batchRunCopy'
 
 const SCALES: Scale[] = ['0.5', '1', '1.5']
 
@@ -267,12 +274,23 @@ interface PopulationMode {
 }
 
 const props = defineProps<{ modelValue: boolean; projectId: string }>()
-const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void }>()
-const router = useRouter()
+const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void; (e: 'changed'): void }>()
+const uniformNote = UNIFORM_MODE_NOTE
+const cycleFilter = ref('')
+const lastNotice = ref('')
+function notifyOnce(snapshot: PlatformJobSnapshot, text: string, warn: boolean) {
+  const key = `${snapshot.job_id}:${snapshot.status}:${text}`
+  if (lastNotice.value === key) return
+  lastNotice.value = key
+  if (warn) ElMessage.warning(text)
+  else ElMessage.success(text)
+}
+function noticesOf(line: { lock_note?: string; same_wp_duplicates?: number }) {
+  return lineNotices(line)
+}
 
 function goFix(action: PopulationAction) {
-  if (router) void router.push(action.href)
-  else if (typeof window !== 'undefined') window.location.assign(action.href)
+  if (typeof window !== 'undefined') window.open(action.href, '_blank', 'noopener')
 }
 
 const loading = ref(false)
@@ -287,13 +305,17 @@ let subscription: PlatformJobSubscription | undefined
 let generation = 0
 const note = ref('写入凭证检查表，核对项保持未测，不自动下审计结论。')
 const targets = ref<Target[]>([])
+const cycles = computed(() => [...new Set(targets.value.map(t => cycleOf(t.wp_code)).filter(Boolean))])
 const selected = ref<Target[]>([])
 const tableRef = ref<any>(null)
 const onlyReady = ref(false)
 const previewAt = ref('')
 const previewFromLatest = ref(false)
 const readyCount = computed(() => targets.value.filter(t => t.ready).length)
-const filteredTargets = computed(() => onlyReady.value ? targets.value.filter(t => t.ready) : targets.value)
+const filteredTargets = computed(() => {
+  const ready = onlyReady.value ? targets.value.filter(t => t.ready) : targets.value
+  return cycleFilter.value ? ready.filter(t => cycleOf(t.wp_code) === cycleFilter.value) : ready
+})
 const previewAtText = computed(() => {
   const raw = previewAt.value
   if (!raw) return ''
@@ -334,7 +356,8 @@ const progress = ref<SampleResult[]>([])
 /** 本次跑出的批次号：抽凭台账「本次一键抽凭」按它筛 */
 const runBatchIds = ref<string[]>([])
 const ledgerOpen = ref(false)
-const canUndo = computed(() => job.value?.status === 'succeeded' && job.value.operation === 'voucher_sampling_batch' && runBatchIds.value.length > 0)
+const canUndo = computed(() => canUndoWriteJob(job.value?.operation, job.value?.status))
+const writeJobId = computed(() => job.value?.operation === 'voucher_sampling_batch' ? job.value.job_id : '')
 async function undoThisBatch() {
   const id = job.value?.job_id
   if (!id || running.value) return
@@ -348,12 +371,9 @@ async function undoThisBatch() {
   try {
     const { data } = await http.post(`/api/projects/${props.projectId}/sampling/batch-jobs/${id}/undo`)
     const tables = (data?.tables ?? []) as Array<{ status: string; reason?: string; removed?: number; kept?: unknown[] }>
-    const undone = tables.filter(row => row.status === 'undone')
-    const skipped = tables.filter(row => row.status !== 'undone')
-    const kept = undone.reduce((n, row) => n + (row.kept?.length ?? 0), 0)
-    receipt.value = `已撤销 ${undone.length} 张表` + (kept ? `，保留已核对 ${kept} 行` : '') + (skipped.length ? `，跳过 ${skipped.length} 张` : '')
-    if (skipped.length) receipt.value += '：' + skipped.map(row => row.reason || '').filter(Boolean).join('；')
+    receipt.value = undoReceipt(tables)
     ElMessage.success(receipt.value)
+    emit('changed')
   } catch (e) {
     handleApiError(e, '撤销失败')
   } finally {
@@ -468,6 +488,8 @@ interface SampleResult {
   population_reason?: string; actions?: PopulationAction[]
   plan_resolved?: Record<string, any> | null; samples?: Array<Record<string, any>> | null
   samples_truncated?: boolean; seed?: number | null
+  lock_note?: string
+  same_wp_duplicates?: number
 }
 function resultRows(snapshot: PlatformJobSnapshot): SampleResult[] {
   return Array.isArray(snapshot.result_ref?.rows) ? snapshot.result_ref.rows : []
@@ -497,7 +519,8 @@ function display(snapshot: PlatformJobSnapshot, notify: boolean) {
   const sheetCount = snapshot.progress_total
   if (active.value) {
     const label = snapshot.cancel_requested ? '正在取消，已完成表保留' : snapshot.progress_message || '等待后台执行'
-    receipt.value = `${preview ? '后台预检，不写入底稿：' : ''}${label}（${snapshot.progress_current}/${sheetCount}）`
+    const left = remainingText(snapshot.started_at, snapshot.progress_current, sheetCount)
+    receipt.value = `${preview ? '后台预检，不写入底稿：' : ''}${label}（${snapshot.progress_current}/${sheetCount}）${left ? '，' + left : ''}`
     return
   }
   subscription?.close()
@@ -513,9 +536,14 @@ function display(snapshot: PlatformJobSnapshot, notify: boolean) {
     receipt.value = `${atPrefix}${previewAction.value}预检${status}：${ok.length}/${sheetCount} 张表，预计新增 ${sum('added')} 条、保留 ${sum('kept')} 条、替换 ${sum('replaced')} 条，空抽 ${empty} 张${emptyReasons}、失败 ${failed} 张，未写入。${snapshot.error_message || ''}`
   }
   if (!notify) return
-  if (snapshot.status !== 'succeeded' || failed || empty || rows.length !== sheetCount) ElMessage.warning(receipt.value)
-  else ElMessage.success(receipt.value)
-  if (!preview && runBatchIds.value.length) ledgerOpen.value = true
+  const warn = snapshot.status !== 'succeeded' || failed > 0 || empty > 0 || rows.length !== sheetCount
+  const closed = !props.modelValue
+  const text = closed ? `一键抽凭已在后台结束：${receipt.value}` : receipt.value
+  notifyOnce(snapshot, text, warn)
+  if (!preview && runBatchIds.value.length) {
+    if (!closed) ledgerOpen.value = true
+    emit('changed')
+  }
 }
 function track(snapshot: PlatformJobSnapshot, notify = true) {
   subscription?.close()

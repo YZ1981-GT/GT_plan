@@ -2,7 +2,7 @@ import { shallowMount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import BatchPlanEditor from '../BatchPlanEditor.vue'
 import BatchPreviewSamples from '../BatchPreviewSamples.vue'
-import { draftFromTarget } from '../batchPlanModel'
+import { buildPlan, draftFromTarget } from '../batchPlanModel'
 import { sampleReasonLabel } from '../samplingReasons'
 
 const global = { stubs: { ElInputNumber: true, ElSelect: true, ElOption: true, ElDatePicker: true, ElSwitch: true } }
@@ -29,9 +29,28 @@ it('穿行测试只填笔数，默认 2 笔', () => {
   const t = { item_id: 'D4-14-transactions', rule: { kind: 'walkthrough', label: '穿行测试' }, defaults: { sample_size: 2 } }
   const draft = draftFromTarget(t)
   expect(draft.sample_size).toBe(2)
+  expect(draft.exclude_closing).toBeNull()
   const w = shallowMount(BatchPlanEditor, { props: { target: t, modelValue: draft }, global })
   expect(w.text()).toContain('穿行笔数')
   expect(w.text()).not.toContain('关键项目阈值系数')
+  expect(w.find('[data-testid="batch-plan-closing"]').exists()).toBe(false)
+})
+
+it('损益类非截止表有排除结转开关，关掉后请求带 exclude_closing=false', () => {
+  const t = {
+    item_id: 'K8-5',
+    rule: { kind: 'detail', label: '细节测试', closing_default: true },
+    defaults: { exclude_closing: true },
+  }
+  const draft = draftFromTarget(t)
+  expect(draft.exclude_closing).toBe(true)
+  expect(draft.cutoff).toBeNull()
+  const w = shallowMount(BatchPlanEditor, { props: { target: t, modelValue: draft }, global })
+  expect(w.find('[data-testid="batch-plan-closing"]').exists()).toBe(true)
+  const off = { ...draft, exclude_closing: false }
+  const plan = buildPlan('rule', t, off, draft, '1')
+  expect(plan?.exclude_closing).toBe(false)
+  expect(buildPlan('rule', t, draft, draft, '1')?.exclude_closing).toBeUndefined()
 })
 
 it('样本表显示中文选取原因、他稿已抽与阈值依据', () => {

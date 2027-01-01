@@ -29,6 +29,7 @@ from app.services.voucher_sampling_batch import extract_filters, target_by_item
 from app.services.voucher_sampling_cutoff_params import CutoffParams
 from app.services.voucher_sampling_plan import (
     SamplingPlan,
+    cap_threshold,
     cutoff_window,
     make_extract,
     post_ledger_status,
@@ -113,7 +114,8 @@ def _patches(stack: ExitStack) -> AsyncMock:
     return snap
 
 
-async def _run(lines, item_id="D1-sampling-vouching-rows", *, pm=None, codes=("1122",), saved=None, **plan_kw):
+async def _run(lines, item_id="D1-sampling-vouching-rows", *, pm=None, codes=("1122",), saved=None,
+              anchors=None, **plan_kw):
     engine, factory = await _session_factory()
     try:
         async with factory() as db:
@@ -134,7 +136,7 @@ async def _run(lines, item_id="D1-sampling-vouching-rows", *, pm=None, codes=("1
                     db=db, project_id=_PID, year=_YEAR, target=target, plan=SamplingPlan(**plan_kw),
                     base_filters=extract_filters(target, list(codes), _END),
                     extract=make_extract(_PID, db, _User(), wp_id=_WP, year=_YEAR),
-                    period_end=_END, wp_id=_WP, seed=seed,
+                    period_end=_END, wp_id=_WP, seed=seed, anchors=anchors,
                 )
             return result, snap.await_count
     finally:
@@ -147,6 +149,47 @@ def _mag(item):
 
 def _small_and_big(big=(600, 800, 2000), small=30):
     return [_line(f"B{i}", a) for i, a in enumerate(big)] + [_line(f"S{i}", 10 + i) for i in range(small)]
+
+
+async def test_pl_detail_defaults_to_excluding_closing_and_can_be_turned_off():
+    """损益类细节测试默认排除结转；参数显式关掉后留痕为未排除（R4）。"""
+    lines = [_line("A1", 100, acct="660101")]
+    on, _ = await _run(lines, "K8-5-amort-rows", codes=("6601",), key_cap=0, method="random", sample_size=1)
+    off, _ = await _run(lines, "K8-5-amort-rows", codes=("6601",), key_cap=0, method="random", sample_size=1,
+                        exclude_closing=False)
+    assert on.plan_resolved["closing"] is True and "closing_excluded" in on.plan_resolved
+    assert off.plan_resolved["closing"] is False
+
+
+async def test_uniform_keeps_table_rules_without_materiality_or_full_check():
+    """统一笔数：细节表不按重要性抽关键项目，小总体不改判全查；大额取最大 N 笔；截止留在窗口内；
+    期后没账与锚点没往来单位仍按原检查拦下（R6）。"""
+    detail, _ = await _run(_small_and_big(), pm=1000, mode="uniform", sample_size=3, method="random")
+    assert detail.plan_resolved["mode"] == "uniform" and detail.plan_resolved["kind"] == "detail"
+    assert detail.plan_resolved["key_taken"] == 0 and len(detail.items) == 3
+    assert all(it.get("why") != "key" for it in detail.items)
+
+    small, _ = await _run([_line("A", 10), _line("B", 20)], mode="uniform", sample_size=5, method="random")
+    assert small.plan_resolved["kind"] == "detail" and len(small.items) == 2
+
+    large_lines = [_line(f"N{i}", amt, acct="100201") for i, amt in enumerate((10, 50, 30, 80))]
+    large, _ = await _run(large_lines, "E1-largecheck-pack", codes=("1002",), mode="uniform",
+                          sample_size=2, method="random")
+    assert large.plan_resolved["kind"] == "large"
+    assert sorted(_mag(it) for it in large.items) == [50, 80]
+
+    window = [_line("IN", 10, acct="600101", vdate=date(2025, 12, 30)),
+              _line("OUT", 10, acct="600101", vdate=date(2025, 6, 1))]
+    cutoff, _ = await _run(window, "D4-17-rows", codes=("6001",), mode="uniform", sample_size=5, method="random")
+    assert cutoff.plan_resolved["cutoff"]["window"]
+    assert {it["voucher_date"][:10] for it in cutoff.items} == {"2025-12-30"}
+
+    post, _ = await _run([_line("A", 10)], "F1-vc-post-rows", mode="uniform", sample_size=1, method="random")
+    assert post.status == "no_post_ledger" and post.items == []
+
+    anchored, _ = await _run([_line("A", 10)], "K3-5-row-vouchers", mode="uniform", sample_size=1,
+                             anchors=[{"counterparty": ""}], method="random")
+    assert anchored.status == "no_anchor_party"
 
 
 async def test_two_segments_disjoint_and_snapshot_once():
@@ -178,6 +221,29 @@ async def test_representative_amount_max_stays_below_threshold(monkeypatch):
     threshold = Decimal(result.plan_resolved["threshold"])
     caps = [Decimal(f["amount_max"]) for f in seen if f.get("amount_max")]
     assert caps and all(cap < threshold for cap in caps)
+
+
+async def test_tied_amount_at_the_cap_is_not_dropped_from_both_segments():
+    """第 k 大与第 k+1 大同额：同额全部进代表性样本，不因截到前 k 笔而两段都漏（R7）。"""
+    lines = [_line("A", 1000), _line("B", 800), _line("C", 800), _line("D", 800)]
+    lines += [_line(f"S{i}", 10) for i in range(30)]
+    result, _ = await _run(lines, pm=1000, key_cap=2, method="random", sample_size=40)
+    keys = sorted(_mag(it) for it in result.items if it["why"] == "key")
+    rest = sorted(_mag(it) for it in result.items if it["why"] != "key")
+    assert keys == [1000]
+    assert rest.count(800) == 3
+
+
+async def test_key_hits_over_ten_times_the_cap_warns_materiality_may_be_low():
+    lines = [_line(f"K{i}", 1000) for i in range(12)]
+    result, _ = await _run(lines, pm=1000, key_cap=1, method="random", sample_size=1)
+    assert any("10 倍" in n and "重要性可能偏小" in n for n in result.plan_resolved["notes"])
+
+
+def test_cap_threshold_keeps_ties_together():
+    assert cap_threshold([2000, 800, 600], 2) == Decimal("800")
+    assert cap_threshold([1000, 800, 800, 800], 2) == Decimal("1000")
+    assert cap_threshold([800, 800, 800], 2) is None
 
 
 async def test_raised_threshold_reports_unchecked_count():

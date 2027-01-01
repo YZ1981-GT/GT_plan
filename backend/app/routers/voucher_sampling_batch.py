@@ -1,7 +1,7 @@
 """项目级一键抽凭。
 
 GET  /api/projects/{pid}/sampling/batch-targets  — 本项目已生成、且能写入凭证检查表的科目
-POST /api/projects/{pid}/sampling/batch-run      — 对选中的一张底稿抽凭并刷新检查表
+POST /api/projects/{pid}/sampling/batch-jobs     — 后台预检 / 确认写入（旧 /batch-run、/batch-preview 已下线）
 """
 
 from __future__ import annotations
@@ -23,8 +23,8 @@ from app.services import platform_job_service as jobs, voucher_sampling_jobs as 
 from app.models.audit_platform_models import AccountMapping, TbLedger, TrialBalance
 from app.models.core import User
 from app.routers.cutoff_sampling import CutoffFillRequest, stage_cutoff_fill
-from app.routers.voucher_sampling import VoucherExtractRequest, voucher_extract
 from app.services.checklist_response_writer import ChecklistResponseWriter
+from app.services.editing_lock_service import find_active_lock, lock_holder_text
 from app.services.dataset_query import get_active_dataset_id_or_none
 from app.services.project_audit_phase import load_project_audit_phase, project_phase
 from app.services.sampling_final_population import load_phase_contexts
@@ -34,7 +34,6 @@ from app.services.voucher_sampling_batch_plan import PreviewRef, PreviewStale
 from app.services.voucher_sampling_cutoff_params import write_cutoff_params
 from app.services.voucher_sampling_plan import SamplingPlan, make_extract
 from app.services.voucher_sampling_rules import declared_kind, load_rules
-from app.services.version_trail_service import VersionTrailService
 from app.services.voucher_sampling_batch import (
     attach_population_trace,
     catalog_rows,
@@ -43,6 +42,7 @@ from app.services.voucher_sampling_batch import (
     plan_indexed_writes,
     population_diagnosis,
     population_mode_summary,
+    scope_codes,
     target_by_item,
 )
 
@@ -314,6 +314,7 @@ async def list_batch_targets(
             else:
                 status = "pending_precheck"
         target = target_by_item(spec["item_id"])
+        codes = scope_codes(target, codes)
         extras = await batch_plan.target_plan_extras(
             db, pid, year, target, wp_id, period_end=getattr(state, "audit_period_end", None), post_cache=post_cache)
         if status == "pending_precheck" and (extras["post_data"] or {}).get("status") == "no_post_ledger":
@@ -334,7 +335,7 @@ async def list_batch_targets(
             "trim_reason": trim_reason,
             "ready": status == "pending_precheck" and not trim_reason,
             **diagnosis,
-            **batch_plan.target_rule_fields(target, rules),
+            **batch_plan.target_rule_fields(target, rules, codes),
             "last_plan": previous_plans.get((str(wp_id), spec["item_id"])),
             **extras,
         })
@@ -456,21 +457,6 @@ async def undo_batch_job(pid: UUID, job_id: UUID, db: AsyncSession = Depends(get
     return {"tables": await undo_job_tables(db, pid, current_user, job)}
 
 
-@router.post("/batch-run")
-async def run_batch_target(
-    pid: UUID,
-    body: BatchRunRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    if body.write_mode == 'replace' and body.expected_replaced is None:
-        raise HTTPException(status_code=409, detail='重抽需要先预检并确认替换数量')
-    result = await _process_target(pid, body, db, current_user, preview=False)
-    await db.commit()
-    return result
-
-
-@router.post('/batch-preview')
 async def preview_batch_target(
     pid: UUID,
     body: BatchRunRequest,
@@ -520,6 +506,11 @@ async def _process_target(pid: UUID, body: BatchRunRequest, db: AsyncSession, cu
     if body.wp_id is not None and body.wp_id != wp_id:
         raise HTTPException(409, '抽凭底稿已变更，请重新选择并预检')
     await authorize_wp_edit(db, current_user, wp_id)
+    # 底稿开着时页面下一次保存会用旧版本覆盖刚写入的行 ⇒ 有效编辑锁（含本人其他窗口）一律不写，预检只提示（R9）
+    lock = await find_active_lock(db, "workpaper", str(wp_id))
+    lock_note = None if lock is None else f"{lock_holder_text(lock)}正在编辑这张底稿"
+    if lock_note and not preview:
+        raise HTTPException(409, f"{lock_note}，未写入；请保存并关闭底稿后重试这张表")
     from app.services.sheet_trim_state import try_load_sheet_trim_state
     from app.services.voucher_sampling_batch import trim_key_of
 
@@ -528,7 +519,7 @@ async def _process_target(pid: UUID, body: BatchRunRequest, db: AsyncSession, cu
     if trim_reason:
         raise HTTPException(409, f'{spec.sheet_name}所在页签 {trim_key_of(spec)} 已裁剪（{trim_reason}），'
                                  '要抽凭请先在 C 类裁剪或程序裁剪中恢复该表')
-    account_codes = list(meta["account_codes"]) or await _project_codes(db, pid, int(year), wp_code)
+    account_codes = scope_codes(spec, list(meta["account_codes"]) or await _project_codes(db, pid, int(year), wp_code))
     if not account_codes:
         diagnosis = population_diagnosis(
             "unmapped", project_id=pid, year=int(year), wp_code=wp_code,
@@ -550,48 +541,24 @@ async def _process_target(pid: UUID, body: BatchRunRequest, db: AsyncSession, cu
     if not preview:
         await db.execute(sa.text("SELECT id FROM working_paper WHERE id = :wp FOR UPDATE"), {"wp": wp_id})
 
-    params = (
-        {"mus_sample_size": body.sample_size}
-        if body.sampling_method == "mus"
-        else {"sample_size": body.sample_size}
-    )
     period_end = year_row[1]
     if spec.period == "post" and period_end is None:
         raise HTTPException(status_code=400, detail="项目未设置审计期末，无法抽期后凭证")
     anchors = await _read_anchors(db, spec, wp_id)
 
-    async def extract(filters: dict, population_mode: str | None) -> dict:
-        return await voucher_extract(
-            pid,
-            VoucherExtractRequest(
-                sampling_method=body.sampling_method,
-                sampling_params=params,
-                random_seed=body.random_seed,
-                final_population_mode=population_mode,
-                filters=filters,
-                workpaper_id=wp_id,
-                year=int(year),
-            ),
-            db,
-            current_user,
-        )
-
     ref = None if preview else body.preview_ref
     try:
         if ref is not None:  # 确认写入：写预检抽中的那些分录，不再重抽（ADR-10）
-            await VersionTrailService.create_snapshot_fire_and_forget(
-                db=db, project_id=pid, workpaper_id=wp_id, user_id=current_user.id,
-                snapshot_type="auto_sampling", description="一键抽凭确认写入（按预检样本）")
             ex = batch_plan.Extracted(await batch_plan.fetch_preview_lines(db, pid, int(year), ref),
                                       ref.population_count, {"final_population": ref.final_population},
                                       plan_resolved=ref.plan_resolved, seed=ref.seed)
-        elif body.plan is not None:
+        else:
             ex = await batch_plan.planned_extract(
-                db=db, project_id=pid, year=int(year), target=spec, plan=body.plan, account_codes=account_codes,
+                db=db, project_id=pid, year=int(year), target=spec,
+                plan=body.plan or batch_plan.uniform_plan(body.sample_size, body.sampling_method),
+                account_codes=account_codes,
                 period_end=period_end, final_mode=body.final_population_mode, seed=body.random_seed,
                 anchors=anchors, extract=make_extract(pid, db, current_user, wp_id=wp_id, year=int(year)), wp_id=wp_id)
-        else:
-            ex = await batch_plan.uniform_extract(spec, account_codes, period_end, body.final_population_mode, extract)
     except PreviewStale as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValueError as exc:
@@ -641,6 +608,8 @@ async def _process_target(pid: UUID, body: BatchRunRequest, db: AsyncSession, cu
         },
     }
     attach_population_trace(criteria, stats)
+    if not preview:
+        await batch_plan.snapshot_before_write(db, project_id=pid, wp_id=wp_id, user_id=current_user.id)
     filled = None if preview else await stage_cutoff_fill(
         pid,
         CutoffFillRequest(
@@ -656,6 +625,7 @@ async def _process_target(pid: UUID, body: BatchRunRequest, db: AsyncSession, cu
         ),
         db,
         current_user,
+        snapshot=False,
     )
     batch_id = filled.get("batch_id") if isinstance(filled, dict) else None
     existing_ids: list[str] = []
@@ -725,7 +695,7 @@ async def _process_target(pid: UUID, body: BatchRunRequest, db: AsyncSession, cu
                 and not stats.get('frame_capped')):
             coverage = {key: stats.get(key) for key in ('population_amount', 'sample_amount', 'amount_coverage_rate')}
         return {**shown, 'ok': True, 'preview': True, 'population_count': population, 'sample_count': len(items),
-                **merge_stats, **coverage, **diagnosis_fields}
+                **merge_stats, **coverage, **diagnosis_fields, **({'lock_note': lock_note} if lock_note else {})}
     if body.write_mode == 'replace' and merge_stats['replaced'] != body.expected_replaced:
         raise HTTPException(status_code=409, detail='可替换样本数已变化，未写入，请重新预检')
     writer = await ChecklistResponseWriter.for_workpaper(
@@ -757,7 +727,8 @@ async def _process_target(pid: UUID, body: BatchRunRequest, db: AsyncSession, cu
         target=spec, method=method, items=items, population_count=population, plan_resolved=ex.plan_resolved,
         amount=batch_methodology.population_amount(ex.plan_resolved, fallback), seed=seed,
         batch_id=None if batch_id is None else str(batch_id),
-        dataset_id=ref.dataset_id if ref is not None else stats.get("dataset_id"))
+        dataset_id=ref.dataset_id if ref is not None else stats.get("dataset_id"),
+        account_codes=account_codes)
     m_item, m_remark = await batch_methodology.next_methodology(db, wp_id, wp_code, entry, account_codes)
     await writer.upsert(m_item, remark=m_remark)
     return {

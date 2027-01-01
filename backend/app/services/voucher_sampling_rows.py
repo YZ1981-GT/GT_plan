@@ -158,6 +158,14 @@ def _unchecked_checks() -> dict:
     }
 
 def build_sample_row(sample: dict, *, style: str, phase: str, batch_id: str | None, index: int) -> dict:
+    """一笔样本写成这张表的一行；`_gt.ch` 记内容字段短哈希，撤销 / 重抽据此认出用户改过的行。"""
+    from app.services.voucher_sampling_row_state import stamp_content_digest
+
+    row = build_row_unstamped(sample, style=style, phase=phase, batch_id=batch_id, index=index)
+    return stamp_content_digest(row, style)
+
+
+def build_row_unstamped(sample: dict, *, style: str, phase: str, batch_id: str | None, index: int) -> dict:
     from app.services.voucher_sampling_rows_extra import build_extra_row
 
     extra = build_extra_row(sample, style=style, phase=phase, batch_id=batch_id, index=index)

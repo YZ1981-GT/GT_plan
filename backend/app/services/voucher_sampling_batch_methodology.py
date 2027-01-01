@@ -69,18 +69,67 @@ def uniform_population_amount(target: Any, stats: dict, items: list[dict], *, ha
     return stats.get("population_amount")
 
 
+def population_key(target: Any, account_codes: list[str], plan_resolved: Optional[dict],
+                  dataset_id: Optional[str]) -> str:
+    """同一底稿里抽的是同一总体的表用同一个键，合计时总体只算一次（R10）。"""
+    pr = plan_resolved or {}
+    explicit = pr.get("population_key")
+    if explicit:
+        return str(explicit)
+    cutoff = pr.get("cutoff") if isinstance(pr.get("cutoff"), dict) else {}
+    window = ",".join(str(part) for part in (cutoff.get("window") or []))
+    codes = ",".join(sorted(str(code) for code in account_codes if str(code).strip()))
+    return "|".join((
+        codes,
+        str(getattr(target, "side", "") or ""),
+        str(getattr(target, "period", "") or ""),
+        window,
+        "1" if pr.get("closing") else "0",
+        str(dataset_id or ""),
+    ))
+
+
 def table_entry(*, target: Any, method: str, items: list[dict], population_count: int,
                 plan_resolved: Optional[dict], amount: Optional[Decimal], seed: Optional[int],
-                batch_id: Optional[str], dataset_id: Optional[str]) -> dict[str, Any]:
+                batch_id: Optional[str], dataset_id: Optional[str],
+                account_codes: Optional[list[str]] = None) -> dict[str, Any]:
     sample_amount = sum((_magnitude(it) for it in items), Decimal("0"))
     pr = plan_resolved or {}
+    basis = pr.get("size_basis") if isinstance(pr.get("size_basis"), dict) else {}
     return {
         "itemId": target.item_id, "sheetName": target.sheet_name, "samplingMethod": method,
-        "kind": pr.get("kind"), "populationCount": int(population_count or 0),
-        "populationAmount": None if amount is None else str(amount), "threshold": pr.get("threshold"),
+        "kind": pr.get("kind"), "risk": pr.get("risk"),
+        "populationCount": int(population_count or 0),
+        "populationAmount": None if amount is None else str(amount),
+        "populationKey": population_key(target, list(account_codes or []), pr, dataset_id),
+        "threshold": pr.get("threshold"), "thresholdSource": pr.get("threshold_source"),
+        "thresholdRaisedFrom": pr.get("threshold_raised_from"),
+        "keyHits": pr.get("key_hits"), "keyTaken": pr.get("key_taken"), "keyUnchecked": pr.get("key_unchecked"),
+        "restRows": basis.get("rest_rows"), "closingExcluded": pr.get("closing_excluded"),
+        "randomTopup": pr.get("random_topup"), "notes": list(pr.get("notes") or []),
         "sampleSize": len(items), "sampleAmount": str(sample_amount), "coverageRate": _rate(sample_amount, amount),
         "randomSeed": None if seed is None else str(seed), "batchId": batch_id, "datasetId": dataset_id,
     }
+
+
+def _unique_populations(tables: list[dict]) -> tuple[int, Optional[Decimal]]:
+    """同一 populationKey 的总体只计一次；没有键的旧条目按表各计。"""
+    seen: set[str] = set()
+    count = 0
+    amounts: list[Decimal] = []
+    missing = False
+    for index, table in enumerate(tables):
+        key = str(table.get("populationKey") or f"item:{table.get('itemId')}:{index}")
+        if key in seen:
+            continue
+        seen.add(key)
+        count += int(table.get("populationCount") or 0)
+        amount = _dec(table.get("populationAmount"))
+        if amount is None:
+            missing = True
+        else:
+            amounts.append(amount)
+    return count, None if missing else sum(amounts, Decimal("0"))
 
 
 def merge_methodology(stored: Optional[str], entry: dict, account_codes: list[str]) -> dict[str, Any]:
@@ -96,8 +145,7 @@ def merge_methodology(stored: Optional[str], entry: dict, account_codes: list[st
         codes = [str(c) for c in previous.get("accountCodes") or []]
     tables.append(entry)
     methods = {t.get("samplingMethod") for t in tables}
-    amounts = [_dec(t.get("populationAmount")) for t in tables]
-    total = None if any(a is None for a in amounts) else sum(amounts, Decimal("0"))
+    population_count, total = _unique_populations(tables)
     sample_amount = sum((_dec(t.get("sampleAmount")) or Decimal("0") for t in tables), Decimal("0"))
     single = tables[0] if len(tables) == 1 else None
     return {
@@ -106,7 +154,7 @@ def merge_methodology(stored: Optional[str], entry: dict, account_codes: list[st
         "samplingInterval": None, "suggestedSampleSize": None, "tolerableMisstatement": None,
         "expectedMisstatement": None, "confidenceLevel": None,
         "sampleSize": sum(int(t.get("sampleSize") or 0) for t in tables),
-        "populationCount": sum(int(t.get("populationCount") or 0) for t in tables),
+        "populationCount": population_count,
         "populationAmount": None if total is None else str(total),
         "sampleAmount": str(sample_amount), "coverageRate": _rate(sample_amount, total),
         "threshold": single.get("threshold") if single else None,
@@ -115,6 +163,16 @@ def merge_methodology(stored: Optional[str], entry: dict, account_codes: list[st
         "batchId": entry.get("batchId"), "datasetId": entry.get("datasetId"),
         "tables": tables,
     }
+
+
+def shrink_table(entry: dict, removed: int, removed_amount: Decimal) -> Optional[dict]:
+    """部分撤销后这张表剩下的样本：笔数与金额扣掉删掉的行、覆盖率重算；删光返回 None。"""
+    size = int(entry.get("sampleSize") or 0) - removed
+    if size <= 0:
+        return None
+    amount = max((_dec(entry.get("sampleAmount")) or Decimal("0")) - removed_amount, Decimal("0"))
+    return {**entry, "sampleSize": size, "sampleAmount": str(amount),
+            "coverageRate": _rate(amount, _dec(entry.get("populationAmount")))}
 
 
 async def next_methodology(db: AsyncSession, wp_id: UUID, wp_code: str, entry: dict,

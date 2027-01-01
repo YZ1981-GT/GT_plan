@@ -7,6 +7,7 @@ import json
 import pytest
 
 from app.services.voucher_sampling_batch import apply_ocr_text, merge_occurrence_rows, merge_sheet_rows
+from tests._voucher_batch_no_lock import no_editing_lock  # noqa: F401
 
 
 def _sample(no: str, fp: str, debit: str = "10") -> dict:
@@ -47,10 +48,13 @@ async def test_preview_rolls_back_snapshots_and_does_not_fill(monkeypatch):
     db.execute.side_effect = [Mock(first=lambda: (2025, date(2025, 12, 31))), Mock(first=lambda: (uuid4(),)), Mock(first=lambda: None)]
     monkeypatch.setattr(batch, 'authorize_wp_edit', AsyncMock())
     monkeypatch.setattr(batch, 'project_phase', AsyncMock(return_value='final'))
-    monkeypatch.setattr(batch, 'voucher_extract', AsyncMock(side_effect=[
-        {'items': [_sample('记-1', 'a')], 'stats': {'population_count': 10}},
-        {'items': [], 'stats': {'population_count': 0}},
-    ]))
+    from app.services import voucher_sampling_batch_plan as batch_plan
+
+    async def planned(**kwargs):
+        return batch_plan.Extracted([_sample('记-1', 'a')], 10, {'population_count': 10}, seed=1,
+                                    plan_resolved={'method': 'random'})
+
+    monkeypatch.setattr(batch_plan, 'planned_extract', planned)
     fill = AsyncMock()
     monkeypatch.setattr(batch, 'stage_cutoff_fill', fill)
     result = await batch.preview_batch_target(uuid4(), batch.BatchRunRequest(item_id='K1-12-voucher-check'), db, SimpleNamespace(id=uuid4()))

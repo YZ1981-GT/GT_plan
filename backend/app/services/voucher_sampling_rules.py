@@ -182,6 +182,9 @@ def target_problems(target: Any) -> list[str]:
     subs = getattr(target, "sub_accounts", ())
     if not isinstance(subs, tuple) or any(not isinstance(c, str) or not c.strip() for c in subs):
         problems.append("sub_accounts 必须是非空编码组成的元组")
+    banned = getattr(target, "exclude_accounts", ())
+    if not isinstance(banned, tuple) or any(not isinstance(c, str) or not c.strip() for c in banned):
+        problems.append("exclude_accounts 必须是非空编码组成的元组")
     cutoff_fields = (target.criteria_key, target.criteria_format, target.cutoff_date_key, target.cutoff_side)
     if declared_kind(target) == "cutoff":
         if not target.criteria_key:

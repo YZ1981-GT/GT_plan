@@ -168,7 +168,7 @@ async function handleOcrUpload(rowId: string, file: File) {
   ocrTargetId.value = rowId
   const formData = new FormData()
   formData.append('file', file)
-  rowEv.append(formData, EVIDENCE_SHEET, rowEvidenceCell(rowId))
+  rowEv.append(formData, EVIDENCE_SHEET, rowEvidenceCell(rowId), rows.value.find(r => r.id === rowId))
   try {
     const res = await http.post(`/api/workpapers/${props.wpId}/d4/contract-ocr`, formData, { headers: { 'Content-Type': 'multipart/form-data' }, _silent: true } as any)
     rowEv.refresh()
