@@ -13,7 +13,7 @@
     </template>
     <template v-else>
       <div style="margin:8px 0;font-size:var(--gt-font-size-sm)">
-        <span>通过 {{ counts.passed }} / 失败 {{ counts.failed }} / 未执行 {{ notExecutedCount }}<template v-if="counts.not_applicable"> / 不适用 {{ counts.not_applicable }}</template></span>
+        <span>{{ summaryText(counts) }}</span>
       </div>
       <div v-for="c in problemsShown" :key="c.check_name + ':' + (c.branch_id || '')" style="margin-bottom:6px">
         <el-tag :type="statusTagType(c.status)" size="small" effect="plain">{{ statusLabel(c.status) }}</el-tag>
@@ -31,7 +31,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
-  checkReasonOf, statusLabel, statusTagType,
+  checkReasonOf, statusLabel, statusTagType, summaryText,
   type ConsistencyCheckLike,
 } from '@/utils/consistencyStatus'
 
@@ -53,8 +53,6 @@ const props = defineProps<{
 defineEmits<{ retry: [] }>()
 
 const counts = computed<Record<string, number>>(() => props.consistency?.counts ?? {})
-/** 未执行（含检查出错）的展示口径合并计数 */
-const notExecutedCount = computed(() => (counts.value.not_executed || 0) + (counts.value.error || 0))
 /** 失败与出错的项（未执行只显示条数，不进列表） */
 const problemChecks = computed<ConsistencyCheckLike[]>(() =>
   ((props.consistency?.checks || []) as ConsistencyCheckLike[]).filter(

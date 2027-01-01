@@ -101,8 +101,10 @@ async def _rule_hit(monkeypatch, mode: str, *, raise_exc: bool = False):
         if raise_exc:
             raise RuntimeError("boom")
         return ConsistencyResult(overall="fail", checks=[
-            _models._not_executed("试算平衡", branch_id="t.1", reason="负债与权益合计均为 0", severity="blocking"),
-            _models._ok("报表平衡", severity="blocking"),
+            _models._fail("试算平衡", reason="资产与负债权益相差 20.00", severity="blocking"),
+            # 「未执行」不阻断签字也不进提示（spec formula-management-p0-followup-closure R8）
+            _models._not_executed("报表平衡", branch_id="t.1", reason="无资产负债表合计行", severity="blocking"),
+            _models._ok("利润表勾稽", severity="blocking"),
         ])
 
     monkeypatch.setattr("app.services.project_audit_year.fetch_project_audit_year", fake_year)
@@ -119,15 +121,16 @@ async def test_consistency_rule_observe_gives_hint_not_block(monkeypatch):
     hit = await _rule_hit(monkeypatch, "observe")
     assert hit is not None and hit.severity == GateSeverity.warning
     assert "当前为只提示模式" in hit.message
-    assert hit.location["items"] == [{"check_name": "试算平衡", "status": "not_executed",
-                                      "reason": "负债与权益合计均为 0"}]
+    assert hit.location["items"] == [{"check_name": "试算平衡", "status": "failed",
+                                      "reason": "资产与负债权益相差 20.00"}]
 
 
 async def test_consistency_rule_enforce_blocks(monkeypatch):
     from app.models.phase14_enums import GateSeverity
     hit = await _rule_hit(monkeypatch, "enforce")
     assert hit is not None and hit.severity == GateSeverity.blocking
-    assert "请补齐数据后重新检查" in hit.message
+    assert "请处理后重新检查" in hit.message
+    assert [i["status"] for i in hit.location["items"]] == ["failed"], "未执行不进阻断项"
 
 
 async def test_consistency_rule_exception_is_not_silent_pass(monkeypatch):

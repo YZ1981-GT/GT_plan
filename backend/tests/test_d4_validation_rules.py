@@ -97,7 +97,7 @@ class TestD4GateBranches:
 
     async def test_no_responses_is_not_executed(self):
         """D4 底稿存在但没有核对表响应 ⇒ not_executed（未编制）"""
-        # 第三次 execute 才是 checklist_responses 裸 SQL 查询（前两次：wp_index → working_paper）
+        # 第二次 execute 是 checklist_responses 裸 SQL 查询（第一次：未删底稿）
         gate = ConsistencyGate(_TrimmedThenEmptyDb(rows=[]))  # type: ignore[arg-type]
         items = await gate.check_d4_revenue_hub_checks(uuid4(), 2025)
         assert len(items) == 1
@@ -107,7 +107,7 @@ class TestD4GateBranches:
     async def test_trimmed_wp_is_not_applicable(self):
         """wp_index 有行但 working_paper 无未删行（已裁剪）⇒ not_applicable（结构性不可用）。
 
-        两步替身：wp_index 命中（对象）→ working_paper 返回 scalar=None。
+        两步替身：未删底稿查询无行 → wp_index 仍有 D4 行（对象）。
         """
         seen = {"calls": 0}
 
@@ -115,8 +115,8 @@ class TestD4GateBranches:
             async def execute(self, *_a, **_k):
                 seen["calls"] += 1
                 if seen["calls"] == 1:
-                    return _FakeResult(scalar=object())
-                return _FakeResult(scalar=None)
+                    return _FakeResult(rows=[])
+                return _FakeResult(scalar=object())
 
         gate2 = ConsistencyGate(_TrimmedOnly())  # type: ignore[arg-type]
         items = await gate2.check_d4_revenue_hub_checks(uuid4(), 2025)
@@ -149,9 +149,10 @@ class _NoRowsDb(_SavepointMixin):
 
 
 class _TrimmedThenEmptyDb(_SavepointMixin):
-    """wp_index 命中 → working_paper 命中 → 第三步 checklist_responses 返回 rows（rows=[] = 未编制）。
+    """统一装配（``_subject_entries.load_subject_entries``）两步：未删 D4 底稿命中 → checklist_responses 返回 rows
+    （rows=[] = 未编制）。
 
-    生产实现的判据顺序：wp_index 缺 = not_applicable；working_paper 缺 = not_applicable（已裁剪）；
+    生产实现的判据：没有 D4 底稿 = not_applicable；wp_index 有行但底稿已删 / 整张裁剪 = not_applicable（已裁剪）；
     checklist_responses 空 = not_executed（未编制）。
     """
 
@@ -162,7 +163,5 @@ class _TrimmedThenEmptyDb(_SavepointMixin):
     async def execute(self, *_a, **_k):
         self._calls += 1
         if self._calls == 1:
-            return _FakeResult(scalar=object())
-        if self._calls == 2:
-            return _FakeResult(scalar=object())
+            return _FakeResult(rows=[("wp-uuid", "D4")])
         return _FakeResult(rows=self._rows)

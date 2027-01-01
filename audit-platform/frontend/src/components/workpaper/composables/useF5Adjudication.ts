@@ -72,6 +72,8 @@ interface StoredF5AdjRow {
 const MAIN_STORAGE_KEY = 'F5-1-adj-main-rows'
 const OTHER_STORAGE_KEY = 'F5-1-adj-other-rows'
 const TB_STORAGE_KEY = 'F5-1-adj-tb-6401'
+/** 公式推送写入的试算表数；页面未手工录入时回退到此键 */
+const PUSHED_TB_STORAGE_KEY = 'F5-1-tb-amount'
 const PRIOR_TB_STORAGE_KEY = 'F5-1-adj-tb-6401-prior'
 const NOTE_STORAGE_KEY = 'F5-1-adj-note'
 const CONCLUSION_STORAGE_KEY = 'F5-1-adj-conclusion'
@@ -302,9 +304,17 @@ export function useF5Adjudication(options: UseF5AdjudicationOptions) {
     computeSubtotalRow([mainSubtotal.value, otherSubtotal.value], '合计', 'grand-total'),
   )
 
-  const trialBalanceAmount: ComputedRef<number> = computed(() =>
-    parseNum(allResponses.value.get(TB_STORAGE_KEY)?.remark),
-  )
+  /**
+   * 本期试算表数：页面手工值优先；没有手工录入时回退公式推送值。
+   * 手工 0 是有效值，不能因 falsy 再回退。
+   */
+  const trialBalanceAmount: ComputedRef<number> = computed(() => {
+    const manual = allResponses.value.get(TB_STORAGE_KEY)?.remark
+    if (manual !== null && manual !== undefined && String(manual).trim() !== '') {
+      return parseNum(manual)
+    }
+    return parseNum(allResponses.value.get(PUSHED_TB_STORAGE_KEY)?.remark)
+  })
   const priorTrialBalanceAmount: ComputedRef<number> = computed(() =>
     parseNum(allResponses.value.get(PRIOR_TB_STORAGE_KEY)?.remark),
   )

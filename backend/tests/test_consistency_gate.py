@@ -114,7 +114,8 @@ class TestConsistencyGateChecks:
                 assert check.passed is False and check.reason and check.branch_id, check
         assert result.overall == "fail"
         assert result.has_blocking_failures is False
-        assert result.would_block_when_enforced is True
+        # 「未执行」不阻断签字（spec formula-management-p0-followup-closure R8）：enforce 下也不拦
+        assert result.would_block_when_enforced is False
 
     async def test_check_names_correct(self, db_session, project_id):
         """Check names should match expected values."""

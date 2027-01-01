@@ -388,3 +388,63 @@ def test_entry_checks_dispatch_for_f1():
     # 无 check_producer 的科目 ⇒ 空（不炸）
     other = NoteDirectBinding("K1", ("6602",), "管理费用")
     assert other.entry_checks(entries) == []
+
+
+def test_f3_tb_diff_uses_canonical_then_live_tb():
+    entries = _f3_entries(tb=None)
+    entries["F3-1-tb-amount"] = _cell("1100")
+    assert x.f3_tb_diff_check(entries, None)["ok"] is True
+    entries.pop("F3-1-tb-amount")
+    tb_rows = [{"key": "F3-note-2201", "ending": 1100, "ending_resolved": True,
+                "is_total": False, "is_memo": False}]
+    assert x.f3_tb_diff_check(entries, tb_rows)["ok"] is True
+
+
+def test_f5_tb_diff_live_tb_uses_6401_plus_6402():
+    entries = _f5_entries(main=[_f5_adj_row(current=900)], tb=None)
+    entries.pop("F5-1-adj-tb-6401-prior", None)
+    tb_rows = [
+        {"key": "F5-note-6401", "ending": 700, "ending_resolved": True, "is_total": False, "is_memo": False},
+        {"key": "F5-note-6402", "ending": 200, "ending_resolved": True, "is_total": False, "is_memo": False},
+    ]
+    hit = x.f5_tb_diff_check(entries, tb_rows)
+    assert hit is not None and hit["ok"] is True and "6401+6402" in hit["message"]
+
+
+def _live(key: str, ending: float) -> dict:
+    return {"key": key, "ending": ending, "ending_resolved": True, "is_total": False, "is_memo": False}
+
+
+def test_f_tb_side_live_tb_wins_over_saved_values():
+    """门禁传实时 TB ⇒ 以实时值为准；页面保存值 / 推送快照不一致时说明写出两个数（R2）。"""
+    f1 = _f1_aging_entries(tb="1500")                      # 账龄合计 1500，页面保存 1500
+    f1["F1-1-tb-amount"] = _cell(1500)
+    hit = x.f1_tb_diff_check(f1, [_live("F1-note-1123", 1600)])
+    assert hit["ok"] is False and hit["diff"] == -100.0
+    assert "页面保存的试算表数（F1-adj-trial-balance-amount）1,500.00 与当前试算表 1,600.00 不一致" in hit["message"]
+    assert "推送写入的试算表数（F1-1-tb-amount）1,500.00" in hit["message"]
+    assert "取公式推送" not in hit["message"]
+
+    f3 = _f3_entries(tb="999")                             # 页面键过期，实时 1100 = 审定合计
+    hit = x.f3_tb_diff_check(f3, [_live("F3-note-2201", 1100)])
+    assert hit["ok"] is True and "（TB 2201）" in hit["message"] and "请在页面更新" in hit["message"]
+
+    f5 = _f5_entries(main=[_f5_adj_row(current=900)], tb="700")   # 页面只录了 6401
+    hit = x.f5_tb_diff_check(f5, [_live("F5-note-6401", 700), _live("F5-note-6402", 200)])
+    assert hit["ok"] is True and "TB 6401+6402" in hit["message"] and "700.00 与当前试算表 900.00" in hit["message"]
+
+
+def test_f_tb_side_without_live_keeps_saved_order():
+    """推送时 tb_rows=None / 试算表缺该科目 ⇒ 原顺序（页面保存值 → 推送键），不提示差异。"""
+    f1 = _f1_aging_entries(tb="1500")
+    f1["F1-1-tb-amount"] = _cell(1200)
+    hit = x.f1_tb_diff_check(f1, None)
+    assert hit["ok"] is True and "不一致" not in hit["message"]
+    f1.pop("F1-adj-trial-balance-amount")
+    hit = x.f1_tb_diff_check(f1, [_live("F1-note-1221", 1500)])   # 没有 1123 行
+    assert hit["diff"] == 300.0 and "取公式推送" in hit["message"]
+
+    f5 = _f5_entries(main=[_f5_adj_row(current=900)], tb="900")
+    only_6401 = [_live("F5-note-6401", 700)]                       # 6402 未解析 ⇒ 取不到实时值
+    hit = x.f5_tb_diff_check(f5, only_6401)
+    assert hit["ok"] is True and "（F5-1-adj-tb-6401）" in hit["message"]

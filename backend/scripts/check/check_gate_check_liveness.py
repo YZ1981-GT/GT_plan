@@ -30,7 +30,8 @@ E1 底稿的项目**全都没有**这两个键（企业无数字货币业务是�
 
 🔴 本脚本**只读**，不写任何表。
 
-用法：
+用法（统一入口 ``python scripts/run.py check-gate-liveness [参数]``；判定逻辑 :func:`classify` 与登记表的
+离线守卫是 ``backend/tests/test_gate_check_liveness_classify.py``，不连库、随 CI 跑）：
   报告：      python backend/scripts/check/check_gate_check_liveness.py
   只看白名单： python backend/scripts/check/check_gate_check_liveness.py --blocking-only
   门禁：      python backend/scripts/check/check_gate_check_liveness.py --check
@@ -84,6 +85,20 @@ _BUILDERS: tuple[tuple[tuple[str, ...], str, str, str], ...] = (
     (("M",), f"{_GATE}._m_checks", "build_m_cycle_check", "_load_entries"),
     (("N",), f"{_GATE}._n_checks", "build_n_cycle_check", "_load_entries"),
 )
+
+#: P0 勾稽的最小权威输入。只影响巡检分类，不参与生产门禁计算。
+_CHECK_INPUTS: dict[str, dict[str, tuple[str, ...]]] = {
+    "f3.tb_diff": {"entry_any": ("F3-1-adj-rows",), "tb_codes": ("2201",)},
+    "f5.tb_diff": {"entry_any": ("F5-1-adj-main-rows", "F5-1-adj-other-rows"), "tb_codes": ("6401", "6402")},
+    "g1.tb_diff": {"entry_any": ("G1-1-rows",), "tb_codes": ("1101",)},
+    "i2.tb_diff": {"entry_any": ("I2-1-rows",), "tb_codes": ("1704",)},
+    "i4.tb_diff": {"entry_any": ("I4-adj-rows",), "tb_codes": ("1801",)},
+    "i6.tb_diff": {"entry_any": ("I6-1-rows", "I6-adj-rows", "I6-adj-audited-total"), "tb_codes": ("6604",)},
+    "n4.detail_cross_validation": {
+        "entry_all": ("N4-1-rows",),
+        "entry_any": ("N4-2-detail-rows", "N4-2-subtotal"),
+    },
+}
 
 
 def blocking_ids() -> set[str]:
@@ -143,6 +158,42 @@ async def _call_builder(builder, db, project_id, year: int, code: str, entries):
     return await builder(**_kwargs_for(builder, db, project_id, year, code, entries))
 
 
+async def _call_tb_loader(builder, db, project_id, year: int, code: str):
+    """调用 builder 同模块的生产 TB loader；没有该 loader 的循环返回 None。"""
+    import importlib
+
+    loader = getattr(importlib.import_module(builder.__module__), "_load_tb_rows", None)
+    return await loader(**_kwargs_for(loader, db, project_id, year, code)) if callable(loader) else None
+
+
+def _has_value(entries, key: str) -> bool:
+    value = entries.get(key)
+    text = str(value if value is not None else "").strip()
+    return text not in {"", "[]", "{}", "null"}
+
+
+def _inputs_ready(check_id: str, entries, tb_rows) -> tuple[bool, str]:
+    """逐 check 判断权威输入是否齐备；未登记的检查交回科目级旧判据。"""
+    spec = _CHECK_INPUTS.get(check_id)
+    if spec is None:
+        return False, ""
+    missing: list[str] = []
+    all_keys = spec.get("entry_all", ())
+    missing.extend(key for key in all_keys if not _has_value(entries, key))
+    any_keys = spec.get("entry_any", ())
+    if any_keys and not any(_has_value(entries, key) for key in any_keys):
+        missing.append("任一:" + "/".join(any_keys))
+    for code in spec.get("tb_codes", ()):
+        found = any(
+            str(row.get("key") or "").rpartition("-note-")[2] == code
+            and row.get("ending_resolved")
+            for row in (tb_rows or [])
+        )
+        if not found:
+            missing.append("TB:" + code)
+    return not missing, "、".join(missing)
+
+
 def has_authored_data(entries, owned_keys) -> bool:
     """底稿里有没有公式推送独占键以外的非空条目（只有推送锚点 = 没人编制过）。
 
@@ -168,8 +219,69 @@ def _declared_ids(code: str, producer_path: str) -> list[str]:
     except Exception:  # noqa: BLE001
         return []
     prefix = f"{code.lower()}."
-    return [cid for cid in (getattr(module, "EXTRA_CHECK_IDS", ()) or ())
-            if str(cid).lower().startswith(prefix)]
+    ids = getattr(module, "EXTRA_CHECK_IDS", None)
+    if ids is None:
+        # D1（d1_disclosure_extract）/ D3（d3_aging_tb_check）没有 EXTRA_CHECK_IDS，只有 ``CHECK_*`` 常量；
+        # 原先这里返回空 ⇒ 它们的勾稽要产出过才出现在报告里，恒不产出时直接消失、--check 也不报
+        ids = sorted({v for name, v in vars(module).items() if name.startswith("CHECK_") and isinstance(v, str)})
+    return [cid for cid in ids if str(cid).lower().startswith(prefix)]
+
+
+STATE_LABELS = {
+    "uncovered": "巡检未覆盖（门禁入口形态不同）",
+    "push_only": "底稿只有公式推送写的试算表数（没人编制）",
+    "never_ran": "全部项目无底稿 / 未编制",
+}
+
+
+def classify(produced, *, owner, blocking, skipped, ran, authored, prepared) -> dict:
+    """按巡检计数给每条勾稽定类（纯函数，不连库；``tests/test_gate_check_liveness_classify.py`` 离线守卫）。
+
+    🔴 判据必须区分两种 0：
+      ① 门禁真跑起来了（该科目至少一个项目有底稿且产出过别的条目）但这一条从不产出 ⇒ **判据缺陷**
+      ② 门禁在所有项目都没跑起来（底稿未编制 / 已裁剪）⇒ 结构性不可用，**不是缺陷**
+    第一版没分这两种，把 20 条「底稿没编制」误报成恒死勾稽。
+    🔴 「跑起来」用 ran（拿到 entries）判，不用「有产出」判：F1/I1 实测 entries 有 2~5 个键
+    但 build_* 返回 0 个 CheckItem —— 第二版用「有产出」判，把这种「跑了但零产出」误标成「没跑起来」。
+    🔴 v4（2026-12-22）：「跑起来」还要再分一层。公式推送会把试算表数写进底稿的检查表
+    （``{code}-1-tb-amount`` 等推送独占键），于是没人打开过的底稿也「有响应」、门禁照样跑起来。
+    只在「有推送锚点以外数据」的项目里都不产出才报恒死；P0 勾稽（``_CHECK_INPUTS``）按权威输入是否齐判。
+
+    返回 ``rows``（按「未产出优先、id」排序）、``ready_count``、``state``（每条勾稽的类别：
+    produced / uncovered / inputs_missing / dead / push_only / never_ran）与四个 blocking 清单。
+    """
+    def ready_count(check_id: str) -> int:
+        code = owner.get(check_id, "")
+        return prepared.get(check_id, 0) if check_id in _CHECK_INPUTS else authored.get(code, 0)
+
+    rows = sorted(produced.items(), key=lambda kv: (kv[1] > 0, kv[0]))
+    state: dict[str, str] = {}
+    for check_id, n in rows:
+        code = owner.get(check_id, "?")
+        if n > 0:
+            state[check_id] = "produced"
+        elif code in skipped:
+            state[check_id] = "uncovered"
+        elif check_id in _CHECK_INPUTS and ready_count(check_id) == 0:
+            state[check_id] = "inputs_missing"
+        elif authored.get(code, 0) > 0:
+            state[check_id] = "dead"
+        elif ran.get(code, 0) > 0:
+            state[check_id] = "push_only"
+        else:
+            state[check_id] = "never_ran"
+    dead_blocking = [cid for cid, n in rows if n == 0 and cid in blocking and ready_count(cid) > 0]
+    missing_required = [cid for cid, n in rows
+                        if n == 0 and cid in blocking and cid in _CHECK_INPUTS
+                        and authored.get(owner.get(cid, ""), 0) > 0 and ready_count(cid) == 0]
+    push_only = [cid for cid, n in rows
+                 if n == 0 and cid in blocking and ran.get(owner.get(cid, ""), 0) > 0
+                 and authored.get(owner.get(cid, ""), 0) == 0]
+    never_ran = [cid for cid, n in rows
+                 if n == 0 and cid in blocking and ran.get(owner.get(cid, ""), 0) == 0
+                 and owner.get(cid, "") not in skipped]
+    return {"rows": rows, "ready_count": ready_count, "state": state, "dead_blocking": dead_blocking,
+            "missing_required": missing_required, "push_only": push_only, "never_ran": never_ran}
 
 
 async def _run(args) -> int:
@@ -195,6 +307,9 @@ async def _run(args) -> int:
     #: 其中**有推送锚点以外数据**的项目数（底稿里只有公式推送写的试算表数 = 没人编制过）
     authored: dict[str, int] = defaultdict(int)
     authored_projects: dict[str, list[str]] = defaultdict(list)
+    #: P0 逐 check 的权威输入已齐项目数，以及缺失输入摘要
+    prepared: dict[str, int] = defaultdict(int)
+    missing_inputs: dict[str, set[str]] = defaultdict(set)
     #: 该科目**至少产出一个条目**的项目数（跑起来 ≠ 有产出，F1/I1 实测跑起来但 0 条目）
     hosts: dict[str, int] = defaultdict(int)
     skipped: dict[str, int] = defaultdict(int)
@@ -214,7 +329,8 @@ async def _run(args) -> int:
           f"—— 科目 {len(subjects)} 个 / 项目 {len(projects)} 个 / blocking 白名单 {len(blocking)} 条")
 
     for code, subject in sorted(subjects.items()):
-        for cid in _declared_ids(code, str(subject.check_producer)):
+        declared_ids = _declared_ids(code, str(subject.check_producer))
+        for cid in declared_ids:
             owner.setdefault(cid, code)
             produced.setdefault(cid, 0)
         builder, load_entries = _builder_for(code)
@@ -233,6 +349,14 @@ async def _run(args) -> int:
                     if has_authored_data(entries, owned):
                         authored[code] += 1
                         authored_projects[code].append(str(project.name))
+                    tb_rows = await _call_tb_loader(builder, db, project.id, year, code)
+                    for cid in declared_ids:
+                        ready, missing = _inputs_ready(cid, entries, tb_rows)
+                        if cid in _CHECK_INPUTS:
+                            if ready:
+                                prepared[cid] += 1
+                            elif missing:
+                                missing_inputs[cid].add(missing)
                     items = await _call_builder(builder, db, project.id, year, code, entries)
             except Exception as exc:  # noqa: BLE001 —— 一个科目/项目炸了不影响其余巡检
                 errors.append(f"{code}/{project.name[:16]}: {type(exc).__name__}: {exc}"[:160])
@@ -252,45 +376,28 @@ async def _run(args) -> int:
             if got:
                 hosts[code] += 1
 
-    rows = sorted(produced.items(), key=lambda kv: (kv[1] > 0, kv[0]))
-    # 🔴 判据必须区分两种 0：
-    #   ① 门禁真跑起来了（该科目至少一个项目有底稿且产出过别的条目）但这一条从不产出 ⇒ **判据缺陷**
-    #   ② 门禁在所有项目都没跑起来（底稿未编制 / 已裁剪）⇒ 结构性不可用，**不是缺陷**
-    # 第一版没分这两种，把 20 条「底稿没编制」误报成恒死勾稽。
-    # 🔴 「跑起来」用 ran（拿到 entries）判，不用 hosts（有产出）判：F1/I1 实测 entries 有 2~5 个键
-    # 但 build_* 返回 0 个 CheckItem —— 第二版用 hosts 判，把这种「跑了但零产出」误标成「没跑起来」。
-    # 🔴 v4（2026-12-22）：「跑起来」还要再分一层。公式推送会把试算表数写进底稿的检查表
-    # （``{code}-1-tb-amount`` 等推送独占键），于是没人打开过的底稿也「有响应」、门禁照样跑起来。
-    # 第三版把这种底稿也算进分母，15 条「跑了但从不产出」里 14 条其实是底稿只有推送锚点、
-    # 审计师从没编制过（审定那一侧根本没数），不是判据写错。现在只在「有推送锚点以外数据」的
-    # 项目里都不产出才报恒死。
-    dead_blocking = [cid for cid, n in rows
-                     if n == 0 and cid in blocking and authored.get(owner.get(cid, ""), 0) > 0]
-    push_only = [cid for cid, n in rows
-                 if n == 0 and cid in blocking and ran.get(owner.get(cid, ""), 0) > 0
-                 and authored.get(owner.get(cid, ""), 0) == 0]
-    never_ran = [cid for cid, n in rows
-                 if n == 0 and cid in blocking and ran.get(owner.get(cid, ""), 0) == 0
-                 and owner.get(cid, "") not in skipped]
+    result = classify(produced, owner=owner, blocking=blocking, skipped=set(skipped), ran=ran,
+                      authored=authored, prepared=prepared)
+    rows, ready_count = result["rows"], result["ready_count"]
+    dead_blocking, missing_required = result["dead_blocking"], result["missing_required"]
+    push_only, never_ran = result["push_only"], result["never_ran"]
 
-    print(f"\n{'勾稽 id':<42}{'科目':<6}{'产出':>5}{'门禁跑起来':>11}{'编制过':>8}{'有产出':>8}  状态")
+    print(f"\n{'勾稽 id':<42}{'科目':<6}{'产出':>5}{'门禁跑起来':>11}{'编制过':>8}{'输入已齐':>9}{'有产出':>8}  状态")
     for check_id, n in rows:
         code = owner.get(check_id, "?")
         if args.blocking_only and check_id not in blocking:
             continue
+        kind = result["state"][check_id]
         mark = "blocking" if check_id in blocking else "warning"
-        if n == 0 and code in skipped:
-            state = "巡检未覆盖（门禁入口形态不同）"
-        elif n == 0 and authored.get(code, 0) > 0:
-            state = f"编制过但从不产出 <<< {mark}"
-        elif n == 0 and ran.get(code, 0) > 0:
-            state = "底稿只有公式推送写的试算表数（没人编制）"
-        elif n == 0:
-            state = "全部项目无底稿 / 未编制"
+        if kind == "inputs_missing":
+            detail = "；".join(sorted(missing_inputs.get(check_id, ())))
+            state = f"具体输入未准备好{f'（缺 {detail}）' if detail else ''}"
+        elif kind == "dead":
+            state = f"输入已齐但从不产出 <<< {mark}"
         else:
-            state = mark
+            state = STATE_LABELS.get(kind, mark)
         print(f"{check_id:<42}{code:<6}{n:>5}{ran.get(code, 0):>11}{authored.get(code, 0):>8}"
-              f"{hosts.get(code, 0):>8}  {state}")
+              f"{ready_count(check_id):>9}{hosts.get(code, 0):>8}  {state}")
 
     if skipped:
         print(f"\n门禁入口形态与本巡检不兼容、未覆盖的科目 {len(skipped)} 个："
@@ -308,9 +415,15 @@ async def _run(args) -> int:
         print(f"\n巡检异常 {len(errors)} 条（前 10）：")
         for line in errors[:10]:
             print(f"  {line}")
+    if missing_required:
+        print(f"\n有 {len(missing_required)} 条 blocking 所属科目虽有其他人工数据，但本检查权威输入未齐；"
+              "它们应保持『未执行』，不属于 producer 恒死：")
+        for check_id in missing_required:
+            detail = "；".join(sorted(missing_inputs.get(check_id, ()))) or "输入未准备好"
+            print(f"  {check_id}（{owner.get(check_id, '?')}）—— {detail}")
 
     if dead_blocking:
-        print(f"\n[!] blocking 白名单里有 {len(dead_blocking)} 条勾稽在底稿编制过的项目里从未产出"
+        print(f"\n[!] blocking 白名单里有 {len(dead_blocking)} 条勾稽在权威输入已齐的项目里从未产出"
               f"（恒不产出的门禁等于没门禁）：")
         for check_id in dead_blocking:
             code = owner.get(check_id, "")
@@ -321,7 +434,7 @@ async def _run(args) -> int:
         if args.check:
             return EXIT_DEAD_BLOCKING
     else:
-        print("\n白名单勾稽全部至少在一个真实项目产出过。")
+        print("\n不存在『权威输入已齐但恒不产出』的 blocking 勾稽。")
     return EXIT_OK
 
 

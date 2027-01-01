@@ -38,7 +38,7 @@ RAW = ("GateSeverity.", "GateDecisionResult.")
 
 def _hit(severity: GateSeverity) -> GateRuleHit:
     return GateRuleHit(rule_code=RULE, error_code="CONSISTENCY_CHECK_FAILED", severity=severity,
-                       message="一致性检查有 3 项未通过或未执行（当前为只提示模式）", location={"items": []},
+                       message="一致性检查有 3 项未通过或检查异常（当前为只提示模式）", location={"items": []},
                        suggested_action="请关注未通过的检查项")
 
 

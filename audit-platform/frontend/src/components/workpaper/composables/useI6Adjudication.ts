@@ -361,13 +361,19 @@ export function useI6Adjudication(options: {
 
   // ─── Computed: TB差异 ─────────────────────────────────────────────────────
 
-  /** TB未审发生额（研发费用科目） */
+  /** TB未审发生额（研发费用科目）：带入本期未审数用 */
   const tbUnadjusted: ComputedRef<number> = computed(() => {
     return options.tbData.value.unadjusted6602
   })
 
+  /** TB审定发生额（研发费用科目）：差异核对用，与一致性门禁同口径 */
+  const tbAudited: ComputedRef<number> = computed(() => {
+    return options.tbData.value.audited6602
+  })
+
   /**
-   * TB差异 = 审定合计(本期) - TB未审
+   * TB差异 = 审定合计(本期) - TB审定（用户 2027-01-01 拍板：比审定数，原先比未审数，
+   * 有 AJE 时页面与门禁差额不同；spec formula-management-p0-followup-closure R9）
    *
    * @formula 本期审定合计 − 试算平衡表数(研发费用科目发生额)
    * @name 试算平衡表数核对
@@ -386,7 +392,7 @@ export function useI6Adjudication(options: {
    * @source 试算表 6604 研发费用本期发生额与审定表核对（tbDifference）
    */
   const tbDifference: ComputedRef<number> = computed(() => {
-    return totalRow.value.本期审定 - tbUnadjusted.value
+    return totalRow.value.本期审定 - tbAudited.value
   })
 
   const highChangeRateRows = computed(() =>
@@ -845,6 +851,7 @@ export function useI6Adjudication(options: {
     linkagePanel,
     // Computed — TB
     tbUnadjusted,
+    tbAudited,
     tbDifference,
     // Computed — 交叉校验
     detailCrossValidation,

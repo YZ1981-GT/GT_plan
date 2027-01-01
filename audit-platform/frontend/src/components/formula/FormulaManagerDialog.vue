@@ -115,8 +115,8 @@
                  本按钮 → /api/projects/{pid}/formula-settings/health（报表覆盖率为主的口径）；
                  看板内的 FormulaHealthPanel → /api/formula-health/{pid}/{y}（六维度口径）。
                  曾两者都叫「健康度」，用户看到同一项目两个不同百分比无从判断谁对。 -->
-            <el-button size="small" data-testid="fm-settings-health" @click="showHealthDashboard = true">公式健康度</el-button>
-            <el-button v-if="year" size="small" @click="showCoveragePanel = true">覆盖率</el-button>
+            <el-button size="small" data-testid="fm-settings-health" @click="showHealthDashboard = true">报表配置覆盖</el-button>
+            <el-button v-if="year" size="small" @click="showCoveragePanel = true">推送覆盖</el-button>
             <details class="gt-fm-more-tools" data-testid="fm-more-tools">
               <summary>模板与设置</summary>
               <div class="gt-fm-tool-list">
@@ -141,7 +141,7 @@
               :title="noteEditTarget ? '' : '请先在左侧选择具体的附注章节'" @click="openNoteFormulaEditor()">编辑本章节公式</el-button>
             <el-button size="small" :disabled="formulaReadOnly" @click="onAddFormulaRow">+ 新增公式</el-button>
             <el-button size="small" :disabled="formulaReadOnly || !hasEditableRows" data-testid="fm-save-all" @click="onSaveAllFormulas" :loading="applying">保存</el-button>
-            <el-button size="small" type="primary" class="gt-fm-apply-btn" :disabled="formulaReadOnly || !hasEditableRows" data-testid="fm-apply-auto" @click="onApplyFormulas" :loading="applying">应用自动运算</el-button>
+            <el-button size="small" type="primary" class="gt-fm-apply-btn" :disabled="formulaReadOnly || !hasEditableRows" data-testid="fm-apply-auto" @click="onApplyFormulas" :loading="applying">{{ applyButtonText }}</el-button>
             <el-button v-if="lastExecutionDiffs.length" size="small" @click="showExecutionDiffs = true">上次对比({{ lastExecutionDiffs.length }})</el-button>
             <span v-if="formulaReadOnly" class="gt-fm-readonly-hint" data-testid="fm-readonly-hint">
               当前账号只有公式查看权限，不能修改或执行公式
@@ -163,7 +163,7 @@
         <!-- Sprint 5.10: 健康度卡片 + URI 搜索 -->
         <div v-if="!isConsolFormulaNode" class="gt-fm-health-bar">
           <div class="gt-fm-health-card">
-            <span class="gt-fm-health-label" title="报表公式覆盖率：标题行/叶子取数行不计入分母">报表公式覆盖率</span>
+            <span class="gt-fm-health-label" title="报表公式配置覆盖率：标题行/叶子取数行不计入分母；不代表公式已执行或结果正确">报表公式配置覆盖率</span>
             <span v-if="healthPercent === null" class="gt-fm-health-desc">不适用（当前节点不是报表）</span>
             <template v-else>
               <span class="gt-fm-health-value" :style="{ color: healthPercent >= 80 ? 'var(--gt-color-success)' : healthPercent >= 50 ? 'var(--gt-color-wheat)' : 'var(--gt-color-danger)' }">{{ healthPercent }}%</span>
@@ -570,17 +570,17 @@
       @view-detail="onCatalogViewDetail"
     />
 
-    <!-- P1-4：公式健康度仪表盘 -->
+    <!-- 报表公式配置概览 -->
     <FormulaHealthDashboard
       v-model="showHealthDashboard"
       :project-id="projectId"
       :year="year"
     />
 
-    <!-- P2-8：公式执行前后值对比弹窗 -->
-    <el-dialog v-model="showExecutionDiffs" title="公式执行前后对比" width="720px" append-to-body destroy-on-close>
+    <!-- 试算前后值对比弹窗（仅本次弹窗内存，不写正式报表） -->
+    <el-dialog v-model="showExecutionDiffs" title="公式试算前后对比" width="720px" append-to-body destroy-on-close>
       <div v-if="lastExecutionAt" style="font-size: 12px; color: var(--gt-color-text-tertiary); margin-bottom: 8px;">
-        执行时间：{{ lastExecutionAt }}　共 {{ lastExecutionDiffs.length }} 处变动
+        试算时间：{{ lastExecutionAt }}　共 {{ lastExecutionDiffs.length }} 处变动
       </div>
       <el-table :data="lastExecutionDiffs" size="small" border max-height="calc(100vh - 300px)">
         <el-table-column prop="row_code" label="行次" width="120" />
@@ -2682,6 +2682,9 @@ const uriSearchQuery = ref('')
 
 const healthPercent = computed(() => formulaHealthPercent(currentRows.value))
 const healthDesc = computed(() => formulaHealthDesc(currentRows.value))
+const applyButtonText = computed(() => isNoteDomainNodeKey(selectedNodeKey.value)
+  ? '应用并回填'
+  : '试算公式（仅预览）')
 
 // ── 智能公式建议（复盘修复 #9）──────────────────────────────────────────────
 /** 系统预设中有公式、但当前行无公式的那些行 = 建议列表。
@@ -3136,7 +3139,7 @@ async function onApplyFormulas() {
   const formulaRows = currentRows.value.filter(
     (r: any) => r.formula && !isReadonlyProjectionRow(r) && canonicalFormulaCategory(r.formula_category) === 'auto_calc')
   if (!formulaRows.length) {
-    ElMessage.info('当前节点没有自动运算公式')
+    ElMessage.info('当前节点没有可试算的自动运算公式')
     return
   }
 
@@ -3189,9 +3192,9 @@ async function onApplyFormulas() {
 
     if (errorCount > 0) {
       const failedRows = results.filter((r: any) => failureReason(r)).map((r: any) => r.row_code).join('、')
-      ElMessage.warning(`执行完成：${successCount} 条成功，${errorCount} 条失败（${failedRows}），失败原因见计算值提示`)
+      ElMessage.warning(`试算完成：${successCount} 条成功，${errorCount} 条失败（${failedRows}），失败原因见计算值提示`)
     } else {
-      ElMessage.success(`已执行 ${successCount} 条自动运算公式`)
+      ElMessage.success(`已试算 ${successCount} 条自动运算公式；结果仅在本弹窗预览`)
     }
 
     // ── P2-8：执行后快照（新值）→ 生成对比记录 ──
@@ -3219,7 +3222,7 @@ async function onApplyFormulas() {
 
     emit('applied')
   } catch (e: any) {
-    handleApiError(e, '公式执行失败')
+    handleApiError(e, '公式试算失败')
   } finally {
     applying.value = false
   }

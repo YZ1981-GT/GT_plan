@@ -146,7 +146,7 @@ describe('报表试算：失败原因显示在计算值提示里，提示点名�
     const ok = valueCell(w, 'BS-001')
     expect(ok.find('[data-testid="formula-result-error"]').exists()).toBe(false)
     expect(ok.text()).toContain('150')
-    expect(msg.warning).toHaveBeenCalledWith('执行完成：1 条成功，1 条失败（BS-128），失败原因见计算值提示')
+    expect(msg.warning).toHaveBeenCalledWith('试算完成：1 条成功，1 条失败（BS-128），失败原因见计算值提示')
     w.unmount()
   })
 

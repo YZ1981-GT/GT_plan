@@ -10,8 +10,9 @@
 两族共用解析工具，单文件更省；一科一节的注释边界照 D 循环语义）：
 
 * ``g1.tb_diff``（元数据 ``g1-1.trial-balance-diff``）：G1-1 账面余额合计（审定）− TB 1101。
-  左值从 ``G1-1-rows`` keyed store 复算「carrying 小计 − 超过一年到期行」；右值取推送键
-  ``G1-1-tb-amount``（``G{c}.tb_amount`` 规则落库快照）。🔴 不用 ``G1-1-adjudicated-amount``
+  左值从 ``G1-1-rows`` keyed store 复算「carrying 小计 − 超过一年到期行」；右值 = 实时试算表 1101
+  （``tb_rows``，推送与门禁都传），取不到时回退推送键 ``G1-1-tb-amount``（``G{c}.tb_amount`` 规则落库快照），
+  快照与实时不一致时说明里写出两个数（2027-01-01，G4/G5 同）。🔴 不用 ``G1-1-adjudicated-amount``
   事件链——G1 科目码双源冲突（审定表发 1101、宿主只收 1501）致该键从未写入（CHECK_FACTS §0.1）。
 * ``g1.voucher_balance``（``g1-3.voucher-balance-check``）：G1-3 Σ借 − Σ贷，|diff| < 0.005。
 * ``g4.tb_diff``：G4-1 净值（审定）− TB 1504。左值 = 原值审定 − 减值审定 − 原值一年内到期
@@ -38,6 +39,7 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+from app.services.formula_hub.tb_side import resolve_tb_side
 from app.services.formula_push.js_compat import parse_num
 
 CHECK_G1_TB_DIFF = "g1.tb_diff"
@@ -128,6 +130,24 @@ def _number(raw: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
+def _tb_side(entries: Mapping[str, Any], items: tuple[str, ...], tb_rows: list[dict] | None,
+             code: str) -> tuple[float | None, str, str]:
+    """右值：实时 TB 该科目优先，取不到按 ``items`` 顺序取页面 / 推送键；末项是推送快照键。"""
+    return resolve_tb_side([(item, _number(entries.get(item))) for item in items],
+                           _tb_ending(tb_rows, code), f"TB {code}", pushed_item=items[-1])
+
+
+def _tb_ending(tb_rows: list[dict] | None, code: str) -> float | None:
+    """``code_note_rows`` 中某科目的期末值；缺码或未解析不当 0。"""
+    if not tb_rows:
+        return None
+    for row in tb_rows:
+        key = str(row.get("key") or "")
+        if key.rpartition("-note-")[2] == code and not row.get("is_total") and not row.get("is_memo"):
+            return float(row.get("ending") or 0) if row.get("ending_resolved") else None
+    return None
+
+
 def _tb_diff(check_id: str, mine_label: str, mine_item: str, mine: float | None,
              tb_item: str, tb_raw: Any, tol_note: str = "") -> dict[str, Any] | None:
     """审定合计 − TB 推送键通用体；两侧任一读不到 ⇒ None。diff = 本表 − 对方（页面同向）。"""
@@ -181,18 +201,14 @@ def _g1_closing_audited_total(store: Mapping[str, Mapping[str, Any]]) -> float |
     return round(total, 2) if has_leaf else None
 
 
-def g1_tb_diff_check(entries: Mapping[str, Any]) -> dict[str, Any] | None:
-    """G1-1 账面余额合计（审定）− TB 1101（``G1-1-tb-amount``）；rows / 推送键任一缺 ⇒ None。
-
-    页面口径是 ``trialBalanceDiff !== 0`` 精确比较（G1TabAdjudication）；后端采用
-    |diff| ≤ 0.005 判过（浮点下精确比较过敏感），CHECK_FACTS §1.1 钉死的有意偏离，
-    文案注明。
-    """
+def g1_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
+    """G1-1 审定合计 − TB 1101；实时 TB 优先，取不到时页面键 → 推送键（:func:`resolve_tb_side`）。"""
     store = _keyed_store(entries.get("G1-1-rows"))
     total = _g1_closing_audited_total(store) if store else None
-    return _tb_diff(CHECK_G1_TB_DIFF, "G1-1 账面余额合计（审定）", "G1-1-tb-amount",
-                    total, "G1-1-tb-amount", entries.get("G1-1-tb-amount"),
-                    "（页面口径为精确比较，后端按 0.005 判）")
+    tb, tb_item, note = _tb_side(entries, ("G1-1-tb", "G1-1-tb-amount"), tb_rows, "1101")
+    return _tb_diff(CHECK_G1_TB_DIFF, "G1-1 账面余额合计（审定）", "G1-1-rows",
+                    total, tb_item, tb,
+                    "（页面口径为精确比较，后端按 0.005 判）" + note)
 
 
 def g1_voucher_balance_check(entries: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -231,16 +247,36 @@ def _g4_net_audited_total(store: Mapping[str, Mapping[str, Any]]) -> float | Non
     return round(total, 2)
 
 
-def g4_tb_diff_check(entries: Mapping[str, Any]) -> dict[str, Any] | None:
-    """G4-1 净值（审定）− TB 1504（``G4-1-tb-amount``）；rows / 推送键任一缺 ⇒ None。
+def _g4_component_live(tb_rows: list[dict] | None) -> float | None:
+    """门禁传入的原值 − 减值（尚未扣一年内到期）。旧的 ``G4-note-1504`` 行不走这里。"""
+    from app.services.four_table.g4_tb_net import TB_NET_KEY
 
-    页面判红 ``|variance| > 0.005``（hasVarianceHighlight 严格大于）⇒ 后端 |diff| ≤ 0.005
-    判过，同向等价。
-    """
+    if not tb_rows:
+        return None
+    for row in tb_rows:
+        if str(row.get("key") or "") == TB_NET_KEY and row.get("ending_resolved") and not row.get("is_total"):
+            return float(row.get("ending") or 0)
+    return None
+
+
+def g4_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
+    """G4-1 净值（审定）−（原值试算 − 减值试算 − 一年内到期）；没有净额行时仍认旧的 1504 行。"""
     store = _keyed_store(entries.get("G4-1-rows"))
     total = _g4_net_audited_total(store) if store else None
-    return _tb_diff(CHECK_G4_TB_DIFF, "G4-1 债权投资净值（审定）", "G4-1-tb-amount",
-                    total, "G4-1-tb-amount", entries.get("G4-1-tb-amount"))
+    component = _g4_component_live(tb_rows)
+    if component is not None:
+        from app.services.formula_hub.tb_side import resolve_tb_side
+        from app.services.four_table.g4_tb_net import one_year_audited
+
+        live = round(component - float(one_year_audited(entries)), 2)
+        tb, tb_item, note = resolve_tb_side(
+            [("G4-1-tb-amount", _number(entries.get("G4-1-tb-amount")))],
+            live, "TB净额", pushed_item="G4-1-tb-amount",
+        )
+    else:
+        tb, tb_item, note = _tb_side(entries, ("G4-1-tb-amount",), tb_rows, "1504")
+    return _tb_diff(CHECK_G4_TB_DIFF, "G4-1 债权投资净值（审定）", "G4-1-rows",
+                    total, tb_item, tb, note)
 
 
 def g4_balance_tolerance_check(entries: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -284,17 +320,14 @@ def _g5_net_audited_total(store: Mapping[str, Mapping[str, Any]]) -> float | Non
     return round(net, 2)
 
 
-def g5_tb_check(entries: Mapping[str, Any]) -> dict[str, Any] | None:
-    """G5-1 净额（审定）− TB 1531（``G5-1-tb-amount``）；rows / 推送键任一缺 ⇒ None。
-
-    页面判红无容差（差异即提示）；后端按平台惯例 0.005 判（CHECK_FACTS §1.5 钉死），
-    文案注明。
-    """
+def g5_tb_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
+    """G5-1 净额（审定）− TB 1531；实时 TB 优先，取不到时回退推送键。"""
     store = _keyed_store(entries.get("G5-1-rows"))
     total = _g5_net_audited_total(store) if store else None
-    return _tb_diff(CHECK_G5_TB_CHECK, "G5-1 长期应收款净额（审定）", "G5-1-tb-amount",
-                    total, "G5-1-tb-amount", entries.get("G5-1-tb-amount"),
-                    "（页面无告警阈值，后端按平台惯例 0.005）")
+    tb, tb_item, note = _tb_side(entries, ("G5-1-tb-amount",), tb_rows, "1531")
+    return _tb_diff(CHECK_G5_TB_CHECK, "G5-1 长期应收款净额（审定）", "G5-1-rows",
+                    total, tb_item, tb,
+                    "（页面无告警阈值，后端按平台惯例 0.005）" + note)
 
 
 def g5_voucher_balance_check(entries: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -339,34 +372,34 @@ _PRODUCERS: dict[str, tuple] = {
 def g1_subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> list[dict[str, Any]]:
     """G1 的 Check_Producer（``formula_subjects.SUBJECTS["G1"].check_producer``）。
 
-    调用约定 ``(entries, tb_rows)`` 双参（同 f/i 系）；G 系右值统一读 ``G{c}-1-tb-amount``
-    推送快照，``tb_rows`` 有意不用。
+    调用约定 ``(entries, tb_rows)`` 双参（同 f/i 系）；tb_diff 族右值以 ``tb_rows`` 的实时试算表为准，
+    取不到时回退 ``G{c}-1-tb-amount`` 推送快照（:func:`_tb_side`）。
     """
-    out = [g1_tb_diff_check(entries), g1_voucher_balance_check(entries)]
+    out = [g1_tb_diff_check(entries, tb_rows), g1_voucher_balance_check(entries)]
     return [c for c in out if c is not None]
 
 
 def g4_subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> list[dict[str, Any]]:
-    """G4 的 Check_Producer（同 G1，``tb_rows`` 有意不用）。"""
-    out = [g4_tb_diff_check(entries), g4_balance_tolerance_check(entries)]
+    """G4 的 Check_Producer（同 G1，右值实时 TB 1504 优先）。"""
+    out = [g4_tb_diff_check(entries, tb_rows), g4_balance_tolerance_check(entries)]
     return [c for c in out if c is not None]
 
 
 def g5_subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> list[dict[str, Any]]:
-    """G5 的 Check_Producer（同 G1，``tb_rows`` 有意不用）。"""
-    out = [g5_tb_check(entries), g5_voucher_balance_check(entries)]
+    """G5 的 Check_Producer（同 G1，右值实时 TB 1531 优先）。"""
+    out = [g5_tb_check(entries, tb_rows), g5_voucher_balance_check(entries)]
     return [c for c in out if c is not None]
 
 
 def g6_subject_checks(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> list[dict[str, Any]]:
-    """G6 的 Check_Producer（同 G1，``tb_rows`` 有意不用）。"""
+    """G6 的 Check_Producer（只有借贷平衡，不消费 ``tb_rows``）。"""
     out = [g6_voucher_balance_check(entries)]
     return [c for c in out if c is not None]
 
 
 def subject_checks_for(wp_code: str, entries: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """按科目产出勾稽结果（tb_diff 族读推送键、不依赖 ``tb_rows``——G 系右值统一取
-    ``G{c}-1-tb-amount`` 推送快照，与 CHECK_FACTS 裁决一致）。"""
+    """按科目产出勾稽结果（不传 ``tb_rows`` ⇒ tb_diff 族右值只取 ``G{c}-1-tb-amount`` 推送快照；
+    要按实时试算表核对用 ``g{c}_subject_checks(entries, tb_rows)``）。"""
     producers = _PRODUCERS.get(wp_code)
     if producers is None:
         return []

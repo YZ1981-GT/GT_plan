@@ -213,14 +213,18 @@ class TestObserveEnforce:
         )
 
     @pytest.mark.asyncio
-    async def test_enforce_mode_blocking(self, mock_db, project_id):
-        """enforce 模式：XR not_executed → blocking（阻断签字）"""
+    @pytest.mark.parametrize(("xr_results", "expected"), [
+        # 「未执行」不阻断签字（用户 2027-01-01 拍板，spec formula-management-p0-followup-closure R8）
+        pytest.param([_xr_result("XR-08", "not_executed", reason="利息合理性规则尚未实现")],
+                     GateSeverity.warning, id="not_executed-warns"),
+        pytest.param([_xr_result("XR-99", "error", error="数据库连接失败")],
+                     GateSeverity.blocking, id="error-blocks"),
+    ])
+    async def test_enforce_mode_blocking(self, mock_db, project_id, xr_results, expected):
+        """enforce 模式：XR 校验异常 → blocking；未执行只提示 warning。"""
         from app.services.gate_rules_cross_check import CrossCheckPassedRule
 
         rule = CrossCheckPassedRule()
-        xr_results = [
-            _xr_result("XR-08", "not_executed", reason="利息合理性规则尚未实现"),
-        ]
         context = {"project_id": project_id, "year": 2025}
 
         with (
@@ -241,9 +245,7 @@ class TestObserveEnforce:
             hit = await rule.check(mock_db, context)
 
         assert hit is not None
-        assert hit.severity == GateSeverity.blocking, (
-            f"enforce 模式下应返回 blocking，实际={hit.severity}"
-        )
+        assert hit.severity == expected, f"enforce 模式下应返回 {expected}，实际={hit.severity}"
 
 
 # ── readiness_facade 映射 ──────────────────────────────────

@@ -21,13 +21,43 @@ export interface ConsistencyCheckLike {
   severity?: string | null
 }
 
+export interface ConsistencyCounts {
+  passed: number
+  failed: number
+  not_executed: number
+  not_applicable: number
+  error: number
+}
+
+export interface ConsistencyExecutionSummary {
+  available: boolean
+  counts: ConsistencyCounts
+  executed: number
+  not_executed: number
+  unavailable: number
+  not_applicable: number
+  pass_rate: number | null
+  execution_rate: number | null
+}
+
+export interface ConsistencyResultDto {
+  project_id: string
+  year: number
+  checked_at: string
+  all_consistent: boolean
+  counts: ConsistencyCounts
+  execution_summary?: ConsistencyExecutionSummary
+  total: number
+  checks: ConsistencyCheckLike[]
+}
+
 const KNOWN: readonly string[] = ['passed', 'failed', 'not_executed', 'not_applicable', 'error']
 
-/** 状态五态；认不出（含缺省）按未执行处理，绝不按 passed 冒充通过。 */
+/** 状态五态；认不出（含缺省）按技术异常处理，不能冒充业务未执行。 */
 export function consistencyStatusOf(check: ConsistencyCheckLike): ConsistencyStatus {
   return typeof check.status === 'string' && (KNOWN as readonly string[]).includes(check.status)
     ? (check.status as ConsistencyStatus)
-    : 'not_executed'
+    : 'error'
 }
 
 const STATUS_LABELS: Record<ConsistencyStatus, string> = {
@@ -35,11 +65,11 @@ const STATUS_LABELS: Record<ConsistencyStatus, string> = {
   failed: '失败',
   not_executed: '未执行',
   not_applicable: '不适用',
-  error: '未执行（检查出错）',
+  error: '不可用（检查出错）',
 }
 
 export function statusLabel(status: ConsistencyStatus | string | null | undefined): string {
-  const key = (KNOWN as readonly string[]).includes(String(status)) ? (status as ConsistencyStatus) : 'not_executed'
+  const key = (KNOWN as readonly string[]).includes(String(status)) ? (status as ConsistencyStatus) : 'error'
   return STATUS_LABELS[key]
 }
 
@@ -78,15 +108,38 @@ export function checkReasonOf(check: ConsistencyCheckLike): string {
   return typeof check.details === 'string' && check.details ? check.details : '原因未说明'
 }
 
-/** 顶层汇总：counts 里的未执行计数含 error（展示口径合并），页面要分开时再单看 error。 */
-export function summaryText(counts: Record<string, number> | null | undefined): string {
+/** 从五态计数派生执行统计；通过率只以已形成结论的检查为分母。 */
+export function executionSummary(counts: Partial<ConsistencyCounts> | null | undefined): ConsistencyExecutionSummary {
+  const normalized: ConsistencyCounts = {
+    passed: counts?.passed || 0,
+    failed: counts?.failed || 0,
+    not_executed: counts?.not_executed || 0,
+    not_applicable: counts?.not_applicable || 0,
+    error: counts?.error || 0,
+  }
+  const executed = normalized.passed + normalized.failed
+  const applicable = executed + normalized.not_executed + normalized.error
+  return {
+    available: true,
+    counts: normalized,
+    executed,
+    not_executed: normalized.not_executed,
+    unavailable: normalized.error,
+    not_applicable: normalized.not_applicable,
+    pass_rate: executed ? Math.round((normalized.passed / executed) * 1000) / 10 : null,
+    execution_rate: applicable ? Math.round((executed / applicable) * 1000) / 10 : null,
+  }
+}
+
+/** 顶层汇总：已执行、未执行、不可用与不适用分别显示。 */
+export function summaryText(counts: Partial<ConsistencyCounts> | null | undefined): string {
   if (!counts) return ''
-  const passed = counts.passed || 0
-  const failed = counts.failed || 0
-  const error = counts.error || 0
-  const notExecuted = (counts.not_executed || 0) + error
-  const na = counts.not_applicable || 0
-  const parts = [`通过 ${passed}`, `失败 ${failed}`, `未执行 ${notExecuted}`]
-  if (na) parts.push(`不适用 ${na}`)
+  const summary = executionSummary(counts)
+  const parts = [
+    `已执行 ${summary.executed}（通过 ${summary.counts.passed} / 失败 ${summary.counts.failed}）`,
+    `未执行 ${summary.not_executed}`,
+    `不可用 ${summary.unavailable}`,
+  ]
+  if (summary.not_applicable) parts.push(`不适用 ${summary.not_applicable}`)
   return parts.join(' / ')
 }

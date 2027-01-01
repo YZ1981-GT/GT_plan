@@ -143,3 +143,44 @@ class TestConsistencyGateStatusPG:
         assert (first.status, first.branch_id) == ("error", "tb_balance.exception"), first
         assert "ProgrammingError" in first.reason, first.reason
         assert self._states(injected)[1:] == rest, "第一项 SQL 失败连带了后面的检查（保存点失效）"
+
+    @pytest.mark.asyncio
+    async def test_sql_error_swallowed_inside_check_does_not_cascade(self, pg_tx):
+        """`_impl` 里多数检查自己 try/except 后正常返回：查询失败被吞，RELEASE 在中止的事务上失败。
+
+        判据：该项记「不可用」；吞掉后给的是通过 / 失败等结论也要改成不可用；其余各项与不注入时相同。
+        """
+        from unittest.mock import patch
+
+        from sqlalchemy import text
+
+        from app.services.consistency_gate import ConsistencyGate
+        from app.services.consistency_gate._helpers import _guarded
+        from app.services.consistency_gate._models import _not_executed, _ok
+        from tests.formula_hub.gate_fixtures import seed_test_project
+
+        pid, year = await seed_test_project(pg_tx, name="【测试】FH-gate-swallow")
+        gate = ConsistencyGate(pg_tx)
+        rest = self._states(await gate.run_all_checks(pid, year))[1:]
+
+        async def _swallow_then_exception(self_arg, project_id, yr):
+            try:
+                await self_arg.db.execute(text("SELECT 1 FROM fh_cascade_no_such_table"))
+            except Exception as exc:  # noqa: BLE001 —— 与 _impl 各检查同形
+                return _not_executed("试算平衡", branch_id="tb_balance.9.exception", reason=f"检查异常: {exc}")
+            return _ok("试算平衡")
+
+        async def _swallow_then_pass(self_arg, project_id, yr):
+            try:
+                await self_arg.db.execute(text("SELECT 1 FROM fh_cascade_no_such_table"))
+            except Exception:  # noqa: BLE001 —— 吞掉后按缺省值继续算出「通过」
+                pass
+            return _ok("试算平衡")
+
+        for fn, branch in ((_swallow_then_exception, "tb_balance.9.exception"),
+                           (_swallow_then_pass, "tb_balance.exception")):
+            with patch.object(type(gate), "check_tb_balance", _guarded("tb_balance")(fn)):
+                injected = await gate.run_all_checks(pid, year)
+            first = injected.checks[0]
+            assert (first.status, first.branch_id) == ("error", branch), first
+            assert self._states(injected)[1:] == rest, f"{fn.__name__}：吞掉的查询失败连带了后面的检查"

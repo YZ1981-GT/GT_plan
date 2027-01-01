@@ -15,6 +15,7 @@
     python scripts/run.py gen-bindings      # 附注 bindings.json
     python scripts/run.py gen-report-seed   # 报表种子提取
     python scripts/run.py build-mineru      # MinerU Docker 构建
+    python scripts/run.py check-gate-liveness --check --blocking-only  # 门禁勾稽活性巡检（只读，连共享库）
     python scripts/run.py list              # 列出所有可用命令
 
 设计原则：
@@ -50,6 +51,8 @@ COMMANDS = {
     "gen-bindings": ("python", "scripts/generate_note_template_bindings.py"),
     "gen-report-seed": ("python", "scripts/extract_report_seed.py"),
     "build-mineru": ("bash", "scripts/build-mineru.sh"),
+    # 只读连共享库；--check 时 blocking 勾稽在输入已齐的项目恒不产出 ⇒ exit 2，库连不上 ⇒ exit 3
+    "check-gate-liveness": ("python", "backend/scripts/check/check_gate_check_liveness.py"),
 }
 
 

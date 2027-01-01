@@ -42,7 +42,7 @@
     <el-alert
       v-if="Math.abs(tbDifference) > 0.01"
       type="warning"
-      :title="`TB差异：审定合计 ${fmtAmount(totalRow.本期审定)} − TB未审 ${fmtAmount(tbUnadjusted)} = ${fmtAmount(tbDifference)}`"
+      :title="`TB差异：审定合计 ${fmtAmount(totalRow.本期审定)} − TB审定 ${fmtAmount(tbAudited)} = ${fmtAmount(tbDifference)}`"
       show-icon
       :closable="false"
       class="adj-warning"
@@ -386,6 +386,7 @@ const adj = useI6Adjudication({
 const totalRow = adj.totalRow
 const linkagePanel = adj.linkagePanel
 const tbUnadjusted = adj.tbUnadjusted
+const tbAudited = adj.tbAudited
 const tbDifference = adj.tbDifference
 const detailCrossValidation = adj.detailCrossValidation
 
@@ -460,7 +461,7 @@ const displayRows = computed<DisplayRow[]>(() => {
     类别: 'TB数据',
     上期未审: 0, 上期AJE: 0, 上期RJE: 0, 上期审定: 0,
     本期未审: tbUnadjusted.value, 本期AJE: 0, 本期RJE: 0,
-    本期审定: tbUnadjusted.value,
+    本期审定: tbAudited.value,
     变动额: 0, 变动率: null, 备注: '', changeRateHighlight: false,
     isEditable: false, isTotal: false, isControl: true,
   }

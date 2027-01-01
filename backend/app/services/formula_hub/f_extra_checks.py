@@ -5,9 +5,9 @@
 :func:`f1_subject_checks` / :func:`f3_subject_checks` / :func:`f4_subject_checks` / :func:`f5_subject_checks`
 供各科 ``formula_subjects.SUBJECTS[...].check_producer`` 登记。
 
-不读 ``tb_rows``：F 循环的试算平衡表数是页面录入/带入后落在 responses 标量条目里的
-（F1/F3/F5 是标量 remark、F4 是 ``{opening, closing}`` JSON），页面也是只读这个条目、
-不回退 ``tb_rows``（F1-2 核对行还因此有过 TB 恒 0 的缺陷修复）⇒ 后端同口径。
+试算平衡表数（F1/F3/F5 本期）：门禁传入实时 ``tb_rows`` 时以实时试算表为准，页面保存值 / 推送快照
+与它不一致时说明里写出两个数（:mod:`formula_hub.tb_side`，2027-01-01）；推送时 ``tb_rows=None``，
+按页面保存值 → 推送键的原顺序取（与页面取数一致）。F4 交叉验证、F5 上期核对不涉及实时试算表。
 
 十项产出（三态：任一侧缺数据不产出，宁缺勿造）：
 
@@ -31,6 +31,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from app.services.formula_hub.f_cycle_common import js_round2 as _r
+from app.services.formula_hub.tb_side import resolve_tb_side
 from app.services.formula_push.js_compat import parse_num
 
 CHECK_F1_TB_DIFF = "f1.tb_diff"
@@ -86,6 +87,18 @@ def _scalar(entries: Mapping[str, Any], item: str) -> float | None:
         return float(text.strip())
     except ValueError:
         return None
+
+
+def _tb_total(tb_rows: list[dict] | None, *codes: str) -> float | None:
+    """推送同款 ``code_note_rows`` 中指定科目合计；任一码未解析则不产出。"""
+    if not tb_rows:
+        return None
+    values: dict[str, float] = {}
+    for row in tb_rows:
+        code = str(row.get("key") or "").rpartition("-note-")[2]
+        if code in codes and not row.get("is_total") and not row.get("is_memo") and row.get("ending_resolved"):
+            values[code] = float(row.get("ending") or 0)
+    return sum(values.values()) if all(code in values for code in codes) else None
 
 
 def _data_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -205,19 +218,21 @@ def f1_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = No
 
     前端 ``trialBalanceDiff`` 是精确非零判定（无容差，W2 §1），但浮点求和会引入噪声 ⇒ 用页面显示级
     容差 0.005：分位级差异（如 0.01）照抓，双精度噪声（1e-10 级）不误报（D4/D7 浮点事实先例）。
-    试算表数：页面保存的 ``F1-adj-trial-balance-amount`` 优先，没有则用公式推送写入的 ``F1-1-tb-amount``。
+    试算表数：实时 TB 1123 优先；取不到时页面保存的 ``F1-adj-trial-balance-amount`` 优先，没有则用公式推送
+    写入的 ``F1-1-tb-amount``（:func:`resolve_tb_side`）。
     """
     aging_total = f1_aging_subtotal(entries)
-    saved = _scalar(entries, _F1_TB_SAVED_ITEM)
-    tb = saved if saved is not None else _scalar(entries, _F1_TB_PUSHED_ITEM)
+    tb, tb_item, note = resolve_tb_side(
+        [(item, _scalar(entries, item)) for item in (_F1_TB_SAVED_ITEM, _F1_TB_PUSHED_ITEM)],
+        _tb_total(tb_rows, "1123"), "TB 1123", pushed_item=_F1_TB_PUSHED_ITEM)
     if aging_total is None or tb is None:
         return None
     diff = _r(aging_total - tb)
     ok = abs(diff) <= 0.005
-    source = "" if saved is not None else "（取公式推送的试算表数）"
+    source = "（取公式推送的试算表数）" if tb_item == _F1_TB_PUSHED_ITEM else ""
     return _quiet(CHECK_F1_TB_DIFF, ok, diff,
                   f"F1-1 账龄审定合计 {aging_total:,.2f} 与试算平衡表 1123 {tb:,.2f}{source}"
-                  f"{' 一致' if ok else f' 差 {diff:,.2f}，须查明'}")
+                  f"{' 一致' if ok else f' 差 {diff:,.2f}，须查明'}{note}")
 
 
 def f1_balance_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
@@ -236,21 +251,19 @@ def _f3_closing_adjusted(row: Mapping[str, Any]) -> float:
 
 
 def f3_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
-    """F3-1 审定合计 − TB 2201；无行 / TB 条目缺 ⇒ None。
-
-    页面显示阈值 ``Math.abs(diff) > 0.005``（W2 §3）；TB 数只读 ``F3-1-adj-tb-2201`` 持久条目
-    （后端无 render 回退，宁缺勿造）。
-    """
+    """F3-1 审定合计 − TB 2201；实时 TB 优先，取不到时页面手工值 → 推送键（:func:`resolve_tb_side`）。"""
     rows = _data_rows(_json_rows(entries, "F3-1-adj-rows"))
-    tb = _scalar(entries, "F3-1-adj-tb-2201")
+    tb, tb_item, note = resolve_tb_side(
+        [(item, _scalar(entries, item)) for item in ("F3-1-adj-tb-2201", "F3-1-tb-amount")],
+        _tb_total(tb_rows, "2201"), "TB 2201", pushed_item="F3-1-tb-amount")
     if not rows or tb is None:
         return None
     total = _r(sum(_f3_closing_adjusted(r) for r in rows))
     diff = _r(total - tb)
     ok = abs(diff) <= _F3_TB_TOL
     return _quiet(CHECK_F3_TB_DIFF, ok, diff,
-                  f"F3-1 审定合计 {total:,.2f} 与试算平衡表 2201 {tb:,.2f}"
-                  f"{' 一致' if ok else f' 差 {diff:,.2f}，须查明'}")
+                  f"F3-1 审定合计 {total:,.2f} 与试算平衡表 2201 {tb:,.2f}（{tb_item}）"
+                  f"{' 一致' if ok else f' 差 {diff:,.2f}，须查明'}{note}")
 
 
 def f3_balance_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
@@ -326,20 +339,18 @@ def _f5_grand_totals(entries: Mapping[str, Any]) -> tuple[float, float] | None:
 
 
 def f5_tb_diff_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
-    """F5-1 审定合计 − TB 6401（本期）；无审定行 / TB 条目缺 ⇒ None。
-
-    前端 ``variance = round2(grandTotal.currentAdjusted − tb)``、显示阈值 ``> 0.01``（W2 §8）。
-    TB 条目存在但没录（parseNum → 0）按 0 比（前端同口径，serialize 会把 0 写回去）。
-    """
+    """F5-1 审定合计 − TB 6401+6402；实时 TB 优先，取不到时页面手工值 → 推送键（:func:`resolve_tb_side`）。"""
     totals = _f5_grand_totals(entries)
-    tb = _scalar(entries, "F5-1-adj-tb-6401")
+    tb, tb_item, note = resolve_tb_side(
+        [(item, _scalar(entries, item)) for item in ("F5-1-adj-tb-6401", "F5-1-tb-amount")],
+        _tb_total(tb_rows, "6401", "6402"), "TB 6401+6402", pushed_item="F5-1-tb-amount")
     if totals is None or tb is None:
         return None
     diff = _r(totals[0] - tb)
     ok = abs(diff) <= _F5_TB_TOL
     return _quiet(CHECK_F5_TB_DIFF, ok, diff,
-                  f"F5-1 审定合计 {totals[0]:,.2f} 与试算平衡表 6401 {tb:,.2f}"
-                  f"{' 一致' if ok else f' 差 {diff:,.2f}，须查明'}")
+                  f"F5-1 审定合计 {totals[0]:,.2f} 与试算平衡表 6401+6402 {tb:,.2f}（{tb_item}）"
+                  f"{' 一致' if ok else f' 差 {diff:,.2f}，须查明'}{note}")
 
 
 def f5_prior_tb_check(entries: Mapping[str, Any], tb_rows: list[dict] | None = None) -> dict[str, Any] | None:

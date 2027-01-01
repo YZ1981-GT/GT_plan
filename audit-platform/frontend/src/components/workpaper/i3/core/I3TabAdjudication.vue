@@ -357,7 +357,7 @@
       <div class="block-header"><span class="block-title">TB 取数与差异（Excel「差异」行）</span></div>
       <el-table :data="differenceRows" border size="small" class="adjudication-table tb-table">
         <el-table-column prop="label" label="科目" min-width="140" />
-        <el-table-column prop="tbAmount" label="TB未审数" min-width="120" align="right">
+        <el-table-column prop="tbAmount" label="TB审定数" min-width="120" align="right">
           <template #default="{ row }">{{ fmtAmount(row.tbAmount) }}</template>
         </el-table-column>
         <el-table-column prop="audited" label="审定表审定数" min-width="120" align="right">

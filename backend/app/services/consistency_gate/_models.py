@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, Mapping
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +16,9 @@ logger = logging.getLogger(__name__)
 
 Status = Literal["passed", "failed", "not_executed", "not_applicable", "error"]
 
-_BLOCKING_STATUSES: frozenset[Status] = frozenset({"failed", "not_executed", "error"})
+#: enforce 下会阻断的状态。「未执行」（数据不足 / 底稿未编制）不阻断签字（用户 2027-01-01 拍板，
+#: spec formula-management-p0-followup-closure R8）：只提示；检查异常（error）仍阻断，结论未知不能放行
+_BLOCKING_STATUSES: frozenset[Status] = frozenset({"failed", "error"})
 
 
 # ---------------------------------------------------------------------------
@@ -39,7 +41,7 @@ class CheckItem:
 
     @property
     def would_block_when_enforced(self) -> bool:
-        """enforce 模式下此项是否阻断（阻断级 ∧ status ∈ failed/not_executed/error）"""
+        """enforce 模式下此项是否阻断（阻断级 ∧ status ∈ failed/error；未执行不阻断）"""
         return self.severity == "blocking" and self.status in _BLOCKING_STATUSES
 
     @property
@@ -89,11 +91,12 @@ FIVE_STATES: tuple[Status, ...] = ("passed", "failed", "not_executed", "not_appl
 
 
 def check_status(check: object) -> str:
-    """检查项五态；没有 ``status`` 属性的旧对象按 ``passed`` 记 passed / failed（只有测试替身会这样）。"""
-    status = getattr(check, "status", None)
+    """检查项五态；未知状态按 ``error``，不能冒充业务未执行或失败。"""
+    status = check.get("status") if isinstance(check, Mapping) else getattr(check, "status", None)
     if status in FIVE_STATES:
         return str(status)
-    return "passed" if getattr(check, "passed", False) else "failed"
+    passed = check.get("passed", False) if isinstance(check, Mapping) else getattr(check, "passed", False)
+    return "passed" if passed is True else "error"
 
 
 def five_state_counts(checks: list) -> dict[str, int]:
@@ -102,6 +105,23 @@ def five_state_counts(checks: list) -> dict[str, int]:
     for check in checks:
         counts[check_status(check)] += 1
     return counts
+
+
+def execution_summary(checks: list) -> dict[str, object]:
+    """五态事实的统一展示投影；不适用不进入执行率分母。"""
+    counts = five_state_counts(checks)
+    executed = counts["passed"] + counts["failed"]
+    applicable = executed + counts["not_executed"] + counts["error"]
+    return {
+        "available": True,
+        "counts": counts,
+        "executed": executed,
+        "not_executed": counts["not_executed"],
+        "unavailable": counts["error"],
+        "not_applicable": counts["not_applicable"],
+        "pass_rate": round(counts["passed"] / executed * 100, 1) if executed else None,
+        "execution_rate": round(executed / applicable * 100, 1) if applicable else None,
+    }
 
 
 def not_passed_checks(checks: list) -> list[dict[str, str]]:
@@ -159,10 +179,11 @@ def _not_executed(
     reason: str = "",
     severity: str = "warning",
 ) -> CheckItem:
-    """未执行（数据缺失 / 未保存 / 部分数据）"""
+    """未执行（数据缺失 / 未保存 / 部分数据）；``*.exception`` 统一归技术异常。"""
+    status: Status = "error" if branch_id.endswith(".exception") else "not_executed"
     return CheckItem(
         check_name=check_name,
-        status="not_executed",
+        status=status,
         passed=False,
         reason=reason,
         branch_id=branch_id,

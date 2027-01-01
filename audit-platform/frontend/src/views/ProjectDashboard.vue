@@ -213,7 +213,7 @@
     />
     <!-- 首次点开才挂载（弹窗打开即拉裁剪计划）；执行后刷新看板统计 -->
     <CClassTrimDialog v-if="cClassTrimMounted" v-model="showCClassTrim" :project-id="projectId" @applied="refresh" />
-    <BatchVoucherSamplingDialog v-model="showBatchSampling" :project-id="projectId" />
+    <BatchVoucherSamplingDialog v-model="showBatchSampling" :project-id="projectId" @changed="refresh" />
     <VoucherSamplingLedgerDialog v-model="showSamplingLedger" :project-id="projectId" @changed="refresh" />
   </div>
 </template>

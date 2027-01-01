@@ -152,7 +152,7 @@
     {
      "action_hint": "请关注未通过的检查项",
      "error_code": "CONSISTENCY_CHECK_FAILED",
-     "message": "一致性检查有 N 项未通过或未执行（当前为只提示模式）",
+     "message": "一致性检查有 N 项未通过或检查异常（当前为只提示模式）",
      "rule_code": "CHAIN-CONSISTENCY",
      "severity": "warning"
     }

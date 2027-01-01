@@ -123,21 +123,21 @@ class TestLoadEntries:
     @pytest.mark.asyncio
     async def test_no_wp_index(self):
         from app.services.consistency_gate._i_checks import _load_entries
-        db = _FakeDb([_FakeResult(scalar=None)])
+        db = _FakeDb([_FakeResult(rows=[]), _FakeResult(scalar=None)])
         entries, reason = await _load_entries(db, "pid", "I1")
         assert entries is None and reason == "本项目没有 I1 底稿"
 
     @pytest.mark.asyncio
     async def test_wp_trimmed(self):
         from app.services.consistency_gate._i_checks import _load_entries
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar=None)])
+        db = _FakeDb([_FakeResult(rows=[]), _FakeResult(scalar=object())])
         entries, reason = await _load_entries(db, "pid", "I2")
         assert entries is None and reason == "I2 底稿已裁剪或删除"
 
     @pytest.mark.asyncio
     async def test_no_responses(self):
         from app.services.consistency_gate._i_checks import _load_entries
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar="wp-uuid"), _FakeResult(rows=[])])
+        db = _FakeDb([_FakeResult(rows=[("wp-uuid", "I3")]), _FakeResult(rows=[])])
         entries, reason = await _load_entries(db, "pid", "I3")
         assert entries is None and "未编制" in reason
 
@@ -147,7 +147,7 @@ class TestLoadEntries:
         rows = [SimpleNamespace(item_id="I1-adj-cost-rows", remark='{"a":1}'),
                 SimpleNamespace(item_id="I1-x", remark=None),
                 SimpleNamespace(item_id="I1-adj-amort-rows", remark='{"b":2}')]
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar="wp-uuid"), _FakeResult(rows=rows)])
+        db = _FakeDb([_FakeResult(rows=[("wp-uuid", "I1")]), _FakeResult(rows=rows)])
         entries, reason = await _load_entries(db, "pid", "I1")
         assert reason == ""
         assert entries == {"I1-adj-cost-rows": '{"a":1}', "I1-adj-amort-rows": '{"b":2}'}

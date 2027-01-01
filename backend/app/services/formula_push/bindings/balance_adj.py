@@ -223,7 +223,15 @@ class BalanceAdjudicationBinding:
     ) -> BalanceAdjSources:
         """取齐推送所需的全部源数据（试算表审定口径 + 大厅调整净额；损益类另取上年试算表作上期）。"""
         warnings: list[str] = []
-        tb = await load_tb_audited(db, project_id, year, self.account_prefixes)
+        load_codes = self.account_prefixes
+        self._g4_scope = None
+        if self.wp_code == "G4":
+            from app.services.four_table.g4_tb_net import resolve_g4_tb_scope
+
+            self._g4_scope = await resolve_g4_tb_scope(db, project_id)
+            # 附注仍按规格里的原值码取；试算表净额还要读解析出的减值科目
+            load_codes = tuple(dict.fromkeys([*self.account_prefixes, *self._g4_scope.load_codes]))
+        tb = await load_tb_audited(db, project_id, year, load_codes)
         if len(tb.company_codes) > 1:
             warnings.append(f"试算表含多个公司编码 {list(tb.company_codes)}，按全部合计")
         self._last_tb_data = tb.tb_data if tb.available else None
@@ -269,6 +277,19 @@ class BalanceAdjudicationBinding:
         reason = sources.formula.unavailable_reason(rule.source.context_map)
         if reason:
             return [], [TargetSkip(rule.rule_id, addr, reason)]
+
+        if (
+            self.wp_code == "G4" and target.item_id == "G4-1-tb-amount"
+            and getattr(self, "_g4_scope", None) is not None and self._last_tb_data is not None
+        ):
+            from app.services.four_table.g4_tb_net import pushed_tb_amount
+
+            value: Any = pushed_tb_amount(self._last_tb_data, self._g4_scope, entries)
+            return [WorkpaperTarget(
+                rule_id=rule.rule_id, policy=rule.policy, addr_id=addr,
+                item_id=target.item_id, formula_value=value,
+                current_value=entries.get(target.item_id),
+            )], []
 
         from app.services.formula_engine import execute
 

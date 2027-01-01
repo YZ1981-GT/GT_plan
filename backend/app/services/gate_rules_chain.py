@@ -195,7 +195,7 @@ class ConsistencyPassedRule(GateRule):
                 "failed_checks": failed_names,
                 "items": location_items,
             },
-            suggested_action="请补齐数据后重新检查" if decision.blocks else "请关注未通过的检查项",
+            suggested_action="请处理后重新检查" if decision.blocks else "请关注未通过的检查项",
         )
 
 

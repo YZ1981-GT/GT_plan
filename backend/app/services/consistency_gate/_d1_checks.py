@@ -29,7 +29,6 @@ import logging
 from typing import Any, Mapping
 from uuid import UUID
 
-import sqlalchemy as sa
 
 from app.services.consistency_gate._models import CheckItem, _fail, _ok
 
@@ -52,38 +51,10 @@ _D1_TB_CODES: tuple[str, ...] = ("1121", "1231-01")
 
 
 async def _load_d1_entries(db: Any, project_id: UUID) -> tuple[Mapping[str, Any] | None, str]:
-    """定位项目内未删的 D1 底稿，读其 checklist_responses 现值组装 ``{item_id: remark}``。
+    """D1 主底稿与同组件子底稿的响应（口径见 :func:`._subject_entries.load_subject_entries`）。"""
+    from app.services.consistency_gate._subject_entries import load_subject_entries
 
-    返回 ``(entries, reason)``：找不到底稿 / 底稿无响应行时 ``entries`` 为 None、``reason`` 给中文原因。
-    """
-    from app.models.workpaper_models import WorkingPaper, WpIndex
-
-    idx = (await db.execute(
-        sa.select(WpIndex.id).where(
-            WpIndex.project_id == project_id,
-            WpIndex.wp_code == "D1",
-            WpIndex.is_deleted == sa.false(),
-        ).limit(1)
-    )).scalar_one_or_none()
-    if idx is None:
-        return None, "本项目没有 D1 底稿"
-
-    wp = (await db.execute(
-        sa.select(WorkingPaper.id).where(
-            WorkingPaper.wp_index_id == idx,
-            WorkingPaper.is_deleted == sa.false(),
-        ).order_by(WorkingPaper.updated_at.desc()).limit(1)
-    )).scalar_one_or_none()
-    if wp is None:
-        return None, "D1 底稿已裁剪或删除"
-
-    rows = (await db.execute(sa.text(
-        "SELECT item_id, remark FROM checklist_responses WHERE wp_id = :wp_id"
-    ), {"wp_id": str(wp)})).all()
-    if not rows:
-        return None, "D1 底稿还没有任何核对表响应（未编制）"
-    return {r.item_id: r.remark for r in rows if r.remark is not None}, ""
-
+    return await load_subject_entries(db, project_id, "D1")
 
 async def _load_tb_rows(db: Any, project_id: UUID, year: int) -> list[dict] | None:
     """推送同款试算表附注行（D1 = 1121 与 1231-01）；试算表不可用返回 None。"""
