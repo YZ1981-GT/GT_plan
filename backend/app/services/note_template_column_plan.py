@@ -14,7 +14,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
-__all__ = ["ColumnPlan", "plan_columns", "split_compound_header_paths"]
+__all__ = ["ColumnPlan", "kind_index", "plan_columns", "split_compound_header_paths"]
 
 IDENTITY = "identity"  # 按位置（现状）
 PERMUTATION = "permutation"  # 列数相同、含义一一对上、顺序不同：按含义重排
@@ -40,6 +40,18 @@ class ColumnPlan:
     @property
     def usable(self) -> bool:
         return self.mode in _USABLE
+
+
+def kind_index(header_index: int, n_kinds: int, n_headers: int) -> int | None:
+    """列语义数组的下标。
+
+    度量目录与表头等长，第 0 项是标签列；既有调用按数据列传（比表头少 1）。
+    对不上就返回 None，调用方按金额列处理。
+    """
+    if n_kinds <= 0 or header_index <= 0:
+        return None
+    idx = header_index if n_kinds == n_headers else header_index - 1
+    return idx if 0 <= idx < n_kinds else None
 
 
 def _template_keys(sample) -> list[Any] | None:

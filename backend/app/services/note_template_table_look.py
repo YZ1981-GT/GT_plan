@@ -338,7 +338,8 @@ def _is_bold(tr) -> bool:
 def plan_row_prototypes(data_proto: list[Any], labels: list[str]) -> list[RowChoice]:
     """为库内各行选样例行（整张表一次规划）。
 
-    - 同名行：从上次对上的位置往后找（同名行在分组表里出现多次时依次对位），往后没有再从头找；
+    - 同名行：从上次对上的位置往后找（同名行在分组表里出现多次时依次对位）；往后没有就当普通行，
+      不再从头对（多出来的同名行不占用前面分组的样板）；
     - 合计 / 小计 / 总计且无同名行：同类合计行优先，否则第一条合计类行；
     - 其余为「普通行」，按相邻成段：段首用第一条非合计样例行、段末用最后一条、中间用无上下框线且不加粗的那条；
       只有表内第一行保留上框线，只有紧挨合计行（或表尾）的段末保留下框线（样例表每行都画框线时照样例保留）；
@@ -363,8 +364,6 @@ def plan_row_prototypes(data_proto: list[Any], labels: list[str]) -> list[RowCho
             hit = next((j for j in range(cursor, len(tpl)) if tpl[j][1] == key), None)
             if hit is not None:
                 cursor = hit + 1
-            else:
-                hit = next((j for j in range(len(tpl)) if tpl[j][1] == key), None)
         if hit is not None:
             kinds.append(("same", hit))
         elif _is_total(key) and totals:
@@ -396,6 +395,12 @@ def plan_row_prototypes(data_proto: list[Any], labels: list[str]) -> list[RowCho
             ))
         i = end + 1
     return out
+
+
+def _row_covers(tr, grid: int) -> bool:
+    """这一行是不是一格对一列。合并单元格写到跨列处就停，后面的列会丢掉。"""
+    cells = _row_cells(tr)
+    return len(cells) == grid and all(span == 1 for _col, span, _tc in cells)
 
 
 def _apply_row_choice(tr, choice: RowChoice) -> None:
@@ -446,6 +451,7 @@ def render_cloned_table(
     结果必须一致，否则同一张表走不同路径会差 100 倍或差 1 万倍。
     不传 = 保持改造前行为（所有数字按金额格式）。
     """
+    from app.services.note_template_column_plan import kind_index
     from app.services.note_word_exporter import (
         _apply_region_policy,
         _fmt_ratio,
@@ -468,7 +474,8 @@ def render_cloned_table(
         from app.services.note_template_column_plan import plan_columns
 
         plan = plan_columns(sample, table_data)
-    if not plan.usable or len(plan.order) != sample_leaf_columns(sample):
+    grid = sample_leaf_columns(sample)
+    if not plan.usable or len(plan.order) != grid:
         return None
 
     def _kind_at(idx: int) -> str:
@@ -494,7 +501,18 @@ def render_cloned_table(
     anchor = header_tr[-1]
     produced: list[Any] = []
     labels = [str(row.get("label", "") or "") for row in rows]
-    for row, label, choice in zip(rows, labels, plan_row_prototypes(data_proto, labels)):
+    choices = plan_row_prototypes(data_proto, labels)
+    # 合并过的样例行写不下后面的列：改用一格对一列的行；一行都没有就整张改按平台表结构
+    covering = [tr for tr in data_proto if _row_covers(tr, grid)]
+    if any(not _row_covers(c.tr, grid) for c in choices):
+        if not covering:
+            return None
+        choices = [
+            c if _row_covers(c.tr, grid) else RowChoice(covering[0], strip_top=c.strip_top,
+                                                        strip_bottom=c.strip_bottom, debold=c.debold)
+            for c in choices
+        ]
+    for row, label, choice in zip(rows, labels, choices):
         clone = copy.deepcopy(choice.tr)
         cells = _row_cells(clone)
         if cells:
@@ -507,10 +525,14 @@ def render_cloned_table(
                 continue
             data_idx = src - 1
             val = values[data_idx] if 0 <= data_idx < len(values) else ""
-            kind = _kind_at(data_idx)
+            # 目录数组含标签列、与表头等长；只含数据列的旧调用比表头少 1
+            header_index = valid[src] if 0 <= src < len(valid) else 0
+            pos = kind_index(header_index, len(column_kinds or []), len(table_data.get("headers") or []))
+            kind_at = data_idx if pos is None else pos
+            kind = _kind_at(kind_at)
             converted = _apply_region_policy(val, kind=kind, region=unit_region)
             if kind == "ratio":
-                text = _fmt_ratio(converted, _scale_at(data_idx))
+                text = _fmt_ratio(converted, _scale_at(kind_at))
             else:
                 text = (
                     fmt_amount_gt(converted)

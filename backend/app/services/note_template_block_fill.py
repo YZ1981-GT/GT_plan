@@ -662,7 +662,7 @@ def rebuild_block(
                     if e.tag == _W_TBL:
                         apply_template_table_look(e, sample, header_rows=_header_rows(shown))
                 # 额外表（模板没有这张表）本就按平台表结构出，不进「列与模板不同」提醒
-                if report_layout and plan is not None and plan.count_mismatch and not plan.usable:
+                if report_layout and sample is not None:
                     st.platform_layout.append(str(t.get("name") or "").strip() or "（未命名表）")
             name = str(t.get("name") or "").strip()
             # 表名与块标题相同（「长期待摊费用」）不补表题：标题下不重复一行同名文字（R6.3）

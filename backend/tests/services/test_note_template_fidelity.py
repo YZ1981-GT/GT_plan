@@ -276,6 +276,86 @@ def test_same_column_count_without_semantic_match_keeps_position():
     assert _cell_texts(_rows(tl.render_cloned_table(sample, lib, header_rows=1))[1]) == ["期初余额", "1.00", "2.00"]
 
 
+def test_reordered_columns_use_the_source_column_kind():
+    """度量目录与表头等长（第 0 项是标签列）。列对调后，金额列仍按单位折算，比例列不折算。"""
+    doc = Document()
+    sample = _two_level(doc, "项目", ["期末余额", "期初余额"],
+                        ["可抵扣/应纳税暂时性差异", "递延所得税资产/负债"], ["资产减值准备"])._tbl
+    lib = _lib(["项目", "递延所得税资产/负债", "可抵扣/应纳税暂时性差异",
+                "递延所得税资产/负债", "可抵扣/应纳税暂时性差异"],
+               [{"label": "资产减值准备", "values": [137500.0, 91.7, 100000.0, 66.0]}],
+               groups=[{"group": "期末余额", "start": 1, "span": 2}, {"group": "期初余额", "start": 3, "span": 2}])
+    region = SimpleNamespace(divisor=10000)
+    kinds = ["text", "amount", "ratio", "amount", "ratio"]
+    scales = [None, None, "percent_points", None, "percent_points"]
+    out = tl.render_cloned_table(sample, lib, header_rows=2, unit_region=region,
+                                 column_kinds=kinds, column_ratio_scales=scales)
+    assert _cell_texts(_rows(out)[2]) == ["资产减值准备", "91.70", "13.75", "66.00", "10.00"]
+
+
+def test_platform_table_skips_the_label_kind():
+    """程序生成的表同样认目录：第 0 项是标签列，期末余额按金额折算，不拿标签列的 text。"""
+    from docx import Document as Doc
+
+    doc = Doc()
+    _Exporter()._render_table(
+        doc,
+        {"headers": ["项目", "期末余额"], "rows": [{"label": "货币资金", "values": [10000]}]},
+        unit_region=SimpleNamespace(divisor=10000),
+        column_kinds=["text", "amount"],
+    )
+    joined = _texts(doc.element.body)
+    assert "1.00" in joined and "10,000.00" not in joined
+
+
+def test_extra_repeated_label_does_not_reuse_an_earlier_row():
+    """模板里同名行用完之后，多出来的行用普通行，不再回头用第一条。"""
+    doc = Document()
+    t = _flat(doc, ["项目", "期末余额"], ["累计摊销", "土地使用权"])
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:fill"), "ABCDEF")
+    t.cell(2, 0)._tc.get_or_add_tcPr().append(shd)
+    lib = _lib(["项目", "期末余额"], [{"label": x, "values": [1.0]} for x in ("土地使用权", "土地使用权")])
+    data = _rows(tl.render_cloned_table(t._tbl, lib, header_rows=1))[1:]
+    assert data[0].find(f".//{W}shd") is not None
+    assert data[1].find(f".//{W}shd") is None
+
+
+def test_merged_sample_row_keeps_every_value_on_the_platform_layout():
+    """样例数据行把两列并成一格时，不克隆（会丢掉最后一列），改按平台表结构导出并写进提醒。"""
+    doc = Document()
+    doc.add_paragraph("##SECTION:测、1##")
+    doc.add_paragraph("坏账准备", style="Heading 3")
+    doc.add_paragraph("{{table:测、1:0}}")
+    t = _flat(doc, ["坏账准备", "第一阶段", "第二阶段", "第三阶段"], [""])
+    t.cell(1, 1).merge(t.cell(1, 2))
+    doc.add_paragraph("##/SECTION:测、1##")
+    lib = _lib(["坏账准备", "第一阶段", "第二阶段", "第三阶段"],
+               [{"label": "期初余额", "values": [1.0, 2.0, 3.0]}], name="坏账准备")
+    rebuilt = _rebuild(doc, "测、1", _note("测、1", "坏账准备", [lib]))
+    assert rebuilt.stats.tables_cloned == 0 and rebuilt.stats.platform_layout == ["坏账准备"]
+    tbl = next(e for e in _block_elements(doc, "测、1") if e.tag == f"{W}tbl")
+    assert _cell_texts(_rows(tbl)[1]) == ["期初余额", "1.00", "2.00", "3.00"]
+
+
+def test_continuation_without_a_slot_still_gets_a_caption():
+    """没有续表表位时，续表跟在主表后面，并按表名补一行表题。"""
+    doc = Document()
+    doc.add_paragraph("##SECTION:测、9##")
+    doc.add_paragraph("其他应收款", style="Heading 3")
+    doc.add_paragraph("{{table:测、9:0}}")
+    _flat(doc, ["类别", "期末余额"], ["单项计提"])
+    doc.add_paragraph("##/SECTION:测、9##")
+    tables = [
+        _lib(["类别", "期末余额"], [{"label": "单项计提", "values": [10.0]}], name="按计提方法披露"),
+        _lib(["类别", "期初余额"], [{"label": "单项计提", "values": [5.0]}], name="按计提方法披露（续：期初余额）"),
+    ]
+    rebuilt = _rebuild(doc, "测、9", _note("测、9", "其他应收款", tables))
+    assert rebuilt.stats.extra_tables == 0
+    paras = [_texts(e) for e in _block_elements(doc, "测、9") if e.tag == f"{W}p" and _texts(e)]
+    assert "按计提方法披露（续：期初余额）" in paras
+
+
 # ── R4 平台结构表 ─────────────────────────────────────────────────────────────
 
 

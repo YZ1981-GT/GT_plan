@@ -1953,6 +1953,8 @@ class NoteWordExporter:
                 formulas_index[(int(f["row"]), int(f["col"]))] = f
 
         # Data rows
+        from app.services.note_template_column_plan import kind_index
+
         for r_idx, row in enumerate(rows):
             label = row.get("label", "")
             values = row.get("values", [])
@@ -2011,14 +2013,16 @@ class NoteWordExporter:
                 # 其余 kind（quantity/count/exchange_rate/unit_price/text）**不折算**。
                 # 改造前这里对所有数字一律 `fmt_amount_gt`（金额格式 + 千分位），
                 # 比例列会被写成「1,234.50」这种金额形态。
-                _kind = self._col_kind(data_idx)
+                _pos = kind_index(original_col_idx, len(self._column_kinds or []), len(headers_raw))
+                _kind = self._col_kind(data_idx if _pos is None else _pos)
                 _formatted_value = _apply_region_policy(
                     cell_val, kind=_kind, region=self._unit_region
                 )
+                _scale_pos = kind_index(original_col_idx, len(self._column_ratio_scales or []), len(headers_raw))
                 formatted = (
                     fmt_amount_gt(_formatted_value)
                     if _kind in ("amount", "quantity", "count", "exchange_rate", "unit_price")
-                    else _fmt_ratio(_formatted_value, self._col_ratio_scale(data_idx))
+                    else _fmt_ratio(_formatted_value, self._col_ratio_scale(data_idx if _scale_pos is None else _scale_pos))
                 )
                 run = p.add_run(formatted)
                 # 数字走 Arial Narrow + 中文 eastAsia=仿宋
