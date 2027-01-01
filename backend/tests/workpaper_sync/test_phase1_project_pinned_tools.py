@@ -570,6 +570,38 @@ class TestAdjudicationEvidencePaths:
         assert adjud.check(updated, expected, config) == []
         assert "evidence/phase1/roundtrip" in updated["review_basis"]
 
+    def _placeholder(self, row: dict) -> dict:
+        return {
+            "file_glob": row["file_glob"], "component": row["component"],
+            "html_store": "projection_contract", "adapter_id": None, "capability": "bidirectional",
+            "migration_state": "adapter_registered", "reason": "宿主接线时的待裁决占位",
+        }
+
+    def test_pending_placeholder_is_finalized(self, tmp_path, monkeypatch) -> None:
+        """宿主接线时写的占位（bidirectional、adapter 为空、无证据）裁决时整行换成裁决行。"""
+        paths = _adjud_world(tmp_path, monkeypatch)
+        config = _config(paths, roundtrip=True)
+        expected = adjud.expected_rows(config)
+        target = next(row for row in expected if row["file_glob"] == _HOST.format("A"))
+        placeholder = self._placeholder(target)
+        updated = adjud.apply({"overrides": [placeholder]}, expected, config)
+        assert target in updated["overrides"] and placeholder not in updated["overrides"]
+        assert adjud.check(updated, expected, config) == []
+
+    @pytest.mark.parametrize("patch", [
+        {"adapter_id": "a.other"},  # 已终裁为别的 adapter
+        {"capability": "single_onlyoffice"},  # 已终裁为别的能力
+        {"evidence_patch": {"contract_test": "evidence/other/runtime.json"}},  # 登记过别的证据
+    ])
+    def test_non_placeholder_conflict_still_needs_review(self, tmp_path, monkeypatch, patch) -> None:
+        paths = _adjud_world(tmp_path, monkeypatch)
+        config = _config(paths, roundtrip=True)
+        expected = adjud.expected_rows(config)
+        target = next(row for row in expected if row["file_glob"] == _HOST.format("A"))
+        existing = {**self._placeholder(target), **patch}
+        with pytest.raises(adjud.ApplyAdjudicationError, match="manual re-review"):
+            adjud.apply({"overrides": [existing]}, expected, config)
+
     def test_cli_args(self, tmp_path, monkeypatch) -> None:
         paths = _adjud_world(tmp_path, monkeypatch)
         argv = [

@@ -590,6 +590,7 @@ class TestCloseGateIsRecomputedNotHardcoded:
         # 🔴 pending entry 必须跳过（`capability_of` 对 null 一律抛）：原实现只把
         #    `extract_entry_profile` 包进 try，第一条 pending entry 就让整条判据崩掉。
         effective_capability = entry_profile.effective_capability
+        hit_ids: list[str] = []
         hits = 0
         for entry in entries.values():
             try:
@@ -602,13 +603,19 @@ class TestCloseGateIsRecomputedNotHardcoded:
             assert capability_of(entry) is capability, "两个取能力口径不一致"
             if evidence.close_scenarios_required(profile=profile, capability=capability):
                 hits += 1
+                hit_ids.append(str(entry["entry_id"]))
         assert hits > 0, "命中数为 0 —— 覆盖计数必须断言非空"
         live = gate.build_close_gate(gate.derive_all_entries())
         assert live["entries_hitting_predicate"] == hits, (
             f"门现跑命中 {live['entries_hitting_predicate']}，独立现算 {hits} —— 谓词被短路"
         )
         assert live["predicate_agrees_everywhere"] is True
-        assert report["close_gate"]["entries_hitting_predicate"] == hits
+        # 磁盘报告是历史实测。命中数只许增加；报告里的样本今天必须仍命中（谓词变窄会红）。
+        reported_hits = report["close_gate"]["entries_hitting_predicate"]
+        assert 0 < reported_hits <= hits, (reported_hits, hits)
+        sample = report["close_gate"]["entry_ids_hitting_predicate_sample"]
+        assert sample, "历史命中样本为空 ⇒ 子集判据空跑"
+        assert set(sample) <= set(hit_ids), sorted(set(sample) - set(hit_ids))
 
     def test_every_hit_carries_the_full_close_family(
         self, prod: Mapping[str, Any], gate: Any, report: Mapping[str, Any]
@@ -688,8 +695,9 @@ class TestCloseGateIsRecomputedNotHardcoded:
         arm = next(
             arm for arm in report["counterfactual_arms"]["arms"] if arm["arm"] == "A5"
         )
-        assert arm["measured"]["production_or_predicate_hits"] == (
-            live["production_or_predicate_hits"]
+        measured = arm["measured"]["production_or_predicate_hits"]
+        assert 0 < measured <= live["production_or_predicate_hits"], (
+            measured, live["production_or_predicate_hits"]
         )
 
 

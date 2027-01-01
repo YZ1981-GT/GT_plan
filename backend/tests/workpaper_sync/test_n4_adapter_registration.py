@@ -447,7 +447,15 @@ class TestManifestFlip:
         assert e["adapter_id"] == N4_ADAPTER_ID
 
     def test_other_n_entries_still_legacy(self, manifest: dict) -> None:
-        """🔴 只翻 N4：N1/N2/N3/N5 仍 legacy_fake_bidirectional。"""
+        """🔴 本 spec 只翻 N4：N1/N2/N3/N5 不得凭 N4 canary 翻转。
+
+        2027-01-01 起 N1/N2/N3/N5 经第一期验收（workpaper-sync-phase1-bidirectional-acceptance
+        任务 12）按各自三份证据终裁双向。判据改为：其余 N entry 要么仍是
+        legacy_fake_bidirectional，要么是复核 overlay 终裁、且本 entry 自己的第一期三份证据
+        全部成立（``evidence_problems`` 为空）—— 借 N4 的证据或手改 overlay 翻转仍然红。
+        """
+        from tests.workpaper_sync.test_phase1_adjudication_evidence import evidence_problems
+
         for entry_id in (
             "xlsx/gt-n1-deferred-tax-assets",
             "xlsx/gt-n2-taxes-payable",
@@ -455,9 +463,13 @@ class TestManifestFlip:
             "xlsx/gt-n5-income-tax-expense",
         ):
             e = self._entry(manifest, entry_id)
-            assert e["migration_state"] == "legacy_fake_bidirectional", (
-                f"{entry_id} 状态已变为 {e.get('migration_state')!r} ⇒ 不该被本 spec 翻"
-            )
+            if e["migration_state"] == "legacy_fake_bidirectional":
+                continue
+            assert e["migration_state"] == "adapter_registered", (entry_id, e.get("migration_state"))
+            assert e.get("adjudication_source") == "reviewed_overlay", entry_id
+            assert e.get("adapter_id") != N4_ADAPTER_ID, f"{entry_id} 借用了 N4 的 adapter"
+            problems = evidence_problems(entry_id, e)
+            assert not problems, f"{entry_id} 翻转但第一期证据不成立：{problems}"
 
     def test_provider_manifest_capability_enabled(self, provider) -> None:
         import json

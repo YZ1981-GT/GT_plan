@@ -881,9 +881,9 @@ class TestSliceScopeIsRecomputable:
     def test_no_n_adapter_is_registered(self, manifest_slice: dict) -> None:
         """**Validates: Requirements 1.4, 12.1** —— Property 3 的否定方向之一。
 
-        🔴 N4 canary 已真注册 adapter（spec n-cycle-sync-foundation-and-first-canary）：
-        registry 交付台账里有 `xlsx/gt-n4-...` 字面量、manifest 里 N4 已 bidirectional。
-        仅豁免 N4，其余 N entry（N1/N2/N3/N5）仍必须零注册、零 bidirectional。
+        🔴 N4 canary 在交付台账里。2027-01-01 起 N1/N2/N3/N5 另凭第一期三份证据终裁双向：
+        台账里的必须仍是双向；台账外的双向必须是 reviewed_overlay 且证据成立。
+        slice 仍是冻结快照，除台账登记的 N4 外 adapter_id 必须保持 null。
         """
         _facts = _post_slice_facts()
         registry = _cached_text(REGISTRY)
@@ -906,8 +906,22 @@ class TestSliceScopeIsRecomputable:
             e["entry_id"] for e in bidirectional
             if str(e.get("entry_id", "")).startswith("xlsx/gt-n")
         }
-        assert n_bidi == set(_facts.REGISTERED_ADAPTER_ENTRY_IDS), (
-            f"N 域 bidirectional 集合 {n_bidi} 与登记 {set(_facts.REGISTERED_ADAPTER_ENTRY_IDS)} 不符"
+        # 2027-01-01 起 N1/N2/N3/N5 经第一期验收（workpaper-sync-phase1-bidirectional-
+        # acceptance 任务 12）凭各自三份证据终裁双向 ⇒ 判据改为：N 域双向 = 登记台账里的 N4
+        # ∪ 第一期证据全部成立的 entry；台账登记的必须仍是双向，其余任何来源的双向都红。
+        from tests.workpaper_sync.test_phase1_adjudication_evidence import evidence_problems
+
+        registered = set(_facts.REGISTERED_ADAPTER_ENTRY_IDS)
+        assert registered <= n_bidi, f"登记台账里的 N adapter 不再是双向：{registered - n_bidi}"
+        by_id = {str(e["entry_id"]): e for e in bidirectional}
+        unexplained = {
+            eid: evidence_problems(eid, by_id[eid])
+            for eid in sorted(n_bidi - registered)
+            if by_id[eid].get("adjudication_source") != "reviewed_overlay"
+            or evidence_problems(eid, by_id[eid])
+        }
+        assert not unexplained, (
+            f"N 域双向里有既非登记台账、也无第一期证据的 entry：{unexplained}"
         )
 
 

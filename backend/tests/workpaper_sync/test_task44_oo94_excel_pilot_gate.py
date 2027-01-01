@@ -555,7 +555,7 @@ class TestFinalizeStateIsReadFromProduction:
             assert replace(ready, **{field_name: broken}).admitted is False, field_name
 
     def test_the_four_pilots_short_circuit_at_different_gates(
-        self, facts_by_class: dict[str, Any]
+        self, facts_by_class: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """🔴 本门量出来的真实差异：Tasks 41/42/43 在 capability 门就 `return ()` 且
         **一次库都不读**（Task 41 因 raise 让整条 sync 路由 500 之后改的形态），
@@ -571,6 +571,20 @@ class TestFinalizeStateIsReadFromProduction:
         pilot 名字：要测的属性始终是「未启用 ⇒ 0 次读库；已启用 ⇒ 至少读一次」，
         两道门谁在前面这件事照旧被它钉住。
         """
+        facts_by_class = dict(facts_by_class)
+        live_enabled = {
+            pilot_class
+            for pilot_class, facts in facts_by_class.items()
+            if facts.signals.capability_enabled
+        }
+        if live_enabled == _PILOT_CLASSES:
+            # 2027-01-01（workpaper-sync-phase1-bidirectional-acceptance 任务 12）B60 终裁双向
+            # 后四个 pilot 在活体 manifest 上全已启用 ⇒ 短路臂没有活体样本。属性不变：
+            # 把 simple_checklist 的 pilot 模块退回 finalize 之前的形态（与上面逐信号翻转
+            # 同一取证输入）重采一次，它必须在 capability 门短路、一次库都不读。
+            ref = next(r for r in G.PILOTS if r.pilot_class == "simple_checklist")
+            _pilot_module_before_enablement(monkeypatch, ref)
+            facts_by_class["simple_checklist"] = G.collect_pilot_facts(ref)
         reads = {
             pilot_class: facts.signals.attach_session_reads
             for pilot_class, facts in facts_by_class.items()

@@ -1,0 +1,47 @@
+{
+  "reviewed_at": "2027-01-01",
+  "trigger": "第一期验收任务 12，B60 方案 A（用户拍板）：GtB60Bundle.vue 主 B60 章节页签去掉在线编辑模式开关，不再读 xlsx/b60/gt-b60-bundle 在主 B60 wp_id 上的 readiness（删 b60MainEntrySync、主区 GtEntrySyncCapabilityNotice、mainMode / switchMainMode / reloadChapterData 等只服务主区切换的状态），主区换成静态提示「主底稿只提供结构化视图；在线编辑请到「B60-1 工时表」页签」；随之删掉只能经该开关进入的 legacy GtOnlyOfficeSheet sheet-name=\"B60\" 挂点（开关固定隐藏后不可达）。B60-1 页签的 GtEntrySyncCapabilityNotice entry-id 改写成静态字面量 xlsx/b60/gt-b60-bundle：原先 WorkpaperSyncEditorHost 挂点的文档类型取自被删的兄弟挂点（L1 sibling_mount），删后发现器报「无可解析的文档类型」，改用 L2 静态 entry-id 字面量（与 GtD2Inspection.vue 同款）。overlay 的 B60 待裁决 override 由 GtOnlyOfficeSheet 改挂 WorkpaperSyncEditorHost（该宿主只剩这一个挂点；adapter_id 仍为空，本步不终裁）",
+  "decision": "approved",
+  "approved_source_digest_before": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29",
+  "approved_source_digest_after": "d392326c58118764b1ecc29cff7803e79916817d44a343d1cf148fcf8b66e1ea",
+  "base_commit": "8ba69c96a",
+  "method": "临时 worktree tmp_wpsync_phase1/t12/scratch_wt = HEAD 8ba69c96a + 本批 GtB60Bundle.vue + overlay 改挂（主工作区 git status 只有本 spec 的 tasks.md / tasks.meta.json 与 memory.md，没有其他 .vue 改动）；现算 discovery，内存把 approved 换成现算值后调 build_manifest()，与磁盘 manifest 逐 entry 全字段对拍（tmp_wpsync_phase1/t12/review_digest.py，结果 review_digest.json）",
+  "result": {
+    "entries": "197 -> 197",
+    "added": [],
+    "removed": [],
+    "changed_entries": [
+      {"entry_id": "xlsx/b60/gt-b60-bundle", "fields": ["evidence", "mount_components", "mounts", "profile_source", "scenario_profile", "wp_match"]}
+    ],
+    "changed_mounts": [
+      {
+        "entry_id": "xlsx/b60/gt-b60-bundle",
+        "component": "GtOnlyOfficeSheet",
+        "mount_id": "删除 mount_1e72c8300e71719615c2（原 L598-602，sheet-name=\"B60\"，:wp-id=\"props.wpId\"）",
+        "change": "主 B60 章节页签的 legacy 在线编辑挂点；开关固定隐藏后不可达，删除"
+      },
+      {
+        "entry_id": "xlsx/b60/gt-b60-bundle",
+        "component": "WorkpaperSyncEditorHost",
+        "mount_id": "mount_a33457a7879befc7168e → mount_feb1bffdcda1ddc96bef（由序号派生）",
+        "change": "模板节点序号 41 → 37、行号 641-646 → 563-568（前面删了主区开关、能力提示、legacy 挂点等节点）；v-if=\"syncOoDescriptor\"、:descriptor / :bridge 不变；documentTypeSource sibling_mount → 静态 entry-id 字面量"
+      }
+    ],
+    "capability_facts": {
+      "xlsx/b60/gt-b60-bundle": {
+        "capability": "None → None（仍 pending，终裁在本任务后续一步）",
+        "adapter_id": "None → None",
+        "mount_components": "[GtOnlyOfficeSheet, WorkpaperSyncEditorHost] → [WorkpaperSyncEditorHost]",
+        "wp_match": "sheet_literals [B60] / sheet_expressions [sheet-name=\"B60\"] → []（只来自被删的主册挂点）；wp_code_patterns [B60-1] 不变",
+        "scenario_profile": "profile_id 不变（xlsx.editable.shared.single.room_service_wired.v1）；doc_key_identity server_doc_key_scoped_to_wp_without_user_component → room_identity_from_server_issued_descriptor、component_readonly_default false → bridge_gated（由 legacy 挂点的事实换成同步宿主自己的事实）",
+        "evidence": "legacy_reasons 等不再取 GtOnlyOfficeSheet 组件默认值"
+      }
+    },
+    "stats_diff": {
+      "mount_count": "339 → 338",
+      "by_component.GtOnlyOfficeSheet": "224 → 223",
+      "capability_counts / unadjudicated_count": "不变"
+    }
+  },
+  "verdict": "只有 B60 一条 entry 变化，且是方案 A 的预期：主区不再有在线编辑入口、也不再挂 legacy 挂点，entry 只剩 B60-1 页签的同步宿主；能力事实仍 pending。可批准"
+}

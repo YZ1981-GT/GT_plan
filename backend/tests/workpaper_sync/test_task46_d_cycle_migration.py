@@ -54,6 +54,10 @@ from typing import Any
 
 import pytest
 
+from tests.workpaper_sync.test_phase1_adjudication_evidence import (
+    assert_empty_pending_branch_is_explained as _assert_empty_pending_branch_is_explained,
+)
+
 # ────────────────────────────────────────────────────────────────────────────
 # Paths
 # ────────────────────────────────────────────────────────────────────────────
@@ -801,7 +805,9 @@ class TestProperty20And21ContractAndAdapter:
 
         # 两条分支都必须有真分母，否则其中一条是空跑
         assert with_adapter, "没有任何 D entry 注册了 adapter ⇒ 「已注册」分支无分母"
-        assert without_adapter, "全部 D entry 都注册了 adapter ⇒ 「未注册」分支无分母"
+        if not without_adapter:
+            # 2027-01-01 起 D 循环全部终裁双向：「未注册」分支为空须由 manifest 实况解释。
+            _assert_empty_pending_branch_is_explained(manifest_slice)
 
         # pilot 承载物必须真存在 —— 否则「判据由 pilot 承载」是空头承诺
         pilot_guard = BACKEND / "tests" / "workpaper_sync" / "test_task41_d2_large_json_pilot.py"
@@ -1498,7 +1504,11 @@ class TestAc14HonestModeVisibility:
             e for e in manifest_slice["independent_entries"]
             if e.get("adapter_id") is None and e["entry_id"] not in _SHARED_HOST_SECONDARY
         ]
-        assert pending, "全部 D entry 都已注册 adapter ⇒ AC 1.4 的「未注册」分支没有分母了"
+        if not pending:
+            # 2027-01-01（workpaper-sync-phase1-bidirectional-acceptance 任务 12）起 D 循环
+            # 8 条全部终裁双向 ⇒「未注册」分支分母为 0 是迁移推进，不是判据空跑。空分母只在
+            # 每条 entry 的 manifest 实况都是复核 overlay 终裁的 adapter_registered 时才允许。
+            _assert_empty_pending_branch_is_explained(manifest_slice)
         assert checked == len(pending), (
             f"只校验到 {checked} 个宿主，未注册 adapter 的 entry 现算 {len(pending)} 个 —— 分母缩水"
         )

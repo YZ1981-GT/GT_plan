@@ -1,21 +1,21 @@
 {
-  "adjudication_source_digest": "2af588b4810ff20707146eb2689dd5ef944fc4343b400fae2acfb6aec9cc28bd",
+  "adjudication_source_digest": "07dbd5c344c99e2de468668bf230ef04c13ab28f6a353e40be0353a3831e1edf",
   "counts": {
     "capabilities": {
-      "bidirectional": 67
+      "bidirectional": 86
     },
     "counterparts": {
       "None": 4,
       "exists": 141
     },
-    "declared_adapters": 67,
+    "declared_adapters": 86,
     "delivered_contracts": 92,
     "entries": 197,
     "independent": 145,
-    "legacy_fake_bidirectional": 58,
+    "legacy_fake_bidirectional": 42,
     "parent_duplicates": 52,
-    "pending": 78,
-    "statically_registrable": 67
+    "pending": 59,
+    "statically_registrable": 86
   },
   "deletion_plan": {
     "available": true,
@@ -178,13 +178,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "per_entry_definition_runtime_and_evidence"
-      ],
+      "adapter_id": "b60.hour_budget",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "b60.hour_budget",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/b60/gt-b60-bundle",
@@ -196,17 +194,15 @@
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.pilot_simple_checklist",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='definition_producer_pending'，target='bidirectional'，blockers=['per_entry_definition_runtime_and_evidence']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
       "adapter_id": null,
       "adjudication_state": "inherited",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "per_entry_definition_runtime_and_evidence"
-      ],
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": null,
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/b60/gt-b60-bundle",
@@ -218,7 +214,7 @@
       "parent_entry_id": "xlsx/b60/gt-b60-bundle",
       "provider_module": null,
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='inherited_parent_pending'，target='bidirectional'，blockers=['per_entry_definition_runtime_and_evidence']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "尚无该 entry 自己的 approved per-entry 生产契约（不在 `DELIVERED_PER_ENTRY_CONTRACTS` 里）—— 逐 entry 发布由 Tasks 46~57 / 62~64 承接；禁止复用别的 entry 的契约"
     },
     {
       "acceptance_state": "unknown",
@@ -1407,18 +1403,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-5",
-        "BP-7"
-      ],
+      "adapter_id": "a51.cashflow_audit",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "a51.cashflow_audit",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-a51-cashflow-audit",
@@ -1430,7 +1419,7 @@
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_a51_cashflow_audit",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4', 'BP-5', 'BP-7']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -1888,16 +1877,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
+      "adapter_id": "d2.inspection",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "d2.inspection",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-d2-inspection",
@@ -1909,20 +1893,15 @@
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.pilot_d2_inspection",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-3', 'BP-4', 'BP-5']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
+      "adapter_id": "d3.prepaid_receipts_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "d3.prepaid_receipts_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-d3-prepaid-accounts",
@@ -1930,11 +1909,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_d3_prepaid_receipts",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-3', 'BP-4', 'BP-5']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -1958,16 +1937,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
+      "adapter_id": "d5.receivables_financing_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "d5.receivables_financing_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-d5-receivables-financing",
@@ -1975,24 +1949,19 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_d5_receivables_financing",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-3', 'BP-4', 'BP-5']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
+      "adapter_id": "d6.contract_assets_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "d6.contract_assets_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-d6-contract-assets",
@@ -2000,24 +1969,19 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_d6_contract_assets",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-3', 'BP-4', 'BP-5']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
+      "adapter_id": "d7.contract_liabilities_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "d7.contract_liabilities_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-d7-contract-liabilities",
@@ -2025,11 +1989,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_d7_contract_liabilities",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-3', 'BP-4', 'BP-5']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -2687,17 +2651,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
+      "adapter_id": "h2.construction_in_progress_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "h2.construction_in_progress_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-h2-construction-in-progress",
@@ -2705,24 +2663,19 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH2ConstructionInProgress.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_h2_construction_in_progress",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4', 'BP-6']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4"
-      ],
+      "adapter_id": "h3.investment_property_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "h3.investment_property_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-h3-investment-property",
@@ -2730,25 +2683,19 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH3InvestmentProperty.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_h3_investment_property",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
+      "adapter_id": "h4.engineering_materials_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "h4.engineering_materials_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-h4-engineering-materials",
@@ -2756,11 +2703,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH4EngineeringMaterials.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_h4_engineering_materials",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4', 'BP-6']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -2844,17 +2791,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-8"
-      ],
+      "adapter_id": "h9.lease_liability_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "h9.lease_liability_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-h9-lease-liabilities",
@@ -2862,26 +2803,19 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH9LeaseLiabilities.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_h9_lease_liabilities",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4', 'BP-8']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6",
-        "BP-7"
-      ],
+      "adapter_id": "i1.intangible_assets_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "i1.intangible_assets_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-i1-intangible-assets",
@@ -2889,11 +2823,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_i1_intangible_assets",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4', 'BP-6', 'BP-7']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -2917,17 +2851,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
+      "adapter_id": "i3.goodwill_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "i3.goodwill_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-i3-goodwill",
@@ -2935,11 +2863,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_i3_goodwill",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4', 'BP-6']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -2963,16 +2891,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4"
-      ],
+      "adapter_id": "i5.other_noncurrent_assets_detail",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "i5.other_noncurrent_assets_detail",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-i5-other-noncurrent-assets",
@@ -2980,11 +2903,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_i5_other_noncurrent_assets",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='pipeline_entry_pending_definition_delivery'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -3563,20 +3486,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-5",
-        "BP-7",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
+      "adapter_id": "m6.retained_earnings",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "m6.retained_earnings",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-m6-retained-earnings",
@@ -3584,11 +3498,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtM6RetainedEarnings.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_m6_retained_earnings",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-5', 'BP-7', 'BP-9', 'BP-10', 'BP-11']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -3652,21 +3566,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
+      "adapter_id": "n1.deferred_tax_assets",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "n1.deferred_tax_assets",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -3674,28 +3578,19 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN1DeferredTaxAssets.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_n1_deferred_tax_assets",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-6', 'BP-7', 'BP-8', 'BP-9', 'BP-10', 'BP-11']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-11"
-      ],
+      "adapter_id": "n2.taxes_payable",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "n2.taxes_payable",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-n2-taxes-payable",
@@ -3703,29 +3598,19 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN2TaxesPayable.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_n2_taxes_payable",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-6', 'BP-7', 'BP-8', 'BP-9', 'BP-11']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6",
-        "BP-7",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
+      "adapter_id": "n3.deferred_tax_liabilities",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "n3.deferred_tax_liabilities",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-n3-deferred-tax-liabilities",
@@ -3733,11 +3618,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN3DeferredTaxLiabilities.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_n3_deferred_tax_liabilities",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4', 'BP-6', 'BP-7', 'BP-9', 'BP-10', 'BP-11']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -3761,22 +3646,11 @@
     },
     {
       "acceptance_state": "unknown",
-      "adapter_id": null,
-      "adjudication_state": "pending",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-5",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-11",
-        "BP-12"
-      ],
+      "adapter_id": "n5.income_tax_expense",
+      "adjudication_state": "terminal",
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": "n5.income_tax_expense",
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-n5-income-tax-expense",
@@ -3784,11 +3658,11 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN5IncomeTaxExpense.vue",
       "html_counterpart_verdict": "exists",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "parent_entry_id": null,
       "provider_module": "app.services.workpaper_sync.phase5_n5_income_tax_expense",
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-5', 'BP-6', 'BP-7', 'BP-8', 'BP-9', 'BP-11', 'BP-12']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": null
     },
     {
       "acceptance_state": "unknown",
@@ -3824,15 +3698,9 @@
       "acceptance_state": "unknown",
       "adapter_id": null,
       "adjudication_state": "inherited",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": null,
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-h4-engineering-materials",
@@ -3844,21 +3712,15 @@
       "parent_entry_id": "xlsx/gt-h4-engineering-materials",
       "provider_module": null,
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='inherited_parent_pending'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4', 'BP-6']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "尚无该 entry 自己的 approved per-entry 生产契约（不在 `DELIVERED_PER_ENTRY_CONTRACTS` 里）—— 逐 entry 发布由 Tasks 46~57 / 62~64 承接；禁止复用别的 entry 的契约"
     },
     {
       "acceptance_state": "unknown",
       "adapter_id": null,
       "adjudication_state": "inherited",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": null,
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-h4-engineering-materials",
@@ -3870,7 +3732,7 @@
       "parent_entry_id": "xlsx/gt-h4-engineering-materials",
       "provider_module": null,
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='inherited_parent_pending'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-4', 'BP-6']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "尚无该 entry 自己的 approved per-entry 生产契约（不在 `DELIVERED_PER_ENTRY_CONTRACTS` 里）—— 逐 entry 发布由 Tasks 46~57 / 62~64 承接；禁止复用别的 entry 的契约"
     },
     {
       "acceptance_state": "unknown",
@@ -4136,19 +3998,9 @@
       "acceptance_state": "unknown",
       "adapter_id": null,
       "adjudication_state": "inherited",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": null,
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -4160,25 +4012,15 @@
       "parent_entry_id": "xlsx/gt-n1-deferred-tax-assets",
       "provider_module": null,
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='inherited_parent_pending'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-6', 'BP-7', 'BP-8', 'BP-9', 'BP-10', 'BP-11']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "尚无该 entry 自己的 approved per-entry 生产契约（不在 `DELIVERED_PER_ENTRY_CONTRACTS` 里）—— 逐 entry 发布由 Tasks 46~57 / 62~64 承接；禁止复用别的 entry 的契约"
     },
     {
       "acceptance_state": "unknown",
       "adapter_id": null,
       "adjudication_state": "inherited",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": null,
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -4190,25 +4032,15 @@
       "parent_entry_id": "xlsx/gt-n1-deferred-tax-assets",
       "provider_module": null,
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='inherited_parent_pending'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-6', 'BP-7', 'BP-8', 'BP-9', 'BP-10', 'BP-11']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "尚无该 entry 自己的 approved per-entry 生产契约（不在 `DELIVERED_PER_ENTRY_CONTRACTS` 里）—— 逐 entry 发布由 Tasks 46~57 / 62~64 承接；禁止复用别的 entry 的契约"
     },
     {
       "acceptance_state": "unknown",
       "adapter_id": null,
       "adjudication_state": "inherited",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": null,
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -4220,25 +4052,15 @@
       "parent_entry_id": "xlsx/gt-n1-deferred-tax-assets",
       "provider_module": null,
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='inherited_parent_pending'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-6', 'BP-7', 'BP-8', 'BP-9', 'BP-10', 'BP-11']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "尚无该 entry 自己的 approved per-entry 生产契约（不在 `DELIVERED_PER_ENTRY_CONTRACTS` 里）—— 逐 entry 发布由 Tasks 46~57 / 62~64 承接；禁止复用别的 entry 的契约"
     },
     {
       "acceptance_state": "unknown",
       "adapter_id": null,
       "adjudication_state": "inherited",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
+      "capability": "bidirectional",
+      "capability_target": null,
+      "capability_target_blocked_by": [],
       "contract_id": null,
       "document_type": "xlsx",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -4250,7 +4072,7 @@
       "parent_entry_id": "xlsx/gt-n1-deferred-tax-assets",
       "provider_module": null,
       "runtime_readiness": "unknown",
-      "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='inherited_parent_pending'，target='bidirectional'，blockers=['BP-1', 'BP-2', 'BP-3', 'BP-6', 'BP-7', 'BP-8', 'BP-9', 'BP-10', 'BP-11']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
+      "static_registration_blocked_reason": "尚无该 entry 自己的 approved per-entry 生产契约（不在 `DELIVERED_PER_ENTRY_CONTRACTS` 里）—— 逐 entry 发布由 Tasks 46~57 / 62~64 承接；禁止复用别的 entry 的契约"
     },
     {
       "acceptance_state": "unknown",
@@ -4562,9 +4384,9 @@
       "static_registration_blocked_reason": "entry 尚未完成逐项 capability 裁决（capability=null，stage='step_4_blocked_by_step_3_result_exists'，target='bidirectional'，blockers=['BP-1', 'BP-12', 'BP-2', 'BP-3', 'BP-4', 'BP-5', 'BP-7', 'BP-8']）—— 未裁决入口不得注册 adapter（AC 1.3 / 12.1）"
     }
   ],
-  "manifest_digest": "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538",
-  "overlay_digest": "a532ac1ace14cd6cc4ac2859441232a1f1a8d79734d2990caca7e53950da2b22",
-  "report_digest": "107c329458245cac1ac75406ef7f4d71fd9549ac68fc6684fecc30bc5f4186d8",
+  "manifest_digest": "a1dd5ad73772346529c1c0036fb7ce64d1c493b0962254776dee2e500736ed3d",
+  "overlay_digest": "830abb60bd924c4537325d847178bdab9ac4c7d3b7ce44efb1f597e549cadaa8",
+  "report_digest": "90ba9942f15b311732cbacae1a24c380fc9602bfdeadaf9030ff2e0c954be41a",
   "runtime_scope": {
     "database_queried": false,
     "meaning": "runtime_readiness/acceptance_state are unknown, not failed or passed",
@@ -4572,8 +4394,8 @@
   },
   "schema_version": "workpaper-sync-current-state:v1",
   "snapshot_date": "2027-01-01",
-  "source_digest": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29",
-  "source_review_ref": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/source-digest-review-2027-01-01-d2-inspection-host.json",
+  "source_digest": "d392326c58118764b1ecc29cff7803e79916817d44a343d1cf148fcf8b66e1ea",
+  "source_review_ref": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/source-digest-review-2027-01-01-b60-main-switch.json",
   "spec": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure",
   "wp_code_adjudication_digest": "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"
 }

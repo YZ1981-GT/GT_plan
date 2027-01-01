@@ -91,7 +91,6 @@ from app.services.workpaper_sync.contracts import (  # noqa: E402
 from app.services.workpaper_sync.definitions import canonical_digest  # noqa: E402
 from app.services.workpaper_sync.entry_profile import (  # noqa: E402
     Capability,
-    EntryProfileError,
     capability_of,
     load_entry_manifest,
     manifest_entries_by_id,
@@ -446,9 +445,6 @@ def store_state(
 #: 域保持幻影码 `G7L`，其合法性由 `assert_matcher_domain_is_exclusive` 按裁决表逐条验。
 #: 原先钉在正路径上的 strict xfail 已随之删除（它当时记的是「域失效、待重判」）。
 #: 测 render schema 分支的合成用例仍把三个 entry 的 wp_code 对齐冻结域（见下面的 helper）。
-#: Task 40 的 checklist pilot entry（B60 bundle）现为 pending（capability=null），按设计 fail-closed。
-_B60_PENDING = pytest.mark.xfail(strict=True, raises=EntryProfileError, reason=(
-    "B60 bundle 现为 pending（capability=null），derive_for_manifest_entry 对它 fail-closed；随 6.3 终裁"))
 
 
 def _frozen_matcher_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
@@ -722,7 +718,6 @@ class TestFrozenEntrySelection:
         assert profile["room_service_state"] == "room_service_wired"
         assert profile["host_reachable"] is True
 
-    @_B60_PENDING
     def test_required_set_digest_is_this_entry_own(self) -> None:
         """required set 是 shared+editable 的标准 24 条，digest 与其他三个 pilot 都不同。"""
         from app.services.workpaper_sync.evidence import derive_for_manifest_entry

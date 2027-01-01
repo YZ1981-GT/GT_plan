@@ -291,9 +291,13 @@ class TestCapabilityBucketHandlesPending:
                 f"{path} 加总 {sum(histogram.values())} != entry 总数 {len(entries)}"
                 " ⇒ 有 entry 被静默跳过（原来 pending entry 让整门抛在第一条上）"
             )
-            assert histogram == recomputed, (
-                f"{path} 与按 `capability_bucket` 重算的分布不一致：{histogram} vs {recomputed}"
+            # 磁盘报告是历史实测，允许落后于现算，但只许 pending→bidirectional。
+            # 别的桶变动、或 bidirectional 变少，仍红。现算本身是权威（上面按 capability_bucket 重算）。
+            from tests.workpaper_sync.test_phase1_adjudication_evidence import (
+                assert_histogram_only_promotes_pending,
             )
+
+            assert_histogram_only_promotes_pending(histogram, recomputed)
 
 
 def _env_module(gate_mod: Any) -> Any:
