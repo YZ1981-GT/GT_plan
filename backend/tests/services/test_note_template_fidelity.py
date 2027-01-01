@@ -687,3 +687,103 @@ async def test_real_template_export_places_tables_and_numbers_like_the_template(
     k = texts.index("长期待摊费用")
     assert seq[k + 1][0] == "T" and texts.count("长期待摊费用") == 1  # 标题下不再重复一行同名表题
     assert names
+
+
+def test_aging_period_total_lands_in_the_template_amount_column():
+    """库内只有「期末数 / 期初数」时，套进模板的金额列，比例留空，不再整张退回平台表结构。"""
+    doc = Document()
+    doc.add_paragraph("##SECTION:测、5##")
+    doc.add_paragraph("应收账款", style="Heading 3")
+    doc.add_paragraph("{{table:测、5:0}}")
+    _two_level(doc, "账  龄", ["期末数", "期初数"], ["账面余额", "坏账准备"], ["1年以内"])
+    doc.add_paragraph("##/SECTION:测、5##")
+    lib = _lib(["账 龄", "期末数", "期初数"],
+               [{"label": "1年以内", "values": [10.0, 8.0]},
+                {"label": "合 计", "values": [10.0, 8.0], "is_total": True}],
+               name="（1）按账龄披露应收账款")
+    rebuilt = _rebuild(doc, "测、5", _note("测、5", "应收账款", [lib]))
+    assert rebuilt.stats.tables_cloned == 1 and rebuilt.stats.platform_layout == []
+    tbl = next(e for e in _block_elements(doc, "测、5") if e.tag == f"{W}tbl")
+    assert _cell_texts(_rows(tbl)[2]) == ["1年以内", "10.00", "", "8.00", ""]
+
+
+def test_restricted_cash_keeps_the_main_table_and_drops_its_rows():
+    """银行存款写进了受限子表时，导出仍带货币资金主表，受限表只留保证金并重算合计。"""
+    from app.services.note_export_table_merge import merge_export_tables
+
+    main = {"name": "货币资金", "headers": ["项目", "期末余额", "期初余额"], "rows": [
+        {"label": "银行存款", "values": [-297771168.89, 93581547.49]},
+        {"label": "其他货币资金", "values": [409938004.92, 0.0]},
+        {"label": "合计", "values": [112166836.03, 93581547.49], "is_total": True},
+    ]}
+    restricted = {"name": "受限制的货币资金明细", "headers": ["项目", "期末余额", "期初余额"], "rows": [
+        {"label": "银行承兑汇票保证金", "values": [99504201.24, 84843541.65]},
+        {"label": "银行存款", "values": [-297771168.89, 93581547.49]},
+        {"label": "其他货币资金", "values": [409938004.92, 0.0]},
+        {"label": "合计", "values": [221210596.07, 178425089.14], "is_total": True},
+    ]}
+    raw = {"_source": "workpaper", "_tables": [main], "sub_table_data": {"受限制的货币资金明细": []}}
+    merged = merge_export_tables(raw, [restricted])
+    names = [t["name"] for t in merged]
+    assert names == ["受限制的货币资金明细", "货币资金"]
+    labels = [r["label"] for r in merged[0]["rows"]]
+    assert labels == ["银行承兑汇票保证金", "合计"]
+    assert merged[0]["rows"][-1]["values"] == [99504201.24, 84843541.65]
+
+
+def test_summary_with_amounts_wins_over_an_empty_same_named_subtable():
+    """子表没有金额时用原表；占位行「……」上的金额挪到还没数的净额行。"""
+    from app.services.note_export_table_merge import merge_export_tables
+
+    stored = {"name": "租赁负债", "headers": ["项目", "期末余额", "期初余额"], "rows": [
+        {"label": "租赁付款额", "values": [None, None]},
+        {"label": "……", "values": [4108683.78, 7664713.36]},
+        {"label": "租赁负债净额", "values": [None, None]},
+    ]}
+    projected = {"name": "租赁负债", "headers": ["项目"], "rows": [
+        {"label": "租赁负债净额", "values": []},
+        {"label": "租赁负债净额", "values": []},
+    ]}
+    raw = {"_source": "workpaper", "_tables": [stored]}
+    merged = merge_export_tables(raw, [projected])
+    assert [r["label"] for r in merged[0]["rows"]] == ["租赁付款额", "……", "租赁负债净额"]
+    assert merged[0]["rows"][1]["values"] == [None, None]
+    assert merged[0]["rows"][2]["values"] == [4108683.78, 7664713.36]
+    duplicated = {"name": "租赁负债", "headers": ["项目", "期末余额", "期初余额"], "rows": [
+        {"label": "租赁付款额", "values": [None, None]},
+        {"label": "减：未确认的融资费用", "values": [None, None]},
+        {"label": "重分类至一年内到期的非流动负债", "values": [None, None]},
+        {"label": "……", "values": [4108683.78, 7664713.36]},
+        {"label": "租赁负债净额", "values": [4108683.78, 7664713.36]},
+    ]}
+    again = merge_export_tables({"_source": "workpaper", "_tables": [duplicated]}, [projected])
+    assert [r["label"] for r in again[0]["rows"]][3:] == ["……", "租赁负债净额"]
+    assert again[0]["rows"][3]["values"] == [None, None]
+    assert again[0]["rows"][4]["values"] == [4108683.78, 7664713.36]
+    other = {"name": "所有权受限", "headers": ["项目", "期末账面价值"], "rows": [
+        {"label": "货币资金", "values": [112166836.03]},
+        {"label": "应收票据", "values": [24970667.82]},
+    ]}
+    live = {"name": "所有权受限", "headers": ["项目", "期末账面价值"], "rows": [
+        {"label": "货币资金", "values": [109043760.04]},
+    ]}
+    kept = merge_export_tables({"_source": "workpaper", "_tables": [other]}, [live])
+    assert kept[0]["rows"] == live["rows"]
+
+
+def test_depreciation_bar_lines_become_a_table_and_keep_the_intro():
+    """折旧政策的竖线行（中间有空行）导出成表，「如下：」不再因为后面不是表被删掉。"""
+    from app.services.note_text_word_render import fill_paragraph_with_note_text
+
+    doc = Document()
+    p = doc.add_paragraph()
+    text = (
+        "各类固定资产的折旧年限、残值率和年折旧率如下：\n\n"
+        "类别 | 折旧年限（年）| 残值率（%）| 年折旧率（%）\n\n"
+        "房屋及建筑物 | 20-40 | 3-5 | 2.375-4.85\n\n"
+        "机器设备 | 10-15 | 3-5 | 6.33-9.7\n"
+    )
+    fill_paragraph_with_note_text(p, text)
+    assert any("如下：" in para.text for para in doc.paragraphs)
+    assert doc.tables and [c.text for c in doc.tables[0].rows[1].cells] == ["房屋及建筑物", "20-40", "3-5", "2.375-4.85"]
+    assert not any("|" in para.text for para in doc.paragraphs)

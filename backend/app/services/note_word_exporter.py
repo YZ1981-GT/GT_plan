@@ -1488,6 +1488,9 @@ class NoteWordExporter:
         if not isinstance(td, dict):
             return []
         tables = td.get("_tables") or [td]
+        from app.services.note_export_table_merge import merge_export_tables
+
+        tables = merge_export_tables(getattr(note, "table_data", None), tables)
         section_number = getattr(note, "note_section", None)
         source_template = getattr(note, "source_template", None)
         result: list[dict] = []

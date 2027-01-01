@@ -130,6 +130,11 @@ def plan_columns(sample, table: dict) -> ColumnPlan:
             choice[j] = cands[0]
     used_twice = {i for i, n in Counter(choice.values()).items() if n > 1}
     choice = {j: i for j, i in choice.items() if i not in used_twice}
+    # 库内一个期间只有一列合计数（「期末数」），模板把该期间拆成金额 + 比例：合计数写入金额列，比例留空。
+    # 只在这种合计数上放行；库内已有「金额」却没有「比例」时仍按平台表结构（留空会被读成没有数）。
+    paired_periods: set[str] = set()
+    if mismatch and tkeys is not None:
+        paired_periods = _pair_period_totals(tkeys, dkeys, choice)
     if not mismatch:
         if len(choice) == grid - 1 and any(choice[j] != j for j in choice):
             return ColumnPlan(PERMUTATION, (0, *(choice[j] for j in range(1, grid))))
@@ -144,11 +149,56 @@ def plan_columns(sample, table: dict) -> ColumnPlan:
     shown = _shown_columns(table, valid)
     lost = tuple(_label(i) for i in range(1, len(valid)) if i not in used and i in shown)
     # 模板独有列只有说明类（「是否为政府补助」「计提理由」）可以留空
-    missing = tuple(tkeys[j].label for j in range(1, grid) if j not in choice and tkeys[j].kind != "text")
+    missing = tuple(
+        tkeys[j].label for j in range(1, grid)
+        if j not in choice and tkeys[j].kind != "text"
+        and not (tkeys[j].period in paired_periods and tkeys[j].kind in ("amount", "ratio"))
+    )
     if lost or missing or not used:
         return ColumnPlan(LOSSY if lost or missing else UNKNOWN, lost=lost, missing=missing, count_mismatch=True)
     dropped = tuple(_label(i) for i in range(1, len(valid)) if i not in used)
     return ColumnPlan(PROJECTED, (0, *(choice.get(j) for j in range(1, grid))), dropped=dropped, count_mismatch=True)
+
+
+def _primary_amount(key: Any) -> bool:
+    """模板里承接期间合计数的那一列：金额，或账面余额；坏账准备 / 减值准备不是。"""
+    if key is None or key.kind != "amount" or not key.period:
+        return False
+    if not key.measure:
+        return True
+    text = "/".join(key.measure)
+    if any(word in text for word in ("坏账", "减值", "准备")):
+        return False
+    return text in {"账面余额", "金额", "余额"} or text.endswith("账面余额")
+
+
+def _pair_period_totals(tkeys: list[Any], dkeys: list[Any], choice: dict[int, int]) -> set[str]:
+    """库内「期末数」这种没有计量词的合计数，写入模板同期间的金额 / 账面余额列。
+
+    对上之后，同期间没单独给数的比例、坏账准备列留空，不再把整张表退回平台表结构。
+    """
+    used = set(choice.values())
+    periods: set[str] = set()
+    open_d = [
+        i for i in range(1, len(dkeys))
+        if i not in used and dkeys[i] is not None and dkeys[i].kind == "amount"
+        and not dkeys[i].measure and dkeys[i].period
+    ]
+    for period in {dkeys[i].period for i in open_d}:
+        sources = [i for i in open_d if dkeys[i].period == period]
+        targets = [
+            j for j in range(1, len(tkeys))
+            if j not in choice and _primary_amount(tkeys[j]) and tkeys[j].period == period
+        ]
+        if len(sources) == 1 and len(targets) == 1:
+            choice[targets[0]] = sources[0]
+            periods.add(period)
+    for column, source in choice.items():
+        template = tkeys[column]
+        data = dkeys[source] if source < len(dkeys) else None
+        if template.period and _primary_amount(template) and data is not None and not data.measure:
+            periods.add(template.period)
+    return periods
 
 
 def split_compound_header_paths(table: dict) -> dict | None:

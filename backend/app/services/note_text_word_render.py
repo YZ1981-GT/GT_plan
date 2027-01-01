@@ -99,8 +99,64 @@ def _list_start(attrs: list[tuple[str, str | None]]) -> int:
 
 
 def _as_html(text: str) -> str:
-    """渲染入口：HTML 原样解析；纯文字先按编辑器口径转 HTML（markdown，第 22 组）。"""
-    return text if is_html_note_text(text) else note_text_to_html(text)
+    """渲染入口：HTML 原样解析；纯文字先把竖线分列的政策表补成分隔行，再按编辑器口径转 HTML。"""
+    return text if is_html_note_text(text) else note_text_to_html(_promote_bar_tables(text))
+
+
+def _bar_cells(line: str) -> list[str] | None:
+    """``类别 | 年限 | 残值率`` 这种短格行；长句子里夹一个竖线、或 markdown 分隔行不算。"""
+    raw = line.strip()
+    if raw.count("|") < 1:
+        return None
+    cells = [part.strip() for part in raw.strip("|").split("|")]
+    if len(cells) < 2 or any(not cell or len(cell) > 40 for cell in cells):
+        return None
+    if all(set(cell) <= set("-: ") and "-" in cell for cell in cells):
+        return None
+    return cells
+
+
+def _promote_bar_tables(text: str) -> str:
+    """连续的竖线行（中间可以有空行）补一行 ``| --- |``，markdown 才能把它画成表。
+
+    种子正文的折旧 / 摊销表没有分隔行，导出后仍是「a | b | c」，「如下：」也因为后面不是表被滤掉。
+    """
+    lines = text.splitlines()
+    out: list[str] = []
+    index = 0
+    while index < len(lines):
+        block, nxt = _take_bar_block(lines, index)
+        if block is None:
+            out.append(lines[index])
+            index += 1
+            continue
+        out.extend(block)
+        index = nxt
+    return "\n".join(out)
+
+
+def _take_bar_block(lines: list[str], start: int) -> tuple[list[str] | None, int]:
+    rows: list[list[str]] = []
+    cursor = start
+    while cursor < len(lines):
+        if not lines[cursor].strip():
+            if not rows:
+                return None, start
+            cursor += 1
+            continue
+        cells = _bar_cells(lines[cursor])
+        if cells is None or (rows and len(cells) != len(rows[0])):
+            break
+        rows.append(cells)
+        cursor += 1
+    if len(rows) < 2:
+        return None, start
+    while cursor > start and not lines[cursor - 1].strip():
+        cursor -= 1
+    width = len(rows[0])
+    rendered = ["| " + " | ".join(row) + " |" for row in rows]
+    rendered.insert(1, "| " + " | ".join("---" for _ in range(width)) + " |")
+    return rendered, cursor
 
 
 class _BlockParser(HTMLParser):

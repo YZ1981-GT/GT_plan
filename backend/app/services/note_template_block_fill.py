@@ -407,6 +407,9 @@ def note_tables_indexed(exporter, note) -> list[tuple[int, dict, bool]]:
     if not isinstance(td, dict):
         return []
     tables = td.get("_tables") or ([td] if td.get("rows") else [])
+    from app.services.note_export_table_merge import merge_export_tables
+
+    tables = merge_export_tables(getattr(note, "table_data", None), tables)
     out: list[tuple[int, dict, bool]] = []
     for idx, t in enumerate(tables):
         if not isinstance(t, dict) or not t.get("export_enabled", True):
