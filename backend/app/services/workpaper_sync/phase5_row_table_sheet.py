@@ -678,7 +678,7 @@ def assert_provider_specs_align_with_contract(provider: Any, contract: Any) -> N
 
 
 def merge_projection_into_store_rows(
-    spec: RowTableSheetSpec, *, projection, base_rows: list
+    spec: RowTableSheetSpec, *, projection, base_rows: list, skeleton_baseline=None,
 ) -> tuple[list[dict], int, int, set[str]]:
     """把已 extract 的 projection 合进 HTML store 行（不读盘）。
 
@@ -706,6 +706,22 @@ def merge_projection_into_store_rows(
         order.append(rid)
 
     pre_existing_ids = set(by_id)
+    # 没给基线时保持旧口径：base 里没有的模板骨架行一律跳过（L8 派生行）。
+    # 给了基线则只跳过「仍是模板原值」的骨架行；用户在模板空行里写的字要回写（D2 同口径）。
+    pure_skeletons: set[str] = set()
+    if skeleton_baseline is not None:
+        from app.services.workpaper_sync.template_skeleton_baseline import (
+            pure_template_skeleton_rows,
+        )
+
+        pure_skeletons = set(
+            pure_template_skeleton_rows(
+                projection,
+                table_key=spec.table_key,
+                base_identities=pre_existing_ids,
+                baseline=skeleton_baseline,
+            )
+        )
     # 🔴 多区分段：新增行必须带上区归属，否则 OO 侧在区②/区③ 插的行回到前端会落进默认区
     #    （与 `iter_store_rows` 的过滤成对，缺一就「写回落错区」）。
     #    注意 `base_rows` 传的是**整个** store 数组（含其它区的行）—— 本函数按 identity 索引，
@@ -739,7 +755,9 @@ def merge_projection_into_store_rows(
             #    否则 ①merge 新建的 `{key}` 无 monthly list ⇒ set_json_path 'monthly/0' fail-closed，
             #    ②即便过了也会把模板行塞进 HTML 载荷。与删除路径用同一真源对称跳过。
             #    只跳过「本次 base_rows 没发、且是模板骨架身份」的行；用户真新增行（minted/自铸）照常建。
-            if is_template_skeleton_identity(str(rid)):
+            if is_template_skeleton_identity(str(rid)) and (
+                skeleton_baseline is None or str(rid) in pure_skeletons
+            ):
                 continue
             target = {identity_key: str(rid)}
             if section_field:

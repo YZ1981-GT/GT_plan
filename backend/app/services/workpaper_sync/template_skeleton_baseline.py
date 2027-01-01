@@ -63,7 +63,9 @@ def _same_value(value: Any, template_value: Any, value_type: ValueType) -> bool:
     try:
         return values_equal(value, template_value, value_type)
     except ValueNormalizationError:
-        return False  # 规范化不了 ⇒ 证明不了是模板内容 ⇒ 按用户内容处理（保守方向）
+        # 模板本身可能带与契约类型不一致的既存值（N5 F10 数值 0.25 落在 text 备注列）。
+        # 三方原始类型和值都未变时，它仍是纯模板骨架；异值继续按用户内容处理并由后续门拒绝。
+        return type(value) is type(template_value) and value == template_value
 
 
 @dataclass(frozen=True)
@@ -210,9 +212,68 @@ def pure_template_skeleton_rows(
     )
 
 
+_PROVIDER_BASELINE_CACHE: dict[tuple[Any, ...], SkeletonBaseline] = {}
+
+
+def baseline_for_provider(provider: Any) -> SkeletonBaseline:
+    """从 provider 的权威模板、instrumentation 与现算契约建骨架基线（进程内缓存）。
+
+    只收 ``row_uuid(first_data_row)`` 已是模板骨架身份的 spec。审定表等非行表声明跳过，
+    避免 ``build_skeleton_baseline`` 因身份形态对不上而整份失败。
+    """
+    specs = []
+    for spec in tuple(provider.instrumentation_specs()):
+        try:
+            identity = spec.row_uuid(spec.first_data_row)
+        except Exception:  # noqa: BLE001 - 非行表声明没有这套几何，跳过即可
+            continue
+        if is_template_skeleton_identity(str(identity)):
+            specs.append(spec)
+    if not specs:
+        raise TemplateSkeletonBaselineError(
+            f"{getattr(provider, '__name__', provider)!r} 没有可建基线的行表 instrumentation"
+        )
+    key = (
+        str(provider.TEMPLATE_SHA256),
+        tuple(
+            (
+                getattr(spec, "template_id", ""),
+                spec.managed_sheet,
+                int(spec.first_data_row),
+                int(spec.last_data_row),
+                spec.managed_last_col,
+            )
+            for spec in specs
+        ),
+    )
+    cached = _PROVIDER_BASELINE_CACHE.get(key)
+    if cached is None:
+        from app.services.workpaper_sync.contracts import parse_contract
+
+        cached = build_skeleton_baseline(
+            template_bytes=provider.read_authoritative_template(),
+            specs=tuple(specs),
+            contract=parse_contract(
+                provider.build_contract_payload(),
+                adapter_id=provider.ADAPTER_ID,
+            ),
+        )
+        _PROVIDER_BASELINE_CACHE[key] = cached
+    return cached
+
+
+def baseline_for_module(module_name: str) -> SkeletonBaseline:
+    """按模块名取基线。镜像函数把零参可调用对象交给引擎，没有候选行时不会进来。"""
+    import importlib
+
+    return baseline_for_provider(importlib.import_module(module_name))
+
+
 __all__ = [
     "SkeletonBaseline",
     "TemplateSkeletonBaselineError",
+    "baseline_for_module",
+    "baseline_for_provider",
     "build_skeleton_baseline",
     "pure_template_skeleton_rows",
 ]

@@ -42,6 +42,7 @@ phoneticPr → hyperlinks → printOptions → pageMargins → pageSetup → hea
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import io
 import os
@@ -1874,6 +1875,26 @@ class TestProperty22And12FooterTotalUsesShiftedRegion:
             row_shift=plan,
             carries_total_formula=True,
         )
+    def test_onlyoffice_merged_shared_group_footer_uses_translated_master(
+        self, sheet_part: str, region: X.ManagedRegion
+    ) -> None:
+        """OO 会把两段横向 footer 合并成一组；成员行仍须按主格平移后通过覆盖门。"""
+        xml = (
+            '<worksheet><sheetData>'
+            '<row r="22"><c r="B22"><f t="shared" ref="B22:B35" si="19">'
+            'SUM(B11:B21)</f><v>0</v></c></row>'
+            '<row r="35"><c r="B35"><f t="shared" si="19"/><v>0</v></c></row>'
+            '</sheetData></worksheet>'
+        )
+        impairment = dataclasses.replace(region, first_row=24, last_row=34)
+        checked = M.assert_footer_formula_covers_managed_rows(
+            entries={sheet_part: xml.encode("utf-8")},
+            sheet_part=sheet_part,
+            footer_row=35,
+            region=impairment,
+            carries_total_formula=True,
+        )
+        assert checked == ("B35",)
 
 
 class TestProperty16DeclaredTotalWithoutFormulaFailsClosed:

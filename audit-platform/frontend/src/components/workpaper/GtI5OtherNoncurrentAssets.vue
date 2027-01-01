@@ -8,10 +8,10 @@
       <div v-if="isHtmlSheet && currentSheet !== 'I5'" class="i5-header-toolbar">
         <el-segmented
           v-if="dualMode.isOoAvailable.value && i5OEntrySync.presentation.value.showModeSwitch"
-          :model-value="dualMode.currentMode.value"
+          :model-value="currentSheet === 'I5-2' ? syncRenderMode : dualMode.currentMode.value"
           :options="dualMode.modeOptions"
           size="small"
-          @change="dualMode.onModeChange"
+          @change="onI5ModeChange"
         />
         <!--
           能力披露（spec task 3.5 / AC 1.5）：上面的模式开关一旦被同步能力单源藏起来，
@@ -22,9 +22,17 @@
         <el-tag v-if="isHtmlSheet && !dualMode.isOoAvailable.value && !dualMode.checking.value" size="small" type="info">仅结构化视图</el-tag>
       </div>
 
-      <!-- OnlyOffice 模式 -->
+      <!-- I5-2 受管明细走同步桥；其余 sheet 仍是旧 OnlyOffice 直连 -->
+      <div v-if="isHtmlSheet && currentSheet === 'I5-2' && syncRenderMode === 'onlyoffice'" class="oo-container">
+        <WorkpaperSyncEditorHost
+          v-if="syncOoDescriptor"
+          ref="syncEditorHostRef"
+          :descriptor="syncOoDescriptor"
+          :bridge="syncBridge"
+        />
+      </div>
       <GtOnlyOfficeSheet
-        v-if="isHtmlSheet && dualMode.currentMode.value === 'onlyoffice'"
+        v-else-if="isHtmlSheet && dualMode.currentMode.value === 'onlyoffice'"
         :wp-id="props.wpId"
         :project-id="props.projectId"
         :sheet-name="props.sheetName || ''"
@@ -171,6 +179,10 @@ import { useI5CrossSheet } from './composables/useI5CrossSheet'
 import { WorkpaperRuntimeContextKey } from './composables/useWorkpaperScaffold'
 import { useHostApplicableStandards } from './composables/hostApplicableStandards'
 import { useI5DualMode } from './composables/useI5DualMode'
+import { useWorkpaperSyncBridge } from './sync/useWorkpaperSyncBridge'
+import { readStoreProjection } from './sync/workpaperSyncApi'
+import { capabilityForEntry } from './sync/workpaperSyncCapability'
+import WorkpaperSyncEditorHost from './sync/WorkpaperSyncEditorHost.vue'
 import CycleTabProcedure from './shared/CycleTabProcedure.vue'
 import HiFourTableSourcePanel from './shared/HiFourTableSourcePanel.vue'
 import { getHiExtractionSegments } from './composables/hiExtractionSegments'
@@ -224,6 +236,48 @@ const {
   selfLoad,
   saveImmediate,
 } = useI5FormData(wpIdRef, projectIdRef, { htmlData: htmlDataRef })
+
+const I5_SHEET_KEY = 'i52-gross-managed'
+const syncEntryId = ref('xlsx/gt-i5-other-noncurrent-assets')
+const syncSheetKey = ref(I5_SHEET_KEY)
+const syncSwitching = ref(false)
+const syncEditorHostRef = ref<{ forceSave: () => Promise<{ operationId: string }> } | null>(null)
+const syncBridge = useWorkpaperSyncBridge({
+  entryId: syncEntryId,
+  wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
+  sheetKey: syncSheetKey,
+  capability: capabilityForEntry('xlsx/gt-i5-other-noncurrent-assets'),
+  flushHtml: async () => {
+    const snap = await readStoreProjection({
+      projectId: props.projectId, wpId: props.wpId, entryId: 'xlsx/gt-i5-other-noncurrent-assets',
+    })
+    return { expectedRevision: snap.expectedRevision, projection: snap.projection, sheetKey: I5_SHEET_KEY }
+  },
+  reloadHtml: async () => { await selfLoad(true) },
+})
+const syncOoDescriptor = computed(() => syncBridge.descriptor.value)
+const syncRenderMode = computed(() => (syncBridge.mode.value === 'oo' ? 'onlyoffice' : 'html'))
+
+async function onI5ModeChange(val: string | number | boolean): Promise<void> {
+  const next = String(val) === 'onlyoffice' ? 'onlyoffice' : 'html'
+  if (currentSheet.value !== 'I5-2') {
+    await dualMode.onModeChange(val)
+    return
+  }
+  if (next === syncRenderMode.value) return
+  syncSwitching.value = true
+  try {
+    if (next === 'onlyoffice') {
+      await syncBridge.switchToOnlyOffice()
+      return
+    }
+    if (String(syncBridge.state.value) === 'applied') await syncBridge.reloadAfterApplied()
+    else if (syncBridge.mode.value === 'oo' && !syncBridge.dirty.value) await syncBridge.leaveWithoutSaving()
+    else if (syncBridge.canForcesave.value && syncEditorHostRef.value) await syncEditorHostRef.value.forceSave()
+    else syncBridge.persistMode('html')
+  } catch { /* 桥已记下原因 */ } finally { syncSwitching.value = false }
+}
 
 const crossSheet = useI5CrossSheet(allResponses)
 provide('i5CrossSheet', crossSheet)
@@ -313,6 +367,7 @@ const i5OEntrySync = useEntrySyncReadiness({
 .loading-container {
   padding: 24px;
 }
+.oo-container { height: calc(100vh - 180px); min-height: 560px; display: flex; flex-direction: column; }
 .i5-header-toolbar {
   display: flex;
   align-items: center;

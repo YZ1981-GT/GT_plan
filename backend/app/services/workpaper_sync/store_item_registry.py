@@ -898,15 +898,7 @@ STORE_MERGE_REGISTRY: Final[Mapping[str, StoreMergePlan]] = {
         oo_crash_neutralization_fn="neutralize_oo_crash_if_formulas",
     ),
     # ── I 循环（无形资产类）六条 ──────────────────────────────────────────────
-    #
-    # IC-9：I 循环 6 册**全部**命中 OO 加载期裸 `IF(`（总 777 格；
-    # I1=321 / I4=186 / I2=113 / I3=63 / I5=49 / I6=45），per-file 保守策略
-    # 每条一律带 `oo_crash_neutralization_fn`。中性化函数与 G7/H9/L1 **共用一个**，
-    # 不新造、不加 adapter_id 字面量分支。
-    #
-    # 六条均为薄转发框架层引擎（`RowTableSheetSpec` 单点声明驱动），
-    # `items` 只登记当前灰度开关打开的受管区（各 provider 的
-    # `all_store_item_ids()` 是单一口径）。
+    # I 循环六条：受管明细行表，per-file 中性化。
     "i1.intangible_assets_detail": StoreMergePlan(
         adapter_id="i1.intangible_assets_detail",
         provider_module="phase5_i1_intangible_assets",
@@ -960,6 +952,11 @@ STORE_MERGE_REGISTRY: Final[Mapping[str, StoreMergePlan]] = {
         ("n4.taxes_and_surcharges", "phase5_n4_taxes_and_surcharges", "N4-2-detail-rows"),
         ("n5.income_tax_expense", "phase5_n5_income_tax_expense", "N5-2-rows"),
     ), neutralize=True),
+    "m6.retained_earnings": StoreMergePlan(
+        adapter_id="m6.retained_earnings",
+        provider_module="phase5_m6_retained_earnings",
+        fixed_text_merge_fn="merge_fixed_text_from_projection",
+    ),
 }
 
 

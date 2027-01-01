@@ -188,11 +188,31 @@ const crossMatch = computed(() => Math.abs(crossDiff.value) < 0.01)
 
 onMounted(async () => {
   await formData.loadData()
-  const saved = formData.getField('2', 'detail-rows')
-  if (saved && Array.isArray(saved) && saved.length > 0) {
-    dynamicRows.value = saved
+  const syncItem = formData.allResponses.value.get('N5-2-rows')
+  const syncRaw = syncItem?.remark || syncItem?.conclusion
+  let syncRows: any[] = []
+  if (typeof syncRaw === 'string' && syncRaw.trim().startsWith('[')) {
+    try { const parsed = JSON.parse(syncRaw); if (Array.isArray(parsed)) syncRows = parsed } catch { /* 页面旧键 */ }
+  }
+  if (syncRows.length > 0) {
+    dynamicRows.value = syncRows.map((row, index) => ({
+      id: String(row.rowId || row.key || `sync-${index}`),
+      seq: index + 1,
+      itemName: String(row.itemName || ''),
+      taxType: '当期',
+      unadjusted: Number(row.currentAmount ?? row.unadjusted ?? 0) || 0,
+      aje: Number(row.aje ?? 0) || 0,
+      rje: Number(row.rje ?? 0) || 0,
+      priorPeriod: Number(row.priorPeriod ?? 0) || 0,
+      remark: String(row.remark || ''),
+      audited: 0,
+      change: 0,
+      isSubtotal: false,
+    }))
   } else {
-    dynamicRows.value = defaultRows.map(r => ({ ...r, audited: 0, change: 0 }))
+    const saved = formData.getField('2', 'detail-rows')
+    if (saved && Array.isArray(saved) && saved.length > 0) dynamicRows.value = saved
+    else dynamicRows.value = defaultRows.map(r => ({ ...r, audited: 0, change: 0 }))
   }
   auditNotes.value = formData.getField('2', 'audit-notes') ?? ''
   auditConclusion.value = formData.getField('2', 'audit-conclusion') ?? ''

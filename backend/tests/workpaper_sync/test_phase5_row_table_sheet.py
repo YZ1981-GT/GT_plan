@@ -653,6 +653,46 @@ class TestTemplateSkeletonRowNotFabricated:
         )
         assert len(merged) == 1 and merged[0]["itemName"] == "用户新增项目", "用户自铸行应正常建"
 
+    def test_user_filled_skeleton_row_is_kept_when_baseline_differs(self) -> None:
+        """给了模板基线、可编辑格和模板原值不同 ⇒ 骨架行进 store（D2 同口径）。"""
+        from app.services.workpaper_sync.contracts import ValueType
+        from app.services.workpaper_sync.phase5_row_table_sheet import (
+            merge_projection_into_store_rows,
+        )
+        from app.services.workpaper_sync.template_skeleton_baseline import SkeletonBaseline
+
+        spec = self._spec()
+        rid = "GTROW-L82-0011"
+        proj = self._proj({f"tbl/{rid}/item_name": ("T13-STAMP", rid)})
+        baseline = SkeletonBaseline(
+            cells={rid: {"A": ""}},
+            columns={("tbl", "item_name"): ("A", ValueType.text)},
+        )
+        merged, _applied, _visited, _touched = merge_projection_into_store_rows(
+            spec, projection=proj, base_rows=[], skeleton_baseline=baseline,
+        )
+        assert len(merged) == 1 and merged[0]["itemName"] == "T13-STAMP"
+
+    def test_skeleton_row_matching_template_stays_out_when_baseline_given(self) -> None:
+        """和模板原值一样的骨架行仍然不进 store。"""
+        from app.services.workpaper_sync.contracts import ValueType
+        from app.services.workpaper_sync.phase5_row_table_sheet import (
+            merge_projection_into_store_rows,
+        )
+        from app.services.workpaper_sync.template_skeleton_baseline import SkeletonBaseline
+
+        spec = self._spec()
+        rid = "GTROW-L82-0011"
+        proj = self._proj({f"tbl/{rid}/item_name": ("利息费用", rid)})
+        baseline = SkeletonBaseline(
+            cells={rid: {"A": "利息费用"}},
+            columns={("tbl", "item_name"): ("A", ValueType.text)},
+        )
+        merged, _applied, _visited, _touched = merge_projection_into_store_rows(
+            spec, projection=proj, base_rows=[], skeleton_baseline=baseline,
+        )
+        assert merged == []
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # D5 零改动对照（Task 17 声明化，design 裁决 3 的验证点）

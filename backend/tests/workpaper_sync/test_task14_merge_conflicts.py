@@ -1551,6 +1551,21 @@ class TestProperty35ConflictTraceability:
 class TestStructuralConflicts:
     """结构/身份异常收成 `schema` 冲突，并把受影响区域 fail closed 在 current。"""
 
+    @pytest.mark.parametrize("unchanged", [0, 0.25, -2])
+    def test_identical_unnormalizable_text_value_is_not_a_conflict(
+        self, xc: C.SyncContract, unchanged: int | float
+    ) -> None:
+        """模板既存数值落在 text 列时，三方原值未变不得阻断其他字段保存。"""
+        outcome = M.merge_projections(
+            base=proj(xc, {PERIOD: unchanged}),
+            current=proj(xc, {PERIOD: unchanged}),
+            incoming=proj(xc, {PERIOD: unchanged}),
+            contract=xc,
+        )
+        assert outcome.conflict_count == 0
+        assert outcome.verdicts[PERIOD] is M.FieldVerdict.both_sides_agree
+        assert outcome.value_of(PERIOD) == CF.ValueEnvelope.of(unchanged)
+
     def test_type_normalization_failure_keeps_raw_values_for_adjudication(
         self, xc: C.SyncContract
     ) -> None:

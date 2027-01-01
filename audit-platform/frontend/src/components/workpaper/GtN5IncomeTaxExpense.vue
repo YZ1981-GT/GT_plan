@@ -5,10 +5,10 @@
       <div v-if="isHtmlSheet && currentSheet !== 'N5' && currentSheet !== '底稿目录'" class="n5-income-tax-expense-toolbar">
         <el-segmented
           v-if="n5IEntrySync.presentation.value.showModeSwitch"
-          :model-value="dualMode.currentMode.value"
+          :model-value="currentSheet === 'N5-2' ? syncRenderMode : dualMode.currentMode.value"
           :options="dualMode.modeOptions"
           size="small"
-          @change="dualMode.onModeChange"
+          @change="onN5ModeChange"
         />
         <el-tag v-if="!dualMode.isOoAvailable.value" size="small" type="warning">OO不可用</el-tag>
         <!--
@@ -18,9 +18,17 @@
         <GtEntrySyncCapabilityNotice entry-id="xlsx/gt-n5-income-tax-expense" />
       </div>
 
-      <!-- 双模式：HTML sheet 切到 OnlyOffice -->
+      <!-- N5-2 受管明细走同步桥 -->
+      <div v-if="isHtmlSheet && currentSheet === 'N5-2' && syncRenderMode === 'onlyoffice'" class="oo-container">
+        <WorkpaperSyncEditorHost
+          v-if="syncOoDescriptor"
+          ref="syncEditorHostRef"
+          :descriptor="syncOoDescriptor"
+          :bridge="syncBridge"
+        />
+      </div>
       <GtOnlyOfficeSheet
-        v-if="isHtmlSheet && dualMode.currentMode.value === 'onlyoffice'"
+        v-else-if="isHtmlSheet && currentMode === 'onlyoffice'"
         :wp-id="props.wpId"
         :project-id="props.projectId"
         :sheet-name="props.sheetName || ''"
@@ -74,6 +82,7 @@
       <!-- N5-2 明细表（38×10，8公式） -->
       <N5TabDetail
         v-else-if="currentSheet === 'N5-2'"
+        :key="n5DetailReloadKey"
         :all-responses="allResponsesRef"
         :wp-id="props.wpId"
         :project-id="props.projectId"
@@ -214,7 +223,7 @@
  *
  * Requirements: 1.1, 1.2, 1.3, 1.6, 1.7, 1.8, 1.9, 1.11
  */
-import { ref, computed, inject, onMounted, onBeforeUnmount, provide, defineAsyncComponent } from 'vue'
+import { ref, computed, inject, onMounted, onBeforeUnmount, provide, defineAsyncComponent, toRef } from 'vue'
 import { useEntrySyncReadiness } from './sync/useEntrySyncReadiness'
 import { ElMessage } from 'element-plus'
 import { WorkpaperRuntimeContextKey, type WorkpaperRuntimeContext } from './composables/useWorkpaperScaffold'
@@ -224,6 +233,10 @@ import { eventBus } from '@/utils/eventBus'
 import http from '@/utils/http'
 
 import GtEntrySyncCapabilityNotice from './sync/GtEntrySyncCapabilityNotice.vue'
+import { useWorkpaperSyncBridge } from './sync/useWorkpaperSyncBridge'
+import { readStoreProjection } from './sync/workpaperSyncApi'
+import { capabilityForEntry } from './sync/workpaperSyncCapability'
+import WorkpaperSyncEditorHost from './sync/WorkpaperSyncEditorHost.vue'
 // ─── defineAsyncComponent lazy 加载子组件 ────────────────────────────────────
 const GtOnlyOfficeSheet = defineAsyncComponent(() => import('./GtOnlyOfficeSheet.vue'))
 
@@ -282,6 +295,7 @@ function handleNavigate(sheetName: string): void {
 
 // ─── 状态 ────────────────────────────────────────────────────────────────────
 const isLoading = ref(true)
+const n5DetailReloadKey = ref(0)
 const wpIdRef = computed(() => props.wpId)
 const projectIdRef = computed(() => props.projectId)
 const yearRef = computed<number | null>(() => props.year ?? null)
@@ -337,6 +351,49 @@ const dualMode = { currentMode, modeOptions, isOoAvailable, onModeChange, onOoLo
 // ─── sheetName 归一（纯函数，见 composables/n5SheetRouting.ts）────────────────
 // 🔴 披露判定前置于 wp_code 正则 + 国企多写法全认（源模板 tab 名缺右括号）
 const currentSheet = computed(() => normalizeN5SheetName(props.sheetName, props.wpCode))
+
+const N5_ENTRY = 'xlsx/gt-n5-income-tax-expense'
+const N5_SHEET_KEY = 'n52-managed'
+const syncEntryId = ref(N5_ENTRY)
+const syncSheetKey = ref(N5_SHEET_KEY)
+const syncEditorHostRef = ref<{ forceSave: () => Promise<{ operationId: string }> } | null>(null)
+const syncBridge = useWorkpaperSyncBridge({
+  entryId: syncEntryId,
+  wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
+  sheetKey: syncSheetKey,
+  capability: capabilityForEntry(N5_ENTRY),
+  flushHtml: async () => {
+    const snap = await readStoreProjection({ projectId: props.projectId, wpId: props.wpId, entryId: N5_ENTRY })
+    return { expectedRevision: snap.expectedRevision, projection: snap.projection, sheetKey: N5_SHEET_KEY }
+  },
+  reloadHtml: async () => {
+    await selfLoad()
+    // N5TabDetail 有自己的 formData；强制重挂载才能立即从 checklist API 读回镜像值。
+    n5DetailReloadKey.value += 1
+  },
+})
+const syncOoDescriptor = computed(() => syncBridge.descriptor.value)
+const syncRenderMode = computed(() => (syncBridge.mode.value === 'oo' ? 'onlyoffice' : 'html'))
+
+async function onN5ModeChange(val: string | number | boolean): Promise<void> {
+  if (currentSheet.value !== 'N5-2') {
+    await onModeChange(val)
+    return
+  }
+  const next = String(val) === 'onlyoffice' ? 'onlyoffice' : 'html'
+  if (next === syncRenderMode.value) return
+  try {
+    if (next === 'onlyoffice') {
+      await syncBridge.switchToOnlyOffice()
+      return
+    }
+    if (String(syncBridge.state.value) === 'applied') await syncBridge.reloadAfterApplied()
+    else if (syncBridge.mode.value === 'oo' && !syncBridge.dirty.value) await syncBridge.leaveWithoutSaving()
+    else if (syncBridge.canForcesave.value && syncEditorHostRef.value) await syncEditorHostRef.value.forceSave()
+    else syncBridge.persistMode('html')
+  } catch { /* 桥已记下原因 */ }
+}
 
 /** skip sheet 列表（N3A原底稿标记skip走OO兜底） */
 const SKIP_SHEETS = ['N3A']
@@ -478,5 +535,6 @@ const n5IEntrySync = useEntrySyncReadiness({
 <style scoped>
 .n5-income-tax-expense { padding: 12px; }
 .loading-container { padding: 24px; }
+.oo-container { height: calc(100vh - 180px); min-height: 560px; display: flex; flex-direction: column; }
 .n5-income-tax-expense-toolbar { margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
 </style>

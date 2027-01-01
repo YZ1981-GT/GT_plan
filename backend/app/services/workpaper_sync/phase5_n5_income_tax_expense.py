@@ -218,7 +218,14 @@ def merge_projection_into_store_rows(
     from app.services.workpaper_sync.phase5_row_table_sheet import (
         merge_projection_into_store_rows as _engine_merge,
     )
-    return _engine_merge(SPEC_N52, projection=projection, base_rows=base_rows)
+    from app.services.workpaper_sync.template_skeleton_baseline import baseline_for_module
+
+    return _engine_merge(
+        SPEC_N52,
+        projection=projection,
+        base_rows=base_rows,
+        skeleton_baseline=lambda: baseline_for_module(__name__),
+    )
 
 
 def all_store_item_ids() -> tuple[str, ...]:

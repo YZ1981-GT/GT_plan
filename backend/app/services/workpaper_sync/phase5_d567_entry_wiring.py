@@ -123,11 +123,13 @@ def merge_projection_into_all_stores(
     *,
     projection: Any,
     base_by_item: Mapping[str, Any],
+    skeleton_baseline: Any = None,
 ) -> dict[str, tuple[list[dict[str, Any]], int, int, set[str]]]:
     """回方向：按 store item 把 merged projection 合回各自的行数组。
 
     由 `store_mirror._mirror_dual_stores` 经注册表 `merge_all_fn` 按名调用。`base_by_item` 的值
     不是 list 时当空基线（与 D1 / D4 同款容差）。同一 item 的多区按 spec 顺序穿线，计数累加。
+    `skeleton_baseline` 交给行表引擎：没传时模板骨架行仍整行跳过；传了则只跳过仍是模板原值的行。
     """
     from app.services.workpaper_sync.phase5_row_table_sheet import (
         merge_projection_into_store_rows as _engine_merge,
@@ -141,6 +143,11 @@ def merge_projection_into_all_stores(
         else:
             base = base_by_item.get(item_id)
             rows, applied, visited, touched = (list(base) if isinstance(base, list) else []), 0, 0, set()
-        merged, a, v, t = _engine_merge(spec, projection=projection, base_rows=rows)
+        merged, a, v, t = _engine_merge(
+            spec,
+            projection=projection,
+            base_rows=rows,
+            skeleton_baseline=skeleton_baseline,
+        )
         out[item_id] = (merged, applied + a, visited + v, touched | set(t))
     return out

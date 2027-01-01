@@ -951,6 +951,7 @@ def merge_projection_into_store_rows_for(
     projection: Any,
     base_rows: list,
     store_item_id: str | None = None,
+    skeleton_baseline=None,
 ) -> Any:
     """projection → HTML store 行（泛化版，供 I 循环 6 家委托调用）。"""
     from app.services.workpaper_sync.phase5_row_table_sheet import (
@@ -958,7 +959,12 @@ def merge_projection_into_store_rows_for(
     )
 
     spec = _spec_of_store_item_for(identity, specs, store_item_id)
-    return _engine_merge(spec, projection=projection, base_rows=base_rows)
+    return _engine_merge(
+        spec,
+        projection=projection,
+        base_rows=base_rows,
+        skeleton_baseline=skeleton_baseline,
+    )
 
 
 def iter_store_rows_for(

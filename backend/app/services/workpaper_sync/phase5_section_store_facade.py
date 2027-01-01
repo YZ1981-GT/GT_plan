@@ -110,6 +110,7 @@ class SectionStoreFacade:
         base_rows: list[Mapping[str, Any]],
         store_item_id: str | None = None,
         section: str | None = None,
+        skeleton_baseline=None,
     ) -> tuple[list[dict[str, Any]], int, int, set[str]]:
         """projection → store 行（逐区穿线：上一区的合并结果喂下一区，各区只动本表键，别区行原样保留）。"""
         from app.services.workpaper_sync.phase5_row_table_sheet import (
@@ -120,7 +121,12 @@ class SectionStoreFacade:
         applied_total = visited_total = 0
         touched_all: set[str] = set()
         for spec in self.specs_for(section, store_item_id):
-            rows, applied, visited, touched = _engine_merge(spec, projection=projection, base_rows=rows)
+            rows, applied, visited, touched = _engine_merge(
+                spec,
+                projection=projection,
+                base_rows=rows,
+                skeleton_baseline=skeleton_baseline,
+            )
             applied_total += applied
             visited_total += visited
             touched_all |= touched

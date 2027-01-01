@@ -1,0 +1,128 @@
+{
+  "schema_version": "wpsync-t13-browser-spotcheck:v1",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "base": "http://127.0.0.1:3030",
+  "passed": [
+    "A51",
+    "B60",
+    "K10",
+    "D3",
+    "H2",
+    "G1",
+    "I5",
+    "M6",
+    "N5"
+  ],
+  "not_passed": [],
+  "entries": [
+    {
+      "id": "A51",
+      "entry_id": "xlsx/gt-a51-cashflow-audit",
+      "wp_id": "dbc710b8-5293-4585-86f4-50fca8708f4f",
+      "pass": true,
+      "switch": "结构化视图 / 在线编辑，可见",
+      "edit": "在线编辑里把审定表 F7（货币资金·调整说明）写成 T13A51-21992",
+      "echo": "保存回到结构化视图后，重新打开底稿，审定表正文含该值；checklist a51-audit-1.explanation 同步更新",
+      "errors": {
+        "console": 0,
+        "page": 0,
+        "http4xx5xx": 0
+      },
+      "restored": "F7 与 checklist 改回「HTML 写入的说明」"
+    },
+    {
+      "id": "B60",
+      "entry_id": "xlsx/b60/gt-b60-bundle",
+      "wp_id": "c4c06a7a-e342-4b1a-ad61-13e71b0f08ae",
+      "b60_1_wp_id": "79693daf-3deb-48fe-ad13-e478bcb41ecf",
+      "pass": true,
+      "switch": "主区章节页签没有在线编辑开关，有「主底稿只提供结构化视图」；B60-1 工时表页签开关可见",
+      "edit": "工时表 B7（member_name）写成 T13B60-95417",
+      "echo": "checklist B60-1-hour-budget-rows 含该姓名；离开后再打开，工时表面板 input 值仍是该姓名",
+      "errors": {
+        "console": 0,
+        "page": 0,
+        "http4xx5xx": 0
+      },
+      "restored": "B7 清空并保存，随后删掉这次多出来的 checklist 行"
+    },
+    {
+      "id": "D3",
+      "entry_id": "xlsx/gt-d3-prepaid-accounts",
+      "wp_id": "91bd9104-542d-4e73-9f56-cee6937ac194",
+      "pass": true,
+      "switch": "明细表 D3-2 上「在线编辑」可见，编辑器进入 oo_editing",
+      "edit": "A12 写成 T13D3-97516",
+      "echo": "切回结构化视图立即可见，刷新后仍在。控制台 / 页面错误 / 4xx·5xx 为 0",
+      "restored": "checklist 多出来的行已删，当前同步指针回到抽测前"
+    },
+    {
+      "id": "H2",
+      "entry_id": "xlsx/gt-h2-construction-in-progress",
+      "wp_id": "7dde9744-73dc-4009-aa9e-3dc97e56a59f",
+      "pass": true,
+      "switch": "明细表 H2-2 上「在线编辑」可见",
+      "edit": "A13 写成 T13H2-80437",
+      "echo": "切回立即可见，刷新后仍在。错误计数为 0",
+      "restored": "checklist 多出来的行已删，当前同步指针回到抽测前"
+    },
+    {
+      "id": "G1",
+      "entry_id": "xlsx/gt-g1-trading-financial-assets",
+      "wp_id": "773d9103-28a8-484d-a3d2-5889748b4034",
+      "pass": true,
+      "nominal": true,
+      "switch": "明细表 G1-2 上「在线编辑」可见",
+      "edit": "证券名称列 B13 写成 T13G1-50890",
+      "echo": "切回立即可见，刷新后仍在。错误计数为 0",
+      "restored": "checklist 多出来的行已删，当前同步指针回到抽测前"
+    },
+    {
+      "id": "I5",
+      "entry_id": "xlsx/gt-i5-other-noncurrent-assets",
+      "wp_id": "06d76ccf-c7f5-4813-84b0-e9e8845e1848",
+      "pass": true,
+      "switch": "明细表 I5-2 上的开关文案是「HTML精美模式 / OnlyOffice模式」，不是「在线编辑」。按「在线编辑」统计会误判成没有开关",
+      "edit": "B11 写成 21972.25。页脚共享公式按 si 主格还原，不放宽覆盖门",
+      "echo": "切回 HTML 精美模式立即可见，刷新后仍在。错误计数为 0",
+      "restored": "checklist 多出来的行已删，当前同步指针回到抽测前"
+    },
+    {
+      "id": "M6",
+      "entry_id": "xlsx/gt-m6-retained-earnings",
+      "wp_id": "e5f58ea5-9f30-4660-b2d7-134e08d007e3",
+      "pass": true,
+      "switch": "明细表 M6-2 开关文案是「结构化 / OnlyOffice（拉取成功）」。健康检查返回前会先显示「OnlyOffice（不可用）」",
+      "edit": "A10 写成 T13M6-91553。固定纯文本行不另开 rows 通道",
+      "echo": "切回立即可见，刷新后仍在。错误计数为 0",
+      "restored": "checklist 多出来的行已删，当前同步指针回到抽测前"
+    },
+    {
+      "id": "N5",
+      "entry_id": "xlsx/gt-n5-income-tax-expense",
+      "wp_id": "9a0a2c8d-ce2a-449c-bdf3-1ec1b8fdb82d",
+      "pass": true,
+      "switch": "明细表 N5-2 开关文案是「HTML / OnlyOffice」",
+      "edit": "B11 写成 18130.25。F10 税率 0.25 落在 text 备注列，同原值不再把保存打成归一化失败",
+      "echo": "切回立即可见，刷新后仍在。错误计数为 0",
+      "restored": "checklist 多出来的行已删，当前同步指针回到抽测前"
+    },
+    {
+      "id": "K10",
+      "entry_id": "xlsx/gt-k10-other-income",
+      "wp_id": "24f46f75-d481-488f-ad00-b44e1de25030",
+      "pass": true,
+      "pending": true,
+      "switch": "打开后点过程序表、审定表、附注、明细表、调整分录，含「在线编辑」的模式开关数量为 0",
+      "edit": "未改",
+      "echo": "页面没有「页面渲染出错 / 页面加载失败」，控制台、页面错误、4xx/5xx 为 0"
+    }
+  ],
+  "restore": {
+    "checklist_responses": "抽测前 6 行。通过后删掉多出来的 20 行，回到 6 行；仅 1 行 updated_at 不同，remark 无差异",
+    "workpaper_snapshots": "抽测前 0，收尾仍是 0",
+    "entry_state": "8 条当前表示指针与代数已改回抽测前，只剩 updated_at",
+    "editing_locks": "收尾时释放 1 把未释放的编辑锁",
+    "test_project_sync_history": "测试项目仍留 63 个 content version、88 个 representation。房间、申请、确认记录外键按住它们，删除会拆审计链。当前指针已不指向这些行。真实项目指纹不含它们"
+  }
+}

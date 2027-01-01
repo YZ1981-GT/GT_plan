@@ -23,10 +23,13 @@ from app.services.workpaper_sync.contracts import (
     SyncContract,
     is_template_skeleton_identity,
 )
+from app.services.workpaper_sync.declared_type_mismatch import same_declared_type_mismatch
 from app.services.workpaper_sync.merge import (
     PROTECTED_MODES,
+    ValueNormalizationError,
     values_equal,
 )
+
 
 def _is_roundtrip_empty(value: Any) -> bool:
     """roundtrip 等值判据里「该单元格无值」的空表示。
@@ -180,7 +183,11 @@ def assert_roundtrip_equivalent(
         #    这里只补上下文再原样抛出，不改判定语义。
         try:
             equal = values_equal(mine.value, theirs.value, mine.value_type)
-        except Exception as exc:  # noqa: BLE001 —— 补上下文后原样抛
+        except ValueNormalizationError as exc:
+            # 模板既存值可能与现行契约类型不一致（N5 F10 税率 0.25 落在 text 备注列）。
+            # 同原值不算漂移；原值不同仍 fail closed。
+            if same_declared_type_mismatch(mine.value, theirs.value):
+                continue
             raise type(exc)(
                 f"受管字段 {key} 归一化失败（value_type={mine.value_type.value}，"
                 f"提交 {mine.value!r} → 反读 {theirs.value!r}）：{exc}"

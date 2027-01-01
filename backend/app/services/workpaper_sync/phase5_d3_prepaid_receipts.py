@@ -489,8 +489,14 @@ def merge_projection_into_store_rows(
     from app.services.workpaper_sync.phase5_row_table_sheet import (
         merge_projection_into_store_rows as _engine_merge,
     )
+    from app.services.workpaper_sync.template_skeleton_baseline import baseline_for_module
 
-    return _engine_merge(SPEC_D32, projection=projection, base_rows=base_rows)
+    return _engine_merge(
+        SPEC_D32,
+        projection=projection,
+        base_rows=base_rows,
+        skeleton_baseline=lambda: baseline_for_module(__name__),
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -560,9 +566,13 @@ def merge_projection_into_all_d3_stores(
     *, projection: Any, base_by_item: Mapping[str, Any]
 ) -> dict[str, tuple[list[dict[str, Any]], int, int, set[str]]]:
     from app.services.workpaper_sync import phase5_d567_entry_wiring as _wire
+    from app.services.workpaper_sync.template_skeleton_baseline import baseline_for_module
 
     return _wire.merge_projection_into_all_stores(
-        _row_table_specs(), projection=projection, base_by_item=base_by_item
+        _row_table_specs(),
+        projection=projection,
+        base_by_item=base_by_item,
+        skeleton_baseline=lambda: baseline_for_module(__name__),
     )
 
 

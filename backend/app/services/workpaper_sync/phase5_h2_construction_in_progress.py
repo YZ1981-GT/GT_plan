@@ -370,9 +370,15 @@ def merge_projection_into_store_rows(
     from app.services.workpaper_sync.phase5_row_table_sheet import (
         merge_projection_into_store_rows as _engine_merge,
     )
+    from app.services.workpaper_sync.template_skeleton_baseline import baseline_for_module
 
     spec = _spec_of_store_item(store_item_id or STORE_ITEM_ID)
-    return _engine_merge(spec, projection=projection, base_rows=base_rows)
+    return _engine_merge(
+        spec,
+        projection=projection,
+        base_rows=base_rows,
+        skeleton_baseline=lambda: baseline_for_module(__name__),
+    )
 
 
 def iter_store_rows(payload: Any, *, store_item_id: str | None = None):

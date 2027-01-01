@@ -253,14 +253,14 @@ export function useI5FormData(
     for (const [k, v] of Object.entries(src)) map.set(k, (v && typeof v === 'object' && !Array.isArray(v)) ? { item_id: k, ...v } as ChecklistItem : { item_id: k, remark: v } as ChecklistItem)
   }
 
-  async function selfLoad(): Promise<void> {
+  async function selfLoad(force = false): Promise<void> {
     if (!wpId.value) {
       isLoading.value = false
       return
     }
     isLoading.value = true
     try {
-      const html = options?.htmlData?.value
+      const html = force ? null : options?.htmlData?.value
       if (html) {
         // 🔴 后端 render 把数据放在 responses_snapshot，allResponses 可能为空；
         //    先合并 allResponses 再合并 responses_snapshot（后写胜出，与 H 类同款）。

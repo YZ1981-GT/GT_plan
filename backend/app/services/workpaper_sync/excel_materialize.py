@@ -176,10 +176,12 @@ from app.services.workpaper_sync.excel_extract import (
     read_runtime_identity_inventory,
     resolve_managed_region,
 )
+from app.services.workpaper_sync.excel_footer_formula import effective_footer_formula_text
 from app.services.workpaper_sync.excel_row_shift import (
     RowShiftError,
     RowShiftPlan,
     ShiftReport,
+    shared_formula_groups,
     shift_sheet_rows,
 )
 from app.services.workpaper_sync.excel_workbook_row_change import (
@@ -1647,9 +1649,6 @@ def assert_footer_formula_covers_managed_rows(
     `A7:N26`，而 `SUM(B7:B25)` **不会**跟着长 —— 合计从此漏算新行。这是一条真实的审计
     缺陷类，必须打红而不是发布出去。
 
-    只检查**有公式文本**的格（共享公式主格）：组成员的区间由主格 translation 决定，行跨度
-    与主格一致，因此主格覆盖到了，成员也覆盖到了。
-
     返回被检查过的坐标清单 —— 空清单意味着这条判据本次没检查任何东西，调用方据此
     区分「通过」与「空转」。
 
@@ -1700,13 +1699,19 @@ def assert_footer_formula_covers_managed_rows(
             f"受管行区间 {region.first_row}..{effective_last_row}"
         )
     checked: list[str] = []
+    groups = shared_formula_groups(xml)
     for match in _ANY_CELL_RE.finditer(row_match.group("body")):
         coord = f"{match.group(1) or match.group(3)}{footer_row}"
         view = _cell_view(xml, coord)
-        if view is None or not view.formula_text:
+        if view is None:
+            continue
+        formula_text = effective_footer_formula_text(
+            coord=coord, view=view, groups=groups
+        )
+        if not formula_text:
             continue
         checked.append(coord)
-        for span in _RANGE_IN_FORMULA_RE.finditer(view.formula_text):
+        for span in _RANGE_IN_FORMULA_RE.finditer(formula_text):
             first, last = int(span.group("r1")), int(span.group("r2"))
             if first > region.first_row:
                 continue
@@ -1719,7 +1724,7 @@ def assert_footer_formula_covers_managed_rows(
             #    到 26，已在 `pilot_h1_grouped_dynamic` 里登记）⇒ 宽口径会把它判成假红。
             if deleting and last == region.last_row and effective_last_row != region.last_row:
                 raise FooterFormulaRangeError(
-                    f"footer 格 {coord} 的公式 {view.formula_text!r} 区间终点仍在第 {last} 行，"
+                    f"footer 格 {coord} 的公式 {formula_text!r} 区间终点仍在第 {last} 行，"
                     f"而本次声明删了 {row_shift.count} 行、受管末行已上移到第 "
                     f"{effective_last_row} 行 —— 区间没跟着收缩，合计会把上移到第 {last} 行的"
                     "footer 自己算进去（A5 未执行或未覆盖到本格）"
@@ -1727,7 +1732,7 @@ def assert_footer_formula_covers_managed_rows(
             if last >= effective_last_row:
                 continue
             raise FooterFormulaRangeError(
-                f"footer 格 {coord} 的公式 {view.formula_text!r} 区间只到第 {last} 行，"
+                f"footer 格 {coord} 的公式 {formula_text!r} 区间只到第 {last} 行，"
                 f"而受管行区间已到第 {effective_last_row} 行"
                 + (
                     f"（含本次声明的 {'-' if deleting else '+'}{row_shift.count} 行"
@@ -1890,6 +1895,7 @@ def plan_managed_writes(
     runtime_binding: Mapping[str, str],
     intended_formulas: Mapping[str, str] | None = None,
     skeleton_slots: Callable[[], Mapping[int, str]] | None = None,
+    substrate_projection: Projection | None = None,
 ) -> MaterializePlan:
     """算出「往哪些格写什么」。纯函数：不碰磁盘、不改 `substrate_entries`。
 
@@ -2151,7 +2157,13 @@ def plan_managed_writes(
                 f"(ref={view.shared_ref})—— 覆盖主格会让整组成员失效；"
                 "该格要么改契约声明成 formula，要么先在模板里解开共享公式"
             )
-        kind, value = _formula_write(kind, field, spec, coord)
+        try:
+            kind, value = _formula_write(kind, field, spec, coord)
+        except EditableCellWriteError:
+            existing = None if substrate_projection is None else substrate_projection.get(key)
+            if existing is not None and type(existing.value) is type(field.value) and existing.value == field.value:
+                return
+            raise
         writes.append(
             CellWrite(
                 coord=coord,
@@ -4496,6 +4508,7 @@ def _plan_materialize_step(
         substrate_formulas=substrate_view.formula_inventory,
         runtime_binding=runtime_binding,
         intended_formulas=intended_formulas,
+        substrate_projection=substrate_view.projection,
         # 候选只在有 orphan 时现算（未启用的表恒为空，且不读模板）。
         skeleton_slots=lambda: skeleton_slot_candidates(
             contract_id=definitions.contract.contract_id,

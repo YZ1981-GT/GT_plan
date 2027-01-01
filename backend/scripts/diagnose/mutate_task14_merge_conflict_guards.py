@@ -850,6 +850,14 @@ MUTATIONS: list[Mutation] = [
             "把真副作用面一起吞掉」—— `_cut_registration_block` 若改用固定字符窗口或 "
             "`index()` 算边界，就会剔错范围而让本条变 GREEN",
     ),
+    Mutation(
+        id="M82", side="be", path=MERGE, kind="replace",
+        anchor="            if b.present == c.present == i.present and (",
+        new="            if False and (",
+        want=f"{U}.py::TestStructuralConflicts::test_identical_unnormalizable_text_value_is_not_a_conflict",
+        why="三方原始信封严格相同却都不符合契约类型时，不应制造无变化 schema 冲突；"
+            "N5 模板 F10 的数值税率落在 text 备注列是实测反例。",
+    ),
 ]
 
 if __name__ == "__main__":
@@ -870,5 +878,5 @@ if __name__ == "__main__":
         #   翻转成 `test_merge_domain_has_exactly_one_production_consumer` /
         #   `test_content_mutation_service_is_defined_exactly_once`，并新增
         #   `test_retired_deferral_records_who_wired_it`（净 +1）。
-        baseline_backend_passed=178,
+        baseline_backend_passed=183,
     ))

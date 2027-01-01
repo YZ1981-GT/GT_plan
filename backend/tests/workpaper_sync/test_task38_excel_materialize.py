@@ -601,6 +601,7 @@ def _plan_for(
     extract_binding: X.ExcelIdentityBinding = BINDING,
     plan_binding: X.ExcelIdentityBinding | None = None,
     projection: Projection | None = None,
+    substrate_projection: Projection | None = None,
 ) -> M.MaterializePlan:
     """直接调 `plan_managed_writes`（纯函数入口）。
 
@@ -626,7 +627,51 @@ def _plan_for(
         substrate_entries=_read_entries(substrate.read_bytes()),
         substrate_formulas=outcome.formula_inventory,
         runtime_binding=runtime_binding,
+        substrate_projection=(
+            outcome.projection if substrate_projection is None else substrate_projection
+        ),
     )
+
+
+class TestUnchangedInvalidTemplateValue:
+    """既存异常类型值未变化时不重写；异值仍 fail closed（N5 F10 实测形态）。"""
+
+    @staticmethod
+    def _editable_text_key(projection: Projection) -> str:
+        return next(
+            key
+            for key, field in projection.values.items()
+            if field.mode is FieldMode.editable and field.value_type is ValueType.text
+        )
+
+    def test_unchanged_invalid_value_is_preserved_without_a_write(
+        self, base_path: Path, definitions: FrozenEntryDefinitions,
+        base_outcome: X.ExcelExtractOutcome,
+    ) -> None:
+        key = self._editable_text_key(base_outcome.projection)
+        invalid = rebuild(base_outcome.projection, overrides={key: 0.25})
+        plan = _plan_for(
+            base_path,
+            definitions,
+            projection=invalid,
+            substrate_projection=invalid,
+        )
+        assert key not in {write.stable_field_key for write in plan.writes}
+
+    def test_changed_invalid_value_still_fails_closed(
+        self, base_path: Path, definitions: FrozenEntryDefinitions,
+        base_outcome: X.ExcelExtractOutcome,
+    ) -> None:
+        key = self._editable_text_key(base_outcome.projection)
+        current = rebuild(base_outcome.projection, overrides={key: 0.25})
+        changed = rebuild(base_outcome.projection, overrides={key: 0.5})
+        with pytest.raises(M.EditableCellWriteError, match="text 字段必须是字符串"):
+            _plan_for(
+                base_path,
+                definitions,
+                projection=changed,
+                substrate_projection=current,
+            )
 
 
 # ═══════════════════════════════════════════════════════════════════════════

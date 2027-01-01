@@ -446,7 +446,7 @@ const hSync = useHSyncMode({
       sheetKey: hSync.sheetKey.value,
     }
   },
-  reloadHtml: async () => { await selfLoad() },
+  reloadHtml: async () => { await selfLoad(true) },
 })
 
 /** 模板 `ref="syncEditorHostRef"` 的落点 —— 直接复用桥里的 ref。 */
@@ -545,17 +545,15 @@ function _mergeResponses(map: Map<string, any>, src: any): void {
   for (const [k, v] of Object.entries(src)) map.set(k, (v && typeof v === 'object' && !Array.isArray(v)) ? { item_id: k, ...v } : { item_id: k, remark: v })
 }
 
-async function selfLoad(): Promise<void> {
+async function selfLoad(forceApi = false): Promise<void> {
   try {
-    if (props.htmlData) {
-      // 从父级透传的 htmlData 中提取 responses
-      // 兼容两种键名：allResponses（历史）/ responses_snapshot（H2 render 策略实际输出）
+    if (props.htmlData && !forceApi) {
+      // 初次挂载可复用父级快照；OO 回写后必须绕过旧快照，从 API 重读。
       const map = new Map<string, any>()
       _mergeResponses(map, props.htmlData.allResponses)
       _mergeResponses(map, props.htmlData.responses_snapshot)
       if (map.size > 0) allResponses.value = map
     } else {
-      // selfLoad: 自行调用 render-config
       const res = await http.get(`/api/workpapers/${props.wpId}/render-config`, {
         params: { force_component_type: 'h2-construction-in-progress' },
         _silent: true,

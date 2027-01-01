@@ -33,17 +33,24 @@
         <div class="mode-toggle-bar">
           <el-segmented
             v-if="m6REntrySync.presentation.value.showModeSwitch"
-            :model-value="dualMode.mode.value"
+            :model-value="currentSheet === 'M6-2' ? syncRenderMode : dualMode.mode.value"
             :options="modeToggleOptions"
             size="small"
-            @change="dualMode.switchMode"
+            @change="onM6ModeChange"
           />
           <!-- BP-7 MC-12: 未接入双向回写的 notice（常显摘要 + tooltip 细节） -->
           <GtEntrySyncCapabilityNotice entry-id="xlsx/gt-m6-retained-earnings" />
         </div>
 
-        <!-- 结构化视图（HTML sheet 分支） -->
-        <template v-if="dualMode.mode.value === 'html'">
+        <div v-if="currentSheet === 'M6-2' && syncRenderMode === 'onlyoffice'" class="oo-container">
+          <WorkpaperSyncEditorHost
+            v-if="syncOoDescriptor"
+            ref="syncEditorHostRef"
+            :descriptor="syncOoDescriptor"
+            :bridge="syncBridge"
+          />
+        </div>
+        <template v-else-if="dualMode.mode.value === 'html'">
           <!-- M6-1 审定表（权益类贷方！期末=期初+贷方-借方） -->
           <M6TabAdjudication
             v-if="currentSheet === 'M6-1'"
@@ -55,6 +62,7 @@
           <!-- M6-2 明细表（利润分配结转公式链！核心！） -->
           <M6TabDetail
             v-else-if="currentSheet === 'M6-2'"
+            :key="m6DetailReloadKey"
             :wp-id="props.wpId"
             :project-id="props.projectId"
             :is-readonly="isReadonly"
@@ -145,6 +153,10 @@ import { WorkpaperRuntimeContextKey, type WorkpaperRuntimeContext } from './comp
 import { useM6EntryDualMode } from './composables/useM6EntryDualMode'
 import { useWorkpaperReviewThreads } from './composables/useWorkpaperReviewThreads'
 import GtEntrySyncCapabilityNotice from './sync/GtEntrySyncCapabilityNotice.vue'
+import { useWorkpaperSyncBridge } from './sync/useWorkpaperSyncBridge'
+import { readStoreProjection } from './sync/workpaperSyncApi'
+import { capabilityForEntry } from './sync/workpaperSyncCapability'
+import WorkpaperSyncEditorHost from './sync/WorkpaperSyncEditorHost.vue'
 import { useHostApplicableStandards } from './composables/hostApplicableStandards'
 
 // ─── Lazy-loaded child components ────────────────────────────────────────────
@@ -193,6 +205,7 @@ function handleNavigate(sheetName: string) {
 // ─── State ───────────────────────────────────────────────────────────────────
 
 const isLoading = ref(true)
+const m6DetailReloadKey = ref(0)
 const isReadonly = computed(() => !!props.readonly)
 const applicableStandards = useHostApplicableStandards({ htmlData: () => props.htmlData })
 
@@ -258,6 +271,48 @@ const modeToggleOptions = computed(() => [
     disabled: !dualMode.ooAvailable.value,
   },
 ])
+
+const M6_ENTRY = 'xlsx/gt-m6-retained-earnings'
+const M6_SHEET_KEY = 'm601-managed'
+const syncEntryId = ref(M6_ENTRY)
+const syncSheetKey = ref(M6_SHEET_KEY)
+const syncEditorHostRef = ref<{ forceSave: () => Promise<{ operationId: string }> } | null>(null)
+const syncBridge = useWorkpaperSyncBridge({
+  entryId: syncEntryId,
+  wpId: toRef(props, 'wpId'),
+  projectId: toRef(props, 'projectId'),
+  sheetKey: syncSheetKey,
+  capability: capabilityForEntry(M6_ENTRY),
+  flushHtml: async () => {
+    const snap = await readStoreProjection({ projectId: props.projectId, wpId: props.wpId, entryId: M6_ENTRY })
+    return { expectedRevision: snap.expectedRevision, projection: snap.projection, sheetKey: M6_SHEET_KEY }
+  },
+  reloadHtml: async () => {
+    // M6TabDetail 自己从 checklist API 加载；递增 key 强制重新挂载，立即读到 OO 回写值。
+    m6DetailReloadKey.value += 1
+  },
+})
+const syncOoDescriptor = computed(() => syncBridge.descriptor.value)
+const syncRenderMode = computed(() => (syncBridge.mode.value === 'oo' ? 'onlyoffice' : 'html'))
+
+async function onM6ModeChange(val: string | number | boolean): Promise<void> {
+  if (currentSheet.value !== 'M6-2') {
+    await dualMode.switchMode(val as any)
+    return
+  }
+  const next = String(val) === 'onlyoffice' ? 'onlyoffice' : 'html'
+  if (next === syncRenderMode.value) return
+  try {
+    if (next === 'onlyoffice') {
+      await syncBridge.switchToOnlyOffice()
+      return
+    }
+    if (String(syncBridge.state.value) === 'applied') await syncBridge.reloadAfterApplied()
+    else if (syncBridge.mode.value === 'oo' && !syncBridge.dirty.value) await syncBridge.leaveWithoutSaving()
+    else if (syncBridge.canForcesave.value && syncEditorHostRef.value) await syncEditorHostRef.value.forceSave()
+    else syncBridge.persistMode('html')
+  } catch { /* 桥已记下原因 */ }
+}
 
 // ─── Runtime Boundary（GtWpRenderer 统一提供 版本/复核/AI/displayPrefs + 挂真实 Host） ───
 // 复核对话与版本历史由 Runtime Boundary 统一 provide('openReviewDialog') + version 承载，
@@ -328,6 +383,7 @@ const m6REntrySync = useEntrySyncReadiness({
 </script>
 
 <style scoped>
+.oo-container { height: calc(100vh - 180px); min-height: 560px; display: flex; flex-direction: column; }
 .m6-retained-earnings {
   padding: 12px;
 }

@@ -123,6 +123,7 @@ from app.services.workpaper_sync.contracts import (
 )
 from app.services.workpaper_sync.definitions import canonical_json_bytes
 from app.services.workpaper_sync import formula_recompute_evidence as FRE
+from app.services.workpaper_sync.declared_type_mismatch import same_declared_type_mismatch
 
 # ═══════════════════════════════════════════════════════════════════════════
 # 0. 未接线消费方登记（Task 13 的 protocol-type 延后同款）
@@ -1220,10 +1221,12 @@ def projection_requires_client_refresh(
             return True
         if mine is None or theirs is None:
             continue
-        if not values_equal(mine.value, theirs.value, mine.value_type):
+        try:
+            equal = values_equal(mine.value, theirs.value, mine.value_type)
+        except ValueNormalizationError:
+            equal = same_declared_type_mismatch(mine.value, theirs.value)
+        if not equal:
             if recomputed_values_equal(mine.value, theirs.value, mine.value_type):
-                # 只差不到一分（或非金额数值的浮点尾差）：为它让客户端重载只会换回同一份
-                # 内容（公式字段 kept_current 后每次保存都会撞上）。
                 continue
             return True
     return False
@@ -1468,6 +1471,16 @@ def merge_projections(
             same_current_base = envelopes_equal(c, b, locator.value_type)
             same_current_incoming = envelopes_equal(c, i, locator.value_type)
         except ValueNormalizationError as exc:
+            # 既存模板/历史值即使不符合现行类型，只要三方原始信封严格相同，就没有任何
+            # 一侧发生变更。此时制造 schema conflict 会让用户改别的格也无法保存（N5 F10
+            # 模板税率 0.25 落在 text 备注列即为真实反例）。只认 Python 原值严格相等；
+            # 数字 0.25 与文本 "0.25" 仍不相等，继续 fail closed 交人工裁决。
+            if b.present == c.present == i.present and (
+                not b.present or b.value == c.value == i.value
+            ):
+                verdicts[key] = FieldVerdict.both_sides_agree
+                _put(merged_values, locator, c)
+                continue
             # 窄类型捕获：把「类型转换失败」如实记成 schema 冲突并保留原值供裁决
             # （design §Extract）。不是 `except Exception` 降级，error 文案原样带出。
             verdicts[key] = FieldVerdict.conflict_schema

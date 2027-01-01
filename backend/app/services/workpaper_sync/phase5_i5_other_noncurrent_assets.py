@@ -607,12 +607,15 @@ def build_store_projection(
 def merge_projection_into_store_rows(
     *, projection: Any, base_rows: list, store_item_id: str | None = None
 ) -> Any:
+    from app.services.workpaper_sync.template_skeleton_baseline import baseline_for_module
+
     return HC.merge_projection_into_store_rows_for(
         IDENTITY,
         managed_row_table_specs(),
         projection=projection,
         base_rows=base_rows,
         store_item_id=store_item_id,
+        skeleton_baseline=lambda: baseline_for_module(__name__),
     )
 
 

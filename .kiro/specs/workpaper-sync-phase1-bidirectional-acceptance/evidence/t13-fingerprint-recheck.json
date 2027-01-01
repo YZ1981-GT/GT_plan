@@ -1,0 +1,29 @@
+{
+  "schema_version": "wpsync-t13-fingerprint-recheck:v1",
+  "baseline": "tmp_wpsync_phase1/fingerprint_before.json",
+  "after": "tmp_wpsync_phase1/fingerprint_after_t13_restored.json",
+  "equal": true,
+  "note": "N5 通过并还原测试项目当前指针与 checklist 之后重算。五项 sha256 与任务 1 基线一致。指纹 SQL 排除项目名以【测试】开头的项目。",
+  "keys": {
+    "entry_state": {
+      "rows": 89,
+      "sha256": "b7ae238d8747ea51549191d7306a58760e5478d2fb97f32169dcfce418115bb7"
+    },
+    "representation": {
+      "rows": 476,
+      "sha256": "32ea5d875a15cc19ca833c5bad7efd0dc3917d7c975a572ec676c72c2bf423db"
+    },
+    "content_version": {
+      "rows": 468,
+      "sha256": "aa6b37734b9a3da3fc51a498773a6eaf1981e36cb2fea3f900ae0e81f11f5857"
+    },
+    "content_revision": {
+      "rows": 7043,
+      "sha256": "b8491607aba8de4f4b372224fd66fb8d413e26b345fd4a50f51186dee9ce4882"
+    },
+    "checklist_responses": {
+      "rows": 1,
+      "sha256": "3d3de6fbebec43c93760ee0f774c31de250804d719cd1ee7165ed7eb059b0e7c"
+    }
+  }
+}

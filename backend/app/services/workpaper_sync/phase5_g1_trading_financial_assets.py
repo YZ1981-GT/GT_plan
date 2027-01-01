@@ -500,7 +500,27 @@ from app.services.workpaper_sync.phase5_section_store_facade import SectionStore
 
 _STORE_FACADE: Final[SectionStoreFacade] = SectionStoreFacade("phase5_g1_trading_financial_assets")
 build_store_projection = _STORE_FACADE.build_store_projection
-merge_projection_into_store_rows = _STORE_FACADE.merge_projection_into_store_rows
+
+
+def merge_projection_into_store_rows(
+    *,
+    projection: Any,
+    base_rows: list[Mapping[str, Any]],
+    store_item_id: str | None = None,
+    section: str | None = None,
+):
+    """三区穿线，并按模板原值放行用户填过的骨架行。"""
+    from app.services.workpaper_sync.template_skeleton_baseline import baseline_for_module
+
+    return _STORE_FACADE.merge_projection_into_store_rows(
+        projection=projection,
+        base_rows=base_rows,
+        store_item_id=store_item_id,
+        section=section,
+        skeleton_baseline=lambda: baseline_for_module(__name__),
+    )
+
+
 iter_store_rows = _STORE_FACADE.iter_store_rows
 _specs_for = _STORE_FACADE.specs_for
 split_store_payload_by_section = _STORE_FACADE.split_store_payload_by_section
