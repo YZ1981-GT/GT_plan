@@ -38,7 +38,29 @@ from app.services.consistency_gate._branches import BRANCHES
 
 _YEAR = 2025
 _CHECKS = sorted({spec.check for spec in BRANCHES.values()})
-_GETTERS = sorted(n for n in dir(ConsistencyGate) if n.startswith("_get_") and n != "_get_dynamic_tolerance")
+
+# spec consistency-gate-generation-migration：取数函数已是 _helpers 的模块级函数，A 代三角勾稽在伴生
+# 模块里按名字导入使用 ⇒ 注入点是「各伴生模块里的名字绑定」（仍在被测检查方法的下一层）
+import importlib  # noqa: E402
+
+from app.services.consistency_gate import _helpers  # noqa: E402
+
+_COMPANIONS = [
+    importlib.import_module(f"app.services.consistency_gate.{m}")
+    for m in ("_impl", "_e1_cfs", *(f"_{c}_triangle" for c in "fghijklmn"))
+]
+_GETTERS = sorted(n for n in dir(_helpers) if n.startswith("get_") and n != "get_dynamic_tolerance")
+assert "get_wp_parsed_data" in _GETTERS and len(_GETTERS) == 6, _GETTERS
+
+
+def _patch_everywhere(stack: ExitStack, name: str, value) -> None:
+    """把取数函数 ``name`` 在每个导入了它的模块里替换掉；一个都没替换到即报错（防注入空转）"""
+    hit = 0
+    for mod in _COMPANIONS:
+        if hasattr(mod, name):
+            stack.enter_context(patch.object(mod, name, value))
+            hit += 1
+    assert hit, f"{name} 没有任何模块在用，注入空转"
 
 
 async def _run_all_methods(gate: ConsistencyGate, pid: uuid.UUID) -> list:
@@ -99,20 +121,18 @@ async def _collect() -> dict[str, set[tuple[str, str]]]:
             record("empty", await _run_all_methods(gate, pid))
 
             with ExitStack() as stack:
-                stack.enter_context(patch.object(ConsistencyGate, "_get_dynamic_tolerance", _tolerance))
+                _patch_everywhere(stack, "get_dynamic_tolerance", _tolerance)
                 for name in _GETTERS:
-                    stack.enter_context(patch.object(ConsistencyGate, name, _none))
-                stack.enter_context(patch.object(ConsistencyGate, "_extract_decimal",
-                                                 staticmethod(lambda *_a, **_k: None)))
+                    _patch_everywhere(stack, name, _none)
+                _patch_everywhere(stack, "extract_decimal", lambda *_a, **_k: None)
                 record("none", await _run_all_methods(gate, pid))
 
             with ExitStack() as stack:
-                stack.enter_context(patch.object(ConsistencyGate, "_get_dynamic_tolerance", _tolerance))
+                _patch_everywhere(stack, "get_dynamic_tolerance", _tolerance)
                 for name in _GETTERS:
-                    # 在规则 try 之外先取数的方法（D4 / 循环）给空底稿，让规则内的提取层抛错
-                    stack.enter_context(patch.object(
-                        ConsistencyGate, name, _empty_dict if name == "_get_wp_parsed_data" else _boom))
-                stack.enter_context(patch.object(ConsistencyGate, "_extract_decimal", staticmethod(_raise_extract)))
+                    # 在规则 try 之外先取数的方法（循环三角）给空底稿，让规则内的提取层抛错
+                    _patch_everywhere(stack, name, _empty_dict if name == "get_wp_parsed_data" else _boom)
+                _patch_everywhere(stack, "extract_decimal", _raise_extract)
                 stack.enter_context(patch.object(db, "execute", _boom))
                 record("raise", await _run_all_methods(gate, pid))
 
@@ -123,11 +143,11 @@ async def _collect() -> dict[str, set[tuple[str, str]]]:
                                    row_code="IS-001", row_name="营业收入", current_period_amount=Decimal("100")))
             await db.flush()
 
-            async def _g7_ratio_only(_self, _pid, wp_code):
+            async def _g7_ratio_only(_db, _pid, wp_code):
                 return {"shareholding_ratio": "0.3"} if wp_code == "G7" else None
 
             with ExitStack() as stack:
-                stack.enter_context(patch.object(ConsistencyGate, "_get_wp_parsed_data", _g7_ratio_only))
+                _patch_everywhere(stack, "get_wp_parsed_data", _g7_ratio_only)
                 record("partial", await _run_all_methods(gate, pid))
             await db.rollback()
 

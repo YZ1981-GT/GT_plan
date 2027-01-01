@@ -182,6 +182,158 @@ def _guarded(check_id: str):
 
 
 # ---------------------------------------------------------------------------
+# 模块级独立函数（伴生模块直接 import，不依赖 self / mixin）
+# ---------------------------------------------------------------------------
+
+async def get_wp_parsed_data(db: AsyncSession, project_id: UUID, wp_code: str) -> dict | None:
+    """获取指定底稿的 parsed_data（不吞异常，由调用方的 @_guarded 兜住）"""
+    from app.models.workpaper_models import WorkingPaper, WpIndex
+
+    stmt = (
+        sa.select(WorkingPaper.parsed_data)
+        .join(WpIndex, WorkingPaper.wp_index_id == WpIndex.id)
+        .where(
+            WpIndex.project_id == project_id,
+            WpIndex.wp_code == wp_code,
+            WpIndex.is_deleted == sa.false(),
+            WorkingPaper.is_deleted == sa.false(),
+        )
+        .order_by(WorkingPaper.updated_at.desc())
+        .limit(1)
+    )
+    result = await db.execute(stmt)
+    row = result.scalar_one_or_none()
+    return row if isinstance(row, dict) else None
+
+
+def extract_decimal(data: dict | None, key: str) -> Decimal | None:
+    """从 parsed_data 中安全提取 Decimal 值"""
+    if not data:
+        return None
+    val = data.get(key)
+    if val is None:
+        return None
+    try:
+        return Decimal(str(val))
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# E1-CFS 取数函数（模块级，伴生模块直接 import）
+# ---------------------------------------------------------------------------
+
+async def get_dynamic_tolerance(db: AsyncSession, project_id: UUID, year: int) -> Decimal:
+    """动态容差：max(1.0, 重要性水平 * 0.001)"""
+    from app.models.audit_platform_models import Materiality
+
+    stmt = (
+        select(Materiality.overall_materiality)
+        .where(
+            Materiality.project_id == project_id,
+            Materiality.year == year,
+            Materiality.is_deleted == sa.false(),
+        )
+        .order_by(Materiality.created_at.desc())
+        .limit(1)
+    )
+    result = await db.execute(stmt)
+    mat_amount = result.scalar()
+    if mat_amount is None:
+        return Decimal("1.0")
+    dynamic = Decimal(str(mat_amount)) * Decimal("0.001")
+    return max(Decimal("1.0"), dynamic)
+
+
+async def get_e1_audited_amount(db: AsyncSession, project_id: UUID, year: int) -> Decimal | None:
+    """从 financial_report 取货币资金审定数（BS 行）"""
+    stmt = select(FinancialReport).where(
+        FinancialReport.project_id == project_id,
+        FinancialReport.year == year,
+        FinancialReport.report_type == FinancialReportType.balance_sheet,
+        FinancialReport.is_deleted == sa.false(),
+        FinancialReport.is_total_row == sa.false(),
+    )
+    result = await db.execute(stmt)
+    for row in result.scalars().all():
+        if "货币资金" in (row.row_name or ""):
+            return Decimal(str(row.current_period_amount or 0))
+    return None
+
+
+async def get_cfs_ending_cash(db: AsyncSession, project_id: UUID, year: int) -> Decimal | None:
+    """从 financial_report 取 CFS 期末现金及现金等价物余额"""
+    stmt = select(FinancialReport).where(
+        FinancialReport.project_id == project_id,
+        FinancialReport.year == year,
+        FinancialReport.report_type == FinancialReportType.cash_flow_statement,
+        FinancialReport.is_deleted == sa.false(),
+    )
+    result = await db.execute(stmt)
+    for row in result.scalars().all():
+        name = (row.row_name or "").strip()
+        if ("期末" in name) and (
+            "现金及现金等价物" in name or "现金等价物" in name
+        ):
+            return Decimal(str(row.current_period_amount or 0))
+    return None
+
+
+async def get_cfs_net_change(db: AsyncSession, project_id: UUID, year: int) -> Decimal | None:
+    """从 financial_report 取 CFS 现金及现金等价物净增加额"""
+    stmt = select(FinancialReport).where(
+        FinancialReport.project_id == project_id,
+        FinancialReport.year == year,
+        FinancialReport.report_type == FinancialReportType.cash_flow_statement,
+        FinancialReport.is_deleted == sa.false(),
+    )
+    result = await db.execute(stmt)
+    for row in result.scalars().all():
+        name = (row.row_name or "").strip()
+        if ("现金及现金等价物" in name or "现金等价物" in name) and (
+            "净增加" in name or "净变动" in name or "净流" in name
+        ):
+            return Decimal(str(row.current_period_amount or 0))
+    return None
+
+
+async def get_e1_period_change(db: AsyncSession, project_id: UUID, year: int) -> Decimal | None:
+    """E1 期末审定数 - 期初余额 = 货币资金本期变动额"""
+    stmt = select(FinancialReport).where(
+        FinancialReport.project_id == project_id,
+        FinancialReport.year == year,
+        FinancialReport.report_type == FinancialReportType.balance_sheet,
+        FinancialReport.is_deleted == sa.false(),
+        FinancialReport.is_total_row == sa.false(),
+    )
+    result = await db.execute(stmt)
+    for row in result.scalars().all():
+        if "货币资金" in (row.row_name or ""):
+            cur = Decimal(str(row.current_period_amount or 0))
+            prior = Decimal(str(row.prior_period_amount or 0))
+            return cur - prior
+    return None
+
+
+async def get_tb_cash_total(db: AsyncSession, project_id: UUID, year: int) -> Decimal | None:
+    """从 trial_balance 取 1001/1002/1012/1502 期末审定数合计"""
+    from app.models.audit_platform_models import TrialBalance
+
+    cash_codes = ("1001", "1002", "1012", "1502")
+    stmt = select(
+        func.sum(TrialBalance.audited_amount)
+    ).where(
+        TrialBalance.project_id == project_id,
+        TrialBalance.year == year,
+        TrialBalance.is_deleted == sa.false(),
+        TrialBalance.standard_account_code.in_(cash_codes),
+    )
+    result = await db.execute(stmt)
+    val = result.scalar()
+    return Decimal(str(val)) if val is not None else None
+
+
+# ---------------------------------------------------------------------------
 # HelpersMixin — 共享辅助方法（不吞异常）
 # ---------------------------------------------------------------------------
 
@@ -191,138 +343,34 @@ class HelpersMixin:
     db: AsyncSession
 
     async def _get_dynamic_tolerance(self, project_id: UUID, year: int) -> Decimal:
-        """计算动态容差：max(1.0, 重要性水平 × 0.001)"""
-        from app.models.audit_platform_models import Materiality
-
-        stmt = (
-            select(Materiality.overall_materiality)
-            .where(
-                Materiality.project_id == project_id,
-                Materiality.year == year,
-                Materiality.is_deleted == sa.false(),
-            )
-            .order_by(Materiality.created_at.desc())
-            .limit(1)
-        )
-        result = await self.db.execute(stmt)
-        mat_amount = result.scalar()
-        if mat_amount is None:
-            return Decimal("1.0")
-        dynamic = Decimal(str(mat_amount)) * Decimal("0.001")
-        return max(Decimal("1.0"), dynamic)
+        """动态容差（代理到模块级函数）"""
+        return await get_dynamic_tolerance(self.db, project_id, year)
 
     async def _get_e1_audited_amount(self, project_id: UUID, year: int) -> Decimal | None:
-        """从 financial_report 取货币资金审定数（BS 行）"""
-        stmt = select(FinancialReport).where(
-            FinancialReport.project_id == project_id,
-            FinancialReport.year == year,
-            FinancialReport.report_type == FinancialReportType.balance_sheet,
-            FinancialReport.is_deleted == sa.false(),
-            FinancialReport.is_total_row == sa.false(),
-        )
-        result = await self.db.execute(stmt)
-        for row in result.scalars().all():
-            if "货币资金" in (row.row_name or ""):
-                return Decimal(str(row.current_period_amount or 0))
-        return None
+        """从 financial_report 取货币资金审定数（代理到模块级函数）"""
+        return await get_e1_audited_amount(self.db, project_id, year)
 
     async def _get_cfs_ending_cash(self, project_id: UUID, year: int) -> Decimal | None:
-        """从 financial_report 取 CFS 期末现金及现金等价物余额"""
-        stmt = select(FinancialReport).where(
-            FinancialReport.project_id == project_id,
-            FinancialReport.year == year,
-            FinancialReport.report_type == FinancialReportType.cash_flow_statement,
-            FinancialReport.is_deleted == sa.false(),
-        )
-        result = await self.db.execute(stmt)
-        for row in result.scalars().all():
-            name = (row.row_name or "").strip()
-            if ("期末" in name) and (
-                "现金及现金等价物" in name or "现金等价物" in name
-            ):
-                return Decimal(str(row.current_period_amount or 0))
-        return None
+        """CFS 期末现金（代理到模块级函数）"""
+        return await get_cfs_ending_cash(self.db, project_id, year)
 
     async def _get_cfs_net_change(self, project_id: UUID, year: int) -> Decimal | None:
-        """从 financial_report 取 CFS 现金及现金等价物净增加额"""
-        stmt = select(FinancialReport).where(
-            FinancialReport.project_id == project_id,
-            FinancialReport.year == year,
-            FinancialReport.report_type == FinancialReportType.cash_flow_statement,
-            FinancialReport.is_deleted == sa.false(),
-        )
-        result = await self.db.execute(stmt)
-        for row in result.scalars().all():
-            name = (row.row_name or "").strip()
-            if ("现金及现金等价物" in name or "现金等价物" in name) and (
-                "净增加" in name or "净变动" in name or "净流" in name
-            ):
-                return Decimal(str(row.current_period_amount or 0))
-        return None
+        """CFS 净增加额（代理到模块级函数）"""
+        return await get_cfs_net_change(self.db, project_id, year)
 
     async def _get_e1_period_change(self, project_id: UUID, year: int) -> Decimal | None:
-        """E1 期末审定数 − 期初余额 = 货币资金本期变动额"""
-        stmt = select(FinancialReport).where(
-            FinancialReport.project_id == project_id,
-            FinancialReport.year == year,
-            FinancialReport.report_type == FinancialReportType.balance_sheet,
-            FinancialReport.is_deleted == sa.false(),
-            FinancialReport.is_total_row == sa.false(),
-        )
-        result = await self.db.execute(stmt)
-        for row in result.scalars().all():
-            if "货币资金" in (row.row_name or ""):
-                cur = Decimal(str(row.current_period_amount or 0))
-                prior = Decimal(str(row.prior_period_amount or 0))
-                return cur - prior
-        return None
+        """E1 本期变动（代理到模块级函数）"""
+        return await get_e1_period_change(self.db, project_id, year)
 
     async def _get_tb_cash_total(self, project_id: UUID, year: int) -> Decimal | None:
-        """从 trial_balance 取 1001/1002/1012/1502 期末审定数合计"""
-        from app.models.audit_platform_models import TrialBalance
-
-        cash_codes = ("1001", "1002", "1012", "1502")
-        stmt = select(
-            func.sum(TrialBalance.audited_amount)
-        ).where(
-            TrialBalance.project_id == project_id,
-            TrialBalance.year == year,
-            TrialBalance.is_deleted == sa.false(),
-            TrialBalance.standard_account_code.in_(cash_codes),
-        )
-        result = await self.db.execute(stmt)
-        val = result.scalar()
-        return Decimal(str(val)) if val is not None else None
+        """TB 现金合计（代理到模块级函数）"""
+        return await get_tb_cash_total(self.db, project_id, year)
 
     async def _get_wp_parsed_data(self, project_id: UUID, wp_code: str) -> dict | None:
-        """获取指定底稿的 parsed_data（不吞异常）"""
-        from app.models.workpaper_models import WorkingPaper, WpIndex
-
-        stmt = (
-            sa.select(WorkingPaper.parsed_data)
-            .join(WpIndex, WorkingPaper.wp_index_id == WpIndex.id)
-            .where(
-                WpIndex.project_id == project_id,
-                WpIndex.wp_code == wp_code,
-                WpIndex.is_deleted == sa.false(),
-                WorkingPaper.is_deleted == sa.false(),
-            )
-            .order_by(WorkingPaper.updated_at.desc())
-            .limit(1)
-        )
-        result = await self.db.execute(stmt)
-        row = result.scalar_one_or_none()
-        return row if isinstance(row, dict) else None
+        """获取指定底稿的 parsed_data（代理到模块级函数）"""
+        return await get_wp_parsed_data(self.db, project_id, wp_code)
 
     @staticmethod
     def _extract_decimal(data: dict | None, key: str) -> Decimal | None:
-        """从 parsed_data 中安全提取 Decimal 值"""
-        if not data:
-            return None
-        val = data.get(key)
-        if val is None:
-            return None
-        try:
-            return Decimal(str(val))
-        except Exception:
-            return None
+        """从 parsed_data 中安全提取 Decimal 值（代理到模块级函数）"""
+        return extract_decimal(data, key)

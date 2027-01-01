@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **892** = 活跃 **2** + 已归档 **890**；
+> **统计**：全部 spec **893** = 活跃 **2** + 已归档 **891**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -26,7 +26,7 @@
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 36 | `backend/app/services/procedure_trim_engine.py` | — |
-| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 172 | `backend/app/core/startup_registry.py` | — |
+| **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 173 | `backend/app/core/startup_registry.py` | — |
 | **[高级查询 / 全局 7 横切](#domain-global-modules)** | 18 | `backend/app/routers/custom_query.py` | — |
 | （未归类） | 0 | — | — |
 
@@ -304,7 +304,7 @@
 | 📦已归档 | [`consol-comprehensive-runtime-defect-closure`](_archive/40-consol-note-defect-closure-and-template-alignment/consol-comprehensive-runtime-defect-closure/requirements.md) | 13/14 | 合并模块运行缺陷收口：需求 |
 | 📦已归档 | [`consol-disclosure-note-persistence`](_archive/09-consolidation-phases/consol-disclosure-note-persistence/requirements.md) ⧉note | 9/9 | Requirements Document |
 | 📦已归档 | [`consol-elimination-single-source-push`](_archive/09-consolidation-phases/consol-elimination-single-source-push/requirements.md) | 65/65 | 需求文档：合并抵销分录单源与差额表推送（consol-elimination-single-source-push） |
-| 🟢活跃 | [`consol-five-feature-closure`](consol-five-feature-closure/requirements.md) | 18/18 | 合并五项功能闭环 · 需求 |
+| 🟢活跃 | [`consol-five-feature-closure`](consol-five-feature-closure/requirements.md) | 19/19 | 合并五项功能闭环 · 需求 |
 | 📦已归档 | [`consol-node-key-isolation-and-shared-context`](_archive/24-consol-note-and-key-isolation/consol-node-key-isolation-and-shared-context/requirements.md) | 64/64 | 需求文档：合并节点隔离、共享上下文与工作底稿联动 |
 | 📦已归档 | [`consol-note-node-refresh-and-formula-orchestration`](_archive/25-2026-10-06-playwright-verified/consol-note-node-refresh-and-formula-orchestration/requirements.md) ⧉note | 28/28 | 需求文档：合并附注节点级自动刷新与公式编排 |
 | 📦已归档 | [`consol-note-refresh-multi-header-fix`](_archive/24-consol-note-and-key-isolation/consol-note-refresh-multi-header-fix/requirements.md) ⧉note | 4/4 | 完善合并附注刷新对多级表头的列定位 |
@@ -1159,7 +1159,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-platform"></a>
-## 平台基建 / 性能 / 治理 / 发布（172 个）
+## 平台基建 / 性能 / 治理 / 发布（173 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1200,6 +1200,7 @@
 | 📦已归档 | [`259-page-load-recovery-overdue-new-window`](_archive/259-page-load-recovery-overdue-new-window/requirements.md) | 8/8 | 需求：页面加载失败自动恢复、逾期底稿口径与跳转、新窗口编辑底稿 |
 | 📦已归档 | [`260-page-4xx-and-open-without-write`](_archive/260-page-4xx-and-open-without-write/requirements.md) ⧉writeback | 25/25 | 需求：底稿页面接口报错修复、打开底稿不写库 |
 | 📦已归档 | [`269-workpaper-sync-manifest-guard-closure`](_archive/269-workpaper-sync-manifest-guard-closure/requirements.md) ⧉platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
+| 📦已归档 | [`270-consistency-gate-generation-migration`](_archive/270-consistency-gate-generation-migration/requirements.md) | 13/13 | 一致性门禁瘦身 · 需求 |
 | 📦已归档 | [`38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse`](_archive/38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse/requirements.md) | 29/29 | M2 / M3 / M4 / M7 / M10 —— SHEET_MAP 错位与粒度折叠收口 · 需求 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`52-m7-m9-service-modules-and-lazy-import-guard`](_archive/52-m7-m9-service-modules-and-lazy-import-guard/requirements.md) | 10/10 | 需求：M7 / M9 缺失 service 补齐 + lazy import 守卫不再跳过缺失模块 |

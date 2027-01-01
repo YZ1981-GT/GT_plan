@@ -1,6 +1,7 @@
 """一致性门禁分支清单双射守卫。
 
-任务 37 — AST 守卫验证 _branches.BRANCHES 与 _impl.py 出口一一对应。
+任务 37 — AST 守卫验证 _branches.BRANCHES 与 _impl.py（及伴生模块）出口一一对应。
+spec consistency-gate-generation-migration 任务 0：扫描范围扩展到 _*_triangle.py + _e1_cfs.py。
 """
 from __future__ import annotations
 
@@ -13,24 +14,45 @@ _GATE_PKG = Path(__file__).resolve().parents[2] / "app" / "services" / "consiste
 _IMPL = _GATE_PKG / "_impl.py"
 _BRANCHES = _GATE_PKG / "_branches.py"
 
+# A 代三角勾稽伴生模块（搬迁后 branch_id 字面量会在这些文件里）
+_TRIANGLE_COMPANIONS = [
+    _GATE_PKG / f"_{c}_triangle.py"
+    for c in ("f", "g", "h", "i", "j", "k", "l", "m", "n")
+] + [_GATE_PKG / "_e1_cfs.py"]
+
 
 def _parse(path: Path) -> ast.Module:
     return ast.parse(path.read_text("utf-8"), str(path))
 
 
+def _extract_branch_id_calls(tree: ast.Module) -> set[str]:
+    """从 AST 树中提取 _not_executed / _not_applicable 的 branch_id 字面量。"""
+    ids: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id in ("_not_executed", "_not_applicable"):
+                for kw in node.keywords:
+                    if kw.arg == "branch_id" and isinstance(kw.value, ast.Constant):
+                        ids.add(kw.value.value)
+    return ids
+
+
 def _extract_impl_branch_ids() -> set[str]:
-    """从 _impl.py AST 提取所有分支 ID。
+    """从 _impl.py 及其伴生模块 AST 提取所有分支 ID。
 
     规则（ADR-FHIC-14 第 4 点）：
-    - @_guarded("check_id") → "{check_id}.exception"
-    - _not_executed(..., branch_id="xxx") → "xxx"
-    - _not_applicable(..., branch_id="xxx") → "xxx"
+    - @_guarded("check_id") in _impl.py → "{check_id}.exception"
+    - _not_executed(..., branch_id="xxx") in _impl.py or companion → "xxx"
+    - _not_applicable(..., branch_id="xxx") in _impl.py or companion → "xxx"
+
+    spec consistency-gate-generation-migration 任务 0：搬迁后 @_guarded 留在
+    _impl.py，但 _not_executed/_not_applicable 调用可能在伴生 _*_triangle.py / _e1_cfs.py 中。
     """
     tree = _parse(_IMPL)
     ids: set[str] = set()
 
+    # @_guarded → exception 分支（只在 _impl.py）
     for node in ast.walk(tree):
-        # @_guarded → exception 分支
         if isinstance(node, ast.AsyncFunctionDef):
             for d in node.decorator_list:
                 if (
@@ -42,12 +64,12 @@ def _extract_impl_branch_ids() -> set[str]:
                 ):
                     ids.add(d.args[0].value + ".exception")
 
-        # _not_executed / _not_applicable → branch_id 参数
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-            if node.func.id in ("_not_executed", "_not_applicable"):
-                for kw in node.keywords:
-                    if kw.arg == "branch_id" and isinstance(kw.value, ast.Constant):
-                        ids.add(kw.value.value)
+    # _not_executed / _not_applicable（_impl.py + 伴生模块）
+    ids |= _extract_branch_id_calls(tree)
+
+    for companion in _TRIANGLE_COMPANIONS:
+        if companion.exists():
+            ids |= _extract_branch_id_calls(_parse(companion))
 
     return ids
 
@@ -77,33 +99,38 @@ class TestBranchBijection:
         )
 
     def test_branch_ids_are_string_literals(self):
-        """branch_id 实参与 @_guarded 实参必须是字符串字面量"""
-        tree = _parse(_IMPL)
+        """branch_id 实参与 @_guarded 实参必须是字符串字面量（_impl.py + 伴生模块）"""
         violations = []
 
-        for node in ast.walk(tree):
-            # @_guarded 参数
-            if isinstance(node, ast.AsyncFunctionDef):
-                for d in node.decorator_list:
-                    if (
-                        isinstance(d, ast.Call)
-                        and isinstance(d.func, ast.Name)
-                        and d.func.id == "_guarded"
-                    ):
-                        if not d.args or not isinstance(d.args[0], ast.Constant):
-                            violations.append(
-                                f"@_guarded 非字面量参数: {node.name}:{d.lineno}"
-                            )
-
-            # _not_executed / _not_applicable 的 branch_id
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-                if node.func.id in ("_not_executed", "_not_applicable"):
-                    for kw in node.keywords:
-                        if kw.arg == "branch_id":
-                            if not isinstance(kw.value, ast.Constant):
+        def _check_tree(tree: ast.Module, label: str) -> None:
+            for node in ast.walk(tree):
+                # @_guarded 参数（只在 _impl.py）
+                if isinstance(node, ast.AsyncFunctionDef):
+                    for d in node.decorator_list:
+                        if (
+                            isinstance(d, ast.Call)
+                            and isinstance(d.func, ast.Name)
+                            and d.func.id == "_guarded"
+                        ):
+                            if not d.args or not isinstance(d.args[0], ast.Constant):
                                 violations.append(
-                                    f"{node.func.id} branch_id 非字面量: L{node.lineno}"
+                                    f"@_guarded 非字面量参数: {label}:{node.name}:{d.lineno}"
                                 )
+
+                # _not_executed / _not_applicable 的 branch_id
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                    if node.func.id in ("_not_executed", "_not_applicable"):
+                        for kw in node.keywords:
+                            if kw.arg == "branch_id":
+                                if not isinstance(kw.value, ast.Constant):
+                                    violations.append(
+                                        f"{node.func.id} branch_id 非字面量: {label}:L{node.lineno}"
+                                    )
+
+        _check_tree(_parse(_IMPL), "_impl.py")
+        for companion in _TRIANGLE_COMPANIONS:
+            if companion.exists():
+                _check_tree(_parse(companion), companion.name)
 
         assert violations == [], f"非字面量分支 ID: {violations}"
 

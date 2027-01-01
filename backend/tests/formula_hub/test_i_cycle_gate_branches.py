@@ -448,8 +448,10 @@ class TestImplMethodRegistered:
             return None
 
         gate = _impl.ConsistencyGate(_NoDataDb())
-        gate._get_wp_parsed_data = _none
-        items = await gate.check_i_cycle_triangle_reconciliation("pid", 2025)
+        # get_wp_parsed_data 已改为模块级函数，mock 它而非实例方法
+        import unittest.mock as _um
+        with _um.patch("app.services.consistency_gate._i_triangle.get_wp_parsed_data", _none):
+            items = await gate.check_i_cycle_triangle_reconciliation("pid", 2025)
         assert len(items) == 2
         produced = {it.branch_id for it in items}
         assert produced == {"i_cycle_triangle_reconciliation.1.missing",

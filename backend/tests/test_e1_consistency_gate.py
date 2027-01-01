@@ -159,13 +159,14 @@ def test_check_e1_cfs_method_exists():
 
 
 def test_check_e1_cfs_helper_methods_exist():
-    """E1↔CFS 5 个辅助 helper 方法已注册"""
+    """E1↔CFS 6 个辅助 helper 函数已在 _helpers 模块导出"""
+    from app.services.consistency_gate import _helpers
     for name in (
-        "_get_dynamic_tolerance",
-        "_get_e1_audited_amount",
-        "_get_cfs_ending_cash",
-        "_get_cfs_net_change",
-        "_get_e1_period_change",
-        "_get_tb_cash_total",
+        "get_dynamic_tolerance",
+        "get_e1_audited_amount",
+        "get_cfs_ending_cash",
+        "get_cfs_net_change",
+        "get_e1_period_change",
+        "get_tb_cash_total",
     ):
-        assert hasattr(ConsistencyGate, name), f"missing helper: {name}"
+        assert hasattr(_helpers, name), f"missing helper function: {name}"
