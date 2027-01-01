@@ -117,7 +117,7 @@ describe('项目总览刷新', () => {
         ElButton: { template: '<button><slot /></button>' },
       } },
     })
-    expect(wrapper.text()).toContain('通过 22 / 失败 2 / 未执行 56')
+    expect(wrapper.text()).toContain('已执行 24（通过 22 / 失败 2） / 未执行 55 / 不可用 1')
     expect(wrapper.text()).toContain('不适用 2')
     // 失败与出错逐条显示（未执行不进列表）
     expect(wrapper.text()).toContain('K1 坏账与试算表')
@@ -170,7 +170,7 @@ describe('项目总览刷新', () => {
         ElButton: { template: '<button><slot /></button>' },
       } },
     })
-    expect(wrapper.text()).toContain('通过 5 / 失败 0 / 未执行 0')
+    expect(wrapper.text()).toContain('已执行 5（通过 5 / 失败 0） / 未执行 0 / 不可用 0')
     // 旧形态的 ✅ / ⚠️ emoji 不再出现
     expect(wrapper.text()).not.toContain('✅')
     expect(wrapper.text()).not.toContain('⚠️')
