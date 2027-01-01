@@ -7,7 +7,7 @@ import type { CClassTrimPlan, CClassTrimPreview, CClassTrimProgramRow, CClassTri
 import {
   accountCounts, accountsOf, applyResultText, changeCounts, initialSelection, isDefault, previewSummaryLines,
   requestKeys, resetToDefault, riskyTrimLines, setTrim, statusText, trimmedElsewhere, willTrim,
-  filterCycles, sheetsMatching, allZeroAccounts, hintRestoreItems, restoreByHints,
+  filterCycles, sheetsMatching, allZeroAccounts, hintRestoreItems, restoreByHints, trimImpactSummary,
 } from '../cClassTrimSelection'
 
 const sheet = (key: string, over: Partial<CClassTrimSheet> = {}): CClassTrimSheet => ({
@@ -227,5 +227,35 @@ describe('按项目数据的建议（spec trim-refresh-sampling-defect-closure R
     accountsOf(plan)[0].all_zero = true
     accountsOf(plan)[1].all_zero = null
     expect(allZeroAccounts(plan).map((a) => a.code)).toEqual(['D4'])
+  })
+})
+
+
+describe('trimImpactSummary', () => {
+  it('全部默认裁剪时正确计数科目和表', () => {
+    const plan = makePlan()
+    const selected = initialSelection(plan)
+    const impact = trimImpactSummary(plan, selected)
+    // D4: 审定表锁定保留、D4-6 未勾、D4-22A 子程序表随组、D4-22/D4-23 已勾、D4-9 其他原因已裁
+    // 可判定的非锁定表：D4-6(保留) D4-22(裁) D4-23(裁) = 3 张，裁了 2 张 ⇒ 没有全裁 ⇒ D4 不算整科目裁掉
+    // K8: 无 sheet，只有 program_rows ⇒ 不算
+    expect(impact.accountsTotal).toBe(2)
+    expect(impact.accountsTrimmed).toBe(0) // 没有科目被整科目裁掉
+    expect(impact.sheetsTotal).toBeGreaterThan(0)
+  })
+
+  it('手动全裁一个科目的所有表后科目计数正确', () => {
+    const plan = makePlan()
+    // D4 可改的表：D4-6、D4-22、D4-23（D4-1 锁定、D4-22A 子程序表随组、D4-9 其他原因已裁）
+    const selected = new Set(['D4-6', 'D4-22', 'D4-23', 'K8A#6'])
+    const impact = trimImpactSummary(plan, selected)
+    // D4: 可判定 = D4-6(裁) + D4-22(裁) + D4-23(裁) + D4-9(其他原因已裁=trimmedElsewhere) = 4
+    // 全裁 ⇒ D4 算整科目裁掉
+    expect(impact.accountsTrimmed).toBe(1)
+  })
+
+  it('空 plan 返回全零', () => {
+    const impact = trimImpactSummary(null, new Set())
+    expect(impact).toEqual({ accountsTrimmed: 0, accountsTotal: 0, sheetsTrimmed: 0, sheetsTotal: 0 })
   })
 })

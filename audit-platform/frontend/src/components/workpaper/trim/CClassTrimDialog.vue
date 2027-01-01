@@ -147,6 +147,9 @@
         <p class="gt-cct__muted" data-testid="cct-changes">
           相对当前：将新裁 {{ changes.trim }} 项、恢复 {{ changes.restore }} 项（执行前会先预览）
         </p>
+        <p class="gt-cct__muted" data-testid="cct-impact">
+          执行后预计：{{ impact.accountsTotal - impact.accountsTrimmed }} 个科目需做（裁掉 {{ impact.accountsTrimmed }} 个），共保留 {{ impact.sheetsTotal - impact.sheetsTrimmed }} 张表
+        </p>
       </template>
     </div>
 
@@ -176,7 +179,7 @@ import { CYCLE_LABELS } from '@/components/workpaper/generation/generationPlanMo
 import {
   accountCounts, accountsOf, applyResultText, changeCounts, initialSelection, isDefault, previewSummaryLines,
   requestKeys, resetToDefault, riskyTrimLines, setTrim, statusText, trimmedElsewhere, willTrim, type CClassTrimItem,
-  filterCycles, sheetsMatching, allZeroAccounts, hintRestoreItems, restoreByHints,
+  filterCycles, sheetsMatching, allZeroAccounts, hintRestoreItems, restoreByHints, trimImpactSummary,
 } from '@/components/workpaper/composables/cClassTrimSelection'
 import {
   confirmTrimRecycle, describeRecycleResult, trimApplyConflictMessage,
@@ -235,6 +238,7 @@ const appliedAt = computed(() => {
   const at = plan.value?.applied.last_applied_at
   return at ? new Date(at).toLocaleString('zh-CN', { hour12: false }) : ''
 })
+const impact = computed(() => trimImpactSummary(plan.value, selected.value))
 
 async function load(keepSelection = false): Promise<void> {
   const mine = ++loadSeq

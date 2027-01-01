@@ -190,3 +190,25 @@ export function filterCycles(
     .map((c) => ({ ...c, accounts: c.accounts.filter(matches) }))
     .filter((c) => c.accounts.length > 0)
 }
+
+
+/** 裁剪效果预览：执行后将整科目裁掉的科目数（所有可判定的非锁定表全勾选 = 整科目裁掉）。 */
+export function trimImpactSummary(plan: CClassTrimPlan | null | undefined, selected: ReadonlySet<string>): {
+  accountsTrimmed: number
+  accountsTotal: number
+  sheetsTrimmed: number
+  sheetsTotal: number
+} {
+  const accs = accountsOf(plan)
+  let accountsTrimmed = 0
+  let sheetsTrimmed = 0
+  let sheetsTotal = 0
+  for (const acc of accs) {
+    const trimmable = acc.sheets.filter((s) => !s.locked || trimmedElsewhere(s))
+    sheetsTotal += acc.sheets.length
+    const trimCount = trimmable.filter((s) => willTrim(s, selected)).length
+    sheetsTrimmed += trimCount
+    if (trimmable.length > 0 && trimCount === trimmable.length) accountsTrimmed += 1
+  }
+  return { accountsTrimmed, accountsTotal: accs.length, sheetsTrimmed, sheetsTotal }
+}
