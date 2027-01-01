@@ -466,6 +466,19 @@ class AdjustmentSyncService:
             for row in r.fetchall():
                 name_map.setdefault(row.account_name, []).append(row.account_code)
 
+        # 与手工录入（AdjustmentService._validate_account_codes）同口径：项目建账后平台标准表新增的科目
+        # （如 1481 持有待售资产）项目 account_chart 里没有，也按平台静态标准科目表认
+        from app.services.account_chart_service import standard_chart_entries
+
+        static_names: dict[str, list[str]] = {}
+        for entry in standard_chart_entries():
+            static_code = str(entry.get("code") or "")
+            if not static_code:
+                continue
+            if static_code in provided_codes:
+                valid_codes.add(static_code)
+            static_names.setdefault(str(entry.get("name") or ""), []).append(static_code)
+
         resolved: list[str] = []
         unresolved: list[str] = []
         for li in line_items:
@@ -474,8 +487,8 @@ class AdjustmentSyncService:
             if code and code in valid_codes:
                 resolved.append(code)
                 continue
-            # name 唯一匹配
-            candidates = name_map.get(name, [])
+            # name 唯一匹配（项目标准科目优先，项目里没有这个名称时再查平台静态标准科目表）
+            candidates = name_map.get(name) or static_names.get(name, [])
             if name and len(candidates) == 1:
                 resolved.append(candidates[0])
                 continue

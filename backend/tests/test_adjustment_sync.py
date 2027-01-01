@@ -302,3 +302,43 @@ async def test_account_resolution_unresolved(db_session, pid):
         await svc.sync_from_workpaper(pid, req, _USER_ID)
     assert ei.value.code == "UNRESOLVED_ACCOUNTS"
     assert "不存在的科目" in (ei.value.detail or {}).get("unresolved", [])
+
+
+# ─── 科目解析：项目科目表里没有、平台标准科目表里有（建账后平台新增的科目，如 K6 的 1481）──────
+@pytest.mark.asyncio
+@pytest.mark.parametrize("line", [
+    {"standard_account_code": "1481", "account_name": "持有待售资产"},  # 按编码
+    {"account_name": "持有待售资产"},                                  # 只给名称
+])
+async def test_account_resolution_static_standard_chart(db_session, pid, line):
+    """与手工录入 _validate_account_codes 同口径：项目 account_chart 没有 1481 也能同步（重药安徽 K6 实测曾 400）。"""
+    svc = AdjustmentSyncService(db_session)
+    req = AdjustmentSyncRequest(
+        year=2025, wp_id=_WP_ID, item_id="K6-3-adj-entries", source_wp_code="K6",
+        description="持有待售", adjustment_type=AdjustmentType.aje,
+        line_items=[
+            {**line, "debit_amount": Decimal("100"), "credit_amount": Decimal("0")},
+            {"standard_account_code": "1001", "account_name": "库存现金",
+             "debit_amount": Decimal("0"), "credit_amount": Decimal("100")},
+        ],
+    )
+    res = await svc.sync_from_workpaper(pid, req, _USER_ID)
+    assert [li.standard_account_code for li in res.line_items] == ["1481", "1001"]
+
+
+@pytest.mark.asyncio
+async def test_account_resolution_unknown_code_still_unresolved(db_session, pid):
+    """平台标准表也没有的编码仍然拒绝，不因放宽而造科目。"""
+    svc = AdjustmentSyncService(db_session)
+    req = AdjustmentSyncRequest(
+        year=2025, wp_id=_WP_ID, item_id="K6-3-adj-entries", source_wp_code="K6",
+        description="未知编码", adjustment_type=AdjustmentType.aje,
+        line_items=[
+            {"standard_account_code": "9999", "debit_amount": Decimal("100"), "credit_amount": Decimal("0")},
+            {"standard_account_code": "1001", "debit_amount": Decimal("0"), "credit_amount": Decimal("100")},
+        ],
+    )
+    with pytest.raises(AdjustmentSyncError) as ei:
+        await svc.sync_from_workpaper(pid, req, _USER_ID)
+    assert ei.value.code == "UNRESOLVED_ACCOUNTS"
+    assert "9999" in (ei.value.detail or {}).get("unresolved", [])
