@@ -406,6 +406,20 @@ def _sections(body) -> list[tuple[Any, Any, list[Any]]]:
     return out
 
 
+#: 块标记、表位 / 正文位占位段：导出收尾都会清掉（``remove_section_markers`` / 残留占位防御网）；``{{seq}}`` 会填成编号，不在此列
+_MARKER_ONLY_RE = re.compile(r"^(?:##/?SECTION:.*##|##STYLE_REF:.*##|\{\{(?:section|table):[^}]*\}\})$")
+
+
+def _deliverable_content(el) -> bool:
+    """分节在交付件里还有没有内容：块标记段不算（spec note-word-template-fidelity R7）。
+
+    原先把块标记当可见内容 ⇒ 第五章横向节只剩一个 ``##/SECTION##`` 标记时不并，收尾清掉标记后成了空白横向页（7/7 项目）。
+    """
+    if el.tag == _W_P and _MARKER_ONLY_RE.match(_text(el)) and el.find(".//" + qn("w:drawing")) is None:
+        return False
+    return _visible(el)
+
+
 def _visible(el) -> bool:
     if el.tag == _W_TBL:
         return True
@@ -461,7 +475,7 @@ def collapse_empty_sections(doc) -> int:
     while True:
         secs = _sections(body)
         hit = next((i for i, (end, sp, content) in enumerate(secs[:-1])
-                    if end.tag == _W_P and not any(_visible(e) for e in content)), None)
+                    if end.tag == _W_P and not any(_deliverable_content(e) for e in content)), None)
         if hit is None:
             return merged
         end, sp, _content = secs[hit]
@@ -502,6 +516,8 @@ class DeliveryReport:
     empty_chapters: list[str] = field(default_factory=list)
     dangling_refs: list[str] = field(default_factory=list)
     boilerplate_pending: list[str] = field(default_factory=list)
+    #: 列与附注模板不同、按平台表结构导出的表（spec note-word-template-fidelity R4.3）
+    platform_layout_tables: list[str] = field(default_factory=list)
     tables_rendered: int = 0
     extra_tables: int = 0
 
@@ -520,6 +536,8 @@ class DeliveryReport:
             out.append(f"以下章节报表余额为 0 且没有表格数据，未导出：{_head(self.fs_zero_dropped)}。")
         if self.selected_not_exported:
             out.append(f"以下已勾选章节没有可出具的内容，未导出：{_head(self.selected_not_exported)}。")
+        if self.platform_layout_tables:
+            out.append(f"以下表格的列与附注模板不同，按平台表结构导出：{_head(self.platform_layout_tables)}。")
         if self.unplaced:
             out.append(f"以下章节库内有内容，但附注模板里没有对应位置，未导出：{_head(self.unplaced)}。")
         if self.chapter_text_unplaced:

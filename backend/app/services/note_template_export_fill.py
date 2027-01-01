@@ -235,6 +235,7 @@ def fill_template_blocks(
             report.placeholder_sections.append(_label(note, region))
         report.tables_rendered += rebuilt.stats.tables_rendered
         report.extra_tables += rebuilt.stats.extra_tables
+        report.platform_layout_tables.extend(f"{_label(note, region)}「{n}」" for n in rebuilt.stats.platform_layout)
         if region is not None and region.order in numbers:
             for c in (region.code, getattr(note, "note_section", None)):
                 if c:

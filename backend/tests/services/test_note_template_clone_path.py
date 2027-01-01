@@ -193,12 +193,15 @@ def test_prototype_same_name_row_is_reused():
     assert tl._row_cells(data)[0][2].find(f"{W}tcPr/{W}shd") is not None  # 克隆了「合计」原型行
 
 
-def test_prototype_falls_back_to_total_then_first():
-    """库内行名在样例表里找不到：先取合计 / 小计 / 总计原型行，否则首行。"""
+def test_prototype_unmatched_label_uses_plain_row_not_total():
+    """库内行名在样例表里找不到：用非合计的样例行，不用「合计」行。
+
+    原先先取合计行（本用例旧名 ``test_prototype_falls_back_to_total_then_first``）⇒ 真实导出里前五名、坏账准备
+    变动等表每行加粗、上下框线、金额蓝色（spec note-word-template-fidelity R1，1443 行中 269 行）。
+    """
     doc = Document()
-    # 原型行首列：空、合计、x（无「银行存款」）
+    # 原型行首列：货币资金、合计、其他（无「银行存款」）
     sample = _flat_sample(doc, ["项目", "金额"], data_rows=3)
-    # 标记「合计」原型
     total_proto = next(tr for tr in sample.findall(qn("w:tr")) if _text(tl._row_cells(tr)[0][2]) == "合计")
     shd = OxmlElement("w:shd"); shd.set(qn("w:fill"), "AAAAAA")
     tl._row_cells(total_proto)[0][2].get_or_add_tcPr().append(shd)
@@ -206,7 +209,7 @@ def test_prototype_falls_back_to_total_then_first():
     out = tl.render_cloned_table(sample, lib, header_rows=1)
     data = _tr(out)[1]
     assert _text(tl._row_cells(data)[0][2]) == "银行存款"
-    assert tl._row_cells(data)[0][2].find(f"{W}tcPr/{W}shd") is not None  # 回退取了「合计」原型
+    assert tl._row_cells(data)[0][2].find(f"{W}tcPr/{W}shd") is None  # 没有取「合计」原型
 
 
 # ── 金额格式与列宽继承 ─────────────────────────────────────────────────────────

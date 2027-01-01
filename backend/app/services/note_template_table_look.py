@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import re
 import unicodedata
+from dataclasses import dataclass
 from typing import Any
 
 from docx.oxml import OxmlElement
@@ -22,6 +23,7 @@ from app.services.note_template_docx_base import (
 
 __all__ = [
     "apply_template_table_look",
+    "plan_row_prototypes",
     "render_cloned_table",
     "sample_leaf_columns",
     "lib_leaf_columns",
@@ -283,6 +285,7 @@ def _set_cell_text(tc, text: str, *, right: bool) -> None:
     if proto_rpr is not None:
         run.append(proto_rpr)
     _normalize_run_fonts(run.get_or_add_rPr())
+    _strip_annotation(run.get_or_add_rPr())
     t = OxmlElement("w:t")
     t.text = text
     t.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
@@ -290,19 +293,128 @@ def _set_cell_text(tc, text: str, *, right: bool) -> None:
     first.append(run)
 
 
-def _pick_prototype(data_rows: list[Any], label: str) -> Any:
-    """原型行三级选择：同名行 → 合计 / 小计 / 总计行 → 首个数据行。"""
-    key = _norm_label(label)
-    if key:
-        for tr in data_rows:
-            cells = _row_cells(tr)
-            if cells and _norm_label(_text(cells[0][2])) == key:
-                return tr
-    for tr in data_rows:
+def _strip_annotation(rpr) -> None:
+    """样例表用蓝 / 红字、突出显示写示例数与提示（合计行的「--」是蓝色）；交付件数据行一律不带。"""
+    for tag in ("w:color", "w:highlight"):
+        for el in rpr.findall(qn(tag)):
+            rpr.remove(el)
+
+
+# ── 数据行样板（spec note-word-template-fidelity R1） ─────────────────────────
+
+
+@dataclass(frozen=True)
+class RowChoice:
+    """库内一行用哪条样例行克隆，以及克隆后要去掉的单元格上 / 下框线与加粗。"""
+
+    tr: Any
+    strip_top: bool = False
+    strip_bottom: bool = False
+    debold: bool = False
+
+
+def _is_total(label: str) -> bool:
+    return bool(_TOTAL_RE.match(label or ""))
+
+
+def _has_rule(tr, side: str) -> bool:
+    """行内有单元格画了该侧框线（``w:tcBorders/w:top|w:bottom``，不是 nil / none）。"""
+    for tc in tr.findall(qn("w:tc")):
+        el = tc.find(f"{qn('w:tcPr')}/{qn('w:tcBorders')}/{qn('w:' + side)}")
+        if el is not None and (el.get(qn("w:val")) or "") not in ("nil", "none"):
+            return True
+    return False
+
+
+def _is_bold(tr) -> bool:
+    """行内文字 run 加粗（段落标记的 rPr 不显示文字，不算）。"""
+    for r in tr.iter(qn("w:r")):
+        b = r.find(f"{qn('w:rPr')}/{qn('w:b')}")
+        if b is not None and (b.get(qn("w:val")) or "true") not in ("0", "false"):
+            return True
+    return False
+
+
+def plan_row_prototypes(data_proto: list[Any], labels: list[str]) -> list[RowChoice]:
+    """为库内各行选样例行（整张表一次规划）。
+
+    - 同名行：从上次对上的位置往后找（同名行在分组表里出现多次时依次对位），往后没有再从头找；
+    - 合计 / 小计 / 总计且无同名行：同类合计行优先，否则第一条合计类行；
+    - 其余为「普通行」，按相邻成段：段首用第一条非合计样例行、段末用最后一条、中间用无上下框线且不加粗的那条；
+      只有表内第一行保留上框线，只有紧挨合计行（或表尾）的段末保留下框线（样例表每行都画框线时照样例保留）；
+    - 样例表没有非合计行：照首条数据行克隆并去掉加粗。
+    原先对不上行名就用合计行 ⇒ 前五名、坏账准备变动等表每行加粗、上下框线、金额蓝色。
+    """
+    tpl = []
+    for tr in data_proto:
         cells = _row_cells(tr)
-        if cells and _TOTAL_RE.match(_norm_label(_text(cells[0][2]))):
-            return tr
-    return data_rows[0]
+        tpl.append((tr, _norm_label(_text(cells[0][2])) if cells else ""))
+    totals = [j for j, (_tr, lab) in enumerate(tpl) if _is_total(lab)]
+    plain = [j for j, (_tr, lab) in enumerate(tpl) if not _is_total(lab)]
+    neutral = next((j for j in plain if not _has_rule(tpl[j][0], "top") and not _has_rule(tpl[j][0], "bottom")
+                    and not _is_bold(tpl[j][0])), None)
+    grid = {side: len(plain) >= 2 and all(_has_rule(tpl[j][0], side) for j in plain) for side in ("top", "bottom")}
+    keys = [_norm_label(x) for x in labels]
+    kinds: list[tuple[str, int]] = []
+    cursor = 0
+    for key in keys:
+        hit = None
+        if key:
+            hit = next((j for j in range(cursor, len(tpl)) if tpl[j][1] == key), None)
+            if hit is not None:
+                cursor = hit + 1
+            else:
+                hit = next((j for j in range(len(tpl)) if tpl[j][1] == key), None)
+        if hit is not None:
+            kinds.append(("same", hit))
+        elif _is_total(key) and totals:
+            kinds.append(("total", next((j for j in totals if tpl[j][1][:1] == key[:1]), totals[0])))
+        else:
+            kinds.append(("plain", -1))
+    out: list[RowChoice] = []
+    i = 0
+    while i < len(keys):
+        kind, j = kinds[i]
+        if kind != "plain":
+            out.append(RowChoice(tpl[j][0]))
+            i += 1
+            continue
+        end = i
+        while end + 1 < len(keys) and kinds[end + 1][0] == "plain":
+            end += 1
+        before_total = end + 1 >= len(keys) or _is_total(keys[end + 1])
+        for k in range(i, end + 1):
+            if plain:
+                pick = plain[0] if k == i else plain[-1] if k == end else (neutral if neutral is not None else plain[0])
+            else:
+                pick = 0
+            out.append(RowChoice(
+                tpl[pick][0],
+                strip_top=k != 0 and not grid["top"],
+                strip_bottom=not (k == end and before_total) and not grid["bottom"],
+                debold=not plain,
+            ))
+        i = end + 1
+    return out
+
+
+def _apply_row_choice(tr, choice: RowChoice) -> None:
+    """克隆出的行按规划去掉单元格上 / 下框线与加粗（写值之后调用，加粗随样板 run 属性复制过来）。"""
+    if choice.strip_top or choice.strip_bottom:
+        for tc in tr.findall(qn("w:tc")):
+            borders = tc.find(f"{qn('w:tcPr')}/{qn('w:tcBorders')}")
+            if borders is None:
+                continue
+            for side, flag in (("w:top", choice.strip_top), ("w:bottom", choice.strip_bottom)):
+                if flag:
+                    for el in borders.findall(qn(side)):
+                        borders.remove(el)
+            if len(borders) == 0:
+                borders.getparent().remove(borders)
+    if choice.debold:
+        for tag in ("w:b", "w:bCs"):
+            for el in list(tr.iter(qn(tag))):
+                el.getparent().remove(el)
 
 
 def render_cloned_table(
@@ -313,11 +425,16 @@ def render_cloned_table(
     unit_region=None,
     column_kinds: list[str] | None = None,
     column_ratio_scales: list[str | None] | None = None,
+    plan=None,
 ):
-    """克隆路径（design §2.4）：列数一致时深拷贝样例表、保留表头合并、按行标签选原型行逐行克隆写值。
+    """克隆路径（design §2.4）：深拷贝样例表、保留表头合并、按行标签选原型行逐行克隆写值。
 
-    返回填好值的新 ``w:tbl`` 元素；样例表缺失 / 无表头 / 无数据行、或叶子列数与库内表不一致时返回 ``None``
+    返回填好值的新 ``w:tbl`` 元素；样例表缺失 / 无表头 / 无数据行、或库内列对不上样例表时返回 ``None``
     （调用方回退到 ``_render_table`` + ``apply_template_table_look``）。
+
+    取列顺序按 ``plan``（``note_template_column_plan.plan_columns``；不传时现算，spec note-word-template-fidelity R3）：
+    列数相同且含义一一对上时按含义重排，列数不同时库内有数的列都对上才克隆（模板独有列留空）；数据行样板见
+    ``plan_row_prototypes``。
 
     - 保留表头行（``w:tblHeader`` 标记的前导行，含表头合并单元格 ``gridSpan`` / ``vMerge``），只读不改；
     - 数据行按库内行数克隆原型行，首列写 label、其余列按 ``fmt_amount_gt`` 右对齐千分位（0 与空留白）；
@@ -345,7 +462,13 @@ def render_cloned_table(
     if not rows:
         return None
     valid = _valid_indices(table_data)
-    if not valid or sample_leaf_columns(sample) != len(valid):
+    if not valid:
+        return None
+    if plan is None:
+        from app.services.note_template_column_plan import plan_columns
+
+        plan = plan_columns(sample, table_data)
+    if not plan.usable or len(plan.order) != sample_leaf_columns(sample):
         return None
 
     def _kind_at(idx: int) -> str:
@@ -367,23 +490,27 @@ def render_cloned_table(
     if not header_tr or not data_proto:
         return None
 
-    # 组装：表头原样，数据行逐行克隆原型行；写完删掉所有原型数据行
+    # 组装：表头原样，数据行逐行克隆规划好的样例行；写完删掉所有原型数据行
     anchor = header_tr[-1]
     produced: list[Any] = []
-    for row in rows:
-        label = str(row.get("label", "") or "")
-        proto = _pick_prototype(data_proto, label)
-        clone = copy.deepcopy(proto)
+    labels = [str(row.get("label", "") or "") for row in rows]
+    for row, label, choice in zip(rows, labels, plan_row_prototypes(data_proto, labels)):
+        clone = copy.deepcopy(choice.tr)
         cells = _row_cells(clone)
         if cells:
             _set_cell_text(cells[0][2], label, right=False)
         values = _row_values(row, valid)
         for display_col, (_col, _span, tc) in enumerate(cells[1:]):
-            val = values[display_col] if display_col < len(values) else ""
-            kind = _kind_at(display_col)
+            src = plan.order[display_col + 1] if display_col + 1 < len(plan.order) else None
+            if src is None:  # 模板有、库内没有的列留空
+                _set_cell_text(tc, "", right=True)
+                continue
+            data_idx = src - 1
+            val = values[data_idx] if 0 <= data_idx < len(values) else ""
+            kind = _kind_at(data_idx)
             converted = _apply_region_policy(val, kind=kind, region=unit_region)
             if kind == "ratio":
-                text = _fmt_ratio(converted, _scale_at(display_col))
+                text = _fmt_ratio(converted, _scale_at(data_idx))
             else:
                 text = (
                     fmt_amount_gt(converted)
@@ -391,6 +518,7 @@ def render_cloned_table(
                     else str(converted)
                 )
             _set_cell_text(tc, text, right=True)
+        _apply_row_choice(clone, choice)
         anchor.addnext(clone)
         anchor = clone
         produced.append(clone)

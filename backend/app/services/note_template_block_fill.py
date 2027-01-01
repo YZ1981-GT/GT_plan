@@ -36,6 +36,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
 
+from app.services.note_template_column_plan import plan_columns, split_compound_header_paths
 from app.services.note_title_hint import split_title_hint
 from app.services.note_template_docx_base import (
     _CONT_RE,
@@ -122,6 +123,8 @@ __all__ = [
     "wrap_loose_regions",
 ]
 
+#: 以「续：」开头的表名 / 表题（「续：重要合营企业本期及上期经营成果」、模板续表表题「续：」）
+_LEAD_CONT_RE = re.compile(r"^\s*续\s*[:：]")
 _STYLE_REF_RE = re.compile(r"^##STYLE_REF:[^#]*##$")
 _SEQ_ONLY_RE = re.compile(r"^\{\{seq:[^}]+\}\}$")
 _TABLE_PH_RE = re.compile(r"^\{\{table:(.+?)(?::(\d+))?\}\}$")
@@ -144,6 +147,8 @@ class BlockRebuildStats:
     unmatched_slots: int = 0
     template_elements_removed: int = 0
     text_rendered: bool = False
+    #: 列与模板对不上、按平台表结构导出的表名（导出提醒，spec note-word-template-fidelity R4.3）
+    platform_layout: list[str] = field(default_factory=list)
 
 
 # ── 块结构 ───────────────────────────────────────────────────────────────────
@@ -158,6 +163,8 @@ class _Slot:
     caption: Any = None  # 表题段
     subheading: Any = None  # 所属子标题段
     keys: tuple[str, ...] = ()
+    #: 紧挨块标题、没有表题和子标题的首个表位：按块标题对上库内同名表（R6.2）
+    title_key: str = ""
 
 
 @dataclass
@@ -275,6 +282,15 @@ def _layout(block, names: dict[str, str]) -> _Layout:
                 if k:
                     keys.append(k)
         slot.keys = tuple(keys)
+    # 节外收进来的表（模板把块结束标记打在了末表之前，35/149 个节）没有 {{table}} 表位：接着已有序号依次编号（R6.1）
+    nxt = max((s.index for s in lay.slots if s.index is not None), default=-1) + 1
+    for slot in lay.slots:
+        if slot.index is None and slot.table is not None:
+            slot.index = nxt
+            nxt += 1
+    # 紧挨块标题的首个表位（没有表题、子标题）是本节主表：库内与块标题同名的表归它（R6.2，其他应收款汇总表）
+    if lay.slots and lay.title is not None and not lay.slots[0].keys and lay.slots[0].subheading is None:
+        lay.slots[0].title_key = _norm_key(_text(lay.title))
     return lay
 
 
@@ -311,6 +327,32 @@ def structure_titles(lay: _Layout) -> list[str]:
     return [t for t in out if t]
 
 
+def _is_cont_name(name: str) -> bool:
+    """库内续表：表名带「（续…）」，或以「续：」开头（「续：重要合营企业本期及上期经营成果」）。"""
+    return bool(_CONT_RE.search(name) or _LEAD_CONT_RE.match(name))
+
+
+def _continuation_slot(lay: _Layout, main: int, taken: set[int], key: str) -> _Slot | None:
+    """续表的表位（R2）：主表表位之后紧接着的未占用表位，表题是续表表题（「续：」「（续）」、或同名带续）；
+    否则取主表之后表名键命中、表题带「（续…）」的表位（原规则）。都没有返回 None（续表紧跟主表）。
+
+    真实模板「按坏账准备计提方法分类披露其他应收款项」的续表表题只有「续：」，原规则要求表名键命中表题 ⇒ 对不上，
+    续表被放进主表表位、用了主表表头（期初余额那张表头写的是「期末余额」）。
+    """
+    nxt = next((s for s in lay.slots if s.order > main and s.order not in taken), None)
+    if nxt is not None and nxt.caption is not None:
+        cap = _text(nxt.caption)
+        if _CONT_RE.search(cap) or _LEAD_CONT_RE.match(cap) or _norm_key(cap) == "续":
+            if (key and key in nxt.keys) or _norm_key(cap) in ("", "续"):
+                return nxt
+    return next(
+        (s for s in lay.slots
+         if s.order > main and s.order not in taken and key and key in s.keys
+         and s.caption is not None and _CONT_RE.search(_text(s.caption))),
+        None,
+    )
+
+
 def _match_tables(lay: _Layout, tables: list[tuple[int, dict]]) -> tuple[dict[int, list[dict]], list[dict]]:
     """库内表（原序号, 表）→ 表位：表名对表题 / 子标题 → 表位序号 N；续表跟主表。
 
@@ -320,17 +362,14 @@ def _match_tables(lay: _Layout, tables: list[tuple[int, dict]]) -> tuple[dict[in
     taken: set[int] = set()
     extras: list[dict] = []
     last_slot: int | None = None
+    # 块标题表位留给库内与块标题同名的表：其他应收款汇总表在库内排第 5，按序号兜底会先被别的表占走（R6.2）
+    names = {_norm_key(str(t.get("name") or "")) for _i, t in tables}
+    reserved = {s.order for s in lay.slots if s.title_key and s.title_key in names}
     for idx, t in tables:
         name = str(t.get("name") or "")
-        if (_CONT_RE.search(name) or t.get("continuation_of_index") is not None) and last_slot is not None:
-            # 续表：模板在主表之后有同名「（续）」表位 → 归该表位（沿用模板表题）；否则紧跟主表
+        if (_is_cont_name(name) or t.get("continuation_of_index") is not None) and last_slot is not None:
             key = _norm_key(name)
-            cont = next(
-                (s for s in lay.slots
-                 if s.order > last_slot and s.order not in taken and key and key in s.keys
-                 and s.caption is not None and _CONT_RE.search(_text(s.caption))),
-                None,
-            )
+            cont = _continuation_slot(lay, last_slot, taken, key)
             if cont is not None:
                 taken.add(cont.order)
                 assigned.setdefault(cont.order, []).append(t)
@@ -342,10 +381,13 @@ def _match_tables(lay: _Layout, tables: list[tuple[int, dict]]) -> tuple[dict[in
         hit = None
         if key:
             hit = next((s for s in lay.slots if s.order not in taken and key in s.keys), None)
+        if hit is None and key:
+            hit = next((s for s in lay.slots if s.order not in taken and s.title_key and s.title_key == key), None)
         if hit is None:
             # 按序号兜底只在不会张冠李戴时用：库内表没表名，或该表位没有表题 / 子标题（块标题下的主表）
             hit = next((s for s in lay.slots
-                        if s.order not in taken and s.index == idx and (not key or not s.keys)), None)
+                        if s.order not in taken and s.order not in reserved and s.index == idx
+                        and (not key or not s.keys)), None)
         if hit is None:
             extras.append(t)
             last_slot = None
@@ -579,10 +621,12 @@ def rebuild_block(
     assigned, extras = _match_tables(lay, [(i, t) for i, t, _e in indexed])
     proto = next((s.caption for s in lay.slots if s.caption is not None), None)
     first_sample = next((s.table for s in lay.slots if s.table is not None), None)
+    title_key = _norm_key(_text(lay.title)) if lay.title is not None else ""
     # 补的表题 → (所属表位带字面编号的子标题 / 表题, 它重排前的编号)：子标题重排后表题编号跟着改
     numbered_captions: list[tuple[Any, Any, int | None]] = []
 
-    def _render(tables: list[dict], sample, *, first_caption: bool, caption_proto, head=None) -> list[Any]:
+    def _render(tables: list[dict], sample, *, first_caption: bool, caption_proto, head=None,
+                report_layout: bool = True) -> list[Any]:
         """渲染若干表；第二张起（续表 / 期初表）、或 ``first_caption`` 时首张，按表名补表题（剔除编制指引）。
 
         克隆路径（design §2.4）：样例表叶子列数 = 库内表列数时，直接克隆样例表行写值（保留表头合并 / 列宽 /
@@ -591,6 +635,7 @@ def rebuild_block(
         out: list[Any] = []
         for t in tables:
             unit_region, column_kinds, column_ratio_scales = exporter._table_semantics(t)
+            plan = plan_columns(sample, t) if sample is not None else None
             cloned = (
                 render_cloned_table(
                     sample,
@@ -599,6 +644,7 @@ def rebuild_block(
                     unit_region=unit_region,
                     column_kinds=column_kinds,
                     column_ratio_scales=column_ratio_scales,
+                    plan=plan,
                 )
                 if sample is not None
                 else None
@@ -607,14 +653,20 @@ def rebuild_block(
                 els: list[Any] = [cloned]
                 st.tables_cloned += 1
             else:
-                els = _render_table_elements(doc, exporter, t)
+                # 按平台表结构导出（R4）：压缩的三级表头拆开画
+                shown = split_compound_header_paths(t) or t
+                els = _render_table_elements(doc, exporter, shown)
                 if not any(e.tag == _W_TBL for e in els):
                     continue
                 for e in els:
                     if e.tag == _W_TBL:
-                        apply_template_table_look(e, sample, header_rows=_header_rows(t))
+                        apply_template_table_look(e, sample, header_rows=_header_rows(shown))
+                # 额外表（模板没有这张表）本就按平台表结构出，不进「列与模板不同」提醒
+                if report_layout and plan is not None and plan.count_mismatch and not plan.usable:
+                    st.platform_layout.append(str(t.get("name") or "").strip() or "（未命名表）")
             name = str(t.get("name") or "").strip()
-            if name and (out or first_caption):
+            # 表名与块标题相同（「长期待摊费用」）不补表题：标题下不重复一行同名文字（R6.3）
+            if name and (out or first_caption) and not (title_key and _norm_key(name) == title_key):
                 cap = _caption_para(caption_text(name), caption_proto)
                 out.append(cap)
                 if head is not None:
@@ -633,7 +685,7 @@ def rebuild_block(
         if rendered:
             slot_out[slot.order] = rendered
     extra_out = _render([t for t in extras if id(t) not in empty_ids], first_sample,
-                        first_caption=True, caption_proto=proto)
+                        first_caption=True, caption_proto=proto, report_layout=False)
     st.extra_tables = sum(1 for e in extra_out if e.tag == _W_TBL)
     st.unmatched_slots = len(lay.slots) - len(slot_out)
 

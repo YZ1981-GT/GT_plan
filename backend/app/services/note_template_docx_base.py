@@ -228,22 +228,60 @@ def _set_literal_number(el, n: int) -> bool:
     return True
 
 
+def _ilvl(num_pr) -> int | None:
+    il = num_pr.find(qn("w:ilvl")) if num_pr is not None else None
+    try:
+        return int(il.get(qn("w:val"))) if il is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _style_num_level(styles: dict[str, Any], style_id: str | None, depth: int = 0) -> int | None:
+    if not style_id or depth > 10:
+        return None
+    st = styles.get(style_id)
+    if st is None:
+        return None
+    ppr = st.find(qn("w:pPr"))
+    np_ = ppr.find(qn("w:numPr")) if ppr is not None else None
+    if np_ is not None:
+        level = _ilvl(np_)
+        return 0 if level is None else level
+    based = st.find(qn("w:basedOn"))
+    return _style_num_level(styles, based.get(qn("w:val")) if based is not None else None, depth + 1)
+
+
+def _num_level(el, styles: dict[str, Any]) -> int | None:
+    """段落编号级别：显式 ``numPr/ilvl``，否则样式链上的 ``ilvl``；都没有返回 None。"""
+    ppr = el.find(qn("w:pPr"))
+    np_ = ppr.find(qn("w:numPr")) if ppr is not None else None
+    level = _ilvl(np_)
+    if level is not None:
+        return level
+    ps = ppr.find(qn("w:pStyle")) if ppr is not None else None
+    return _style_num_level(styles, ps.get(qn("w:val")) if ps is not None else None)
+
+
 def _transfer_restarts(seq: list[Any], alive, styles: dict[str, Any]) -> int:
     """编号重启（显式 numPr、numId≠0）所在段被删 → 转给其后首个保留的、靠样式编号的同级段。
 
-    ``seq``：同一编号序列里的段落（模板顺序）；``alive(el)``：是否保留。
+    ``seq``：同一编号序列里的段落（模板顺序）；``alive(el)``：是否保留。待转的重启按编号级别分开存、只转给同一级别：
+    块内子标题序列混着 4 级与 5 级标题，原先只存一个待转 ⇒ 被删 5 级标题的「①」重启转给了 4 级的「其他应收款项」，
+    交付件显示成「①其他应收款项」（spec note-word-template-fidelity R5，7/7 项目）。
     """
     moved = 0
-    pending = None
+    pending: dict[int | None, Any] = {}
     for el in seq:
         nid = _num_id(el)
-        holder = nid is not None and nid != "0"
-        if holder:
-            pending = None if alive(el) else el.find(qn("w:pPr")).find(qn("w:numPr"))
+        level = _num_level(el, styles)
+        if nid is not None and nid != "0":
+            if alive(el):
+                pending.pop(level, None)
+            else:
+                pending[level] = el.find(qn("w:pPr")).find(qn("w:numPr"))
             continue
         # 字面编号段（numId=0）不参与自动编号：跳过，重启留给其后首个自动编号段
-        if pending is not None and alive(el) and is_auto_numbered(el, styles):
-            _set_num_pr(el, pending)
+        if level in pending and alive(el) and is_auto_numbered(el, styles):
+            _set_num_pr(el, pending.pop(level))
             moved += 1
-            pending = None
     return moved

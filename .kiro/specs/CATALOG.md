@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **888** = 活跃 **16** + 已归档 **872**；
+> **统计**：全部 spec **889** = 活跃 **17** + 已归档 **872**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -17,7 +17,7 @@
 | 功能域 | spec 数 | 代码锚点 | 前端位置 |
 | --- | --- | --- | --- |
 | **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 89 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
-| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 136 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
+| **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 137 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 38 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
 | **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 116 | `backend/app/services/workpaper_sync` | — |
 | **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 534 | `backend/app/services/auto_data_resolvers` | — |
@@ -128,7 +128,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-note"></a>
-## 附注 / 披露表 / 底稿→附注同步（136 个）
+## 附注 / 披露表 / 底稿→附注同步（137 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -260,6 +260,7 @@
 | 📦已归档 | [`note-sub-table-formula-and-cross-check`](_archive/40-consol-note-defect-closure-and-template-alignment/note-sub-table-formula-and-cross-check/requirements.md) | 26/26 | 附注子表公式与跨表勾稽 — 需求文档 |
 | 📦已归档 | [`note-template-columns-and-legacy-snapshot-closure`](_archive/08-disclosure-notes/note-template-columns-and-legacy-snapshot-closure/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`note-template-full-alignment-with-word-authority`](_archive/40-consol-note-defect-closure-and-template-alignment/note-template-full-alignment-with-word-authority/requirements.md) | 16/16 | 附注模板全量对齐 Word 权威源 — 需求文档 |
+| 🟢活跃 | [`note-word-template-fidelity`](note-word-template-fidelity/requirements.md) | 10/10 | 需求：附注 Word 导出的标题与表格按模板出具 |
 | 📦已归档 | [`parent-company-note-chapter-and-sourcing`](_archive/08-disclosure-notes/parent-company-note-chapter-and-sourcing/requirements.md) | 18/18 | Requirements Document |
 | 📦已归档 | [`restricted-assets-note-row-scope-rollout`](_archive/08-disclosure-notes/restricted-assets-note-row-scope-rollout/requirements.md) ⧉platform | 16/16 | Requirements Document |
 | 📦已归档 | [`s32-fraud-response-bundle`](_archive/05-business-features/s32-fraud-response-bundle/requirements.md) ⧉cycle | 23/23 | Requirements Document |
