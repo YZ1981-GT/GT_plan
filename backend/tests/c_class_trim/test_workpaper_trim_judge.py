@@ -145,3 +145,47 @@ async def test_try_loader_fails_open_and_strict_loader_raises(db, monkeypatch):
     assert await sts.try_load_workpaper_trim_judge(db, pid) is None
     with pytest.raises(RuntimeError):
         await sts.load_workpaper_trim_judge(db, pid)
+
+
+# ─── Profile 兜底判定（分类表无记录时用清单聚合页签键） ─────────────────────
+
+
+def test_profile_fallback_when_no_classification():
+    """分类表没有记录时，从 Profile 清单兜底聚合 sheet 键。
+
+    D2 科目在清单里有多张表（D2-1 审定表锁定 + D2-2~D2-13 等），其中非锁定表全裁
+    才算整科目裁。只裁部分 ⇒ 不算。
+    """
+    profile = load_profile()
+    # 确认 D2 在清单里有非锁定的 sheet 条目
+    d2_items = [i for i in profile.items.values() if i.account == "D2" and i.kind == "sheet" and not i.locked]
+    assert len(d2_items) > 0, "D2 在清单里应有可裁剪的 sheet"
+
+    # 只裁一部分 D2 的表 ⇒ 分类表无记录时兜底判定应该返回 False
+    partial_trims = [d2_items[0].key]
+    judge = _judge(trims=partial_trims, workbooks={})
+    assert not judge.is_trimmed("D2"), "只裁部分表时 D2 不应判为已裁"
+
+    # 把 D2 所有非锁定表全裁 ⇒ 兜底判定应该返回 True
+    all_trims = [i.key for i in d2_items]
+    judge_all = _judge(trims=all_trims, workbooks={})
+    assert judge_all.is_trimmed("D2"), "所有非锁定表全裁时 D2 应判为已裁"
+
+
+def test_profile_fallback_not_used_when_classification_exists():
+    """分类表有记录时优先用分类表，不用清单兜底。"""
+    # 分类表说 D2 有 2 张页签：D2-2（可裁）和 D2-3（可裁），只裁了 D2-2
+    # ⇒ D2-3 未裁 ⇒ D2 不算已裁（分类表数据生效）
+    judge = _judge(trims=("D2-2",), workbooks={"D2": frozenset({"D2-2", "D2-3"})})
+    assert not judge.is_trimmed("D2"), "分类表有记录且部分页签未裁时，D2 不应判为已裁"
+
+
+def test_profile_fallback_excludes_locked_categories():
+    """兜底集合只含非锁定类型的 sheet，审定表/披露表/底稿目录不在其中。"""
+    judge = _judge(trims=(), workbooks={})
+    keys = judge._profile_sheet_keys("D2")
+    profile = load_profile()
+    for key in keys:
+        item = profile.items.get(key)
+        assert item is not None, f"兜底键 {key} 应在清单里"
+        assert not item.locked, f"兜底键 {key} 不应是锁定类型（{item.category}）"

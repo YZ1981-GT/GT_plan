@@ -98,6 +98,46 @@ async def _skipped_with_content(db: AsyncSession, project_id: UUID, year: int,
             "需要披露的，请在附注编辑页取消「本期不适用」。")
 
 
+async def _trimmed_account_notes(db: AsyncSession, project_id: UUID, year: int,
+                                 sections: list[str] | None) -> str | None:
+    """C 类一键裁剪裁掉的科目，如果对应附注章节仍有数据，提醒用户。
+
+    C 类裁剪只裁底稿表，不改附注章节的 is_empty 状态，导出仍会包含这些章节。
+    这里提醒用户留意：已裁科目的附注数据可能未经充分审计程序。
+    """
+    from app.models.report_models import DisclosureNote
+    from app.services.note_wp_mapping_service import DEFAULT_WP_MAPPING
+    from app.services.sheet_trim_state import try_load_workpaper_trim_judge
+
+    judge = await try_load_workpaper_trim_judge(db, project_id)
+    if judge is None:
+        return None
+    # 反向映射：wp_code -> [note_sections]
+    code_to_sections: dict[str, list[str]] = {}
+    for note_sec, wp_code in DEFAULT_WP_MAPPING.items():
+        code_to_sections.setdefault(wp_code.upper(), []).append(note_sec)
+    # 已裁科目
+    trimmed_sections: list[str] = []
+    for wp_code, note_secs in code_to_sections.items():
+        if judge.is_trimmed(wp_code):
+            trimmed_sections.extend(note_secs)
+    if not trimmed_sections:
+        return None
+    # 过滤出仍有数据的章节
+    stmt = sa.select(DisclosureNote.note_section, DisclosureNote.section_title).where(
+        DisclosureNote.project_id == project_id, DisclosureNote.year == year,
+        DisclosureNote.is_deleted == sa.false(), DisclosureNote.is_empty == sa.false(),
+        DisclosureNote.note_section.in_(trimmed_sections),
+    ).order_by(DisclosureNote.sort_order, DisclosureNote.note_section)
+    if sections:
+        stmt = stmt.where(DisclosureNote.note_section.in_([str(s) for s in sections]))
+    rows = (await db.execute(stmt)).all()
+    if not rows:
+        return None
+    return (f"以下 {len(rows)} 个附注章节对应的科目已被 C 类裁剪，但章节仍有数据，本次照常导出："
+            f"{_listed([_label(*r) for r in rows])}；已裁科目的附注数据可能未经充分审计程序，请留意。")
+
+
 async def freshness_warnings(
     db: AsyncSession, project_id: UUID, year: int, sections: list[str] | None = None,
     *, include_stale: bool = True,
@@ -106,6 +146,7 @@ async def freshness_warnings(
     if include_stale:
         checks.append(_stale_sections(db, project_id, year, sections))
     checks.append(_skipped_with_content(db, project_id, year, sections))
+    checks.append(_trimmed_account_notes(db, project_id, year, sections))
     out: list[str] = []
     for check in checks:
         try:

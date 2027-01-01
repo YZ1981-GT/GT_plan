@@ -127,3 +127,50 @@ def test_export_entries_append_freshness_warnings(path, func, needle):
     """三个附注 Word 入口都接入（交付中心过期章节已在确认框列出，不重复）。"""
     body = _function_source(path, func)
     assert "freshness_warnings(" in body and needle in body
+
+
+# ─── C 类裁剪科目附注提醒 ─────────────────────────────────────────────────
+
+
+async def test_trimmed_account_notes_reported(factory, monkeypatch):
+    """C 类裁剪裁掉的科目有附注章节且有数据时，导出提醒。"""
+    from app.services import sheet_trim_state as sts
+
+    class FakeJudge:
+        def is_trimmed(self, wp_code):
+            return str(wp_code).upper() == "E1"
+
+    async def _fake_judge(db, pid):
+        return FakeJudge()
+
+    monkeypatch.setattr(sts, "try_load_workpaper_trim_judge", _fake_judge)
+    # E1 对应的附注章节（DEFAULT_WP_MAPPING 里 "五、1" -> "E1"），有数据
+    out = await _warnings(
+        factory,
+        _note("五、1", table=TABLE),      # E1 已裁，有数据 ⇒ 应提醒
+        _note("五、3"),                    # 其他科目，不应提醒
+    )
+    trimmed_warns = [w for w in out if "C 类裁剪" in w]
+    assert len(trimmed_warns) == 1
+    assert "五、1" in trimmed_warns[0]
+    assert "五、3" not in trimmed_warns[0]
+
+
+async def test_trimmed_account_notes_no_warning_when_no_data(factory, monkeypatch):
+    """已裁科目的附注章节没有数据（is_empty=True）时不提醒。"""
+    from app.services import sheet_trim_state as sts
+
+    class FakeJudge:
+        def is_trimmed(self, wp_code):
+            return str(wp_code).upper() == "E1"
+
+    async def _fake_judge(db, pid):
+        return FakeJudge()
+
+    monkeypatch.setattr(sts, "try_load_workpaper_trim_judge", _fake_judge)
+    out = await _warnings(
+        factory,
+        _note("五、1", empty=True),  # E1 已裁，但 is_empty=True ⇒ 不提醒
+    )
+    trimmed_warns = [w for w in out if "C 类裁剪" in w]
+    assert len(trimmed_warns) == 0

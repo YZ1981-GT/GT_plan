@@ -227,13 +227,29 @@ class WorkpaperTrimJudge:
     workbooks: Mapping[str, frozenset[str]]
 
     def sheet_keys(self, wp_code: str | None) -> frozenset[str]:
+        """底稿编码 → 打开后显示的页签键集合。
+
+        优先从分类表（``workbooks``）查；分类表无记录时（底稿从未被打开过），
+        从 C 类裁剪清单（``Profile``）按科目聚合该科目的全部 sheet 键作为兜底，
+        确保未打开过的底稿也能被正确判定是否整张已裁。
+        """
         from app.services.wp_classification_service import WpClassificationService
 
         code = str(wp_code or "").strip().upper()
         for candidate in WpClassificationService._build_wp_code_candidates(code) if code else ():
             if candidate in self.workbooks:
                 return self.workbooks[candidate]
-        return frozenset()
+        # 兜底：从清单 Profile 按科目聚合 sheet 键
+        return self._profile_sheet_keys(code) if code else frozenset()
+
+    def _profile_sheet_keys(self, wp_code: str) -> frozenset[str]:
+        """从 C 类裁剪清单按科目编码聚合页签键（不含程序行、不含锁定类型）。"""
+        profile = self.state.profile
+        keys: set[str] = set()
+        for item in profile.items.values():
+            if item.kind == "sheet" and item.account == wp_code and not item.locked:
+                keys.add(item.key)
+        return frozenset(keys)
 
     def reason(self, wp_code: str | None) -> str | None:
         """已整张裁掉 ⇒ 理由；否则 None。"""
