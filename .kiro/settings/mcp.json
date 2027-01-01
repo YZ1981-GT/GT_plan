@@ -64,18 +64,10 @@
       ]
     },
     "postgres": {
-      "command": "docker",
-      "args": [
-        "run",
-        "-i",
-        "--rm",
-        "-e",
-        "DATABASE_URI",
-        "crystaldba/postgres-mcp",
-        "--access-mode=restricted"
-      ],
+      "command": "postgres-mcp",
+      "args": ["--access-mode=restricted"],
       "env": {
-        "DATABASE_URI": "postgresql://postgres:postgres@host.docker.internal:5432/audit_platform"
+        "DATABASE_URI": "postgresql://postgres:postgres@127.0.0.1:5432/audit_platform"
       },
       "disabled": false,
       "autoApprove": [
@@ -88,23 +80,17 @@
       ]
     },
     "github": {
-      "command": "docker",
+      "command": "cmd",
       "args": [
-        "run",
-        "-i",
-        "--rm",
-        "-e",
-        "GITHUB_PERSONAL_ACCESS_TOKEN",
-        "-e",
-        "GITHUB_TOOLSETS",
-        "ghcr.io/github/github-mcp-server:latest"
+        "/c",
+        "github-mcp.cmd",
+        "--read-only",
+        "--toolsets=issues,pull_requests,repos"
       ],
-      "envFile": "D:/GT_plan/.cursor/mcp.env",
       "disabled": false,
       "autoApprove": [
         "get_file_contents",
         "get_latest_release",
-        "get_file_contents",
         "search_code"
       ]
     },

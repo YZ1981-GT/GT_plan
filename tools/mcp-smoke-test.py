@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
-"""MCP 服务器冒烟测试 — initialize + list_tools + 代表性 tool call。"""
+"""MCP 服务器冒烟测试 — initialize + list_tools + 代表性 tool call。
+
+所有 MCP 都在本机启动，不经 Docker（Docker 版会把宿主代理地址注入容器、
+IDE 重启后容器不退出）。一次性前置安装：
+  uv tool install postgres-mcp==0.4.0
+  gh release download v2.4.2 -R github/github-mcp-server -p github-mcp-server_Windows_x86_64.zip
+    （按同一发布的 checksums 校验后，把 github-mcp-server.exe 解压到 %USERPROFILE%\\.local\\bin）
+  copy tools\\mcp\\github-mcp.cmd %USERPROFILE%\\.local\\bin\\
+  gh auth login   （github-mcp.cmd 启动时取 gh 的令牌，令牌不落盘）
+"""
 from __future__ import annotations
 
 import asyncio
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -14,7 +24,8 @@ from mcp.client.stdio import stdio_client
 ROOT = Path(__file__).resolve().parents[1]
 NPX = r"C:\Program Files\nodejs\npx.cmd"
 PYTHON = sys.executable
-MCP_CONTAINER_WRAPPER = str(ROOT / "tools" / "mcp_stdio_container.py")
+POSTGRES_MCP = shutil.which("postgres-mcp") or "postgres-mcp"
+DATABASE_URI = "postgresql://postgres:postgres@127.0.0.1:5432/audit_platform"
 
 # (name, command, args, env, probe_tool, probe_args)
 SERVERS: list[tuple[str, str, list[str], dict[str, str] | None, str | None, dict | None]] = [
@@ -28,21 +39,17 @@ SERVERS: list[tuple[str, str, list[str], dict[str, str] | None, str | None, dict
     ),
     (
         "postgres",
-        PYTHON,
-        [MCP_CONTAINER_WRAPPER, "run", "postgres"],
-        {
-            "DATABASE_URI": "postgresql://postgres:postgres@host.docker.internal:5432/audit_platform"
-        },
+        POSTGRES_MCP,
+        ["--access-mode=restricted"],
+        {"DATABASE_URI": DATABASE_URI},
         "list_schemas",
         {},
     ),
     (
         "postgres-sql",
-        PYTHON,
-        [MCP_CONTAINER_WRAPPER, "run", "postgres"],
-        {
-            "DATABASE_URI": "postgresql://postgres:postgres@host.docker.internal:5432/audit_platform"
-        },
+        POSTGRES_MCP,
+        ["--access-mode=restricted"],
+        {"DATABASE_URI": DATABASE_URI},
         "execute_sql",
         {"sql": "SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = 'public'"},
     ),
@@ -66,25 +73,11 @@ SERVERS: list[tuple[str, str, list[str], dict[str, str] | None, str | None, dict
     ),
     (
         "github",
-        "docker",
-        [
-            "run",
-            "-i",
-            "--rm",
-            "-e",
-            "GITHUB_PERSONAL_ACCESS_TOKEN",
-            "-e",
-            "GITHUB_TOOLSETS",
-            "ghcr.io/github/github-mcp-server:latest",
-        ],
-        {
-            "GITHUB_PERSONAL_ACCESS_TOKEN": os.environ.get(
-                "GITHUB_PERSONAL_ACCESS_TOKEN", ""
-            ),
-            "GITHUB_TOOLSETS": "repos",
-        },
-        None,  # 无 token 时只测 list_tools
+        "cmd",
+        ["/c", "github-mcp.cmd", "--read-only", "--toolsets=issues,pull_requests,repos"],
         None,
+        "search_repositories",
+        {"query": "github-mcp-server user:github", "perPage": 1},
     ),
     (
         "codegraph",
@@ -168,11 +161,10 @@ async def main() -> int:
                     print(f"    preview: {preview[:120]}...")
             else:
                 err = res["probe"].get("error") or res["probe"].get("preview")
-                print(f"  probe {res['probe'].get('tool')}: WARN — {err}")
-                if name == "github" and not os.environ.get("GITHUB_PERSONAL_ACCESS_TOKEN"):
-                    print("    (GITHUB_PERSONAL_ACCESS_TOKEN 未设置，仅 list_tools 通过即可)")
-                else:
-                    failed += 1
+                print(f"  probe {res['probe'].get('tool')}: FAIL — {err}")
+                if name == "github":
+                    print("    (github-mcp.cmd 取 gh 的令牌：先确认 gh auth status 已登录)")
+                failed += 1
         if not res["ok"]:
             failed += 1
     print("\n" + "=" * 40)

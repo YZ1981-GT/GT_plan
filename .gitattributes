@@ -86,3 +86,5 @@ backend/tests/fixtures/formula_meta_value_parity_d3.json text eol=lf
 
 # 多科目页签解析对拍夹具恒 LF（spec formula-center-subject-rollout）：同 d3_sheet_code_parity.json 先例。
 backend/tests/fixtures/sheet_code_parity/*.json text eol=lf
+# cmd.exe 对只有 LF 的批处理有已知解析问题，本机 MCP 启动脚本固定 CRLF
+tools/mcp/*.cmd text eol=crlf

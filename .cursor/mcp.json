@@ -18,35 +18,20 @@
       "args": ["-y", "@playwright/mcp@latest"]
     },
     "postgres": {
-      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
-      "args": [
-        "${workspaceFolder}/tools/mcp_stdio_container.py",
-        "run",
-        "postgres"
-      ],
+      "command": "postgres-mcp",
+      "args": ["--access-mode=restricted"],
       "env": {
-        "DATABASE_URI": "postgresql://postgres:postgres@host.docker.internal:5432/audit_platform"
+        "DATABASE_URI": "postgresql://postgres:postgres@127.0.0.1:5432/audit_platform"
       }
     },
     "github": {
-      "command": "docker",
+      "command": "cmd",
       "args": [
-        "run",
-        "-i",
-        "--rm",
-        "-e",
-        "GITHUB_PERSONAL_ACCESS_TOKEN",
-        "-e",
-        "GITHUB_TOOLSETS",
-        "-e",
-        "HTTP_PROXY=",
-        "-e",
-        "HTTPS_PROXY=",
-        "-e",
-        "NO_PROXY=*",
-        "ghcr.io/github/github-mcp-server:latest"
-      ],
-      "envFile": "${workspaceFolder}/.cursor/mcp.env"
+        "/c",
+        "github-mcp.cmd",
+        "--read-only",
+        "--toolsets=issues,pull_requests,repos"
+      ]
     },
     "gt-plan": {
       "command": "${workspaceFolder}/.venv/Scripts/python.exe",
