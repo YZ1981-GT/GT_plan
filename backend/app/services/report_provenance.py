@@ -81,6 +81,12 @@ async def generation_context(
     """创建与本事务同生共死的 run，并在当前协程暴露其 fence。"""
     from app.services.report_freshness import CALC_VERSION
 
+    # 报表生成会在锁内全量重算试算表：先取试算表锁，所有路径统一「试算表锁 → 进程内锁 → 报表锁」。
+    # 必须在进程内锁之外取：已持试算表锁的事务（如 Draft Refresh 先重算再生成报表）还要进这把进程内锁，
+    # 反过来排会互等，而进程内锁数据库看不到、不报死锁（tb_recalc_lock）
+    from app.services.tb_recalc_lock import lock_trial_balance
+
+    await lock_trial_balance(db, project_id, year)
     async with _lock(project_id, year):
         await _advisory_lock(db, project_id, year)
         now = datetime.now(timezone.utc)

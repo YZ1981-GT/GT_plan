@@ -400,6 +400,9 @@ class AdjudicationWritebackService:
         if company_code:
             conds.append(TrialBalance.company_code == company_code)
 
+        from app.services.tb_recalc_lock import lock_trial_balance
+
+        await lock_trial_balance(self.db, project_id, year)  # 先锁再读行：读到的调整列要是最新的
         stmt = sa.select(TrialBalance).where(*conds)
         rows = (await self.db.execute(stmt)).scalars().all()
         if not rows:

@@ -35,6 +35,7 @@ from app.services.tb_balance_rollup import (
     signed_balance_expr,
 )
 from app.services.tb_placeholder_rows import drop_unmapped_detail_rows
+from app.services.tb_recalc_lock import lock_trial_balance
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +84,7 @@ class TrialBalanceService:
             损益类科目中因发生额列为空而 fallback 到 closing_balance abs 的标准科目码列表
             （空列表 = 所有损益类科目的发生额列都正常）。
         """
+        await lock_trial_balance(self.db, project_id, year)
         bal = TbBalance.__table__
         mp = AccountMapping.__table__
         ac = AccountChart.__table__
@@ -349,6 +351,7 @@ class TrialBalanceService:
         """
         from app.models.audit_platform_models import AdjustmentEntry
 
+        await lock_trial_balance(self.db, project_id, year)  # 先锁后汇总（tb_recalc_lock）
         adj = Adjustment.__table__
         ae = AdjustmentEntry.__table__
 
@@ -461,6 +464,7 @@ class TrialBalanceService:
         故直接相加即得审定数。底稿调整是显式发布产生的第四个分量，
         不能在未审数或调整分录重算时被清除。
         """
+        await lock_trial_balance(self.db, project_id, year)
         q = sa.select(TrialBalance).where(
             TrialBalance.project_id == project_id,
             TrialBalance.year == year,

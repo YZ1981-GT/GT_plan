@@ -249,6 +249,10 @@ async def publish_rows(
     """
     if not source or not source.strip():
         raise ValueError("source 不能为空")
+    # 与试算表重算同一把锁：重算读完行再写回时，不能盖掉这里刚发布的审定数（tb_recalc_lock）
+    from app.services.tb_recalc_lock import lock_trial_balance
+
+    await lock_trial_balance(session, project_id, year)
 
     result = PublishRowsResult()
     publish_time = datetime.now(timezone.utc)

@@ -1224,7 +1224,8 @@ backend/app/services/ocr_service_v2.py  854
 # prefill 鍏紡 resolver 娉ㄥ唽琛?+ 9 涓?resolver
 backend/app/services/prefill_engine.py  1646
 # 璇曠畻琛ㄥ洓鍒楅噸绠楅摼
-backend/app/services/trial_balance_service.py  1243
+# 试算表写入串行锁：三个重算入口各加一行取锁调用 + 导入，锁本体在伴生 tb_recalc_lock.py（2027-01-01 1243→1247）
+backend/app/services/trial_balance_service.py  1247
 # 鍒嗗綍澶у巺鍏ㄩ儴绔偣
 #   adjustment-hall-entry-review-closure锛氬鏍?/ 瀵煎叆绔偣鎷嗗埌 adjustment_review.py / adjustment_import.py锛?
 #   鍒楄〃瀵屽寲鎶藉埌 adjustment_list_enrich.py锛?763 鈫?1671

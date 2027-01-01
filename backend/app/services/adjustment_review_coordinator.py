@@ -53,6 +53,10 @@ class AdjustmentReviewCoordinator:
         account_codes: list[str],
     ) -> None:
         """为标准科目补零未审数 TB 行，避免批准后金额静默丢失。"""
+        from app.services.tb_recalc_lock import lock_trial_balance
+
+        # 补行与随后的重算在同一把锁里：两笔并发批准不会同时插同一科目的行（tb_recalc_lock）
+        await lock_trial_balance(self.db, project_id, year)
         wanted = sorted({code for code in account_codes if code})
         existing = set((await self.db.execute(
             sa.select(TrialBalance.standard_account_code).where(
