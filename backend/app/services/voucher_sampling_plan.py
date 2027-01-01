@@ -159,7 +159,21 @@ async def reconcile_once(db: Any, resolve: Callable[..., Awaitable[Any]], projec
 
 
 async def performance_materiality(db: AsyncSession, project_id: UUID, year: int) -> Optional[Decimal]:
-    """实际执行的重要性：本项目本年度最新一条未删除记录；没有或不大于 0 返回 None。"""
+    """实际执行的重要性：本项目本年度最新一条未删除记录；没有或不大于 0 返回 None。
+
+    一次预检任务里几十张表读的是同一条重要性，命中任务缓存后不再各查一次。
+    """
+    cache = batch_job_cache.get()
+    key = ("pm", str(project_id), year)
+    if cache is not None and key in cache:
+        return cache[key]
+    value = await _read_performance_materiality(db, project_id, year)
+    if cache is not None:
+        cache[key] = value
+    return value
+
+
+async def _read_performance_materiality(db: AsyncSession, project_id: UUID, year: int) -> Optional[Decimal]:
     try:
         async with db.begin_nested():
             value = (await db.execute(
@@ -175,7 +189,21 @@ async def performance_materiality(db: AsyncSession, project_id: UUID, year: int)
 
 
 async def has_post_ledger(db: AsyncSession, project_id: UUID, year: int, after: date) -> Optional[bool]:
-    """当前账套里有没有 ``after`` 之后的分录（期后表可抽的前提，R3.4）；查不到返回 None（未知）。"""
+    """当前账套里有没有 ``after`` 之后的分录（期后表可抽的前提，R3.4）；查不到返回 None（未知）。
+
+    同一任务里多张期后表共用一次探测。
+    """
+    cache = batch_job_cache.get()
+    key = ("post", str(project_id), year, after.isoformat())
+    if cache is not None and key in cache:
+        return cache[key]
+    value = await _read_has_post_ledger(db, project_id, year, after)
+    if cache is not None:
+        cache[key] = value
+    return value
+
+
+async def _read_has_post_ledger(db: AsyncSession, project_id: UUID, year: int, after: date) -> Optional[bool]:
     try:
         async with db.begin_nested():
             tbl = TbLedger.__table__

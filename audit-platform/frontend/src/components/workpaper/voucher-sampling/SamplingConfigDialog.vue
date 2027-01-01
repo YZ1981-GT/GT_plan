@@ -472,10 +472,13 @@ function hasError(key: string): boolean {
               </div>
             </div>
 
-            <!-- 期间范围 -->
+            <!-- 期间范围。期后抽凭已给出凭证日期窗口时，月份不再参与取数。 -->
             <div class="filter-item">
-              <label class="filter-label">
-                期间范围
+              <label class="filter-label">期间范围</label>
+              <p v-if="config.dateFrom && config.dateTo" class="field-hint">
+                按凭证日期 {{ config.dateFrom }} 至 {{ config.dateTo }} 抽取（本年序时账），不按会计月份。
+              </p>
+              <template v-else>
                 <el-checkbox
                   :model-value="isAllMonthsSelected"
                   :indeterminate="config.periodRange.length > 0 && config.periodRange.length < 12"
@@ -484,17 +487,17 @@ function hasError(key: string): boolean {
                 >
                   全选
                 </el-checkbox>
-              </label>
-              <el-checkbox-group v-model="config.periodRange" class="month-checkbox-group">
-                <el-checkbox
-                  v-for="m in allMonths"
-                  :key="m"
-                  :label="m"
-                  :value="m"
-                >
-                  {{ m }}月
-                </el-checkbox>
-              </el-checkbox-group>
+                <el-checkbox-group v-model="config.periodRange" class="month-checkbox-group">
+                  <el-checkbox
+                    v-for="m in allMonths"
+                    :key="m"
+                    :label="m"
+                    :value="m"
+                  >
+                    {{ m }}月
+                  </el-checkbox>
+                </el-checkbox-group>
+              </template>
             </div>
 
             <!-- 金额范围 -->

@@ -803,6 +803,8 @@ export function useVoucherSampling(options: VoucherSamplingOptions) {
           voucher_type_filter: config.value.voucherTypeFilter,
           summary_keyword: config.value.summaryKeyword,
           exclude_extracted: config.value.excludeExtracted,
+          ...(config.value.dateFrom ? { date_from: config.value.dateFrom } : {}),
+          ...(config.value.dateTo ? { date_to: config.value.dateTo } : {}),
           // R5.5 排除范围：缺省 'workpaper' 与改造前行为逐字节等价
           exclude_scope: config.value.excludeScope ?? 'workpaper',
           sampling_unit: config.value.samplingUnit ?? 'ledger_line',
@@ -1208,6 +1210,8 @@ export function useVoucherSampling(options: VoucherSamplingOptions) {
               voucher_type_filter: config.value.voucherTypeFilter,
               summary_keyword: config.value.summaryKeyword,
               exclude_extracted: config.value.excludeExtracted,
+              ...(config.value.dateFrom ? { date_from: config.value.dateFrom } : {}),
+              ...(config.value.dateTo ? { date_to: config.value.dateTo } : {}),
             },
           },
           total_matched: coverageStats.value?.populationCount ?? selected.length,

@@ -60,6 +60,9 @@ export interface SamplingConfig {
   // 过滤条件
   accountCodes: string[]
   periodRange: number[]          // 会计月份 1-12
+  /** 显式凭证日期窗口。有值时覆盖 periodRange 推出的月份（期后抽凭用本年账里的日后日期）。 */
+  dateFrom?: string
+  dateTo?: string
   amountMin?: string
   amountMax?: string
   directionFilter: 'debit' | 'credit' | 'all'

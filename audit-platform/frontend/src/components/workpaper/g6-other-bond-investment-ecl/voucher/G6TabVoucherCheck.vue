@@ -155,7 +155,7 @@
 
       <p class="section-description">
         {{ vc.activePeriod.value === 'occurrence' ? '三、测试 — 1. 本期发生额检查' : '三、测试 — 2. 期后处置、新增检查' }}
-        <span v-if="vc.activePeriod.value === 'post'" class="muted">（抽凭年度 {{ samplingYear }}，默认 1–3 月）</span>
+        <span v-if="vc.activePeriod.value === 'post' && postWindow" class="muted">（期后窗口 {{ postWindow.dateFrom }} 至 {{ postWindow.dateTo }}，在本年序时账中抽取）</span>
       </p>
 
       <el-table
@@ -384,7 +384,7 @@
         :workpaper-id="wpId"
         :project-id="projectId"
         :year="samplingYear"
-        :initial-period-range="vc.activePeriod.value === 'post' ? [1, 2, 3] : undefined"
+        :initial-config-patch="postSamplingPatch"
         @filled="onSamplesFilled"
         @undo-request="vc.onUndoRequest"
       />
@@ -405,6 +405,7 @@
 </template>
 
 <script setup lang="ts">
+import { postSamplingWindow } from '../../composables/postSamplingWindow'
 import { MISSING_AUDIT_YEAR_MESSAGE } from '@/composables/useProjectAuditYear'
 import WpAmountInput from '../../shared/WpAmountInput.vue'
 import { computed, inject, onMounted, onBeforeUnmount, ref, watch, type Ref } from 'vue'
@@ -502,12 +503,19 @@ const auditYear = computed(() => {
   if (raw) return Number(raw) || null
   return null
 })
-/** 期后抽凭用次年；本期用审计年度 */
-const samplingYear = computed<number | null>(() => {
-  const y = auditYear.value
-  if (y == null) return null // 未设置审计年度：不按 null + 1 = 1 去抽凭
-  return vc.activePeriod.value === 'post' ? y + 1 : y
+/** 抽凭、附件都按项目审计年度。期后凭证在本年序时账里，不另要次年。 */
+const samplingYear = computed<number | null>(() => auditYear.value)
+const postWindow = computed(() => {
+  if (vc.activePeriod.value !== 'post') return null
+  const raw = String(props.htmlData?.bsDate || '')
+  const cutoff = /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : (auditYear.value != null ? `${auditYear.value}-12-31` : '')
+  return postSamplingWindow(cutoff)
 })
+const postSamplingPatch = computed(() => (
+  postWindow.value
+    ? { dateFrom: postWindow.value.dateFrom, dateTo: postWindow.value.dateTo }
+    : undefined
+))
 
 const pagedRows = computed(() => {
   const start = (page.value - 1) * pageSize.value

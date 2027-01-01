@@ -65,9 +65,9 @@
       title="若分红已在长期股权投资等底稿核实，请在「已在长投核实」选是并填写交叉索引，避免重复劳动；本表仍应对差异与期末余额做勾稽确认。"
     />
 
-    <div v-if="cutoffDate || samplingYear" class="meta-bar">
+    <div v-if="cutoffDate || postWindow" class="meta-bar">
       <el-tag v-if="cutoffDate" size="small" type="info">资产负债表日：{{ cutoffDate }}</el-tag>
-      <el-tag v-if="samplingYear" size="small" type="success">期后抽凭年度：{{ samplingYear }}（默认 1–3 月）</el-tag>
+      <el-tag v-if="postWindow" size="small" type="success">期后窗口：{{ postWindow.dateFrom }} 至 {{ postWindow.dateTo }}（本年序时账）</el-tag>
     </div>
 
     <el-tabs v-model="calcCheck.segment.value" type="border-card" class="segment-tabs">
@@ -195,7 +195,7 @@
         <!-- 阶段 / 来源 / 配对（共享回填函数写的行元数据） -->
         <el-table-column label="来源" width="150">
           <template #default="{ row }">
-            <VoucherRowMetaCell :row="row" :locked="calcCheck.isVoucherRowLocked(row)" :project-id="projectId" :year="samplingYear ?? 0" />
+            <VoucherRowMetaCell :row="row" :locked="calcCheck.isVoucherRowLocked(row)" :project-id="projectId" :year="auditYearNumber ?? 0" />
           </template>
         </el-table-column>
 
@@ -338,7 +338,7 @@
         <p>1. <b>增加测算</b>：应收股利(测算)=持股数量×每股股利；测算差异=账面已计股利−测算；|差异|&gt;100 橙亮，须填差异原因或索引（可指向 G3-3）。</p>
         <p>2. 若填写「被投资方分红总额」，系统用持股比例×总额做交叉验算，与股数×DPS 不一致时黄提示。</p>
         <p>3. <b>减少检查</b>：减少差异=本期减少−收现−其他减少金额；差异须有科目/原因/索引。</p>
-        <p>4. <b>期后收回</b>：对期末余额做期后收现抽查；核对内容 1–5 逐项勾选；异常须说明。抽凭默认取资产负债表日次年，期间默认 1–3 月；填入时自动剔除截止日及以前凭证。</p>
+        <p>4. <b>期后收回</b>：对期末余额做期后收现抽查；核对内容 1–5 逐项勾选；异常须说明。抽凭取本年序时账里资产负债表日次日起 90 天的凭证；填入时自动剔除截止日及以前凭证。</p>
         <p>5. 建议先「从 G3-2 同步」带入持股/分红/已收，再补账面已计与检查结论；同步不覆盖已填入账与原因。「差异推送 G3-3」生成调整草稿，仍须在 G3-3 核对借贷并确认。</p>
         <p>6. 期后收回印证存在性，不替代 G3-5 长期未收回可收回性评估。凭证日 ≤ 资产负债表日的行以红色提示「非期后」。</p>
         <p class="cas-basis">CAS 依据：重新计算与检查记录/文件（《中国注册会计师审计准则第 1301 号——审计证据》）；期后事项程序可提供余额存在性证据。</p>
@@ -353,7 +353,7 @@
       append-to-body
     >
       <el-alert
-        v-if="cutoffDate || samplingYear"
+        v-if="cutoffDate || postWindow"
         type="info"
         :closable="false"
         show-icon
@@ -361,17 +361,17 @@
         :title="samplingTip"
       />
       <SamplingEngine
-        v-if="showSamplingDialog && samplingYear != null"
+        v-if="showSamplingDialog && auditYearNumber != null && postWindow"
         :account-code="samplingAccountCode"
         default-method="random"
         :workpaper-id="wpId"
         :project-id="projectId"
-        :year="samplingYear"
-        :initial-period-range="[1, 2, 3]"
+        :year="auditYearNumber"
+        :initial-config-patch="postSamplingPatch"
         @filled="handleSamplingFilled"
         @undo-request="calcCheck.onUndoRequest"
       />
-      <el-empty v-else-if="showSamplingDialog" description="未配置审计年度，无法确定期后抽凭年度。请在项目上下文设置审计年度/资产负债表日。" />
+      <el-empty v-else-if="showSamplingDialog" description="未配置审计年度或资产负债表日，无法确定期后窗口。" />
       <template #footer>
         <el-button @click="showSamplingDialog = false">关闭</el-button>
       </template>
@@ -394,7 +394,6 @@ import {
   CHECK_CONTENT_HINTS,
   CHECK_MARK_OPTIONS,
   YES_NO_OPTIONS,
-  subsequentSamplingYear,
   isVarianceExceeding,
   isDecreaseDiffExceeding,
   needsVarianceReason,
@@ -402,6 +401,7 @@ import {
   isCrossCheckMismatch,
   isSubsequentCutoffInvalid,
 } from '../composables/useG3CalcCheck'
+import { postSamplingWindow } from '../composables/postSamplingWindow'
 import type { CalcCheckRow, CalcCheckColumn, SubsequentColumn, SubsequentRow } from '../composables/useG3CalcCheck'
 import type { G3ImportableSheet } from '../composables/useG3ImportExport'
 import type { ChecklistResponse } from '../composables/useF1FormData'
@@ -446,11 +446,22 @@ let lastDetailRevSeen = -1
 
 const cutoffDate = computed(() => (props.cutoffDate || '').slice(0, 10))
 const cutoffDateRef = computed(() => cutoffDate.value)
-const samplingYear = computed(() => subsequentSamplingYear(props.auditYear ?? null))
+const auditYearNumber = computed(() => {
+  const y = Number(props.auditYear)
+  return Number.isFinite(y) && y >= 1900 ? Math.trunc(y) : null
+})
+const postWindow = computed(() => postSamplingWindow(
+  cutoffDate.value || (auditYearNumber.value != null ? `${auditYearNumber.value}-12-31` : ''),
+))
+const postSamplingPatch = computed(() => (
+  postWindow.value
+    ? { dateFrom: postWindow.value.dateFrom, dateTo: postWindow.value.dateTo }
+    : undefined
+))
 const samplingTip = computed(() => {
   const parts: string[] = []
   if (cutoffDate.value) parts.push(`资产负债表日 ${cutoffDate.value}`)
-  if (samplingYear.value != null) parts.push(`抽凭年度 ${samplingYear.value}、期间默认 1–3 月`)
+  if (postWindow.value) parts.push(`期后窗口 ${postWindow.value.dateFrom} 至 ${postWindow.value.dateTo}，在本年序时账中抽取`)
   parts.push('填入时自动剔除截止日及以前凭证')
   return parts.join('；')
 })
@@ -570,8 +581,8 @@ function fmtNum(v: unknown): string {
 const showSamplingDialog = ref(false)
 
 function openSamplingEngine() {
-  if (samplingYear.value == null) {
-    ElMessage.warning('未配置审计年度，无法打开期后抽凭（需推导次年）')
+  if (auditYearNumber.value == null || !postWindow.value) {
+    ElMessage.warning('未配置审计年度，无法确定期后窗口')
     return
   }
   showSamplingDialog.value = true
