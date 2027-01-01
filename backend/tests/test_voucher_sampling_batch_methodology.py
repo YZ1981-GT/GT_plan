@@ -30,6 +30,34 @@ def test_table_entry_counts_magnitude_and_coverage():
     assert _entry("F3-7-debit-rows", amount=None)["coverageRate"] is None
 
 
+def test_table_entry_keeps_the_sampling_trace():
+    resolved = {
+        "kind": "detail", "risk": "high", "threshold": "800", "threshold_source": "pm",
+        "threshold_raised_from": "500", "key_hits": 12, "key_taken": 2, "key_unchecked": 10,
+        "size_basis": {"rest_rows": 40}, "closing_excluded": 7, "random_topup": 1,
+        "notes": ["结转凭证 7 笔已排除"], "closing": True,
+    }
+    entry = bm.table_entry(
+        target=target_by_item("K8-5-amort-rows"), method="mus", items=[_item("10")],
+        population_count=80, plan_resolved=resolved, amount=Decimal("900"), seed=3,
+        batch_id="b", dataset_id="ds", account_codes=["6601", "6602"],
+    )
+    assert entry["risk"] == "high" and entry["thresholdSource"] == "pm"
+    assert entry["thresholdRaisedFrom"] == "500" and entry["keyHits"] == 12 and entry["keyTaken"] == 2
+    assert entry["keyUnchecked"] == 10 and entry["restRows"] == 40 and entry["closingExcluded"] == 7
+    assert entry["randomTopup"] == 1 and entry["notes"] == ["结转凭证 7 笔已排除"]
+    assert entry["populationKey"] == "6601,6602||||1|ds"
+
+
+def test_shared_population_is_counted_once():
+    one = _entry("K8-5-amort-rows", population=80, amount=Decimal("900"))
+    other = _entry("K8-8-voucher-check", population=80, amount=Decimal("900"))
+    one["populationKey"] = other["populationKey"] = "6601"
+    merged = bm.merge_methodology(json.dumps(bm.merge_methodology(None, one, ["6601"])), other, ["6601"])
+    assert merged["populationCount"] == 80 and merged["populationAmount"] == "900"
+    assert merged["sampleSize"] == 4  # 样本仍按表相加
+
+
 def test_population_amount_adds_post_pass_or_falls_back():
     assert bm.population_amount({"population_amount": "100", "post_pass": {"population_amount": "20.5"}}) == Decimal("120.5")
     assert bm.population_amount({"population_amount": "100", "post_pass": {}}) is None

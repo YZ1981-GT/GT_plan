@@ -11,6 +11,7 @@ import pytest
 
 from app.routers import voucher_sampling_batch as batch
 from app.services.voucher_sampling_batch import population_diagnosis
+from tests._voucher_batch_no_lock import no_editing_lock  # noqa: F401
 
 PID = uuid4()
 WP_ID = uuid4()
@@ -177,9 +178,12 @@ async def test_process_target_empty_returns_diagnosis_without_writing(
 ):
     db = _target_db()
     monkeypatch.setattr(batch, "authorize_wp_edit", AsyncMock())
-    monkeypatch.setattr(batch, "voucher_extract", AsyncMock(
-        return_value={"items": [], "stats": {"population_count": 0}},
-    ))
+    from app.services import voucher_sampling_batch_plan as batch_plan
+
+    async def planned(**kwargs):
+        return batch_plan.Extracted([], 0, {})
+
+    monkeypatch.setattr(batch_plan, "planned_extract", planned)
     monkeypatch.setattr(batch, "_project_has_ledger", AsyncMock(return_value=has_ledger))
     monkeypatch.setattr(batch, "_mapped_standard_codes", AsyncMock(return_value=mapped))
     monkeypatch.setattr(batch, "_ledger_has_code_rows", AsyncMock(return_value=ledger_rows))
@@ -211,10 +215,13 @@ async def test_process_target_extractable_marks_status(monkeypatch):
     db = _target_db()
     monkeypatch.setattr(batch, "authorize_wp_edit", AsyncMock())
     monkeypatch.setattr(batch, "project_phase", AsyncMock(return_value="final"))
-    monkeypatch.setattr(batch, "voucher_extract", AsyncMock(side_effect=[
-        {"items": [_sample("记-1", "a")], "stats": {"population_count": 10}},
-        {"items": [], "stats": {"population_count": 0}},
-    ]))
+    from app.services import voucher_sampling_batch_plan as batch_plan
+
+    async def planned(**kwargs):
+        return batch_plan.Extracted([_sample("记-1", "a")], 10, {"population_count": 10}, seed=1,
+                                    plan_resolved={"method": "random"})
+
+    monkeypatch.setattr(batch_plan, "planned_extract", planned)
     result = await batch._process_target(
         PID,
         batch.BatchRunRequest(item_id="K1-12-voucher-check", wp_id=WP_ID, sample_size=5),

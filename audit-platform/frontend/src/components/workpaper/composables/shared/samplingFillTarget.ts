@@ -61,6 +61,17 @@ export interface BatchTableMethodology {
   coverageRate?: number | null
   randomSeed?: string | null
   batchId?: string | null
+  risk?: string | null
+  thresholdSource?: string | null
+  thresholdRaisedFrom?: string | number | null
+  keyHits?: number | null
+  keyTaken?: number | null
+  keyUnchecked?: number | null
+  restRows?: number | null
+  closingExcluded?: number | null
+  randomTopup?: number | null
+  notes?: string[] | null
+  populationKey?: string | null
 }
 
 /** 抽样方法中文名（与后端 `sampling_registry_service._METHOD_LABELS` 保持一致） */

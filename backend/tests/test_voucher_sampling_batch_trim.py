@@ -18,6 +18,7 @@ from app.routers import voucher_sampling_batch as batch
 from app.services import sheet_trim_state as sts
 from app.services.c_class_trim_profile import load_profile
 from app.services.voucher_sampling_batch_targets import BATCH_TARGETS, trim_key_of
+from tests._voucher_batch_no_lock import no_editing_lock  # noqa: F401
 
 PID = uuid4()
 WP_ID = uuid4()
@@ -120,8 +121,9 @@ async def test_process_target_rejects_trimmed_table(monkeypatch, preview):
     ]), begin_nested=AsyncMock())
     monkeypatch.setattr(batch, "authorize_wp_edit", AsyncMock())
     monkeypatch.setattr(sts, "try_load_sheet_trim_state", AsyncMock(return_value=_State({"K8-5"})))
+    from app.services import voucher_sampling_batch_plan as batch_plan
     extract = AsyncMock()
-    monkeypatch.setattr(batch, "voucher_extract", extract)
+    monkeypatch.setattr(batch_plan, "planned_extract", extract)
     with pytest.raises(HTTPException) as err:
         await batch._process_target(PID, batch.BatchRunRequest(item_id="K8-5-amort-rows", wp_id=WP_ID, sample_size=5),
                                     db, SimpleNamespace(id=uuid4()), preview=preview)

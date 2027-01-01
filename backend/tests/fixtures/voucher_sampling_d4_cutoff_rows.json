@@ -53,7 +53,13 @@
         ],
         "pr": null,
         "cp": null,
-        "why": "key"
+        "why": "key",
+        "ch": {
+          "voucherDate": "0464eb09",
+          "voucherNo": "58aa7fd5",
+          "voucherProduct": "838a5e8d",
+          "voucherAmount": "fd80bcb9"
+        }
       }
     },
     {
@@ -80,7 +86,13 @@
         ],
         "pr": null,
         "cp": null,
-        "why": "cutoff"
+        "why": "cutoff",
+        "ch": {
+          "voucherDate": "78c25ca5",
+          "voucherNo": "e3b2e6ce",
+          "voucherProduct": "749ef62a",
+          "voucherAmount": "190fde35"
+        }
       }
     }
   ]

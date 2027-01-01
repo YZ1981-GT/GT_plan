@@ -48,7 +48,13 @@
         ],
         "pr": null,
         "cp": null,
-        "why": "cutoff"
+        "why": "cutoff",
+        "ch": {
+          "voucherNo": "0d3f72f7",
+          "date": "78c25ca5",
+          "amount": "279794a2",
+          "counterparty": "efb366a9"
+        }
       }
     },
     {
@@ -67,7 +73,13 @@
           "engine"
         ],
         "pr": null,
-        "cp": null
+        "cp": null,
+        "ch": {
+          "voucherNo": "d8ee235b",
+          "date": "dd6910bb",
+          "amount": "96c75f1d",
+          "counterparty": "62cc4b2f"
+        }
       }
     }
   ]
