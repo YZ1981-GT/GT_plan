@@ -4,6 +4,8 @@ import os
 import sys
 import warnings
 
+from app.core.openpyxl_header_footer import install_openpyxl_header_footer
+
 # ── 启动期第三方库警告抑制（无害、不可控、污染日志）──────────────────────────
 # 1) jieba/_compat.py 在 import 期使用已弃用的 pkg_resources（jieba 自身已有 fallback）
 #    setuptools>=81 把此警告改为 UserWarning（非 DeprecationWarning），两类都抑制
@@ -31,6 +33,9 @@ warnings.filterwarnings(
     category=UserWarning,
     module="openpyxl",
 )
+# 3) 无 &L/&C/&R 的页码页脚（「第 &P 页，共 &N 页」「Page &P」）原解析会告警并丢字。
+#    补丁把这种整段留在居中段。必须在任何 load_workbook 之前装上。
+install_openpyxl_header_footer()
 
 # FastAPI 每个 include_router 会嵌套一层 merged_lifespan（当前约 950+ 层）。
 # 进入 lifespan 主体时栈已深约 6000+ 帧，其中的迁移/门禁子调用会再叠加，
