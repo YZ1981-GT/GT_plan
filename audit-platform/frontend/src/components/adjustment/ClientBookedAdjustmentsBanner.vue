@@ -36,8 +36,10 @@ async function load(): Promise<void> {
     const data = await api.get(`/api/workpapers/${id}/client-booked-adjustments`, { _silent: true } as any)
     if (request !== epoch || id !== props.wpId) return
     items.value = Array.isArray(data?.items) ? data.items : []
-  } catch {
+  } catch (e: any) {
     if (request !== epoch || id !== props.wpId) return
+    // 底稿不可见（没委派给你 / 已删除）后端统一 404，编辑器正文已说明原因，这里不再叠一条读取失败
+    if (e?.response?.status === 404) { items.value = []; return }
     error.value = true
   }
 }
