@@ -48,23 +48,23 @@ export interface WorkpaperSyncManifestEntry {
   hasBrowserEvidence: boolean
 }
 
-export const WORKPAPER_SYNC_MANIFEST_DIGEST = "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538"
+export const WORKPAPER_SYNC_MANIFEST_DIGEST = "a1dd5ad73772346529c1c0036fb7ce64d1c493b0962254776dee2e500736ed3d"
 
-export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "2af588b4810ff20707146eb2689dd5ef944fc4343b400fae2acfb6aec9cc28bd"
+export const WORKPAPER_SYNC_ADJUDICATION_SOURCE_DIGEST = "07dbd5c344c99e2de468668bf230ef04c13ab28f6a353e40be0353a3831e1edf"
 
 export const WORKPAPER_SYNC_WP_CODE_ADJUDICATION_DIGEST = "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"
 
-export const WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST = "4d38c7275659ccb7e1e481e6886a0d319b2ac243e5514ca1b687f637b56cfa14"
+export const WORKPAPER_SYNC_PROFILE_SOURCE_DIGEST = "2c77d3efb287200d101658c2f81baa40b281498e6df55ada35b3c61a5571f701"
 
 export const WORKPAPER_SYNC_MANIFEST_STATS = {
   "by_component": {
-    "GtOnlyOfficeSheet": 224,
+    "GtOnlyOfficeSheet": 223,
     "OnlyOfficeWordDialog": 2,
     "WorkpaperSyncEditorHost": 109,
     "WorkpaperWordEditor": 4
   },
   "capability_counts": {
-    "bidirectional": 111
+    "bidirectional": 137
   },
   "dispatcher_count": 1,
   "editability_counts": {
@@ -73,8 +73,8 @@ export const WORKPAPER_SYNC_MANIFEST_STATS = {
   "entry_count": 197,
   "host_count": 196,
   "independent_entry_count": 145,
-  "legacy_fake_bidirectional_count": 58,
-  "mount_count": 339,
+  "legacy_fake_bidirectional_count": 42,
+  "mount_count": 338,
   "parent_duplicate_count": 52,
   "room_model_counts": {
     "exclusive": 6,
@@ -87,7 +87,7 @@ export const WORKPAPER_SYNC_MANIFEST_STATS = {
     "docx.editable.shared.single.room_service_wired.v1": 1,
     "xlsx.editable.shared.single.room_service_wired.v1": 190
   },
-  "unadjudicated_count": 78,
+  "unadjudicated_count": 59,
   "unreachable_count": 0
 } as const
 
@@ -369,19 +369,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "per_entry_definition_runtime_and_evidence"
-    ],
-    "capabilityVerdictStage": "definition_producer_pending",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/b60/gt-b60-bundle",
     "entryId": "xlsx/b60/gt-b60-bundle",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue"
@@ -391,21 +389,15 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
     "scenarioProfileId": "xlsx.editable.shared.single.room_service_wired.v1",
     "wpMatch": {
       "component_types": [],
-      "sheet_expressions": [
-        "sheet-name=\"B60\""
-      ],
-      "sheet_literals": [
-        "B60"
-      ],
+      "sheet_expressions": [],
+      "sheet_literals": [],
       "source_host": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
       "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
       "wp_code_patterns": [
@@ -415,12 +407,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
   },
   {
     "adjudicationState": "inherited",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "per_entry_definition_runtime_and_evidence"
-    ],
-    "capabilityVerdictStage": "inherited_parent_pending",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/b60/gt-b60-bundle",
@@ -2627,24 +2617,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4",
-      "BP-5",
-      "BP-7"
-    ],
-    "capabilityVerdictStage": "step_4_blocked_by_step_3_result_exists",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-a51-cashflow-audit",
     "entryId": "xlsx/gt-a51-cashflow-audit",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtA51CashflowAudit.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useA51CashflowAudit.ts#L344",
@@ -2654,7 +2637,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "independentEntry": true,
     "migrationState": "adapter_registered",
     "parentEntryId": null,
-    "reasonCodes": [],
+    "reasonCodes": [
+      "real_onlyoffice_acceptance_pending"
+    ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
     "scenarioProfileId": "xlsx.editable.shared.single.room_service_wired.v1",
@@ -3488,22 +3473,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-3",
-      "BP-4",
-      "BP-5"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-d2-inspection",
     "entryId": "xlsx/gt-d2-inspection",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
@@ -3518,7 +3498,9 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "independentEntry": true,
     "migrationState": "adapter_registered",
     "parentEntryId": null,
-    "reasonCodes": [],
+    "reasonCodes": [
+      "real_onlyoffice_acceptance_pending"
+    ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
     "scenarioProfileId": "xlsx.editable.shared.single.room_service_wired.v1",
@@ -3534,22 +3516,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-3",
-      "BP-4",
-      "BP-5"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-d3-prepaid-accounts",
     "entryId": "xlsx/gt-d3-prepaid-accounts",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue#L13",
@@ -3562,12 +3539,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -3629,22 +3604,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-3",
-      "BP-4",
-      "BP-5"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-d5-receivables-financing",
     "entryId": "xlsx/gt-d5-receivables-financing",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue#L13",
@@ -3657,12 +3627,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -3681,22 +3649,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-3",
-      "BP-4",
-      "BP-5"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-d6-contract-assets",
     "entryId": "xlsx/gt-d6-contract-assets",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue#L13",
@@ -3709,12 +3672,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -3733,22 +3694,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-3",
-      "BP-4",
-      "BP-5"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-d7-contract-liabilities",
     "entryId": "xlsx/gt-d7-contract-liabilities",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue#L13",
@@ -3761,12 +3717,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -4184,8 +4138,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-g1-trading-financial-assets",
     "entryId": "xlsx/gt-g1-trading-financial-assets",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtG1TradingFinancialAssets.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtG1TradingFinancialAssets.vue",
@@ -4228,8 +4182,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-g10-trading-financial-liabilities",
     "entryId": "xlsx/gt-g10-trading-financial-liabilities",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtG10TradingFinancialLiabilities.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtG10TradingFinancialLiabilities.vue",
@@ -4314,8 +4268,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-g12-net-hedge-gains",
     "entryId": "xlsx/gt-g12-net-hedge-gains",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtG12NetHedgeGains.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtG12NetHedgeGains.vue",
@@ -4357,8 +4311,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-g13-fair-value-changes",
     "entryId": "xlsx/gt-g13-fair-value-changes",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtG13FairValueChanges.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtG13FairValueChanges.vue",
@@ -4584,8 +4538,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-g4-bond-investment-main",
     "entryId": "xlsx/gt-g4-bond-investment-main",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentMain.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentMain.vue",
@@ -4777,8 +4731,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-g6-other-bond-main",
     "entryId": "xlsx/gt-g6-other-bond-main",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtG6OtherBondMain.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtG6OtherBondMain.vue",
@@ -4992,8 +4946,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-g8-other-equity-instruments",
     "entryId": "xlsx/gt-g8-other-equity-instruments",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtG8OtherEquityInstruments.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtG8OtherEquityInstruments.vue",
@@ -5035,8 +4989,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-g9-other-noncurrent-financial",
     "entryId": "xlsx/gt-g9-other-noncurrent-financial",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtG9OtherNoncurrentFinancial.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtG9OtherNoncurrentFinancial.vue",
@@ -5151,23 +5105,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4",
-      "BP-6"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-h2-construction-in-progress",
     "entryId": "xlsx/gt-h2-construction-in-progress",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtH2ConstructionInProgress.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtH2ConstructionInProgress.vue#L313",
@@ -5180,12 +5128,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -5204,22 +5150,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-h3-investment-property",
     "entryId": "xlsx/gt-h3-investment-property",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtH3InvestmentProperty.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtH3InvestmentProperty.vue#L322",
@@ -5233,12 +5174,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -5257,23 +5196,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4",
-      "BP-6"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-h4-engineering-materials",
     "entryId": "xlsx/gt-h4-engineering-materials",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtH4EngineeringMaterials.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtH4EngineeringMaterials.vue#L212",
@@ -5287,12 +5220,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -5320,7 +5251,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-h5-oil-gas-assets",
     "entryId": "xlsx/gt-h5-oil-gas-assets",
-    "hasBrowserEvidence": false,
+    "hasBrowserEvidence": true,
     "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtH5OilGasAssets.vue",
     "htmlCounterpartSourceRefs": [
@@ -5411,7 +5342,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-h7-biological-assets",
     "entryId": "xlsx/gt-h7-biological-assets",
-    "hasBrowserEvidence": false,
+    "hasBrowserEvidence": true,
     "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtH7BiologicalAssets.vue",
     "htmlCounterpartSourceRefs": [
@@ -5496,23 +5427,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4",
-      "BP-8"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-h9-lease-liabilities",
     "entryId": "xlsx/gt-h9-lease-liabilities",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtH9LeaseLiabilities.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtH9LeaseLiabilities.vue#L198",
@@ -5526,12 +5451,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -5550,24 +5473,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4",
-      "BP-6",
-      "BP-7"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-i1-intangible-assets",
     "entryId": "xlsx/gt-i1-intangible-assets",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue#L271",
@@ -5581,12 +5497,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -5614,7 +5528,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-i2-development-expenditure",
     "entryId": "xlsx/gt-i2-development-expenditure",
-    "hasBrowserEvidence": false,
+    "hasBrowserEvidence": true,
     "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue",
     "htmlCounterpartSourceRefs": [
@@ -5651,23 +5565,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4",
-      "BP-6"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-i3-goodwill",
     "entryId": "xlsx/gt-i3-goodwill",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue#L220",
@@ -5681,12 +5589,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -5750,22 +5656,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4"
-    ],
-    "capabilityVerdictStage": "pipeline_entry_pending_definition_delivery",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-i5-other-noncurrent-assets",
     "entryId": "xlsx/gt-i5-other-noncurrent-assets",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useI5FormData.ts#L109",
@@ -5780,12 +5681,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -5813,7 +5712,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-i6-research-development-expense",
     "entryId": "xlsx/gt-i6-research-development-expense",
-    "hasBrowserEvidence": false,
+    "hasBrowserEvidence": true,
     "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue",
     "htmlCounterpartSourceRefs": [
@@ -6150,8 +6049,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-k4-other-current-liabilities",
     "entryId": "xlsx/gt-k4-other-current-liabilities",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtK4OtherCurrentLiabilities.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtK4OtherCurrentLiabilities.vue#L8",
@@ -6190,8 +6089,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-k5-provisions",
     "entryId": "xlsx/gt-k5-provisions",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtK5Provisions.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/GtK5Provisions.vue#L8",
@@ -6401,8 +6300,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-l1-short-term-loans",
     "entryId": "xlsx/gt-l1-short-term-loans",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtL1ShortTermLoans.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/composables/useL1FormData.ts#L282",
@@ -6442,8 +6341,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-l2-interest-payable",
     "entryId": "xlsx/gt-l2-interest-payable",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtL2InterestPayable.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useL2FormData.ts#L81",
@@ -6483,8 +6382,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-l3-long-term-loans",
     "entryId": "xlsx/gt-l3-long-term-loans",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtL3LongTermLoans.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useL3FormData.ts#L86",
@@ -6524,8 +6423,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-l4-bonds-payable",
     "entryId": "xlsx/gt-l4-bonds-payable",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtL4BondsPayable.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useL4FormData.ts#L87",
@@ -6606,8 +6505,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-l6-special-payables",
     "entryId": "xlsx/gt-l6-special-payables",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtL6SpecialPayables.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useL6FormData.ts#L90",
@@ -6647,8 +6546,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-l7-other-noncurrent-liabilities",
     "entryId": "xlsx/gt-l7-other-noncurrent-liabilities",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtL7OtherNoncurrentLiabilities.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useL7FormData.ts#L89",
@@ -6729,8 +6628,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-m1-dividends-payable",
     "entryId": "xlsx/gt-m1-dividends-payable",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtM1DividendsPayable.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useM1FormData.ts#L43",
@@ -6771,7 +6670,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-m10-other-equity-instruments",
     "entryId": "xlsx/gt-m10-other-equity-instruments",
-    "hasBrowserEvidence": false,
+    "hasBrowserEvidence": true,
     "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtM10OtherEquityInstruments.vue",
     "htmlCounterpartSourceRefs": [
@@ -6861,7 +6760,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-m3-treasury-stock",
     "entryId": "xlsx/gt-m3-treasury-stock",
-    "hasBrowserEvidence": false,
+    "hasBrowserEvidence": true,
     "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtM3TreasuryStock.vue",
     "htmlCounterpartSourceRefs": [
@@ -6984,26 +6883,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-5",
-      "BP-7",
-      "BP-9",
-      "BP-10",
-      "BP-11"
-    ],
-    "capabilityVerdictStage": "step_4_blocked_by_step_3_result_exists",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-m6-retained-earnings",
     "entryId": "xlsx/gt-m6-retained-earnings",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtM6RetainedEarnings.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useM6FormData.ts#L48",
@@ -7015,12 +6905,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -7049,7 +6937,7 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-m7-special-reserve",
     "entryId": "xlsx/gt-m7-special-reserve",
-    "hasBrowserEvidence": false,
+    "hasBrowserEvidence": true,
     "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtM7SpecialReserve.vue",
     "htmlCounterpartSourceRefs": [
@@ -7094,8 +6982,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-m8-general-risk-reserve",
     "entryId": "xlsx/gt-m8-general-risk-reserve",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtM8GeneralRiskReserve.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useM8FormData.ts#L59",
@@ -7169,27 +7057,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-6",
-      "BP-7",
-      "BP-8",
-      "BP-9",
-      "BP-10",
-      "BP-11"
-    ],
-    "capabilityVerdictStage": "step_4_blocked_by_step_3_result_exists",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-n1-deferred-tax-assets",
     "entryId": "xlsx/gt-n1-deferred-tax-assets",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtN1DeferredTaxAssets.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useN1FormData.ts#L61",
@@ -7201,12 +7079,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -7225,26 +7101,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-6",
-      "BP-7",
-      "BP-8",
-      "BP-9",
-      "BP-11"
-    ],
-    "capabilityVerdictStage": "step_4_blocked_by_step_3_result_exists",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-n2-taxes-payable",
     "entryId": "xlsx/gt-n2-taxes-payable",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtN2TaxesPayable.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useN2FormData.ts#L43",
@@ -7256,12 +7123,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -7280,27 +7145,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4",
-      "BP-6",
-      "BP-7",
-      "BP-9",
-      "BP-10",
-      "BP-11"
-    ],
-    "capabilityVerdictStage": "step_4_blocked_by_step_3_result_exists",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-n3-deferred-tax-liabilities",
     "entryId": "xlsx/gt-n3-deferred-tax-liabilities",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtN3DeferredTaxLiabilities.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useN3FormData.ts#L43",
@@ -7312,12 +7167,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -7378,28 +7231,17 @@ export const WORKPAPER_SYNC_MANIFEST = [
     }
   },
   {
-    "adjudicationState": "pending",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-5",
-      "BP-6",
-      "BP-7",
-      "BP-8",
-      "BP-9",
-      "BP-11",
-      "BP-12"
-    ],
-    "capabilityVerdictStage": "step_4_blocked_by_step_3_result_exists",
+    "adjudicationState": "terminal",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-n5-income-tax-expense",
     "entryId": "xlsx/gt-n5-income-tax-expense",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/GtN5IncomeTaxExpense.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/composables/useN5FormData.ts#L60",
@@ -7411,12 +7253,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
     ],
     "htmlCounterpartVerdict": "exists",
     "independentEntry": true,
-    "migrationState": "legacy_fake_bidirectional",
+    "migrationState": "adapter_registered",
     "parentEntryId": null,
     "reasonCodes": [
-      "template_only_open",
-      "no_durable_forcesave_ack",
-      "missing_adapter"
+      "real_onlyoffice_acceptance_pending"
     ],
     "roomModel": "shared",
     "roomServiceState": "room_service_wired",
@@ -7493,16 +7333,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
   },
   {
     "adjudicationState": "inherited",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4",
-      "BP-6"
-    ],
-    "capabilityVerdictStage": "inherited_parent_pending",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-h4-engineering-materials",
@@ -7546,16 +7380,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
   },
   {
     "adjudicationState": "inherited",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-4",
-      "BP-6"
-    ],
-    "capabilityVerdictStage": "inherited_parent_pending",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-h4-engineering-materials",
@@ -7885,8 +7713,8 @@ export const WORKPAPER_SYNC_MANIFEST = [
     "editability": "editable",
     "effectiveEntryId": "xlsx/j3/gt-j3-share-based-payment",
     "entryId": "xlsx/j3/gt-j3-share-based-payment",
-    "hasBrowserEvidence": false,
-    "hasContractEvidence": false,
+    "hasBrowserEvidence": true,
+    "hasContractEvidence": true,
     "hostPath": "audit-platform/frontend/src/components/workpaper/j3/GtJ3ShareBasedPayment.vue",
     "htmlCounterpartSourceRefs": [
       "audit-platform/frontend/src/components/workpaper/j3/GtJ3ShareBasedPayment.vue"
@@ -8134,20 +7962,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
   },
   {
     "adjudicationState": "inherited",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-6",
-      "BP-7",
-      "BP-8",
-      "BP-9",
-      "BP-10",
-      "BP-11"
-    ],
-    "capabilityVerdictStage": "inherited_parent_pending",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-n1-deferred-tax-assets",
@@ -8192,20 +8010,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
   },
   {
     "adjudicationState": "inherited",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-6",
-      "BP-7",
-      "BP-8",
-      "BP-9",
-      "BP-10",
-      "BP-11"
-    ],
-    "capabilityVerdictStage": "inherited_parent_pending",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-n1-deferred-tax-assets",
@@ -8250,20 +8058,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
   },
   {
     "adjudicationState": "inherited",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-6",
-      "BP-7",
-      "BP-8",
-      "BP-9",
-      "BP-10",
-      "BP-11"
-    ],
-    "capabilityVerdictStage": "inherited_parent_pending",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-n1-deferred-tax-assets",
@@ -8308,20 +8106,10 @@ export const WORKPAPER_SYNC_MANIFEST = [
   },
   {
     "adjudicationState": "inherited",
-    "capability": null,
-    "capabilityTarget": "bidirectional",
-    "capabilityTargetBlockedBy": [
-      "BP-1",
-      "BP-2",
-      "BP-3",
-      "BP-6",
-      "BP-7",
-      "BP-8",
-      "BP-9",
-      "BP-10",
-      "BP-11"
-    ],
-    "capabilityVerdictStage": "inherited_parent_pending",
+    "capability": "bidirectional",
+    "capabilityTarget": null,
+    "capabilityTargetBlockedBy": [],
+    "capabilityVerdictStage": null,
     "documentType": "xlsx",
     "editability": "editable",
     "effectiveEntryId": "xlsx/gt-n1-deferred-tax-assets",

@@ -1,5 +1,5 @@
 {
-  "baseline_digest": "b51d9673a480ae7d1f1e0ed3aacad73683d2dbf4a5794ee8798299f38d7fd58e",
+  "baseline_digest": "4dc73947d4f6463db5a08100f39ddff5f09422e47a32d9e482839437c02937f9",
   "entries": [
     {
       "capability": null,
@@ -349,16 +349,16 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/b60/gt-b60-bundle",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": true,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": false,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": false
       },
@@ -367,18 +367,14 @@
       "migration_state": "adapter_registered",
       "reason_codes": [
         "html_reload_only",
-        "missing_adapter",
-        "no_durable_forcesave_ack",
-        "pending_mode_switch_visible"
+        "no_durable_forcesave_ack"
       ],
       "source_paths": [
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
         "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue"
       ],
       "source_sha256": {
-        "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue": "766d1e3ffa1b5af8a5b5fad6301056383d15eb30b6c2b32faa017e409484782f",
-        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue": "a58a0a681a9590a6b06c98a9cc12b8136bf184f7201ba3e63aec6c5186f40f3e",
+        "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue": "6a5f1a4b633b9f9460f11dcc9e372f04fe97c308fc8d42ed5c52430a24757c04",
         "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue": "8e2a67e6a8223c499291de4dd9598ab3cae00b264f8ed68d4e74d0490f56b67f"
       },
       "ui_characterization": {
@@ -386,7 +382,7 @@
           {
             "file": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
             "kind": "segmented_mode_switch",
-            "line": 537,
+            "line": 515,
             "snippet": "<el-segmented"
           }
         ],
@@ -394,11 +390,11 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/b60/gt-b60-docx-pane",
       "flags": {
-        "claimed_bidirectional_without_adapter": false,
+        "claimed_bidirectional_without_adapter": true,
         "html_reload_only": false,
         "missing_adapter": false,
         "no_durable_forcesave_ack": false,
@@ -410,7 +406,9 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/b60/GtB60DocxPane.vue",
       "independent_entry": false,
       "migration_state": "parent_duplicate",
-      "reason_codes": [],
+      "reason_codes": [
+        "claimed_bidirectional_without_adapter"
+      ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
         "audit-platform/frontend/src/components/workpaper/b60/GtB60DocxPane.vue"
@@ -2565,16 +2563,16 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-a51-cashflow-audit",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
@@ -2582,10 +2580,8 @@
       "independent_entry": true,
       "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -3472,16 +3468,16 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-d2-inspection",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": false,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": false
       },
@@ -3489,9 +3485,7 @@
       "independent_entry": true,
       "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
-        "no_durable_forcesave_ack",
-        "pending_mode_switch_visible"
+        "no_durable_forcesave_ack"
       ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
@@ -3520,26 +3514,24 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-d3-prepaid-accounts",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": false,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": false
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
-        "no_durable_forcesave_ack",
-        "pending_mode_switch_visible"
+        "no_durable_forcesave_ack"
       ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
@@ -3630,26 +3622,24 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-d5-receivables-financing",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": false,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": false
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
-        "no_durable_forcesave_ack",
-        "pending_mode_switch_visible"
+        "no_durable_forcesave_ack"
       ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
@@ -3686,26 +3676,24 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-d6-contract-assets",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": false,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": false
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
-        "no_durable_forcesave_ack",
-        "pending_mode_switch_visible"
+        "no_durable_forcesave_ack"
       ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
@@ -3742,26 +3730,24 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-d7-contract-liabilities",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": false,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": false
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
-        "no_durable_forcesave_ack",
-        "pending_mode_switch_visible"
+        "no_durable_forcesave_ack"
       ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
@@ -5424,27 +5410,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-h2-construction-in-progress",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH2ConstructionInProgress.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -5482,27 +5466,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-h3-investment-property",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH3InvestmentProperty.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -5540,27 +5522,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-h4-engineering-materials",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH4EngineeringMaterials.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -5822,27 +5802,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-h9-lease-liabilities",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH9LeaseLiabilities.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -5880,27 +5858,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-i1-intangible-assets",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -5990,27 +5966,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-i3-goodwill",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -6100,27 +6074,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-i5-other-noncurrent-assets",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -7636,27 +7608,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-m6-retained-earnings",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtM6RetainedEarnings.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -7830,27 +7800,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-n1-deferred-tax-assets",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN1DeferredTaxAssets.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -7886,27 +7854,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-n2-taxes-payable",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN2TaxesPayable.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -7942,27 +7908,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-n3-deferred-tax-liabilities",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN3DeferredTaxLiabilities.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -8052,27 +8016,25 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/gt-n5-income-tax-expense",
       "flags": {
         "claimed_bidirectional_without_adapter": false,
         "html_reload_only": false,
-        "missing_adapter": true,
+        "missing_adapter": false,
         "no_durable_forcesave_ack": true,
         "no_forcesave_command": true,
-        "pending_mode_switch_visible": true,
+        "pending_mode_switch_visible": false,
         "single_mode_switch_visible": false,
         "template_only_open": true
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN5IncomeTaxExpense.vue",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "reason_codes": [
-        "missing_adapter",
         "no_durable_forcesave_ack",
         "no_forcesave_command",
-        "pending_mode_switch_visible",
         "template_only_open"
       ],
       "source_paths": [
@@ -8159,11 +8121,11 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/h4/impairment/h4-tab-impairment",
       "flags": {
-        "claimed_bidirectional_without_adapter": false,
+        "claimed_bidirectional_without_adapter": true,
         "html_reload_only": false,
         "missing_adapter": false,
         "no_durable_forcesave_ack": false,
@@ -8175,7 +8137,9 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/h4/impairment/H4TabImpairment.vue",
       "independent_entry": false,
       "migration_state": "parent_duplicate",
-      "reason_codes": [],
+      "reason_codes": [
+        "claimed_bidirectional_without_adapter"
+      ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
         "audit-platform/frontend/src/components/workpaper/h4/impairment/H4TabImpairment.vue"
@@ -8209,11 +8173,11 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/h4/impairment/h4-tab-recoverable",
       "flags": {
-        "claimed_bidirectional_without_adapter": false,
+        "claimed_bidirectional_without_adapter": true,
         "html_reload_only": false,
         "missing_adapter": false,
         "no_durable_forcesave_ack": false,
@@ -8225,7 +8189,9 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/h4/impairment/H4TabRecoverable.vue",
       "independent_entry": false,
       "migration_state": "parent_duplicate",
-      "reason_codes": [],
+      "reason_codes": [
+        "claimed_bidirectional_without_adapter"
+      ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
         "audit-platform/frontend/src/components/workpaper/h4/impairment/H4TabRecoverable.vue"
@@ -8817,11 +8783,11 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/n1/calc/n1-tab-calc-table",
       "flags": {
-        "claimed_bidirectional_without_adapter": false,
+        "claimed_bidirectional_without_adapter": true,
         "html_reload_only": false,
         "missing_adapter": false,
         "no_durable_forcesave_ack": false,
@@ -8833,7 +8799,9 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/n1/calc/N1TabCalcTable.vue",
       "independent_entry": false,
       "migration_state": "parent_duplicate",
-      "reason_codes": [],
+      "reason_codes": [
+        "claimed_bidirectional_without_adapter"
+      ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
         "audit-platform/frontend/src/components/workpaper/n1/calc/N1TabCalcTable.vue"
@@ -8855,11 +8823,11 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/n1/core/n1-tab-adjudication",
       "flags": {
-        "claimed_bidirectional_without_adapter": false,
+        "claimed_bidirectional_without_adapter": true,
         "html_reload_only": false,
         "missing_adapter": false,
         "no_durable_forcesave_ack": false,
@@ -8871,7 +8839,9 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/n1/core/N1TabAdjudication.vue",
       "independent_entry": false,
       "migration_state": "parent_duplicate",
-      "reason_codes": [],
+      "reason_codes": [
+        "claimed_bidirectional_without_adapter"
+      ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
         "audit-platform/frontend/src/components/workpaper/n1/core/N1TabAdjudication.vue"
@@ -8893,11 +8863,11 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/n1/core/n1-tab-adjustment",
       "flags": {
-        "claimed_bidirectional_without_adapter": false,
+        "claimed_bidirectional_without_adapter": true,
         "html_reload_only": false,
         "missing_adapter": false,
         "no_durable_forcesave_ack": false,
@@ -8909,7 +8879,9 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/n1/core/N1TabAdjustment.vue",
       "independent_entry": false,
       "migration_state": "parent_duplicate",
-      "reason_codes": [],
+      "reason_codes": [
+        "claimed_bidirectional_without_adapter"
+      ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
         "audit-platform/frontend/src/components/workpaper/n1/core/N1TabAdjustment.vue"
@@ -8937,11 +8909,11 @@
       }
     },
     {
-      "capability": null,
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "entry_id": "xlsx/n1/core/n1-tab-detail",
       "flags": {
-        "claimed_bidirectional_without_adapter": false,
+        "claimed_bidirectional_without_adapter": true,
         "html_reload_only": false,
         "missing_adapter": false,
         "no_durable_forcesave_ack": false,
@@ -8953,7 +8925,9 @@
       "host_path": "audit-platform/frontend/src/components/workpaper/n1/core/N1TabDetail.vue",
       "independent_entry": false,
       "migration_state": "parent_duplicate",
-      "reason_codes": [],
+      "reason_codes": [
+        "claimed_bidirectional_without_adapter"
+      ],
       "source_paths": [
         "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
         "audit-platform/frontend/src/components/workpaper/n1/core/N1TabDetail.vue"
@@ -9591,19 +9565,19 @@
       }
     }
   ],
-  "manifest_digest": "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538",
+  "manifest_digest": "a1dd5ad73772346529c1c0036fb7ce64d1c493b0962254776dee2e500736ed3d",
   "schema_version": 1,
-  "source_digest": "aef85241d0f36592f9705c74858b04a7dff8f57c841c166267e539d122c2ad95",
+  "source_digest": "e7a36a329ec707684c6cf15c42c0379dc2d9d52d1e871d4f21d798a1da6f6365",
   "stats": {
     "claimed_bidirectional_without_adapter_count": 0,
     "entry_count": 197,
     "html_reload_only_count": 16,
     "independent_entry_count": 145,
-    "missing_adapter_count": 78,
+    "missing_adapter_count": 59,
     "mode_switch_visible_count": 143,
     "no_durable_forcesave_ack_count": 145,
     "no_forcesave_command_count": 120,
-    "pending_mode_switch_visible_count": 76,
+    "pending_mode_switch_visible_count": 57,
     "single_mode_switch_visible_count": 0,
     "template_only_open_count": 85
   }

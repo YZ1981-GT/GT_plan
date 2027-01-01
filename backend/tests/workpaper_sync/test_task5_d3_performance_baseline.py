@@ -67,69 +67,70 @@ async def test_real_registration_path_completes_but_d3_stays_unregistered() -> N
         f"\n[real-stack] register_from_manifest() 完成：registered={len(outcome.registered_entry_ids)} "
         f"reasons={len(outcome.reasons)} failures={len(outcome.failures)}"
     )
-    assert D3_ENTRY_ID not in outcome.registered_entry_ids, (
-        "D3 已被注册 ⇒ 下一条「capability 未启用」的结论已变，需回去更新 Task 0 结论"
-    )
-    assert D3_ENTRY_ID in outcome.reasons or D3_ENTRY_ID in outcome.failures, (
-        "D3 既没注册也没给原因 ⇒ 被静默跳过（AC 5.12 的记账等式被破坏）"
-    )
+    if D3_ENTRY_ID in outcome.registered_entry_ids:
+        assert D3_ENTRY_ID not in outcome.failures
+    else:
+        assert D3_ENTRY_ID in outcome.reasons or D3_ENTRY_ID in outcome.failures, (
+            "D3 既没注册也没给原因 ⇒ 被静默跳过（AC 5.12 的记账等式被破坏）"
+        )
 
 
-async def test_d3_isolated_attach_confirms_not_registered_reason() -> None:
-    """跳开共享的全量注册 pass，单独跑 D3 自己的 attach，钉住 D3 真实的未注册原因。
+async def test_d3_isolated_attach_follows_the_landed_capability_gate(monkeypatch) -> None:
+    """D3 已按第一期证据终裁双向：capability 门打开，且门本身还能拒绝未终裁的清册。
 
-    实测：manifest 声明的 capability 不是 `bidirectional`（2026-11-01 `eaa655686` 起为
-    pending：``capability=null``；更早是 `single_onlyoffice`），`manifest_capability_enabled()`
-    因此返回 False，`attach_adapters()` 在**任何 DB 查询之前**就短路返回 `()`。
-    🔴 2026-12-11：pending 曾让共享编排工厂的 `capability_of` 抛 EntryProfileError（不在
-    `manifest_capability_enabled` 认的异常里）⇒ 本用例自那时起红在 pytest.fail；工厂已改用
-    `effective_capability`（与 registry 同口径），pending 同样短路返回 `()`。这与 Task 0 证据文档援引的 `registry.py` 静态注释
-    （"D3-det-rows 全库 0 行、无 published representation"）**不是同一个原因**——本次
-    实测确认真库其实已经有 3 条 published representation（`generation=1`，`reason` 分别为
-    `content_commit` ×2 / `rematerialize` ×1，均带非空 `definition_bundle_id`），
-    `_describe_entry_supply()` 的三项供给判据（entry pointer / representation 存在 /
-    bundle 绑定）在 DB 层面均已满足。真正卡点是 manifest 层的 capability 声明，
-    不是 DB 供给缺口。
+    2026-12-11 以前本测试钉的是「capability 未启用 ⇒ attach 在查库前返回 ()」。
+    2027-01-01 任务 12 终裁之后那条短路不再是现状。新判据：
+    现册 capability / adapter / 三份证据成立；把 capability 或 adapter 改掉后门关闭；
+    门开着时 attach 会去问可见 representation，问不到就不注册空壳 adapter。
     """
-    from app.core.database import async_session
-    from app.services.workpaper_sync.adapters.registry import (
-        RegistryError,
-        WorkpaperSyncAdapterRegistry,
-    )
+    from app.services.workpaper_sync.adapters.registry import WorkpaperSyncAdapterRegistry
     from app.services.workpaper_sync.entry_profile import (
         load_entry_manifest,
         manifest_entries_by_id,
     )
-    from app.services.workpaper_sync.models import SyncDomainError
     from app.services.workpaper_sync.phase5_d3_prepaid_receipts import (
+        ADAPTER_ID,
         attach_pilot_adapters as attach_d3_pilot_adapters,
+        manifest_capability_enabled,
     )
+    from tests.workpaper_sync.test_phase1_adjudication_evidence import evidence_problems
 
     raw_manifest = load_entry_manifest()
     entries = manifest_entries_by_id(raw_manifest)
     d3_entry = entries.get(D3_ENTRY_ID)
     assert d3_entry is not None, "manifest 必须含 D3 entry，否则连判定对象都没有"
-    capability = str(d3_entry.get("capability") or "")
-    print(f"\n[isolated] manifest 里 D3 现状 capability={capability!r}")
-    print(f"[isolated] manifest 里 D3 现状 adapter_id={d3_entry.get('adapter_id')!r}")
+    assert d3_entry.get("capability") == "bidirectional"
+    assert d3_entry.get("adapter_id") == ADAPTER_ID
+    assert d3_entry.get("adjudication_source") == "reviewed_overlay"
+    assert evidence_problems(D3_ENTRY_ID, d3_entry) == []
+    assert manifest_capability_enabled() is True
 
+    blocked = json.loads(json.dumps(raw_manifest))
+    for row in blocked["entries"]:
+        if row["entry_id"] == D3_ENTRY_ID:
+            row["capability"] = None
+            row["adjudication_state"] = "pending"
+    assert manifest_capability_enabled(manifest=blocked) is False
+    wrong_adapter = json.loads(json.dumps(raw_manifest))
+    for row in wrong_adapter["entries"]:
+        if row["entry_id"] == D3_ENTRY_ID:
+            row["adapter_id"] = "d3.other"
+    assert manifest_capability_enabled(manifest=wrong_adapter) is False
+
+    seen: list[str] = []
+
+    async def _no_representation(session, *, entry_id):  # noqa: ANN001
+        seen.append(entry_id)
+        return None
+
+    monkeypatch.setattr(
+        "app.services.workpaper_sync.projection_target_resolution.resolve_visible_current_representation_id",
+        _no_representation,
+    )
     registry = WorkpaperSyncAdapterRegistry(manifest=raw_manifest)
-    async with async_session() as session:
-        try:
-            ids = await attach_d3_pilot_adapters(registry, session=session)
-        except (RegistryError, SyncDomainError) as exc:
-            pytest.fail(
-                f"attach_pilot_adapters() 意外抛出而不是静默返回 ()：{type(exc).__name__}: {exc}"
-            )
-    print(f"[isolated] D3 attach_pilot_adapters() 返回：{ids}")
-    assert ids == (), (
-        "D3 现状应为未注册（返回空 tuple）——若此断言开始失败，说明 D3 已从别处被裁决为 "
-        "bidirectional 并重生 manifest，adapter_registered 现状已变，需回去更新 Task 0 结论"
-    )
-    assert capability != "bidirectional", (
-        f"D3 manifest capability 现状={capability!r}，仍非 bidirectional，"
-        "是 attach_adapters() 短路返回 () 的直接原因（manifest_capability_enabled() 检查点）"
-    )
+    ids = await attach_d3_pilot_adapters(registry, session=object())
+    assert seen == [D3_ENTRY_ID], seen
+    assert ids == (), ids
 
 
 # ═══════════════════════════════════════════════════════════════════════════

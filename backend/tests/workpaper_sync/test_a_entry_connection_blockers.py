@@ -131,14 +131,7 @@ class TestBlockerLedger:
     def test_only_the_canary_has_a_contract_and_capability_stays_pending(
         self, a_entries: list[dict]
     ) -> None:
-        """原 `test_only_canary_is_bidirectional` —— 🔴 断言已按 pending 裁决制重写。
-
-        原判据是「A 域恰好 canary 一条 `capability == 'bidirectional'`」。umbrella task 1.1 把**全部**
-        未逐项裁决的 entry 的 capability 置为 `null` 并要求三字段齐备，A 域 20 条因此全是 null ⇒
-        原判据恒红；保留它等于要求把 canary 写回 bidirectional，正是 AC 12.8 明禁的「拿 overlay
-        默认值当裁决」。改成两条仍可伪证的：① A 域现在不该有任何 bidirectional（终裁属 6.3，要真实
-        OnlyOffice 证据）；② canary 仍是 A 域唯一有 per-entry 契约 + provider 的那条（台账现算）。
-        """
+        """A 域 bidirectional 只有带第一期证据的 a51 canary；其余仍 pending。"""
         from app.services.workpaper_sync.adapters.delivered_contracts_ledger import (
             DELIVERED_PER_ENTRY_CONTRACTS,
         )
@@ -150,11 +143,18 @@ class TestBlockerLedger:
         by_id = manifest_entries_by_id(load_entry_manifest())
         mine = [e["entry_id"] for e in a_entries]
         bidi = [eid for eid in mine if by_id.get(eid, {}).get("capability") == "bidirectional"]
-        assert bidi == [], (
-            f"A 域出现 capability=bidirectional 的 entry {bidi} ⇒ 逐项裁决（6.3）还没做，"
-            "不得由 overlay 默认值翻正向门（AC 12.8 / AP-3）"
+        # 2027-01-01 任务 12：canary 凭第一期三份证据终裁双向；其余 A entry 仍须 pending。
+        assert bidi == [CANARY_ENTRY_ID], (
+            f"A 域 bidirectional 应只有已逐项裁决的 canary，实际 {bidi}"
         )
+        canary_evidence = by_id[CANARY_ENTRY_ID].get("evidence") or {}
+        phase1 = ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/"
+        assert str(canary_evidence.get("contract_test") or "").startswith(phase1), canary_evidence
+        assert str(canary_evidence.get("browser_case") or "").startswith(phase1), canary_evidence
+        assert by_id[CANARY_ENTRY_ID].get("adapter_id") == "a51.cashflow_audit"
         for eid in mine:
+            if eid == CANARY_ENTRY_ID:
+                continue
             entry = by_id.get(eid) or {}
             assert entry.get("capability") is None, (eid, entry.get("capability"))
             for field in ("capability_target", "capability_verdict_stage", "capability_target_blocked_by"):
@@ -554,18 +554,11 @@ class TestCanaryIsFullyConnected:
         assert item.provider_module == (
             "app.services.workpaper_sync.phase5_a51_cashflow_audit"
         )
-        # 🔴 2026-11-05：原判据是「canary 注册计划不被阻塞」。umbrella task 1.1 的 pending 裁决制
-        #    让未逐项裁决的 entry 一律带 blocked_reason ⇒ 恒红。要求它为 None 等于要求跳过裁决门。
-        #    改成「**只许**被 pending 裁决这一条挡住」：有 provider、有契约，阻塞理由必须点名
-        #    capability 未裁决；换成别的理由（缺 provider / 契约不符 / 静默跳过）都会打红。
+        # 🔴 2026-11-05 曾改成「只许被 pending 裁决挡住」（当时 capability 未逐项裁决）。
+        #    2027-01-01 第一期验收任务 12 已凭三份证据终裁 canary 为 bidirectional ⇒ 按原注释的
+        #    约定改回正向：注册计划不得再被任何理由挡住（缺 provider / 契约不符都会带 blocked_reason）。
         reason = getattr(item, "blocked_reason", None)
-        assert reason is not None, (
-            "canary 的 blocked_reason 为 None ⇒ 它已被允许注册，而 capability 还没逐项裁决"
-            "（AC 1.3 / 12.1 明禁）；若 6.3 已裁完，应连带把本判据改回正向"
-        )
-        assert "capability" in reason and "裁决" in reason, (
-            f"canary 的阻塞理由不是「capability 未裁决」而是 {reason!r} ⇒ 出现了新的阻塞项，须查清"
-        )
+        assert reason is None, f"canary 已终裁 bidirectional，注册计划却被挡住：{reason!r}"
         assert item.contract_id == "a51.cashflow_audit", item.contract_id
 
     def test_canary_contract_loads_with_expected_shape(self) -> None:

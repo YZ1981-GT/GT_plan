@@ -120,18 +120,38 @@ def test_manifest_runtime_adjudicated_entries_are_representation_consistent() ->
     ), "带本 spec runtime 证据的 entry 必须已终裁 bidirectional"
 
 
+_PHASE1_EVIDENCE_PREFIX = (
+    ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/"
+)
+
+
 def test_manifest_adjudicated_set_equals_the_script_intersection() -> None:
-    """manifest 实际终裁集合 == 脚本按双判据算出的集合（两侧互为伪证）。"""
-    expected_hosts = {row["file_glob"] for row in mod.expected_rows()}
+    """manifest 实际终裁集合 == 脚本按双判据算出的集合（两侧互为伪证）。
+
+    第一期验收任务 12 把其中在【测试】项目重新走完四步的入口改指第一期证据：这些行仍必须是同一
+    adapter 的 bidirectional，且第一期三份证据由 `test_phase1_adjudication_evidence` 逐项核对；
+    别的证据（或没有证据）顶掉本集合的行仍然打红。
+    """
+    expected = {row["file_glob"]: row for row in mod.expected_rows()}
+    by_host = {str(entry["host_path"]): entry for entry in _manifest_entries()}
     actual_hosts = {
-        str(entry["host_path"])
-        for entry in _manifest_entries()
+        host
+        for host, entry in by_host.items()
         if (entry.get("evidence") or {}).get("contract_test")
         in _MANAGED_RUNTIME_EVIDENCE_REFS
     }
-    assert actual_hosts == expected_hosts, (
-        f"仅在 manifest {sorted(actual_hosts - expected_hosts)}；"
-        f"仅在脚本 {sorted(expected_hosts - actual_hosts)}"
+    reverified = {
+        host
+        for host in set(expected) - actual_hosts
+        if str((by_host.get(host, {}).get("evidence") or {}).get("contract_test") or "").startswith(
+            _PHASE1_EVIDENCE_PREFIX
+        )
+        and by_host[host].get("capability") == "bidirectional"
+        and by_host[host].get("adapter_id") == expected[host]["adapter_id"]
+    }
+    assert actual_hosts | reverified == set(expected), (
+        f"仅在 manifest {sorted(actual_hosts - set(expected))}；"
+        f"仅在脚本 {sorted(set(expected) - actual_hosts - reverified)}"
     )
 
 

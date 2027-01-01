@@ -541,25 +541,19 @@ PROPERTY_ORACLE_LANDING: dict[str, tuple[str, ...]] = {
 
 
 def _pilot_required_set(capability: Capability | None = None) -> Any:
-    """本 pilot 的 required scenario set。
-
-    🔴 2026-11-04：5.1 把 B60 的 `single_onlyoffice` 裁决退回 Task 1.1 schema 的 pending
-    （`capability=null`，`capability_target=single_onlyoffice`，阻断于 HTML 对照调查）。
-    manifest 不再给出已裁决的 capability，`derive_for_manifest_entry()` 对它 fail closed ——
-    生产上记为 unverified，口径正确。本节说的是**本 pilot 设计**的 oracle 落点，所以按
-    manifest 自己声明的 `capability_target` 推导（可用 ``capability`` 覆盖，用于证明换成
-    bidirectional 结论不变）。前提写成断言：B60 一旦不再 pending，这里先红，提醒改回
-    `derive_for_manifest_entry()`。
-    """
-    from app.services.workpaper_sync.evidence import derive_required_scenarios
+    """B60 已终裁双向：默认走 derive_for_manifest_entry；传入 capability 时按该能力推导。"""
+    from app.services.workpaper_sync.evidence import (
+        derive_for_manifest_entry,
+        derive_required_scenarios,
+    )
 
     entry = manifest_entries_by_id(load_entry_manifest())[P.PILOT_ENTRY_ID]
-    assert effective_capability(entry) is None, (
-        "B60 已不是 pending —— 本 helper 的前提变了，改回 derive_for_manifest_entry()"
-    )
+    assert effective_capability(entry) is Capability.bidirectional, "B60 已不是终裁双向"
+    if capability is None:
+        return derive_for_manifest_entry(entry, authority_model=P.AUTHORITY_MODEL)
     return derive_required_scenarios(
         profile=extract_entry_profile(entry),
-        capability=capability or Capability(entry["capability_target"]),
+        capability=capability,
         authority_model=P.AUTHORITY_MODEL,
     )
 
@@ -637,28 +631,30 @@ class TestPropertyOracleLanding:
 
 class TestOrderingGate:
     def test_capability_is_not_enabled_before_finalize(self) -> None:
-        """任务正文：finalize 成 published representation 后**方可**启用 capability。
-
-        Task 75 已交付该 finalize 缺的公共观测器；今天挡住它的是**供给**（approved
-        bundle / published representation / entry_state 三表实测 0 行，生产侧 provisioner
-        是 Task 76 的交付）。所以
-        manifest capability 必须仍未启用 —— 提前改成 bidirectional 就是跳过顺序（manifest
-        宣称双向，registry 里一个 adapter 都没有）。
-
-        🔴 2026-11-04：B60 已由 `single_onlyoffice` 退回 pending（见 `_pilot_required_set`）。
-        「未启用」的不变式不变，pending 同样是未启用；而且必须以 `PilotSelectionError` 拒绝 ——
-        原实现直调 `capability_of()`，pending 让它抛「capability 未登记」，
-        `manifest_capability_enabled()` 只认窄类型，于是每次冷注册都记一次 pilot attach 失败。
-        """
-        entry = manifest_entries_by_id(load_entry_manifest())[P.PILOT_ENTRY_ID]
-        assert effective_capability(entry) is None
-        # 2027-01-01（第一期验收任务 11）：HTML 对端 exists ⇒ 目标由组件默认 single_onlyoffice 改为 bidirectional，仍 pending。
+        """B60 终裁双向且三份证据在场；把内存副本还原成 pending 时启用门仍拒绝。"""
+        manifest = load_entry_manifest()
+        entry = manifest_entries_by_id(manifest)[P.PILOT_ENTRY_ID]
+        assert effective_capability(entry) is Capability.bidirectional
         assert entry["html_counterpart_verdict"] == "exists"
-        assert entry["capability_target"] == Capability.bidirectional.value
-        assert entry["adapter_id"] is None
+        assert entry["adjudication_state"] == "terminal"
+        assert entry["adjudication_source"] == "reviewed_overlay"
+        assert entry["adapter_id"] == P.PILOT_ADAPTER_ID
+        root = Path(__file__).resolve().parents[3]
+        evidence = entry.get("evidence") or {}
+        for key in ("contract_test", "representation_preflight", "browser_case"):
+            assert evidence.get(key), f"B60 启用却缺 evidence.{key}"
+            assert (root / str(evidence[key])).is_file(), evidence[key]
+        P.assert_manifest_capability_enabled(manifest=manifest)
+        assert P.manifest_capability_enabled(manifest=manifest) is True
+        pending = json.loads(json.dumps(manifest))
+        for item in pending["entries"]:
+            if item["entry_id"] == P.PILOT_ENTRY_ID:
+                item["capability"] = None
+                item["adjudication_state"] = "pending"
+                item["adapter_id"] = None
         with pytest.raises(P.PilotSelectionError, match="manifest capability=pending"):
-            P.assert_manifest_capability_enabled()
-        assert P.manifest_capability_enabled() is False
+            P.assert_manifest_capability_enabled(manifest=pending)
+        assert P.manifest_capability_enabled(manifest=pending) is False
 
     def test_published_identity_observer_debt_is_cleared_by_task75(self) -> None:
         """Task 75 已交付公共观测器 ⇒ 本 pilot 的那条欠账登记必须**已删**且函数是真实现。
@@ -743,11 +739,15 @@ class TestOrderingGate:
                 contract=P.load_pilot_contract(),
             )
 
-        # ① 今天的真实 manifest：B60 是 pending ⇒ 注册在 profile 判据之前就被拒，理由是
-        #    「未裁决」（与注册计划同一口径），而不是「capability 未登记」。
         real = load_entry_manifest()
+        as_pending = json.loads(json.dumps(real))
+        for item in as_pending["entries"]:
+            if item["entry_id"] == P.PILOT_ENTRY_ID:
+                item["capability"] = None
+                item["adjudication_state"] = "pending"
+                item["adapter_id"] = None
         with pytest.raises(RG.RegistrationError, match="未裁决入口不得注册 adapter"):
-            attempt(real)
+            attempt(as_pending)
         # ② 判定顺序（③ profile 先于 ④ 伪双向）仍须可测：把 capability 补回 Wave 6 当时的
         #    `single_onlyoffice`，RG-16 必须先于 RG-18 打红。
         patched = json.loads(json.dumps(real))

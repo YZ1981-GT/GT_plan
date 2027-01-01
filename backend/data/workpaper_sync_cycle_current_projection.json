@@ -1,17 +1,17 @@
 {
-  "adjudication_source_digest": "2af588b4810ff20707146eb2689dd5ef944fc4343b400fae2acfb6aec9cc28bd",
+  "adjudication_source_digest": "07dbd5c344c99e2de468668bf230ef04c13ab28f6a353e40be0353a3831e1edf",
   "groups": {
     "abcs": {
       "counts": {
         "capabilities": {
-          "bidirectional": 1
+          "bidirectional": 3
         },
         "counterparts": {
           "exists": 52,
           "pending": 1
         },
         "entries": 53,
-        "pending": 52
+        "pending": 50
       },
       "entries": [
         {
@@ -133,14 +133,12 @@
           "scenario_profile_id": "docx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "per_entry_definition_runtime_and_evidence"
-          ],
-          "capability_verdict_stage": "definition_producer_pending",
+          "adapter_id": "b60.hour_budget",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/b60/gt-b60-bundle",
           "entry_id": "xlsx/b60/gt-b60-bundle",
@@ -645,19 +643,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4",
-            "BP-5",
-            "BP-7"
-          ],
-          "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+          "adapter_id": "a51.cashflow_audit",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-a51-cashflow-audit",
           "entry_id": "xlsx/gt-a51-cashflow-audit",
@@ -1430,19 +1421,19 @@
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_abcs_cycle_manifest_slice.json",
-      "projection_digest": "595554a348897e75e529e7d7a4dffaa0b10d9b3a9e0cab0455892c542041938d",
+      "projection_digest": "c5a255a8f922e3a55fa925d40a302f49559ce74d4967c5cb4b1fa4e0af1826d0",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     },
     "d": {
       "counts": {
         "capabilities": {
-          "bidirectional": 3
+          "bidirectional": 8
         },
         "counterparts": {
           "exists": 8
         },
         "entries": 8,
-        "pending": 5
+        "pending": 0
       },
       "entries": [
         {
@@ -1494,17 +1485,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-3",
-            "BP-4",
-            "BP-5"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "d2.inspection",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-d2-inspection",
           "entry_id": "xlsx/gt-d2-inspection",
@@ -1523,17 +1509,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-3",
-            "BP-4",
-            "BP-5"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "d3.prepaid_receipts_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-d3-prepaid-accounts",
           "entry_id": "xlsx/gt-d3-prepaid-accounts",
@@ -1548,7 +1529,7 @@
             "backend/wp_templates/D/D3 预收账款.xlsx!预收账款明细表D3-2!A10 = '对方单位名称'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
@@ -1576,17 +1557,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-3",
-            "BP-4",
-            "BP-5"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "d5.receivables_financing_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-d5-receivables-financing",
           "entry_id": "xlsx/gt-d5-receivables-financing",
@@ -1601,21 +1577,16 @@
             "backend/wp_templates/D/D5 应收款项融资.xlsx!应收款项融资明细表D5-2!B10 = '明细项目'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-3",
-            "BP-4",
-            "BP-5"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "d6.contract_assets_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-d6-contract-assets",
           "entry_id": "xlsx/gt-d6-contract-assets",
@@ -1630,21 +1601,16 @@
             "backend/wp_templates/D/D6 合同资产.xlsx!明细表D6-2!B12 = '合同名称/项目名称'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-3",
-            "BP-4",
-            "BP-5"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "d7.contract_liabilities_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-d7-contract-liabilities",
           "entry_id": "xlsx/gt-d7-contract-liabilities",
@@ -1659,12 +1625,12 @@
             "backend/wp_templates/D/D7 合同负债.xlsx!明细表D7-2!A8 = '合同名称/项目名称'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_d_cycle_manifest_slice.json",
-      "projection_digest": "df7eb51346f24d2890f2395bf2b17cc2389921b111328c1231db05ef0cf240b2",
+      "projection_digest": "8e6da9d1048b1748b4ef6b346449b2b5d366b45930646fb42cc7b005478254e1",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     },
     "e": {
@@ -2425,13 +2391,13 @@
     "h": {
       "counts": {
         "capabilities": {
-          "bidirectional": 6
+          "bidirectional": 10
         },
         "counterparts": {
           "exists": 10
         },
         "entries": 10,
-        "pending": 4
+        "pending": 0
       },
       "entries": [
         {
@@ -2477,18 +2443,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4",
-            "BP-6"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "h2.construction_in_progress_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-h2-construction-in-progress",
           "entry_id": "xlsx/gt-h2-construction-in-progress",
@@ -2503,21 +2463,16 @@
             "backend/wp_templates/H/H2 在建工程.xlsx!明细表H2-2!A9 = '工程项目名称'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "h3.investment_property_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-h3-investment-property",
           "entry_id": "xlsx/gt-h3-investment-property",
@@ -2533,22 +2488,16 @@
             "backend/wp_templates/H/H3 投资性房地产.xlsx!明细表（成本模式）H3-2!A9 = '投资性房地产类别'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4",
-            "BP-6"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "h4.engineering_materials_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-h4-engineering-materials",
           "entry_id": "xlsx/gt-h4-engineering-materials",
@@ -2564,7 +2513,7 @@
             "backend/wp_templates/H/H4 工程物资.xlsx!明细表H4-2!A8 = '序号'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
@@ -2669,18 +2618,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4",
-            "BP-8"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "h9.lease_liability_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-h9-lease-liabilities",
           "entry_id": "xlsx/gt-h9-lease-liabilities",
@@ -2696,40 +2639,33 @@
             "backend/wp_templates/H/H9 租赁负债.xlsx!租赁负债明细表H9-2!A7 = '出租方名称'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_h_cycle_manifest_slice.json",
-      "projection_digest": "8dc55de4a0c49c9b98adcfdf0b71bc07b748107f23b66b4e740649ccb47736a2",
+      "projection_digest": "4ada379b01a8a7783bb155451c6b6c73f9681b294028bad12100ab1458bdd626",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     },
     "i": {
       "counts": {
         "capabilities": {
-          "bidirectional": 3
+          "bidirectional": 6
         },
         "counterparts": {
           "exists": 6
         },
         "entries": 6,
-        "pending": 3
+        "pending": 0
       },
       "entries": [
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4",
-            "BP-6",
-            "BP-7"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "i1.intangible_assets_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-i1-intangible-assets",
           "entry_id": "xlsx/gt-i1-intangible-assets",
@@ -2745,7 +2681,7 @@
             "backend/wp_templates/I/I1 无形资产、累计摊销及减值准备.xlsx!底稿目录!A9 = '土地使用权'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
@@ -2774,18 +2710,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4",
-            "BP-6"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "i3.goodwill_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-i3-goodwill",
           "entry_id": "xlsx/gt-i3-goodwill",
@@ -2801,7 +2731,7 @@
             "backend/wp_templates/I/I3 商誉.xlsx!明细表I3-2!A10 = '被投资单位名称或形成商誉的事项'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
@@ -2829,17 +2759,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4"
-          ],
-          "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+          "adapter_id": "i5.other_noncurrent_assets_detail",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-i5-other-noncurrent-assets",
           "entry_id": "xlsx/gt-i5-other-noncurrent-assets",
@@ -2856,7 +2781,7 @@
             "backend/wp_templates/I/I5 其他非流动资产.xlsx!明细表I5-2!A11 = '预付土地出让金'"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
@@ -2888,7 +2813,7 @@
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_i_cycle_manifest_slice.json",
-      "projection_digest": "2537f1aa2fd0e06ddd45027a171e4fd529cc0bb6ffb076cc94124853e8366980",
+      "projection_digest": "ba715f368eb3290af3e8046d2ac3646bc5a4db9ea37e660a2ee6cea50fdd3289",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     },
     "j": {
@@ -3465,13 +3390,13 @@
     "m": {
       "counts": {
         "capabilities": {
-          "bidirectional": 9
+          "bidirectional": 10
         },
         "counterparts": {
           "exists": 10
         },
         "entries": 10,
-        "pending": 1
+        "pending": 0
       },
       "entries": [
         {
@@ -3613,21 +3538,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-5",
-            "BP-7",
-            "BP-9",
-            "BP-10",
-            "BP-11"
-          ],
-          "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+          "adapter_id": "m6.retained_earnings",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-m6-retained-earnings",
           "entry_id": "xlsx/gt-m6-retained-earnings",
@@ -3641,7 +3557,7 @@
             "backend/app/routers/checklist_responses.py#L132"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
@@ -3715,38 +3631,28 @@
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_m_cycle_manifest_slice.json",
-      "projection_digest": "cdeb62e996c6a6abce9f8b17177c3588c203d1805af7c18bb5a7c579d43ff31c",
+      "projection_digest": "03075057a6409797619a85c309fa0f78d25f9874be1a33d577a0c1b52bb18144",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     },
     "n": {
       "counts": {
         "capabilities": {
-          "bidirectional": 1
+          "bidirectional": 5
         },
         "counterparts": {
           "exists": 5
         },
         "entries": 5,
-        "pending": 4
+        "pending": 0
       },
       "entries": [
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-6",
-            "BP-7",
-            "BP-8",
-            "BP-9",
-            "BP-10",
-            "BP-11"
-          ],
-          "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+          "adapter_id": "n1.deferred_tax_assets",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
           "entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -3760,25 +3666,16 @@
             "backend/app/routers/checklist_responses.py#L132"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-6",
-            "BP-7",
-            "BP-8",
-            "BP-9",
-            "BP-11"
-          ],
-          "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+          "adapter_id": "n2.taxes_payable",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-n2-taxes-payable",
           "entry_id": "xlsx/gt-n2-taxes-payable",
@@ -3792,26 +3689,16 @@
             "backend/app/routers/checklist_responses.py#L132"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-4",
-            "BP-6",
-            "BP-7",
-            "BP-9",
-            "BP-10",
-            "BP-11"
-          ],
-          "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+          "adapter_id": "n3.deferred_tax_liabilities",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-n3-deferred-tax-liabilities",
           "entry_id": "xlsx/gt-n3-deferred-tax-liabilities",
@@ -3825,7 +3712,7 @@
             "backend/app/routers/checklist_responses.py#L132"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
@@ -3852,23 +3739,12 @@
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         },
         {
-          "adapter_id": null,
-          "adjudication_state": "pending",
-          "capability": null,
-          "capability_target": "bidirectional",
-          "capability_target_blocked_by": [
-            "BP-1",
-            "BP-2",
-            "BP-3",
-            "BP-5",
-            "BP-6",
-            "BP-7",
-            "BP-8",
-            "BP-9",
-            "BP-11",
-            "BP-12"
-          ],
-          "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+          "adapter_id": "n5.income_tax_expense",
+          "adjudication_state": "terminal",
+          "capability": "bidirectional",
+          "capability_target": null,
+          "capability_target_blocked_by": [],
+          "capability_verdict_stage": null,
           "document_type": "xlsx",
           "effective_entry_id": "xlsx/gt-n5-income-tax-expense",
           "entry_id": "xlsx/gt-n5-income-tax-expense",
@@ -3882,20 +3758,20 @@
             "backend/app/routers/checklist_responses.py#L132"
           ],
           "html_counterpart_verdict": "exists",
-          "migration_state": "legacy_fake_bidirectional",
+          "migration_state": "adapter_registered",
           "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1"
         }
       ],
       "historical_slice": "backend/data/workpaper_sync_n_cycle_manifest_slice.json",
-      "projection_digest": "5bd4af323456e75974149be33f637965d5f5d18a361544fdaecaa0df047dcb4a",
+      "projection_digest": "ff4ed804b6f71d46237c6b910312fc3a6110806acefd81a59ba970075518b845",
       "selection": "historical entry ownership first; wp_code cycle next; pattern-less/shared to abcs"
     }
   },
   "independent_entry_count": 145,
-  "manifest_digest": "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538",
-  "projection_digest": "bf3927ab3945a203c19c0c7edc13c071987b3f7e91f31952077f7925df540e4c",
+  "manifest_digest": "a1dd5ad73772346529c1c0036fb7ce64d1c493b0962254776dee2e500736ed3d",
+  "projection_digest": "c823314c05a6e02438c7ebad3a3ef19570086dced3df79580e06bcb8953bf604",
   "schema_version": "workpaper-sync-cycle-current-projection:v1",
   "snapshot_date": "2027-01-01",
-  "source_digest": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29",
+  "source_digest": "d392326c58118764b1ecc29cff7803e79916817d44a343d1cf148fcf8b66e1ea",
   "wp_code_adjudication_digest": "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"
 }

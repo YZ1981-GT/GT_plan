@@ -10,6 +10,9 @@ bidirectional_verified。
   --roundtrip-evidence-dir  逐入口往返证据目录：每条批准的入口都要有
       `<目录>/<entry_id 的 / 换成 __>.json` 且 status 为 passed，否则该入口不批准；
       通过的入口 evidence_patch.browser_case 指向该文件
+
+宿主接线时先写进 overlay 的待裁决占位（`capability=bidirectional`、`adapter_id` 为空、无证据）
+在裁决时被整行替换；已终裁的行仍按原规则：只有本脚本以往写的同一裁决可换证据，其余报错。
 """
 from __future__ import annotations
 
@@ -288,6 +291,17 @@ def _review_note(config: EvidenceConfig, *, approved: int, removed: int) -> str:
     )
 
 
+def is_pending_placeholder(existing: dict[str, Any], row: dict[str, Any]) -> bool:
+    """`capability=bidirectional` 而 `adapter_id` 为空、且没登记过证据的 override：生成器把它记成 pending
+    （只为宿主挂点给出 html_store / 理由），等裁决时由本脚本补全；终裁行（有 adapter_id）不算。"""
+    return (
+        row_key(existing) == row_key(row)
+        and existing.get("capability") == row.get("capability") == "bidirectional"
+        and not existing.get("adapter_id")
+        and not (existing.get("evidence_patch") or {}).get("contract_test")
+    )
+
+
 def apply(
     overlay: dict[str, Any],
     expected: list[dict[str, Any]],
@@ -320,7 +334,9 @@ def apply(
                 old_ref = str(
                     (existing.get("evidence_patch") or {}).get("contract_test") or ""
                 )
-                if same_adjudication and old_ref in config.replaceable_refs:
+                if (same_adjudication and old_ref in config.replaceable_refs) or (
+                    is_pending_placeholder(existing, row)
+                ):
                     overrides[by_key[key]] = row
                 else:
                     raise ApplyAdjudicationError(

@@ -19,6 +19,7 @@ def _spec_dir() -> Path:
 SPEC = _spec_dir()
 GENERATOR = ROOT / "backend/scripts/gen/generate_workpaper_sync_current_state.py"
 OUTPUT = ROOT / "backend/data/workpaper_sync_current_state.json"
+MANIFEST = ROOT / "backend/data/workpaper_sync_entry_manifest.json"
 PARADIGM = ROOT / "backend/data/workpaper_sync_migration_paradigm.json"
 
 
@@ -81,16 +82,22 @@ def test_pending_rows_have_target_blockers_and_no_adapter() -> None:
         assert row["adapter_id"] is None
 
 
-def test_d2_inspection_is_generated_pending_not_hand_edited_success() -> None:
+def test_d2_inspection_is_generated_from_evidenced_adjudication_not_hand_edited_success() -> None:
+    """第一期验收任务 10 接独立宿主、任务 12 凭三份证据终裁：current state 必须照清册投影出终裁，
+    带它自己的 adapter 与静态注册不受阻；运行时 / 验收状态本投影不查库，仍是 unknown（不冒充通过）。"""
     by_id = {row["entry_id"]: row for row in load(OUTPUT)["entries"]}
     row = by_id["xlsx/gt-d2-inspection"]
-    assert row["adjudication_state"] == "pending"
-    assert row["capability"] is None
-    # 第一期验收任务 10：独立宿主已接，阻断不再是「缺宿主」，而是终裁前的定义 / 证据前置
-    assert "dedicated_host_binding" not in row["capability_target_blocked_by"]
-    assert row["capability_target_blocked_by"]
-    assert row["contract_id"] == "d2.inspection"
+    manifest = {row["entry_id"]: row for row in load(MANIFEST)["entries"]}["xlsx/gt-d2-inspection"]
+    assert str((manifest.get("evidence") or {}).get("browser_case") or "").startswith(
+        ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/"
+    ), "终裁必须带第一期往返证据"
+    assert row["adjudication_state"] == "terminal"
+    assert row["capability"] == "bidirectional"
+    assert row["adapter_id"] == row["contract_id"] == "d2.inspection"
+    assert row["capability_target_blocked_by"] == []
+    assert row["static_registration_blocked_reason"] is None
     assert row["runtime_readiness"] == "unknown"
+    assert row["acceptance_state"] == "unknown"
 
 
 def test_active_spec_covers_every_authoritative_acceptance_criterion() -> None:

@@ -89,11 +89,28 @@ def test_pilot_assessment_no_longer_raises_on_pending_candidates() -> None:
 
 
 def test_b60_enable_gate_says_pending_through_the_narrow_error() -> None:
-    entry = manifest_entries_by_id(load_entry_manifest())[P.PILOT_ENTRY_ID]
-    assert is_pending_entry(entry), "B60 已不是 pending —— 本判据的前提变了"
+    """B60 于 2027-01-01（workpaper-sync-phase1-bidirectional-acceptance 任务 12）终裁双向。
+
+    原判据钉「B60 是 pending」的现状；现改为两面：真实 manifest 上启用门放行，
+    同一份 manifest 把 B60 还原成 pending（内存副本）时仍走窄异常 ``capability=pending``、
+    布尔门给 False —— 窄异常这条路不因 B60 翻转而失去覆盖。
+    """
+    manifest = load_entry_manifest()
+    entry = manifest_entries_by_id(manifest)[P.PILOT_ENTRY_ID]
+    assert not is_pending_entry(entry), "B60 又回到 pending —— 对照前提变了"
+    assert entry.get("adjudication_state") == "terminal"
+    P.assert_manifest_capability_enabled(manifest=manifest)
+    assert P.manifest_capability_enabled(manifest=manifest) is True
+
+    pending = copy.deepcopy(dict(manifest))
+    for item in pending["entries"]:
+        if item["entry_id"] == P.PILOT_ENTRY_ID:
+            item["capability"] = None
+            item["adjudication_state"] = "pending"
+    assert is_pending_entry(manifest_entries_by_id(pending)[P.PILOT_ENTRY_ID])
     with pytest.raises(P.PilotSelectionError, match="capability=pending"):
-        P.assert_manifest_capability_enabled()
-    assert P.manifest_capability_enabled() is False
+        P.assert_manifest_capability_enabled(manifest=pending)
+    assert P.manifest_capability_enabled(manifest=pending) is False
 
 
 def test_registry_rejects_pending_as_not_bidirectional_and_not_registrable() -> None:

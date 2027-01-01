@@ -10,7 +10,7 @@
  * - 渲染适用性矩阵面板（8 个子底稿勾选）
  * - 管理 10 个固定顺序 Tab（B60 恒可见，其余由 wpIdMap + 适用性联合推导可见性）
  * - Tab kind 分发：chapter-editor / hour-budget（B60-1 受管，接统一桥）/ docx-inline
- * - 提供 el-segmented 模式切换（章节编辑 / 在线编辑）
+ * - B60-1 工时表提供 el-segmented 模式切换（结构化视图 / 在线编辑）；主 B60 章节页签只有结构化视图
  * - 空状态占位"B60 系列子底稿尚未生成"
  * - ErrorBoundary 隔离子底稿渲染失败
  *
@@ -39,7 +39,6 @@ import { useWorkpaperReviewProvide } from '../composables/useWorkpaperReviewProv
 
 // ─── Lazy-loaded sub-components ───
 const GtB60MainDoc = defineAsyncComponent(() => import('./GtB60MainDoc.vue'))
-const GtOnlyOfficeSheet = defineAsyncComponent(() => import('../GtOnlyOfficeSheet.vue'))
 const GtB60DocxPane = defineAsyncComponent(() => import('./GtB60DocxPane.vue'))
 const GtB60SubSheetForm = defineAsyncComponent(() => import('./GtB60SubSheetForm.vue'))
 const GtB60HourBudgetPanel = defineAsyncComponent(() => import('./GtB60HourBudgetPanel.vue'))
@@ -118,51 +117,19 @@ const wpIdMap = ref<Record<string, string>>({})
 const responsesSnapshot = ref<Record<string, { conclusion: string | null; remark: string | null }>>({})
 const chapterDefinitions = ref<any[]>([])
 const projectContext = ref<Record<string, string>>({})
-const chapterEditorRef = ref<{ flushPendingSaves?: () => Promise<void> } | null>(null)
 
-// ═══ 主 B60 章节 Tab：**非受管**册的 legacy OO 视图（不接桥）═══════════════════
+// ═══ 主 B60 章节 Tab：只有结构化视图，没有在线编辑入口 ═══════════════════════════
+//
+// 🔴 用户 2027-01-01 定（第一期验收任务 12，方案 A）：主区不挂模式开关，也不读
+//    `xlsx/b60/gt-b60-bundle` 的同步状态。原先主区开关读的是这条 entry 在主 B60 wp_id 上的
+//    readiness，入口终裁为双向后开关会显示出来，点开却是不受管、不回写的 legacy 在线编辑
+//    （主册 OO 改的内容不回结构化视图）。B60-1 工时表页签的开关照常按入口能力显示。
 //
 // 🔴 为什么主册不接桥：契约 `b60.hour_budget.json` 的 `sheets` 只声明**一张**
 //    `b601-managed`（`B60-1工时预算与控制表`），`review.reviewed_basis` 也逐字写明权威
 //    模板是 `B/B60-1 审计项目工时预算与控制表.xlsx`。主 B60 那册没有受管 sheet ——
-//    拿 B60-1 的 adapter 去 materialize 主册会打开错的文档。同 G7 的「非受管 sheet 走
-//    本地 legacy ref」范式。
-//
-// 🔴 这里原来挂的是 `usePilotBridgeAdapter`：它自称「委派给 sync bridge」，实现里
-//    `switchMode()` 只置 `currentMode` + 写 localStorage（**零 API 调用**）、
-//    `isOoAvailable` 硬编码 `ref(true)`、`ooConfig` 恒 `null`。所以那面「OnlyOffice
-//    拉取成功」的绿 tag 是**无条件**显示的，不代表任何探测结果。
-const mainLegacyOoMode = ref(false)
-const mainSwitching = ref(false)
-const mainMode = computed<'html' | 'onlyoffice'>(() =>
-  mainLegacyOoMode.value ? 'onlyoffice' : 'html',
-)
-const mainModeOptions = [
-  { label: '章节编辑', value: 'html' as const },
-  { label: '在线编辑', value: 'onlyoffice' as const },
-]
-const mainOoStatus = computed(() =>
-  mainSwitching.value
-    ? { type: 'info' as const, text: '切换中…' }
-    : { type: 'info' as const, text: '在线编辑独立于章节数据（主册无受管 sheet）' },
-)
-
-/** 主册切换：切走前 await 章节编辑落库，切回时重载（章节编辑器自带防抖）。 */
-async function switchMainMode(target: 'html' | 'onlyoffice'): Promise<void> {
-  if (target === mainMode.value || mainSwitching.value) return
-  mainSwitching.value = true
-  try {
-    if (target === 'onlyoffice') {
-      await chapterEditorRef.value?.flushPendingSaves?.()
-      mainLegacyOoMode.value = true
-    } else {
-      mainLegacyOoMode.value = false
-      await reloadChapterData()
-    }
-  } finally {
-    mainSwitching.value = false
-  }
-}
+//    拿 B60-1 的 adapter 去 materialize 主册会打开错的文档。
+const MAIN_STRUCTURED_ONLY_HINT = '主底稿只提供结构化视图；在线编辑请到「B60-1 工时表」页签'
 
 // ═══ B60-1 工时表：统一桥（G4-1 `simple_checklist` canary）═════════════════════
 //
@@ -194,19 +161,12 @@ const b601WpId = computed(() => wpIdMap.value['B60-1'] ?? '')
 
 /**
  * 同步能力单源（spec workpaper-html-onlyoffice-bidirectional-writeback-closure
- * · task 3.5 / AC 1.4）：两个模式开关的可见性都来自 entry 级三层事实，不由本宿主判断。
+ * · task 3.5 / AC 1.4）：B60-1 工时表模式开关的可见性来自 entry 级三层事实，不由本宿主判断。
  *
- * 🔴 **两个实例、同一个 entry、不同 wpId**：manifest 里本宿主只有一条 entry
- * （`xlsx/b60/gt-b60-bundle`；另一条 `…/gt-b60-docx-pane` 的 hostPath 是 `GtB60DocxPane.vue`），
- * 但 B60-1 是**另一张底稿**（`wpIdMap['B60-1']`，见上方注释）。readiness 的作用域是
- * (projectId, wpId, entryId) 三元组 ⇒ 主区与 B60-1 区必须各算一次，不能共用一个实例，
- * 否则 B60-1 的开关会按主底稿的运行时状态显隐。
+ * 🔴 readiness 的作用域是 (projectId, wpId, entryId) 三元组，必须按 **B60-1 子底稿**的 wp_id
+ * 算（`wpIdMap['B60-1']`，见上方注释），不能用宿主 `props.wpId`（主 B60 册）。主区不读
+ * 这条 entry 的状态（见上方「主 B60 章节 Tab」注释）。
  */
-const b60MainEntrySync = useEntrySyncReadiness({
-  projectId: () => String(props.projectId ?? ''),
-  wpId: () => String(props.wpId ?? ''),
-  entryId: () => B60_SYNC_ENTRY_ID,
-})
 const b601EntrySync = useEntrySyncReadiness({
   projectId: () => String(props.projectId ?? ''),
   wpId: () => b601WpId.value,
@@ -219,11 +179,10 @@ const hourBudgetPanelRef = ref<{
 } | null>(null)
 const syncEditorHostRef = ref<{ forceSave: () => Promise<{ operationId: string }> } | null>(null)
 
-// 🔴 这三个组件都在 `<el-tab-pane v-for>` 里：模板里写字符串 ref 会被 Vue 收集成**数组**，
+// 🔴 这两个组件都在 `<el-tab-pane v-for>` 里：模板里写字符串 ref 会被 Vue 收集成**数组**，
 //    `x.value?.flushPendingSave()` 取到的是数组 ⇒ 抛「不是函数」或经两层 `?.` 静默不执行
-//    （浏览器实测：切在线编辑前面板落库、主册章节落库、有改动时强制保存都因此失效）。
+//    （浏览器实测：切在线编辑前面板落库、有改动时强制保存都因此失效）。
 //    每个只在一个页签里渲染 ⇒ 用函数 ref 取单个实例；卸载时 Vue 以 null 调用，正好清掉。
-const setChapterEditorRef = (el: unknown) => { chapterEditorRef.value = el as typeof chapterEditorRef.value }
 const setHourBudgetPanelRef = (el: unknown) => { hourBudgetPanelRef.value = el as typeof hourBudgetPanelRef.value }
 const setSyncEditorHostRef = (el: unknown) => { syncEditorHostRef.value = el as typeof syncEditorHostRef.value }
 
@@ -397,21 +356,6 @@ async function loadChapterDefinitions(): Promise<void> {
   }
 }
 
-// ─── Reload latest chapter data (for mode switch back to 章节编辑) ───
-async function reloadChapterData(): Promise<void> {
-  if (!props.wpId) return
-  try {
-    const { data } = await http.get(`/api/workpapers/${props.wpId}/render-config`)
-    const sheets = data?.sheets || data?.data?.sheets || []
-    const sheet = sheets[0] || {}
-    const htmlData = sheet.html_data || {}
-    responsesSnapshot.value = htmlData.responses_snapshot || {}
-    projectContext.value = htmlData.project_context || {}
-  } catch {
-    // silent — keep existing data on failure
-  }
-}
-
 // ─── Tab visibility logic ───
 const visibleTabs = computed(() =>
   B60_TABS.filter(tab => {
@@ -556,22 +500,9 @@ onMounted(async () => {
         >
           <!-- ─── chapter-editor kind (B60 main) ─── -->
           <template v-if="tab.kind === 'chapter-editor'">
-            <!-- Mode switcher（切在线编辑前预拉 config「拉取成功」才切换） -->
+            <!-- 主册只有结构化视图：不挂模式开关、不读 entry 同步状态（第一期验收任务 12 方案 A） -->
             <div class="gt-b60-bundle__mode-bar">
-              <el-segmented
-                v-if="b60MainEntrySync.presentation.value.showModeSwitch"
-                :model-value="mainMode"
-                :options="mainModeOptions"
-                @change="(v: any) => switchMainMode(v as 'html' | 'onlyoffice')"
-              />
-              <!--
-                能力披露（AC 1.5）：开关被单源藏起来时，必须讲清为什么 + 可操作的下一步。
-                与开关的门用同一条 entry。
-              -->
-              <GtEntrySyncCapabilityNotice :entry-id="B60_SYNC_ENTRY_ID" />
-              <el-tag :type="mainOoStatus.type" size="small" effect="light">
-                {{ mainOoStatus.text }}
-              </el-tag>
+              <el-tag type="info" size="small" effect="light">{{ MAIN_STRUCTURED_ONLY_HINT }}</el-tag>
               <!-- Fallback warning when using default chapter definitions -->
               <el-tag
                 v-if="chapterDefFallbackUsed"
@@ -584,21 +515,11 @@ onMounted(async () => {
             </div>
 
             <!-- 结构化主底稿（15 章 / 38 表 + SCOT+ 接 B50） -->
-            <ErrorBoundary v-if="mainMode === 'html'">
+            <ErrorBoundary>
               <GtB60MainDoc
-                :ref="setChapterEditorRef"
                 :wp-id="props.wpId"
                 :project-id="props.projectId"
                 :readonly="props.readonly"
-              />
-            </ErrorBoundary>
-
-            <!-- OnlyOffice mode（拉取成功后才渲染） -->
-            <ErrorBoundary v-else>
-              <GtOnlyOfficeSheet
-                :wp-id="props.wpId"
-                sheet-name="B60"
-                :project-id="props.projectId"
               />
             </ErrorBoundary>
           </template>
@@ -623,7 +544,8 @@ onMounted(async () => {
                   @change="(v: any) => switchB601Mode(v as 'html' | 'onlyoffice')"
                 />
                 <!-- 同上：B60-1 这块的原因也要讲（它是另一张底稿，readiness 另算） -->
-                <GtEntrySyncCapabilityNotice :entry-id="B60_SYNC_ENTRY_ID" :wp-id="b601WpId" />
+                <!-- entry-id 写成静态字面量：主区去掉 legacy 挂点后，挂点发现器靠它（L2）定在线编辑宿主的文档类型 -->
+                <GtEntrySyncCapabilityNotice entry-id="xlsx/b60/gt-b60-bundle" :wp-id="b601WpId" />
                 <el-tag v-if="syncSwitching" type="info" size="small" effect="light">切换中…</el-tag>
               </div>
 
