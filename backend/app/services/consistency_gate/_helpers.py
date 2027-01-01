@@ -22,7 +22,7 @@ from app.models.report_models import (
     FinancialReport,
     FinancialReportType,
 )
-from app.services.consistency_gate._models import CheckItem, _error
+from app.services.consistency_gate._models import _error, check_status
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +108,27 @@ async def _probe_wp(
 # @_guarded — 保存点包装装饰器
 # ---------------------------------------------------------------------------
 
+async def _transaction_aborted(db: object) -> str | None:
+    """PG 事务是否已因方法内被吞掉的 SQL 异常而中止；中止返回原因，否则 None。
+
+    只探真实 PG 会话：直接在底层连接上执行，不经 ``session.execute``（测试常替换它来注入异常，
+    那不代表事务真的中止）；替身 / SQLite 没有「事务中止」语义，不探。
+    """
+    if not isinstance(db, AsyncSession):
+        return None
+    try:
+        conn = await db.connection()
+        if conn.dialect.name != "postgresql":
+            return None
+    except Exception:  # 拿不到连接就无从判断，交给退出保存点时的正常路径
+        return None
+    try:
+        await conn.exec_driver_sql("SELECT 1")
+    except Exception as exc:
+        return f"{type(exc).__name__}: {str(exc)[:200]}"
+    return None
+
+
 def _guarded(check_id: str):
     """保存点包装：async with db.begin_nested() 包住方法体。
 
@@ -118,25 +139,43 @@ def _guarded(check_id: str):
         # 返回 list[CheckItem] 的多规则检查：异常也返回列表（调用方 ``checks.extend``，单个 CheckItem 会 TypeError）
         returns_list = str(getattr(fn, "__annotations__", {}).get("return", "")).startswith("list")
 
+        def _as_error(reason: str):
+            item = _error(
+                check_id.replace("_", " ").strip(),
+                branch_id=f"{check_id}.exception",
+                reason=reason,
+                severity="warning",
+            )
+            return [item] if returns_list else item
+
         @functools.wraps(fn)
         async def wrapper(self, *args, **kwargs):
             try:
-                async with self.db.begin_nested():
-                    return await fn(self, *args, **kwargs)
+                async with self.db.begin_nested() as nested:
+                    result = await fn(self, *args, **kwargs)
+                    # 🔴 方法体里常见「try 查询 / except 返回未执行」：SQL 异常被吞后方法正常返回，
+                    #    退出 `async with` 会去 RELEASE —— PG 事务已中止，RELEASE 失败且 SQLAlchemy
+                    #    把保存点置为失效、不再发 ROLLBACK TO SAVEPOINT，后面每项检查都跟着失败
+                    #    （tmp_fm_p0_followup/probe_savepoint.py 实测）⇒ 退出前先探事务，中止了就显式回滚。
+                    aborted = await _transaction_aborted(self.db)
+                    if aborted is None:
+                        return result
+                    await nested.rollback()
+                    logger.warning(
+                        "consistency_gate %s 中途查询失败（已被方法内部捕获）: %s",
+                        check_id, aborted,
+                    )
+                    items = result if isinstance(result, list) else [result]
+                    if items and all(check_status(item) == "error" for item in items):
+                        return result  # 方法自己已给出「不可用」及更具体的原因
+                    return _as_error("检查过程中数据库查询失败，结果不可信")
             except Exception as exc:
                 # 回滚到保存点后产出 error — 不污染外层事务
                 logger.warning(
                     "consistency_gate %s 异常: %s: %s",
                     check_id, type(exc).__name__, str(exc)[:200],
                 )
-                check_name = check_id.replace("_", " ").strip()
-                item = _error(
-                    check_name,
-                    branch_id=f"{check_id}.exception",
-                    reason=f"检查异常：{type(exc).__name__}：{str(exc)[:200]}",
-                    severity="warning",
-                )
-                return [item] if returns_list else item
+                return _as_error(f"检查异常：{type(exc).__name__}：{str(exc)[:200]}")
         wrapper._guarded_check_id = check_id  # AST 守卫读取
         return wrapper
     return decorator

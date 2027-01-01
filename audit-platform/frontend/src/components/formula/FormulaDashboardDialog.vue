@@ -19,11 +19,13 @@
          🔴 2026-12-06（spec 收口 P0-2）：本面板走 /api/formula-health/{pid}/{y}（六维度），
          与工具栏「📈 公式健康度」（/api/projects/{pid}/formula-settings/health，报表覆盖率为主）
          是两个不同口径。标题必须区分，否则同一项目会看到两个不同的健康度百分比。 -->
-    <details v-if="projectId && year" style="margin-bottom: 10px;">
+    <!-- 第一次展开才挂载：面板会完整跑一遍一致性门禁，折叠着也请求会让打开弹窗就多跑一次
+         （spec formula-management-p0-followup-closure R6） -->
+    <details v-if="projectId && year" style="margin-bottom: 10px;" data-testid="fm-health-details" @toggle="onHealthToggle">
       <summary style="cursor: pointer; font-weight: 600; font-size: var(--gt-font-size-sm); padding: 4px 0;">
-        项目健康度（六维度）
+        项目公式运行健康（六维度）
       </summary>
-      <FormulaHealthPanel :project-id="projectId" :year="year" />
+      <FormulaHealthPanel v-if="healthOpened" :project-id="projectId" :year="year" />
     </details>
 
     <div style="margin-bottom: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -160,7 +162,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PushCoverageCard from './panels/PushCoverageCard.vue'
 import FormulaHealthPanel from './FormulaHealthPanel.vue'
 import { canonicalFormulaCategory } from './formulaCategory'
@@ -168,6 +170,13 @@ import { canonicalFormulaCategory } from './formulaCategory'
 defineOptions({ name: 'FormulaDashboardDialog' })
 
 const visible = defineModel<boolean>({ default: false })
+
+/** 健康度面板只在折叠区展开后挂载；弹窗关闭（destroy-on-close 会重建折叠区）时复位 */
+const healthOpened = ref(false)
+function onHealthToggle(event: Event) {
+  if ((event.target as HTMLDetailsElement | null)?.open) healthOpened.value = true
+}
+watch(visible, (open) => { if (!open) healthOpened.value = false })
 
 const props = defineProps<{
   /** 全部看板行（报表预设 + 附注预设 + 项目级公式 + 试算表覆盖） */

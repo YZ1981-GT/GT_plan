@@ -196,15 +196,16 @@ export function useI3Adjudication(
    * @source 试算表 1711 商誉期末与审定合计核对（differenceRows）
    */
   const differenceRows = computed<I3DifferenceRow[]>(() => {
-    const tbUnadj = options?.tbUnadjusted1711?.value ?? 0
+    // 比试算表审定数（与一致性门禁同口径；用户 2027-01-01 拍板，原先比未审数）
+    const tbAudited = options?.tbAudited1711?.value ?? 0
     const auditedTotal = subtotals.value.audited
     return [
       {
         label: accountCodes.value.length ? `商誉(${accountCodes.value.join('、')})` : '商誉',
         accountCode: accountCodes.value[0] || '',
         audited: auditedTotal,
-        tbAmount: tbUnadj,
-        difference: roundCents(auditedTotal - tbUnadj),
+        tbAmount: tbAudited,
+        difference: roundCents(auditedTotal - tbAudited),
       },
     ]
   })

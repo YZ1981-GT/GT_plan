@@ -131,3 +131,12 @@ def test_entry_checks_dispatch_for_n4():
     assert all(c.get("warn") is False for c in got)
     other = NoteDirectBinding("N5", ("6801",), "所得税费用")
     assert other.entry_checks(entries) == []
+
+
+def test_n4_cross_prefers_detail_rows_over_stale_subtotal():
+    entries = _entries(subtotal="999")
+    entries["N4-2-detail-rows"] = _cell(json.dumps([
+        {"taxType": "税种A", "taxBasis": 200, "taxRate": 0.5},
+    ], ensure_ascii=False))
+    hit = x.n4_detail_cross_validation_check(entries, None)
+    assert hit is not None and hit["ok"] is True and hit["diff"] == 0.0

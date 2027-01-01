@@ -43,47 +43,39 @@ function dialogTitle(source: string): string | null {
 }
 
 describe('两套 health 口径的命名必须区分', () => {
-  it('仪表盘（报表覆盖率口径）标题不含裸「健康度」，标明是公式健康度', () => {
+  it('配置概览标题明确不是健康度', () => {
     const title = dialogTitle(DASHBOARD)
-    expect(title).toBeTruthy()
-    // 必须是「公式健康度」这类带限定词的写法
-    expect(title).toContain('公式健康度')
-    // 旧标题「公式健康度仪表盘」也算带限定词，但必须不是裸「健康度」
-    expect(title!.trim()).not.toBe('健康度')
-    expect(title!).not.toBe('📈 健康度')
+    expect(title).toBe('报表公式配置概览')
+    expect(title).not.toContain('健康度')
   })
 
-  it('六维度面板的总分标签必须与报表覆盖率口径区分开', () => {
-    // 旧值：`<span class="gt-fh-score-label">公式健康度</span>`（与仪表盘同名）
-    expect(PANEL).toContain('项目健康度')
-    // 不得再出现裸的「公式健康度」作为本面板的标签（那会与仪表盘同名）
+  it('六维度面板是唯一运行健康口径', () => {
+    expect(PANEL).toContain('项目公式运行健康')
     const labelMatches = PANEL.match(/gt-fh-score-label">([^<]+)</)
     expect(labelMatches).toBeTruthy()
-    expect(labelMatches![1]).not.toBe('公式健康度')
-    expect(labelMatches![1]).toContain('项目健康度')
+    expect(labelMatches![1]).toBe('项目公式运行健康（六维度）')
   })
 
   it('看板内嵌面板的小标题带六维度限定', () => {
-    expect(DASHBOARD_DIALOG).toContain('项目健康度（六维度）')
+    expect(DASHBOARD_DIALOG).toContain('项目公式运行健康（六维度）')
     // 旧标题「项目公式健康度」仍含「项目」+「健康度」，但与面板标签不一致
     expect(DASHBOARD_DIALOG).not.toMatch(/📊 项目公式健康度\s*<\s*\/summary>/)
   })
 
-  it('工具栏按钮不得是裸「健康度」', () => {
-    // 旧值：`📈 健康度`
+  it('工具栏分别标明配置覆盖与推送覆盖', () => {
     const m = MANAGER.match(/showHealthDashboard = true">([^<]+)</)
     expect(m).toBeTruthy()
-    expect(m![1].trim()).not.toBe('📈 健康度')
-    expect(m![1]).toContain('公式健康度')
+    expect(m![1].trim()).toBe('报表配置覆盖')
+    expect(MANAGER).toContain('>推送覆盖</el-button>')
   })
 })
 
 describe('两套口径的数据源必须区分且写明', () => {
-  it('仪表盘走 formula-settings/health，并在注释里点名 overall_health = 报表覆盖率', () => {
+  it('仪表盘走 formula-settings/health，并明确是配置覆盖口径', () => {
     expect(DASHBOARD).toContain('projectFormulaSettings as P_pfs')
     expect(DASHBOARD).toMatch(/P_pfs\.health/)
     // 注释必须写明这是报表覆盖率口径
-    expect(DASHBOARD).toContain('报表公式覆盖率')
+    expect(DASHBOARD).toContain('报表公式配置覆盖率')
     expect(DASHBOARD).toContain('formula-settings/health')
   })
 
@@ -118,12 +110,12 @@ describe('变异证明：退回裸「健康度」必须打红', () => {
   it('面板标签退回公式健康度会被判据二捕获', () => {
     // 同上：精确定位带 class 的整段，而不是裸文案
     const mutated = PANEL.replace(
-      'gt-fh-score-label">项目健康度（六维度）<',
+      'gt-fh-score-label">项目公式运行健康（六维度）<',
       'gt-fh-score-label">公式健康度<',
     )
     expect(mutated).not.toBe(PANEL)
     const label = mutated.match(/gt-fh-score-label">([^<]+)</)
     expect(label![1]).toBe('公式健康度')
-    expect(label![1]).not.toContain('项目健康度')
+    expect(label![1]).not.toContain('项目公式运行健康')
   })
 })

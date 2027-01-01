@@ -296,6 +296,10 @@ async def render(ctx: RenderContext) -> dict | None:
 
     project_context["tb_source_codes"] = tb_source_codes
     project_context["tb_amount"] = tb_values.get("closing", 0) if tb_values else 0
+    gross_codes = list((tb_source_codes or {}).get("gross_standard") or ["1504"])
+    provision_codes = list((tb_source_codes or {}).get("provision_standard") or ["1505"])
+    project_context["account_code"] = "、".join(gross_codes)
+    project_context["tb_standard_codes"] = {"gross": gross_codes, "provision": provision_codes}
 
     # 同循环底稿目录（G 循环全部底稿，跨底稿跳转）
     cycle_workpapers: list = []
@@ -316,7 +320,7 @@ async def render(ctx: RenderContext) -> dict | None:
         "sheets": G4_MAIN_SHEETS,
         "project_context": project_context,
         "responses_snapshot": responses_snapshot,
-        "account_code": "1504",
+        "account_code": project_context["account_code"],
         "prefix": "G4",
         "tb_values": tb_values,
         "adjudication_prefill": tb_data["adjudication_prefill"],

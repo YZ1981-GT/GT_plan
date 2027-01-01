@@ -1,6 +1,6 @@
 <!--
-  项目级公式健康度面板（spec: formula-management-deep-optimization · R2）。
-  六维度卡片 + 按循环下钻。嵌入 FormulaDashboardDialog 的「📊 项目健康度（六维度）」折叠区。
+  项目公式运行健康面板（六维度 + 一致性门禁执行统计）。
+  六维度卡片 + 门禁执行统计。嵌入 FormulaDashboardDialog 的「项目公式运行健康（六维度）」折叠区。
 
   🔴 2026-12-06（spec 收口 P0-2）：本面板数据源 = ``GET /api/formula-health/{pid}/{y}``
   （``formula_health_service.compute_health``），六维度 = 推送覆盖率 / 推送成功率 /
@@ -12,13 +12,13 @@
   <div v-loading="loading" class="gt-fh-panel">
     <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon />
     <div class="gt-fh-scope-note" data-testid="fh-scope-note">
-      六维度综合口径（推送覆盖率 / 推送成功率 / 报表公式配置率 / 冲突待确认 / 表间审核通过率 / 报表过期率）；报表公式覆盖率见工具栏「公式健康度」。
+      六维度综合口径（推送覆盖率 / 推送成功率 / 报表公式配置率 / 冲突待确认 / 报表表间审核通过率 / 报表过期率）；报表配置完整度见工具栏「报表配置覆盖」。
     </div>
 
     <!-- 健康度总分（六维度综合，非报表覆盖率） -->
     <div class="gt-fh-score">
       <span class="gt-fh-score-value" :style="{ color: scoreColor }">{{ overallScore == null ? '—' : `${overallScore}%` }}</span>
-      <span class="gt-fh-score-label">项目健康度（六维度）</span>
+      <span class="gt-fh-score-label">项目公式运行健康（六维度）</span>
     </div>
 
     <!-- 六维度卡片 -->
@@ -59,7 +59,7 @@
 
       <!-- 5. 表间审核通过率 -->
       <div class="gt-fh-card">
-        <div class="gt-fh-card-title">表间审核通过率</div>
+        <div class="gt-fh-card-title">报表表间审核通过率</div>
         <div class="gt-fh-card-value" :style="{ color: pctColor(crossCheckPct) }">
           {{ data?.cross_check_pass_rate?.has_results ? crossCheckPct + '%' : '—' }}
         </div>
@@ -73,6 +73,18 @@
           {{ stalePct }}%
         </div>
         <div class="gt-fh-card-desc">{{ staleDesc }}</div>
+      </div>
+    </div>
+
+    <div class="gt-fh-gate" data-testid="formula-gate-execution">
+      <div class="gt-fh-drill-title">一致性门禁执行情况</div>
+      <el-alert v-if="gate && gate.available === false" type="error" :closable="false" show-icon title="门禁结果不可用" />
+      <div v-else class="gt-fh-tags">
+        <el-tag type="primary" effect="plain">已执行 {{ gate?.executed ?? 0 }}</el-tag>
+        <el-tag type="warning" effect="plain">未执行 {{ gate?.not_executed ?? 0 }}</el-tag>
+        <el-tag type="danger" effect="plain">不可用 {{ gate?.unavailable ?? 0 }}</el-tag>
+        <el-tag type="info" effect="plain">不适用 {{ gate?.not_applicable ?? 0 }}</el-tag>
+        <span class="gt-fh-card-desc">通过率 {{ gate?.pass_rate == null ? '—' : `${gate.pass_rate}%` }}</span>
       </div>
     </div>
 
@@ -166,6 +178,7 @@ const configDesc = computed(() => {
 })
 
 const pendingCount = computed(() => data.value?.pending_conflicts?.pending ?? 0)
+const gate = computed(() => data.value?.consistency_gate_summary ?? null)
 
 const crossCheckPct = computed(() => data.value?.cross_check_pass_rate?.pass_rate ?? 0)
 const crossCheckDesc = computed(() => {
@@ -183,15 +196,16 @@ const staleDesc = computed(() => {
 const cycles = computed(() => data.value?.push_coverage?.cycles ?? [])
 
 const overallScore = computed<number | null>(() => {
-  // 配置率不可用时，综合分也不可用，不能把查询失败当成真实 0 分。
-  if (configPct.value == null) return null
+  // 任一核心口径不可用或门禁尚未形成结论时不打健康分，避免把未知按 100 分。
+  if (configPct.value == null || !data.value?.cross_check_pass_rate?.has_results
+    || gate.value?.available === false || !gate.value?.executed || (gate.value?.unavailable ?? 0) > 0) return null
   // 综合评分 = 六维度加权平均
   const w = [
     { v: pushCovPct.value, w: 0.2 },
     { v: pushSuccPct.value, w: 0.2 },
     { v: configPct.value, w: 0.2 },
     { v: pendingCount.value === 0 ? 100 : Math.max(0, 100 - pendingCount.value * 10), w: 0.1 },
-    { v: data.value?.cross_check_pass_rate?.has_results ? (data.value.cross_check_pass_rate.pass_rate ?? 0) : 100, w: 0.15 },
+    { v: data.value.cross_check_pass_rate.pass_rate ?? 0, w: 0.15 },
     { v: 100 - stalePct.value, w: 0.15 },
   ]
   return Math.round(w.reduce((sum, i) => sum + i.v * i.w, 0))
@@ -213,6 +227,8 @@ function pctColor(pct: number) {
 </script>
 
 <style scoped>
+.gt-fh-gate { margin-bottom: 16px; padding: 12px; border: 1px solid var(--gt-color-border-light); border-radius: 8px; }
+.gt-fh-tags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .gt-fh-panel { padding: 12px 0; }
 .gt-fh-score { text-align: center; margin-bottom: 16px; }
 .gt-fh-score-value { font-size: 48px; font-weight: 700; }

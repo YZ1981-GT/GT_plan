@@ -153,7 +153,7 @@ describe('只读投影行：说明列 / 来源列 / 判定型徽标', () => {
 
   it('只读投影不显示虚假的百分百配置率', async () => {
     const w = await mountWith([pledgeRatio])
-    expect(w.get('.gt-fm-health-card').text()).toContain('报表公式覆盖率')
+    expect(w.get('.gt-fm-health-card').text()).toContain('报表公式配置覆盖率')
     expect(w.get('.gt-fm-health-card').text()).toContain('不适用')
     expect(w.get('.gt-fm-health-card').text()).not.toContain('0/0')
     expect(w.text()).toContain('显示 1 / 共 1 行')

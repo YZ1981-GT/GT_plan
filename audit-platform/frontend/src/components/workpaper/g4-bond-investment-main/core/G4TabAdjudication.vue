@@ -257,6 +257,10 @@ const props = defineProps<{
  * 取数口径 = 期末余额。前端单一真源见 `composables/gCycleAccountScope.ts`。
  */
 const tbSourceCodes = computed(() => props.htmlData?.tb_source_codes ?? null)
+const tbStandardCodes = computed(() => ({
+  gross: props.htmlData?.tb_source_codes?.gross_standard ?? props.htmlData?.project_context?.tb_standard_codes?.gross ?? [],
+  provision: props.htmlData?.tb_source_codes?.provision_standard ?? props.htmlData?.project_context?.tb_standard_codes?.provision ?? [],
+}))
 const openReviewDialog = inject<(sectionId: string) => void>('openReviewDialog', () => {})
 const allResponses = ref<Map<string, ChecklistResponse>>(new Map())
 
@@ -301,6 +305,7 @@ const adj = useG4MainAdjudication({
   projectId: toRef(props, 'projectId') as any,
   allResponses,
   isReadonly: toRef(props, 'isReadonly') as any,
+  tbStandardCodes,
 })
 
 // ─── 从集中登记带入调整（1501 债权投资，资产借方；带入期末账项调整，单列合并 AJE/RJE） ───

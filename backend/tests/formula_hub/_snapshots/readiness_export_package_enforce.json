@@ -150,9 +150,9 @@
   {
    "findings": [
     {
-     "action_hint": "请补齐数据后重新检查",
+     "action_hint": "请处理后重新检查",
      "error_code": "CONSISTENCY_CHECK_FAILED",
-     "message": "一致性检查有 N 项未通过或未执行，请补齐数据后重新检查",
+     "message": "一致性检查有 N 项未通过或检查异常，请处理后重新检查",
      "rule_code": "CHAIN-CONSISTENCY",
      "severity": "blocking"
     }

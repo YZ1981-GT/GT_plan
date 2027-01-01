@@ -1,5 +1,5 @@
 <!--
-  公式健康度仪表盘 — 按域分布的公式定义统计（报表覆盖率、表间审核、推送、各域公式位分布）。
+  报表公式配置概览 — 只表示配置完整度，不代表公式已执行或结果正确。
 
   spec: formula-management-enhancements · P1-4
   从 FormulaManagerDialog 的「📈 公式健康度」按钮打开（替代/增强 FormulaDashboardDialog）。
@@ -9,19 +9,19 @@
   就是**报表公式覆盖率**（标题行/叶子取数行不计入分母，合计行算分母）——
   与 ``FormulaHealthPanel`` 的六维度口径（``/api/formula-health/{pid}/{y}``）**不是同一套统计**。
   两个面板曾都叫「健康度」，同一个项目会显示两个不同的百分比。现分别命名：
-  本面板 = 「公式健康度」，公式看板内嵌的那个 = 「项目健康度」。
+  本面板 = 「报表公式配置概览」，公式看板内嵌的那个 = 「项目公式运行健康（六维度）」。
 -->
 <template>
-  <el-dialog v-model="visible" title="公式健康度" width="780px" top="4vh" append-to-body destroy-on-close>
+  <el-dialog v-model="visible" title="报表公式配置概览" width="780px" top="4vh" append-to-body destroy-on-close>
     <div v-loading="loading" class="gt-fhd">
       <el-alert type="info" :closable="false" show-icon style="margin-bottom: 10px"
-        title="口径：报表公式覆盖率（标题行 / 叶子取数行不计入分母）"
-        description="完整六维度综合（推送覆盖率、推送成功率、表间审核通过率、报表过期率等）请打开「公式看板 → 项目健康度（六维度）」。" />
+        title="口径：报表公式配置覆盖率（标题行 / 叶子取数行不计入分母）"
+        description="本页只表示配置完整度，不代表公式已执行或结果正确。运行情况请打开「公式看板 → 项目公式运行健康（六维度）」。" />
       <!-- 顶部总览卡片 -->
       <div class="gt-fhd-overview">
         <div class="gt-fhd-metric">
           <div class="gt-fhd-metric-value" :style="{ color: overallColor }">{{ stats?.overall_health ?? '—' }}%</div>
-          <div class="gt-fhd-metric-label">报表公式覆盖率</div>
+          <div class="gt-fhd-metric-label">报表公式配置覆盖率</div>
         </div>
         <div class="gt-fhd-metric">
           <div class="gt-fhd-metric-value" style="color: var(--gt-color-primary);">{{ stats?.total_formulas ?? '—' }}</div>
@@ -45,7 +45,7 @@
       <div v-if="stats?.report" class="gt-fhd-section">
         <div class="gt-fhd-section-title">报表公式</div>
         <div class="gt-fhd-bar-row">
-          <span class="gt-fhd-bar-label">覆盖率</span>
+          <span class="gt-fhd-bar-label">配置覆盖率</span>
           <el-progress :percentage="stats.report.coverage_percent" :color="overallColor" :stroke-width="12" style="flex: 1;" />
           <span class="gt-fhd-bar-num">{{ stats.report.with_formula }}/{{ stats.report.total }}</span>
         </div>
@@ -59,7 +59,7 @@
 
       <!-- 表间审核详情 -->
       <div v-if="stats?.cross_check" class="gt-fhd-section">
-        <div class="gt-fhd-section-title">表间审核</div>
+        <div class="gt-fhd-section-title">报表表间审核（历史结果）</div>
         <div class="gt-fhd-bar-row">
           <span class="gt-fhd-bar-label">通过率</span>
           <el-progress :percentage="stats.cross_check.pass_rate"

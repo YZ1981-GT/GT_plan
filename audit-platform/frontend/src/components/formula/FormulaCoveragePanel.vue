@@ -5,7 +5,7 @@
   嵌入 FormulaHealthDashboard 或独立弹窗使用。
 -->
 <template>
-  <el-dialog v-model="visible" title="底稿公式覆盖率" width="800px" top="4vh" append-to-body destroy-on-close>
+  <el-dialog v-model="visible" title="底稿推送覆盖" width="800px" top="4vh" append-to-body destroy-on-close>
     <div v-loading="loading" class="gt-fcv">
       <!-- 总览卡片 -->
       <div v-if="data" class="gt-fcv-overview">

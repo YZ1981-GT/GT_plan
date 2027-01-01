@@ -106,14 +106,14 @@ class TestLoadD1GateInputs:
 
     @pytest.mark.asyncio
     async def test_wp_trimmed(self):
-        # 第一次查 wp_index 命中，第二次查 working_paper 无未删行
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar=None)])
+        # 统一装配：第一次查未删底稿（无），第二次查 wp_index 仍有 D1 行 ⇒ 已裁剪或删除
+        db = _FakeDb([_FakeResult(rows=[]), _FakeResult(scalar=object())])
         entries, reason = await load_d1_gate_inputs(db, "pid", 2025)
         assert entries is None and reason == "D1 底稿已裁剪或删除"
 
     @pytest.mark.asyncio
     async def test_no_responses(self):
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar="wp-uuid"), _FakeResult(rows=[])])
+        db = _FakeDb([_FakeResult(rows=[("wp-uuid", "D1")]), _FakeResult(rows=[])])
         entries, reason = await load_d1_gate_inputs(db, "pid", 2025)
         assert entries is None and "未编制" in reason
 
@@ -122,7 +122,7 @@ class TestLoadD1GateInputs:
         rows = [SimpleNamespace(item_id="D1-adj-rows", remark='{"a":1}'),
                 SimpleNamespace(item_id="D1-x", remark=None),
                 SimpleNamespace(item_id="D1-y", remark='{"b":2}')]
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar="wp-uuid"), _FakeResult(rows=rows)])
+        db = _FakeDb([_FakeResult(rows=[("wp-uuid", "D1")]), _FakeResult(rows=rows)])
         entries, reason = await load_d1_gate_inputs(db, "pid", 2025)
         assert reason == ""
         assert entries == {"D1-adj-rows": '{"a":1}', "D1-y": '{"b":2}'}  # remark=None 不进

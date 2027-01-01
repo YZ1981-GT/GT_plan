@@ -33,6 +33,7 @@ async def compute_health(
         "formula_config_rate": await _config_coverage(db, project_id, year),
         "pending_conflicts": await _pending_count(db, project_id),
         "cross_check_pass_rate": await _cross_check_stats(db, project_id, year),
+        "consistency_gate_summary": await _consistency_gate_stats(db, project_id, year),
         "stale_ratio": await _stale_stats(db, project_id, year),
     }
 
@@ -225,6 +226,31 @@ async def _cross_check_stats(
     except Exception:
         logger.warning("表间审核统计查询失败", exc_info=True)
         return {"has_results": False, "total": 0}
+
+
+# ── 一致性门禁执行统计 ───────────────────────────────────────────────────────
+
+
+async def _consistency_gate_stats(
+    db: AsyncSession, project_id: uuid.UUID, year: int
+) -> dict[str, Any]:
+    """即时运行门禁并按统一五态投影；查询失败显式标不可用。
+
+    取项目看板「数据一致性」卡片同一服务（门禁全部检查项 + 调整额快照→实时一项），两处计数口径一致。
+    """
+    try:
+        from app.services.consistency_check_service import ConsistencyCheckService
+
+        return (await ConsistencyCheckService(db).check_full_chain(project_id, year))["execution_summary"]
+    except Exception:
+        logger.warning("一致性门禁统计失败", exc_info=True)
+        return {
+            "available": False,
+            "counts": {"passed": 0, "failed": 0, "not_executed": 0, "not_applicable": 0, "error": 0},
+            "executed": 0, "not_executed": 0, "unavailable": 0, "not_applicable": 0,
+            "pass_rate": None, "execution_rate": None,
+            "error": "CONSISTENCY_GATE_UNAVAILABLE",
+        }
 
 
 # ── 维度 6：过期占比 ───────────────────────────────────────────────────────

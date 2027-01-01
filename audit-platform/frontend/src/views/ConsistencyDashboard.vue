@@ -17,7 +17,7 @@
     <!-- ═══ Tab 1: 一致性校验 ═══ -->
     <template v-if="activeTab === 'consistency'">
       <!-- 顶部汇总提示（R4.3：全部一致 ⇒ 成功；否则失败/未执行计数） -->
-      <el-alert v-if="result && result.all_consistent" type="success" title="全部校验通过" show-icon
+      <el-alert v-if="result && allChecksPassed" type="success" title="全部已执行校验通过" show-icon
         style="margin-bottom: 16px" />
       <el-alert v-else-if="result" type="warning" show-icon style="margin-bottom: 16px">
         <template #title>
@@ -113,7 +113,7 @@ import { runConsistencyCheck, getConsistencyCheck } from '@/services/commonApi'
 import { api } from '@/services/apiProxy'
 import { useProjectAuditYear } from '@/composables/useProjectAuditYear'
 import {
-  checkReasonOf, severityLabel, statusLabel, statusRank, statusTagType, summaryText,
+  checkReasonOf, executionSummary, severityLabel, statusLabel, statusRank, statusTagType, summaryText,
 } from '@/utils/consistencyStatus'
 
 const route = useRoute()
@@ -122,6 +122,11 @@ const projectId = computed(() => route.params.projectId as string)
 const loading = ref(false)
 const result = ref<any>(null)
 const activeTab = ref('consistency')
+const allChecksPassed = computed(() => {
+  const summary = executionSummary(result.value?.counts)
+  return summary.executed > 0 && summary.counts.failed === 0
+    && summary.not_executed === 0 && summary.unavailable === 0
+})
 // 审计年度按项目取（原先不传 ⇒ 服务层缺省 2025）；取不到时执行提示去填，进页只读不发请求
 const { ensureAuditYear, requireAuditYear } = useProjectAuditYear(projectId)
 

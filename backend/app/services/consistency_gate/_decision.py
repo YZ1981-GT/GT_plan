@@ -69,7 +69,7 @@ def gate_decision(
         return GateDecision(blocks=False, items=[], mode=mode, summary="")
 
     if mode == "enforce":
-        summary = f"一致性检查有 {count} 项未通过或未执行，请补齐数据后重新检查"
+        summary = f"一致性检查有 {count} 项未通过或检查异常，请处理后重新检查"
         return GateDecision(
             blocks=True,
             items=would_block_items,
@@ -78,7 +78,7 @@ def gate_decision(
         )
 
     # observe — 不阻断，但给出提示
-    summary = f"一致性检查有 {count} 项未通过或未执行（当前为只提示模式）"
+    summary = f"一致性检查有 {count} 项未通过或检查异常（当前为只提示模式）"
     return GateDecision(
         blocks=False,
         items=would_block_items,

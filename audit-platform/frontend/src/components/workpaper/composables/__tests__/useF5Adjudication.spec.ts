@@ -101,6 +101,31 @@ describe('useF5Adjudication — 损益类审定公式', () => {
     expect(adj.priorVariance.value).toBe(20)
   })
 
+  it('没有手工试算表数时回退公式推送值，空白手工值也视为未录入', () => {
+    const { adj } = setup({ 'F5-1-tb-amount': '1234.56' })
+    expect(adj.trialBalanceAmount.value).toBe(1234.56)
+
+    const { adj: withBlankManual } = setup({
+      'F5-1-adj-tb-6401': '   ',
+      'F5-1-tb-amount': '1234.56',
+    })
+    expect(withBlankManual.trialBalanceAmount.value).toBe(1234.56)
+  })
+
+  it('手工试算表数优先于公式推送值，手工 0 也是有效值', () => {
+    const { adj } = setup({
+      'F5-1-adj-tb-6401': '900',
+      'F5-1-tb-amount': '1234.56',
+    })
+    expect(adj.trialBalanceAmount.value).toBe(900)
+
+    const { adj: withManualZero } = setup({
+      'F5-1-adj-tb-6401': '0',
+      'F5-1-tb-amount': '1234.56',
+    })
+    expect(withManualZero.trialBalanceAmount.value).toBe(0)
+  })
+
   it('变动率超过30%进入显著变动清单', () => {
     const mainRows = JSON.stringify([
       {

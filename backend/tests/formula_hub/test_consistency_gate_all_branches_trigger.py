@@ -169,8 +169,9 @@ _EXPECTED_STATUS = {"missing": {"not_executed"}, "unknown_category": {"not_execu
 def _expected_statuses(branch_id: str) -> set[str]:
     kind = BRANCHES[branch_id].kind
     if kind == "exception":
-        # 方法级（check.exception）由 @_guarded 产出 error；规则级（check.N.exception）由规则 try 产出 not_executed
-        return {"error"} if branch_id.count(".") == 1 else {"not_executed"}
+        # 方法级（check.exception）由 @_guarded 产出 error；规则级（check.N.exception）经 _not_executed 也归
+        # 技术异常 error（spec formula-management-p0-trust-closure：异常不能算「数据不足未执行」）
+        return {"error"}
     # spec d1-checks-consistency-gate / d4-value-coverage-and-gate-closure 任务 3：D1 / D4 nodata 分支
     # 按项目状态产 not_applicable（无底稿/已裁剪）或 not_executed（未编制），两种都算合法出口
     if kind == "missing" and branch_id.endswith((".nodata",)):

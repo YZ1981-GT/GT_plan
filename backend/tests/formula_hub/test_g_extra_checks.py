@@ -257,6 +257,18 @@ def test_g4_tb_diff_missing_skipped():
           x.CHECK_G4_TB_DIFF)
 
 
+def test_g4_tb_net_row_subtracts_provision_and_one_year():
+    """新净额行是原值 − 减值，勾稽再扣一年内到期；页面净值 1100 对应净额行 1300。"""
+    entries = _g4_ok_entries()
+    rows = [{"key": "G4-tb-net", "ending": 1300, "ending_resolved": True,
+             "is_total": False, "is_memo": False}]
+    hit = _hit(x.g4_subject_checks(entries, rows), x.CHECK_G4_TB_DIFF)
+    assert hit["ok"] is True and hit["diff"] == 0.0
+    rows[0]["ending"] = 1504
+    hit = _hit(x.g4_subject_checks(entries, rows), x.CHECK_G4_TB_DIFF)
+    assert hit["ok"] is False
+
+
 def test_g4_balance_tolerance_balanced_and_imbalanced():
     entries = {"G4-3-rows": _rows_json({"debitAmount": 2000.0, "creditAmount": 2000.0})}
     hit = _hit(x.g4_subject_checks(entries, None), x.CHECK_G4_BALANCE_TOLERANCE)
@@ -397,7 +409,7 @@ def test_producers_three_state_and_shape():
             assert set(c) >= {"check_id", "ok", "diff", "message", "warn"}, f"{code} 条目缺字段"
             assert c["warn"] is False
             assert isinstance(c["diff"], float) or c["diff"] is None
-        # 双参调用（f/i 系约定）：tb_rows 传值也不影响产出（G 系右值走推送键）
+        # 双参调用（f/i 系约定）：空 tb_rows ⇒ 取不到实时试算表，与不传一样按推送键
         assert producer(_g1_ok_entries(), []) == checks
 
 
@@ -432,3 +444,72 @@ def test_check_ids_cover_bindings():
                    "g13_value_bindings", "g14_value_bindings"):
         mod = __import__(f"app.services.formula_hub.{module}", fromlist=["CHECK_BINDINGS"])
         assert mod.CHECK_BINDINGS == {}, f"{module} 不该登记勾稽（CHECK_FACTS 裁决不建）"
+
+
+def test_g1_tb_diff_prefers_page_key_then_live_tb():
+    entries = _g1_ok_entries()
+    entries["G1-1-tb"] = "135"
+    entries["G1-1-tb-amount"] = "999"
+    assert _hit(x.g1_subject_checks(entries, None), x.CHECK_G1_TB_DIFF)["ok"] is True
+    entries.pop("G1-1-tb")
+    entries.pop("G1-1-tb-amount")
+    tb_rows = [{"key": "G1-note-1101", "ending": 135, "ending_resolved": True,
+                "is_total": False, "is_memo": False}]
+    assert _hit(x.g1_subject_checks(entries, tb_rows), x.CHECK_G1_TB_DIFF)["ok"] is True
+
+
+def test_g4_g5_tb_checks_fallback_to_live_tb():
+    g4 = _g4_ok_entries()
+    g4.pop("G4-1-tb-amount")
+    g4_tb = [{"key": "G4-note-1504", "ending": 1100, "ending_resolved": True,
+              "is_total": False, "is_memo": False}]
+    assert _hit(x.g4_subject_checks(g4, g4_tb), x.CHECK_G4_TB_DIFF)["ok"] is True
+
+    g5 = _g5_ok_entries()
+    g5.pop("G5-1-tb-amount")
+    g5_tb = [{"key": "G5-note-1531", "ending": 915, "ending_resolved": True,
+              "is_total": False, "is_memo": False}]
+    assert _hit(x.g5_subject_checks(g5, g5_tb), x.CHECK_G5_TB_CHECK)["ok"] is True
+
+
+def _live(code_key: str, ending: float) -> list[dict]:
+    return [{"key": code_key, "ending": ending, "ending_resolved": True, "is_total": False, "is_memo": False}]
+
+
+def test_g_tb_side_live_tb_wins_over_stale_snapshot():
+    """实时 TB 与推送快照 / 页面键不一致 ⇒ 按实时 TB 判，说明里写出两个数（R2）。"""
+    g1 = _g1_ok_entries()
+    g1["G1-1-tb"] = "135"           # 页面键与审定合计一致
+    g1["G1-1-tb-amount"] = "135"
+    hit = _hit(x.g1_subject_checks(g1, _live("G1-note-1101", 200)), x.CHECK_G1_TB_DIFF)
+    assert hit["ok"] is False and hit["diff"] == -65.0
+    assert "TB 1101" in hit["message"]
+    assert "页面保存的试算表数（G1-1-tb）135.00 与当前试算表 200.00 不一致" in hit["message"]
+    assert "推送写入的试算表数（G1-1-tb-amount）135.00" in hit["message"]
+
+    g4 = _g4_ok_entries()
+    g4["G4-1-tb-amount"] = "0"       # 快照过期：审定合计 1100 与它不等
+    hit = _hit(x.g4_subject_checks(g4, _live("G4-note-1504", 1100)), x.CHECK_G4_TB_DIFF)
+    assert hit["ok"] is True and "请统一刷新" in hit["message"]
+
+    g5 = _g5_ok_entries()
+    g5["G5-1-tb-amount"] = "915"
+    hit = _hit(x.g5_subject_checks(g5, _live("G5-note-1531", 915.004)), x.CHECK_G5_TB_CHECK)
+    assert hit["ok"] is True and "不一致" not in hit["message"]   # ≤0.005 不提示
+
+
+def test_g_tb_side_without_live_keeps_snapshot_order():
+    """推送时 / 试算表缺该科目（tb_rows 里没有 1504 行）⇒ 原顺序取页面键 → 推送键，不提示差异。"""
+    g1 = _g1_ok_entries()
+    g1["G1-1-tb"] = "135"
+    g1["G1-1-tb-amount"] = "999"
+    hit = _hit(x.g1_subject_checks(g1, None), x.CHECK_G1_TB_DIFF)
+    assert hit["ok"] is True and "（G1-1-tb）" in hit["message"] and "不一致" not in hit["message"]
+
+    g4 = _g4_ok_entries()
+    hit = _hit(x.g4_subject_checks(g4, _live("G4-note-1501", 5)), x.CHECK_G4_TB_DIFF)
+    assert "（G4-1-tb-amount）" in hit["message"]
+    unresolved = [{"key": "G4-note-1504", "ending": 0, "ending_resolved": False,
+                   "is_total": False, "is_memo": False}]
+    hit = _hit(x.g4_subject_checks(g4, unresolved), x.CHECK_G4_TB_DIFF)
+    assert "（G4-1-tb-amount）" in hit["message"]

@@ -625,10 +625,11 @@ export function useI1Adjudication(
     const amortAudited = amortSubtotal.value.audited
     const impairAudited = impairmentSubtotal.value.audited
     const codes = segmentCodes.value
+    // 三段都比试算表审定数（与一致性门禁同口径；用户 2027-01-01 拍板，原先比未审数）
     return [
-      { label: _segmentLabel('无形资产', codes.cost), accountCode: codes.cost[0] || '', audited: costAudited, tbAmount: tb.unadjusted1701, difference: costAudited - tb.unadjusted1701 },
-      { label: _segmentLabel('累计摊销', codes.amortization), accountCode: codes.amortization[0] || '', audited: amortAudited, tbAmount: tb.unadjusted1702, difference: amortAudited - tb.unadjusted1702 },
-      { label: _segmentLabel('减值准备', codes.impairment), accountCode: codes.impairment[0] || '', audited: impairAudited, tbAmount: tb.unadjusted1703, difference: impairAudited - tb.unadjusted1703 },
+      { label: _segmentLabel('无形资产', codes.cost), accountCode: codes.cost[0] || '', audited: costAudited, tbAmount: tb.audited1701, difference: costAudited - tb.audited1701 },
+      { label: _segmentLabel('累计摊销', codes.amortization), accountCode: codes.amortization[0] || '', audited: amortAudited, tbAmount: tb.audited1702, difference: amortAudited - tb.audited1702 },
+      { label: _segmentLabel('减值准备', codes.impairment), accountCode: codes.impairment[0] || '', audited: impairAudited, tbAmount: tb.audited1703, difference: impairAudited - tb.audited1703 },
     ]
   })
 

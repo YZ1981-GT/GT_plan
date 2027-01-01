@@ -38,7 +38,7 @@
         </span>
       </div>
       <div class="gt-tlm-stat">
-        <span class="gt-tlm-stat-label">公式覆盖率</span>
+        <span class="gt-tlm-stat-label">公式配置覆盖率</span>
         <span class="gt-tlm-stat-value gt-amt" :class="coverageColorClass">
           {{ formulaCoveragePct === null ? '—' : `${formulaCoveragePct}%` }}
         </span>

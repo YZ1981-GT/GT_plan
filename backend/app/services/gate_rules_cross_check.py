@@ -109,11 +109,11 @@ class CrossCheckPassedRule(GateRule):
             item.get("severity") == "blocking" for item in failed_items
         )
 
-        # observe 下一律 warning；enforce 下有 blocking 级 failed 才 blocking
+        # observe 下一律 warning；enforce 下 blocking 级失败或校验异常才 blocking。
+        # 「未执行」（数据不足 / 规则未实现）不阻断签字，只提示（用户 2027-01-01 拍板，
+        # spec formula-management-p0-followup-closure R8）
         enforcement = os.environ.get("CONSISTENCY_GATE_ENFORCEMENT", "observe")
-        if enforcement == "enforce" and (
-            has_blocking_fail or not_executed_items or error_items
-        ):
+        if enforcement == "enforce" and (has_blocking_fail or error_items):
             hit_severity = GateSeverity.blocking
         else:
             hit_severity = GateSeverity.warning

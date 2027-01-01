@@ -17,7 +17,7 @@
     <!-- 顶部两个大型统计卡片 -->
     <div class="gt-fcc-top">
       <div class="gt-fcc-card">
-        <div class="gt-fcc-card-label">预填充公式覆盖率</div>
+        <div class="gt-fcc-card-label">预填充公式配置覆盖率</div>
         <div class="gt-fcc-card-main">
           <span class="gt-amt gt-fcc-pct" :class="coverageColor(prefillPct)">
             {{ formatPct(prefillPct) }}
@@ -36,7 +36,7 @@
       </div>
 
       <div class="gt-fcc-card">
-        <div class="gt-fcc-card-label">报表公式覆盖率</div>
+        <div class="gt-fcc-card-label">报表公式配置覆盖率</div>
         <div class="gt-fcc-card-main">
           <span class="gt-amt gt-fcc-pct" :class="coverageColor(reportPct)">
             {{ formatPct(reportPct) }}
@@ -116,7 +116,7 @@
     <!-- 按报表类型展示公式覆盖率 -->
     <div class="gt-fcc-section">
       <div class="gt-fcc-section-header">
-        <h3 class="gt-fcc-section-title">按报表类型展示公式覆盖率</h3>
+        <h3 class="gt-fcc-section-title">按报表类型展示公式配置覆盖率</h3>
         <span class="gt-fcc-section-meta">
           共 <span class="gt-amt">{{ reportCoverage.length }}</span> 个报表标准×类型
         </span>

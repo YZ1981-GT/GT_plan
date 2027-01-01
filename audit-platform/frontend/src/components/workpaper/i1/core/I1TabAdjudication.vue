@@ -35,7 +35,7 @@
       <div class="guidance-content">
         <p>1. 审定表按原值(1701借方/资产类)、累计摊销(1702贷方/备抵类)、减值准备(1703贷方/备抵类)三区块分别列示。</p>
         <p>2. 资产类：期末=期初+本期增加-本期减少；备抵类：期末=期初+贷方发生(计提/摊销)-借方发生(转回/转出)。</p>
-        <p>3. 审定数=未审数+AJE+RJE，应与 TB 未审数核对差异；净值=原值小计-摊销小计-减值小计。</p>
+        <p>3. 审定数=未审数+AJE+RJE，应与 TB 审定数核对差异；净值=原值小计-摊销小计-减值小计。</p>
         <p>4. 审定完成后「发布到试算表」回写 TB（三段各按本项目报表取数口径的科目：{{ i1CodesSummary }}），并与明细表 I1-2 小计交叉验证（差额红色/黄色高亮）。</p>
       </div>
     </details>
@@ -658,7 +658,7 @@
       </div>
       <el-table :data="differenceRows" border size="small" class="adjudication-table tb-table">
         <el-table-column prop="label" label="科目" min-width="160" />
-        <el-table-column prop="tbAmount" label="TB未审数" min-width="120" align="right">
+        <el-table-column prop="tbAmount" label="TB审定数" min-width="120" align="right">
           <template #default="{ row }">
             <span>{{ fmtAmount(row.tbAmount) }}</span>
           </template>
@@ -671,7 +671,7 @@
         <el-table-column prop="difference" label="差异" min-width="120" align="right">
           <template #default="{ row }">
             <el-tooltip
-              :content="`差异 = 审定数(${fmtAmount(row.audited)}) - TB未审数(${fmtAmount(row.tbAmount)})`"
+              :content="`差异 = 审定数(${fmtAmount(row.audited)}) - TB审定数(${fmtAmount(row.tbAmount)})`"
               placement="top"
             >
               <span :class="{ 'difference-warning': Math.abs(row.difference) > 0.01 }">

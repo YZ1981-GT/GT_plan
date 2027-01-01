@@ -25,6 +25,7 @@ import {
   type G4AdjSection,
 } from './g4AdjudicationItems'
 import { parseNum, calcChangeRate, calcAmortizedCost } from '@/composables/useG4MainFormulaEngine'
+import { roundCents } from '@/utils/decimal'
 import type { ChecklistResponse } from './useF1FormData'
 
 export {
@@ -37,6 +38,7 @@ export {
 
 const ITEM_ID_ROWS = 'G4-1-rows'
 const ITEM_ID_TB = 'G4-1-adj-tb-1501'
+const PUSHED_TB_KEY = 'G4-1-tb-amount'
 const ITEM_ID_NOTE = 'G4-1-adj-note'
 const ITEM_ID_CONCLUSION = 'G4-1-adj-conclusion'
 
@@ -185,6 +187,8 @@ export interface UseG4MainAdjudicationOptions {
   projectId: Ref<string>
   allResponses: Ref<Map<string, ChecklistResponse>>
   isReadonly?: Ref<boolean>
+  /** render-config 解析出的标准科目；空则回退 1504 / 1505 */
+  tbStandardCodes?: Ref<{ gross?: string[]; provision?: string[] } | null>
 }
 
 export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
@@ -196,6 +200,8 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
   const auditNote = ref('')
   const auditConclusion = ref('')
   const lastWritebackNet = ref(0)
+  /** 原值审定 − 减值审定，尚未扣一年内到期；只留在内存，打开页面不写库 */
+  const liveComponentNet = ref<number | null>(null)
 
   function readRawStore(): G4AdjRowStore {
     const primary = allResponses.value.get(ITEM_ID_ROWS)
@@ -227,9 +233,21 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
 
   const store = computed(() => readRawStore())
 
-  const trialBalanceAmount = computed(() =>
-    parseNum(allResponses.value.get(ITEM_ID_TB)?.remark),
-  )
+  const oneYearAudited = computed(() => {
+    const cell = store.value['original__one-year'] ?? {}
+    return audited(parseNum(cell.closingUnadjusted), parseNum(cell.closingAdjustment))
+  })
+
+  /**
+   * 手工键优先（含手工 0）。否则用本次取到的原值 − 减值 − 一年内到期。
+   * 再否则用公式推送键；推送值已经扣过一年内到期，这里不再扣。
+   */
+  const trialBalanceAmount = computed(() => {
+    const manual = allResponses.value.get(ITEM_ID_TB)?.remark
+    if (manual != null && String(manual).trim() !== '') return parseNum(manual)
+    if (liveComponentNet.value != null) return roundCents(liveComponentNet.value - oneYearAudited.value)
+    return parseNum(allResponses.value.get(PUSHED_TB_KEY)?.remark)
+  })
 
   function buildLeaf(def: G4AdjRowDef, s: G4AdjRowStore): G4AdjudicationRow {
     const cell = cellOf(s, def.rowKey)
@@ -592,24 +610,29 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
   }
 
   /**
-   * @formula 净值(摊余成本)审定合计 − 试算平衡表数(1501)
-   * @name 试算平衡表数核对
-   * @category logic_check
-   * @sheet G4-1
-   * @id g4-1.fetch-trial-balance
-   * @order 70
-   * @source 审定表合计行差异 = 账面净值 − 试算平衡表 1501（fetchTrialBalance）
+   * 按本项目解析出的债权投资原值、减值标准科目取审定数。
+   * 结果只放内存；手工试算表数仍由用户录入或「带入」时写入。
    */
   async function fetchTrialBalance(): Promise<void> {
     const _year = _auditYearRef.value
-    if (_year == null) return
-    if (!projectId.value) return
+    if (_year == null || !projectId.value) return
+    const scope = options.tbStandardCodes?.value
+    const gross = scope?.gross?.length ? scope.gross : ['1504']
+    const provision = scope?.provision?.length ? scope.provision : ['1505']
     try {
-      const { rows } = await fetchTrialBalanceRows(projectId.value, { year: _year, accountPrefix: G4_ACCOUNT_CODE })
-      // 端点回的是行列表（原先当成单个对象读、恒取不到）；审定优先、其次未审
-      const amount = tbSumUnder(rows, G4_ACCOUNT_CODE, 'audited_amount') ?? tbSumUnder(rows, G4_ACCOUNT_CODE, 'unadjusted_amount')
-      if (amount != null) setTrialBalance(amount)
-    } catch { /* silent */ }
+      const { rows } = await fetchTrialBalanceRows(projectId.value, {
+        year: _year, accountPrefix: [...gross, ...provision],
+      })
+      const grossAmount = tbSumUnder(rows, gross, 'audited_amount')
+      const provisionAmount = tbSumUnder(rows, provision, 'audited_amount')
+      if (grossAmount == null && provisionAmount == null) {
+        liveComponentNet.value = null
+        return
+      }
+      liveComponentNet.value = roundCents((grossAmount ?? 0) - (provisionAmount ?? 0))
+    } catch {
+      liveComponentNet.value = null
+    }
   }
 
   function publishAdjudicated(): void {

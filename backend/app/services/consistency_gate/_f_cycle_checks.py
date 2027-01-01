@@ -8,8 +8,8 @@ spec f-cycle-formula-second-tier-closure R3（tasks 7）。照 :mod:`_d_cycle_ch
   :mod:`formula_hub.f_extra_checks` 的分派入口，与推送 tier_a.entry_checks 同一 check_producer，
   纯函数，不回写任何数据；体系 B 零改动）；
 - entries = 该科目底稿 ``checklist_responses`` 现值的 ``{item_id: remark}`` 叠加层；
-- tb_rows = 推送同款 ``note_direct.code_note_rows``（试算表不可用时为 None；F 循环勾稽实际只读
-  responses 标量条目、不消费 tb_rows，照旧传入只为与 check_producer 签名兼容）。
+- tb_rows = 推送同款 ``note_direct.code_note_rows``（试算表不可用时为 None）；F1/F3/F5 本期 tb_diff
+  以它为准，取不到时回退页面保存值 / 推送键（``formula_hub.tb_side``）。
 
 **F2 不在本模块**：F2 后端没有勾稽产出方（元数据里借贷平衡等只在页面算），design §4 明确 F2 只做
 带值转正（波次 4，已完成）、不做勾稽 ⇒ 门禁不扫 F2。
@@ -25,8 +25,6 @@ from __future__ import annotations
 import logging
 from typing import Any, Mapping
 from uuid import UUID
-
-import sqlalchemy as sa
 
 from app.services.consistency_gate._models import CheckItem, _fail, _ok
 
@@ -48,53 +46,24 @@ F_CYCLE_BLOCKING_CHECK_IDS: frozenset[str] = frozenset({
     "f5.tb_diff",   # F5-1 审定合计 vs 试算表 6401
 })
 
-#: 试算表科目码（与各科 check_producer 内部取数同源；F 循环勾稽只读 responses 条目，此表只为
-#: ``_load_tb_rows`` 组装 tb_rows 传参形态兼容）
+#: 试算表科目码（与各科 check_producer 内部取数同源，F1/F3/F5 tb_diff 按它取实时试算表）
 _TB_CODES: dict[str, tuple[str, ...]] = {
     "F1": ("1123",),
     "F3": ("2201",),
     "F4": ("2202",),
-    "F5": ("6401",),
+    "F5": ("6401", "6402"),
 }
 
 
 async def _load_entries(db: Any, project_id: UUID, code: str) -> tuple[Mapping[str, Any] | None, str]:
-    """定位项目内未删的 ``code`` 底稿，读其 checklist_responses 现值组装 ``{item_id: remark}``。
+    """读取科目主底稿与拆分页签底稿；主底稿同键覆盖子底稿。"""
+    from app.services.consistency_gate._subject_entries import load_subject_entries
 
-    返回 ``(entries, reason)``：找不到底稿 / 底稿无响应行时 ``entries`` 为 None、``reason`` 给中文原因
-    （reason 文案形态是 _impl 分支判定的契约：前两种 = 结构性不可用，第三种 = 数据缺失）。
-    """
-    from app.models.workpaper_models import WorkingPaper, WpIndex
-
-    idx = (await db.execute(
-        sa.select(WpIndex.id).where(
-            WpIndex.project_id == project_id,
-            WpIndex.wp_code == code,
-            WpIndex.is_deleted == sa.false(),
-        ).limit(1)
-    )).scalar_one_or_none()
-    if idx is None:
-        return None, f"本项目没有 {code} 底稿"
-
-    wp = (await db.execute(
-        sa.select(WorkingPaper.id).where(
-            WorkingPaper.wp_index_id == idx,
-            WorkingPaper.is_deleted == sa.false(),
-        ).order_by(WorkingPaper.updated_at.desc()).limit(1)
-    )).scalar_one_or_none()
-    if wp is None:
-        return None, f"{code} 底稿已裁剪或删除"
-
-    rows = (await db.execute(sa.text(
-        "SELECT item_id, remark FROM checklist_responses WHERE wp_id = :wp_id"
-    ), {"wp_id": str(wp)})).all()
-    if not rows:
-        return None, f"{code} 底稿还没有任何核对表响应（未编制）"
-    return {r.item_id: r.remark for r in rows if r.remark is not None}, ""
+    return await load_subject_entries(db, project_id, code)
 
 
 async def _load_tb_rows(db: Any, project_id: UUID, year: int, code: str) -> list[dict] | None:
-    """推送同款试算表附注行；试算表不可用返回 None（勾稽产出不消费它，仅为签名兼容传参）。"""
+    """推送同款试算表附注行；试算表不可用返回 None（tb_diff 回退页面保存值 / 推送键）。"""
     from app.services.formula_push.bindings.note_direct import code_note_rows
     from app.services.formula_push.sources import load_tb_audited
 

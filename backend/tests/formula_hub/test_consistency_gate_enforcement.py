@@ -121,27 +121,23 @@ class TestGateDecisionUnit:
             d = gate_decision(result, consumer="chain_rule")
         assert d.blocks  # enforce 阻断
         assert len(d.items) == 1
-        assert "补齐" in d.summary
+        assert "请处理后重新检查" in d.summary
 
-    def test_not_executed_blocking_enforce_blocks(self):
+    def test_not_executed_blocking_never_blocks(self):
+        """阻断级「未执行」在两种模式下都不阻断、不进 items（spec formula-management-p0-followup-closure R8）。"""
         result = _make_result(_blocking_not_executed())
-        with patch(
-            "app.services.consistency_gate._decision._load_mode",
-            return_value="enforce",
-        ):
-            d = gate_decision(result, consumer="export_package")
-        assert d.blocks
-        assert d.items[0].status == "not_executed"
+        for mode in ("observe", "enforce"):
+            with patch("app.services.consistency_gate._decision._load_mode", return_value=mode):
+                d = gate_decision(result, consumer="export_package")
+            assert not d.blocks and d.items == [], mode
 
-    def test_not_executed_blocking_observe_warns(self):
-        result = _make_result(_blocking_not_executed())
-        with patch(
-            "app.services.consistency_gate._decision._load_mode",
-            return_value="observe",
-        ):
-            d = gate_decision(result, consumer="export_package")
-        assert not d.blocks
-        assert len(d.items) == 1
+    def test_error_blocking_enforce_blocks(self):
+        """检查异常结论未知，enforce 下仍阻断。"""
+        item = CheckItem(check_name="x", status="error", passed=False, reason="boom",
+                         branch_id="x.exception", severity="blocking")
+        with patch("app.services.consistency_gate._decision._load_mode", return_value="enforce"):
+            d = gate_decision(_make_result(item), consumer="chain_rule")
+        assert d.blocks and d.items[0].status == "error"
 
     def test_warning_failed_never_blocks(self):
         """warning 级失败无论模式都不阻断。"""
@@ -169,6 +165,8 @@ _REGISTERED_CONSUMERS: frozenset[str] = frozenset(
         "app/services/export_package_service.py",
         "app/routers/chain_workflow.py",
         "app/services/dashboard_aggregator_service.py",
+        # 展示类：项目看板「数据一致性」卡片（spec dashboard-consistency-gate-source）；公式健康度经它取统计
+        "app/services/consistency_check_service.py",
     }
 )
 

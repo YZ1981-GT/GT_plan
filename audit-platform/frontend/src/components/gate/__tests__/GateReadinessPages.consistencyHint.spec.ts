@@ -77,7 +77,7 @@ function assertHint(w: VueWrapper, mode: 'observe' | 'enforce') {
   const finding = item.find('.gt-gate-finding')
   expect(finding.find('.el-tag').text()).toBe(LABEL[mode])
   expect(finding.find('.gt-gate-finding-msg').text()).toMatch(
-    mode === 'observe' ? /一致性检查有 N 项未通过或未执行（当前为只提示模式）/ : /请补齐数据后重新检查/,
+    mode === 'observe' ? /一致性检查有 N 项未通过或检查异常（当前为只提示模式）/ : /请处理后重新检查/,
   )
   for (const raw of RAW) expect(w.html()).not.toContain(raw)
 }

@@ -125,21 +125,21 @@ class TestLoadEntries:
     @pytest.mark.asyncio
     async def test_no_wp_index(self):
         from app.services.consistency_gate._f_cycle_checks import _load_entries
-        db = _FakeDb([_FakeResult(scalar=None)])
+        db = _FakeDb([_FakeResult(rows=[]), _FakeResult(scalar=None)])
         entries, reason = await _load_entries(db, "pid", "F5")
         assert entries is None and reason == "本项目没有 F5 底稿"
 
     @pytest.mark.asyncio
     async def test_wp_trimmed(self):
         from app.services.consistency_gate._f_cycle_checks import _load_entries
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar=None)])
+        db = _FakeDb([_FakeResult(rows=[]), _FakeResult(scalar=object())])
         entries, reason = await _load_entries(db, "pid", "F5")
         assert entries is None and reason == "F5 底稿已裁剪或删除"
 
     @pytest.mark.asyncio
     async def test_no_responses(self):
         from app.services.consistency_gate._f_cycle_checks import _load_entries
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar="wp-uuid"), _FakeResult(rows=[])])
+        db = _FakeDb([_FakeResult(rows=[("wp-uuid", "F4")]), _FakeResult(rows=[])])
         entries, reason = await _load_entries(db, "pid", "F4")
         assert entries is None and "未编制" in reason
 
@@ -149,7 +149,7 @@ class TestLoadEntries:
         rows = [SimpleNamespace(item_id="F5-1-adj-tb-6401", remark="1000"),
                 SimpleNamespace(item_id="F5-x", remark=None),
                 SimpleNamespace(item_id="F5-4-rows", remark='{"b":2}')]
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar="wp-uuid"), _FakeResult(rows=rows)])
+        db = _FakeDb([_FakeResult(rows=[("wp-uuid", "F5")]), _FakeResult(rows=rows)])
         entries, reason = await _load_entries(db, "pid", "F5")
         assert reason == ""
         assert entries == {"F5-1-adj-tb-6401": "1000", "F5-4-rows": '{"b":2}'}
@@ -380,3 +380,23 @@ class TestImplMethodRegistered:
             spec = BRANCHES[f"f_cycle_hub_checks.{code}.nodata"]
             assert spec.check == "f_cycle_hub_checks" and spec.kind == "missing"
         assert BRANCHES["f_cycle_hub_checks.exception"].kind == "exception"
+
+
+@pytest.mark.asyncio
+async def test_load_entries_merges_sibling_then_main_with_main_precedence():
+    from app.services.consistency_gate._f_cycle_checks import _load_entries
+
+    child = [SimpleNamespace(item_id="F5-1-adj-main-rows", remark='[{"rowKey":"child"}]'),
+             SimpleNamespace(item_id="shared", remark="child")]
+    main = [SimpleNamespace(item_id="F5-1-tb-amount", remark="900"),
+            SimpleNamespace(item_id="shared", remark="main")]
+    db = _FakeDb([
+        _FakeResult(rows=[("child-wp", "F5-1"), ("main-wp", "F5")]),
+        _FakeResult(rows=child),
+        _FakeResult(rows=main),
+    ])
+    entries, reason = await _load_entries(db, "pid", "F5")
+    assert reason == ""
+    assert entries["F5-1-adj-main-rows"] == '[{"rowKey":"child"}]'
+    assert entries["F5-1-tb-amount"] == "900"
+    assert entries["shared"] == "main"

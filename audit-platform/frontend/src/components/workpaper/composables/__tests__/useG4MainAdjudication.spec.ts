@@ -9,9 +9,22 @@ import { useG4MainAdjudication } from '../useG4MainAdjudication'
 import { useG4MainAdjustment } from '../useG4MainAdjustment'
 import type { ChecklistResponse } from '../useF1FormData'
 import { calcAmortizedCost, isDebitCreditBalanced } from '@/composables/useG4MainFormulaEngine'
+import { fetchTrialBalanceRows } from '@/services/trialBalanceRows'
 
 vi.mock('element-plus', () => ({
   ElMessageBox: { prompt: vi.fn(), confirm: vi.fn() },
+}))
+vi.mock('../workpaperAuditYear', () => ({
+  useWorkpaperAuditYear: () => ({ value: 2025 }),
+}))
+vi.mock('@/services/trialBalanceRows', () => ({
+  fetchTrialBalanceRows: vi.fn(),
+  tbSumUnder: (rows: Array<Record<string, unknown>>, prefixes: string | readonly string[], field: string) => {
+    const list = typeof prefixes === 'string' ? [prefixes] : [...prefixes]
+    const matched = rows.filter((row) => list.some((prefix) => String(row.standard_account_code || '').startsWith(prefix)))
+    if (!matched.length) return null
+    return matched.reduce((sum, row) => sum + Number(row[field] || 0), 0)
+  },
 }))
 
 const disposers: Array<() => void> = []
@@ -251,5 +264,39 @@ describe('G4-3调整分录 — 模板列 + 借贷平衡', () => {
     adjustment.saveAndWriteback()
     const stored = JSON.parse(allResponses.value.get('G4-1-rows')!.remark!)
     expect(stored['original-portfolio'].closingAdjustment).toBe(100000)
+  })
+})
+
+describe('G4-1 试算表净额', () => {
+  const store = JSON.stringify({
+    'original-individual': { closingUnadjusted: 1000, closingAdjustment: 0 },
+    'original__one-year': { closingUnadjusted: 200, closingAdjustment: 0 },
+  })
+
+  it('没有手工数时先用推送值；取到试算表后按原值减减值再减一年内到期，且不写手工键', async () => {
+    vi.mocked(fetchTrialBalanceRows).mockResolvedValue({
+      rows: [
+        { standard_account_code: '1504', audited_amount: '1000' },
+        { standard_account_code: '1505', audited_amount: '100' },
+      ] as any,
+      warning: null,
+    })
+    const { adj, allResponses } = setupAdjudication({
+      'G4-1-rows': store,
+      'G4-1-tb-amount': '999',
+    })
+    expect(adj.trialBalanceAmount.value).toBe(999)
+    await adj.fetchTrialBalance()
+    expect(adj.trialBalanceAmount.value).toBe(700)
+    expect(allResponses.value.get('G4-1-adj-tb-1501')).toBeUndefined()
+  })
+
+  it('手工数优先，手工 0 也不回退到推送值', async () => {
+    const { adj } = setupAdjudication({
+      'G4-1-rows': store,
+      'G4-1-adj-tb-1501': '0',
+      'G4-1-tb-amount': '999',
+    })
+    expect(adj.trialBalanceAmount.value).toBe(0)
   })
 })

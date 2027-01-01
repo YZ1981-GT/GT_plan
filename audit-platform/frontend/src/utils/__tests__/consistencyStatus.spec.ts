@@ -4,19 +4,19 @@ import {
 } from '../consistencyStatus'
 
 describe('consistencyStatus — spec dashboard-consistency-gate-source 任务 4', () => {
-  it('五态标签：error 显示「未执行（检查出错）」，不显示通过', () => {
+  it('五态标签：error 显示「不可用（检查出错）」，不显示通过', () => {
     expect(statusLabel('passed')).toBe('通过')
     expect(statusLabel('failed')).toBe('失败')
     expect(statusLabel('not_executed')).toBe('未执行')
     expect(statusLabel('not_applicable')).toBe('不适用')
-    expect(statusLabel('error')).toBe('未执行（检查出错）')
+    expect(statusLabel('error')).toBe('不可用（检查出错）')
   })
 
-  it('认不出的状态按未执行处理，绝不冒充通过（变异：缺省按 passed 应打红）', () => {
-    expect(statusLabel(null)).toBe('未执行')
-    expect(statusLabel(undefined)).toBe('未执行')
-    expect(statusLabel('weird')).toBe('未执行')
-    expect(statusRank(null)).toBe(statusRank('not_executed'))
+  it('认不出的状态按不可用处理，绝不冒充业务未执行或通过', () => {
+    expect(statusLabel(null)).toBe('不可用（检查出错）')
+    expect(statusLabel(undefined)).toBe('不可用（检查出错）')
+    expect(statusLabel('weird')).toBe('不可用（检查出错）')
+    expect(statusRank(null)).toBe(statusRank('error'))
   })
 
   it('排序：失败 → 出错 → 未执行 → 通过 → 不适用', () => {
@@ -43,11 +43,11 @@ describe('consistencyStatus — spec dashboard-consistency-gate-source 任务 4'
     expect(checkReasonOf({})).toBe('原因未说明')
   })
 
-  it('汇总文案：未执行计数合并 error；不适用为 0 时不显示', () => {
+  it('汇总文案：已执行、未执行、不可用分开；不适用为 0 时不显示', () => {
     expect(summaryText({ passed: 22, failed: 2, not_executed: 57, not_applicable: 0, error: 0 }))
-      .toBe('通过 22 / 失败 2 / 未执行 57')
+      .toBe('已执行 24（通过 22 / 失败 2） / 未执行 57 / 不可用 0')
     expect(summaryText({ passed: 1, failed: 0, not_executed: 2, not_applicable: 3, error: 1 }))
-      .toBe('通过 1 / 失败 0 / 未执行 3 / 不适用 3')
+      .toBe('已执行 1（通过 1 / 失败 0） / 未执行 2 / 不可用 1 / 不适用 3')
     expect(summaryText(null)).toBe('')
   })
 

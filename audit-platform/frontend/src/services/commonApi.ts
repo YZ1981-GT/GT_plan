@@ -5,6 +5,7 @@
 import http from '@/utils/http'
 import { api } from '@/services/apiProxy'
 import { invalidateProjectListQuery, listProjectsShared } from '@/services/projectListQuery'
+import type { ConsistencyResultDto } from '@/utils/consistencyStatus'
 import {
   projects as P_proj, staff as P_staff, procedures as P_proc,
   procedureRowTasks as P_prt, workpaperLeads as P_leads,
@@ -848,12 +849,12 @@ export async function getDashboardAvailableStaff(maxHours: number): Promise<any>
 // ── 一致性检查 ──
 
 // 年度必传：原先缺省 2025，一致性看板两处调用都没传 ⇒ 任何项目都按 2025 年度校验 / 读结果
-export async function runConsistencyCheck(projectId: string, year: number): Promise<any> {
+export async function runConsistencyCheck(projectId: string, year: number): Promise<ConsistencyResultDto> {
   const { data } = await http.post(P_proj.consistencyCheck.run(projectId), null, { params: { year } })
   return data
 }
 
-export async function getConsistencyCheck(projectId: string, year: number): Promise<any> {
+export async function getConsistencyCheck(projectId: string, year: number): Promise<ConsistencyResultDto> {
   const { data } = await http.get(P_proj.consistencyCheck.get(projectId), { params: { year } })
   return data
 }

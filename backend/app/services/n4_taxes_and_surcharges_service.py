@@ -425,53 +425,35 @@ async def get_income_statement_amount(
 
 _ROW_LIMIT = IMPORT_ROW_LIMIT  # 不截断（app.core.import_limits）
 
-# N4 各sheet导出配置
+# N4 各 sheet 导出配置（字段名与页面持久化模型同源）
 _SHEET_CONFIGS: dict[str, dict[str, Any]] = {
     "N4-1": {
         "title": "N4-1 审定表",
-        "headers": [
-            "税种", "本期发生额", "未审数", "审计调整(AJE)",
-            "重分类调整(RJE)", "审定数", "上期发生额", "同比变动(%)",
-            "N2计提额", "差异", "核查结论", "备注",
-        ],
-        "fields": [
-            "taxType", "currentAmount", "unadjustedAmount", "ajeAmount",
-            "rjeAmount", "auditedAmount", "priorAmount", "yoyChange",
-            "n2AccrualAmount", "difference", "checkConclusion", "remark",
-        ],
+        "headers": ["税种", "未审数", "审计调整(AJE)", "重分类调整(RJE)", "审定数", "上期发生额", "同比变动(%)", "备注"],
+        "fields": ["taxType", "unadjusted", "aje", "rje", "audited", "prior", "yoyChange", "remark"],
     },
     "N4-2": {
         "title": "N4-2 明细表",
-        "headers": [
-            "序号", "税种", "计税依据", "适用税率",
-            "本期发生额", "上期发生额", "同比变动(%)",
-            "N2计提额", "差异", "核查结论", "备注",
-        ],
-        "fields": [
-            "seqNo", "taxType", "taxBase", "taxRate",
-            "currentAmount", "priorAmount", "yoyChange",
-            "n2AccrualAmount", "difference", "checkConclusion", "remark",
-        ],
+        "headers": ["序号", "税种", "计税依据", "适用税率", "本期发生额", "上期发生额", "同比变动(%)", "N2计提额", "差异", "核查结论", "备注"],
+        "fields": ["seq", "taxType", "taxBasis", "taxRate", "periodAmount", "priorAmount", "yoyChange", "n2Accrual", "diff", "conclusion", "remark"],
     },
     "N4-3": {
         "title": "N4-3 调整分录",
-        "headers": [
-            "调整类型", "科目编码", "科目名称", "摘要",
-            "借方金额", "贷方金额", "备注",
-        ],
-        "fields": [
-            "adjustmentType", "accountCode", "accountName", "summary",
-            "debitAmount", "creditAmount", "remark",
-        ],
+        "headers": ["调整类型", "科目编码", "科目名称", "摘要", "借方金额", "贷方金额", "备注"],
+        "fields": ["type", "accountCode", "accountName", "description", "debit", "credit", "remark"],
     },
 }
 
+_SHEET_ITEM_IDS: dict[str, str] = {
+    "N4-1": "N4-1-rows",
+    "N4-2": "N4-2-detail-rows",
+    "N4-3": "N4-3-entries",
+}
+
 _NUMERIC_FIELDS: set[str] = {
-    "currentAmount", "unadjustedAmount", "ajeAmount", "rjeAmount",
-    "auditedAmount", "priorAmount", "yoyChange",
-    "n2AccrualAmount", "difference",
-    "taxBase", "taxRate",
-    "debitAmount", "creditAmount",
+    "seq", "unadjusted", "aje", "rje", "audited", "prior",
+    "taxBasis", "taxRate", "periodAmount", "priorAmount", "yoyChange",
+    "n2Accrual", "diff", "debit", "credit",
 }
 
 
@@ -576,7 +558,7 @@ async def build_data_workbook(
         _style_header_row(ws)
 
         # 读取对应数据
-        item_id = f"N4-{sheet_key}-rows"
+        item_id = _SHEET_ITEM_IDS[sheet_key]
         result = await db.execute(
             sa.text(
                 "SELECT remark FROM checklist_responses "
@@ -669,7 +651,12 @@ async def parse_import_file(
             if all(cell is None or str(cell).strip() == "" for cell in row):
                 continue
 
-            row_data: dict[str, Any] = {"rowId": str(uuid4())}
+            row_data: dict[str, Any] = {}
+            identity = str(uuid4())
+            if matched_key == "N4-3":
+                row_data.update({"id": identity, "seq": row_idx - 1})
+            else:
+                row_data.update({"rowKey": identity, "seq": row_idx - 1})
             fields = matched_config["fields"]
             headers = matched_config["headers"]
 
@@ -690,11 +677,14 @@ async def parse_import_file(
         imported_counts[matched_key] = len(parsed_rows)
 
         # 写入 checklist_responses
-        item_id = f"N4-{matched_key}-rows"
+        item_id = _SHEET_ITEM_IDS[matched_key]
         json_str = json.dumps(parsed_rows, ensure_ascii=False)
         if writer is None:
             writer = await ChecklistResponseWriter.for_workpaper(db, wp_id)
         await writer.upsert(item_id, remark=json_str)
+        if matched_key == "N4-2":
+            subtotal = sum(_parse_num(row.get("taxBasis")) * _parse_num(row.get("taxRate")) for row in parsed_rows)
+            await writer.upsert("N4-2-subtotal", remark=str(subtotal))
 
     await db.flush()
 

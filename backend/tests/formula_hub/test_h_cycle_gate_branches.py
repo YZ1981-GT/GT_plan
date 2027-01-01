@@ -126,14 +126,14 @@ class TestLoadEntries:
     @pytest.mark.asyncio
     async def test_wp_trimmed(self):
         from app.services.consistency_gate._h_checks import _load_entries
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar=None)])
+        db = _FakeDb([_FakeResult(rows=[]), _FakeResult(scalar=object())])
         entries, reason = await _load_entries(db, "pid", "H2")
         assert entries is None and reason == "H2 底稿已裁剪或删除"
 
     @pytest.mark.asyncio
     async def test_no_responses(self):
         from app.services.consistency_gate._h_checks import _load_entries
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar="wp-uuid"), _FakeResult(rows=[])])
+        db = _FakeDb([_FakeResult(rows=[("wp-uuid", "H5")]), _FakeResult(rows=[])])
         entries, reason = await _load_entries(db, "pid", "H5")
         assert entries is None and "未编制" in reason
 
@@ -143,7 +143,7 @@ class TestLoadEntries:
         rows = [SimpleNamespace(item_id="H1-1-cost-rows", remark='{"a":1}'),
                 SimpleNamespace(item_id="H1-x", remark=None),
                 SimpleNamespace(item_id="H1-3-rows", remark='{"b":2}')]
-        db = _FakeDb([_FakeResult(scalar=object()), _FakeResult(scalar="wp-uuid"), _FakeResult(rows=rows)])
+        db = _FakeDb([_FakeResult(rows=[("wp-uuid", "H1")]), _FakeResult(rows=rows)])
         entries, reason = await _load_entries(db, "pid", "H1")
         assert reason == ""
         assert entries == {"H1-1-cost-rows": '{"a":1}', "H1-3-rows": '{"b":2}'}

@@ -214,9 +214,10 @@ async def test_n4_three_sheet_service_reuses_one_scope(
     assert factory.calls[0][0] is db
     assert scope.db is db
     assert {item for item, _fields in scope.upserts} == {
-        "N4-N4-1-rows",
-        "N4-N4-2-rows",
-        "N4-N4-3-rows",
+        "N4-1-rows",
+        "N4-2-detail-rows",
+        "N4-2-subtotal",
+        "N4-3-entries",
     }
     assert db.commits == 0
 

@@ -16,7 +16,8 @@ enforce 下 ready 不变 false、分组停在「通过」、严重级标签显�
   - 归档编排的门禁步骤 ``archive_gate.archive_gate_problems``（实际归档会不会被拦，读归档就绪的同一响应）
 - 「一致性规则是唯一信号」的隔离：两个门禁的规则表只留它、就绪服务的补充类目换成空（空项目上这些类目本身就是
   blocking，会让 ready 与本规则无关地恒为 false，判据空转）；隔离后的响应规整后写成快照，前端就绪页挂载用例读同一份。
-- 数据：回滚事务内新建的【测试】空项目（审计年度 2025：阻断级检查全部「未执行」、没有「失败」）；导出包的「改造前口径
+- 数据：回滚事务内新建的【测试】空项目（审计年度 2025：阻断级检查全部「未执行」、没有「失败」⇒「未执行」不阻断签字、
+  不出一致性提示，R8）与试算表不平的【测试】项目（试算平衡阻断级「失败」，提示 / 阻断的来源）；导出包的「改造前口径
   拒绝」另用和平药房 2025（只读：同一回滚事务，真实行不改）—— 它有阻断级「失败」。
 """
 from __future__ import annotations
@@ -27,6 +28,7 @@ import re
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -46,8 +48,8 @@ pytestmark = pytest.mark.pg_only
 
 RULE = "CHAIN-CONSISTENCY"
 MISC = ("misc", "其他门禁规则")
-OBSERVE_HINT = re.compile(r"^一致性检查有 (\d+) 项未通过或未执行（当前为只提示模式）$")
-ENFORCE_HINT = re.compile(r"^一致性检查有 (\d+) 项未通过或未执行，请补齐数据后重新检查$")
+OBSERVE_HINT = re.compile(r"^一致性检查有 (\d+) 项未通过或检查异常（当前为只提示模式）$")
+ENFORCE_HINT = re.compile(r"^一致性检查有 (\d+) 项未通过或检查异常，请处理后重新检查$")
 PRE_CHANGE_REFUSAL = "一致性检查未通过，无法导出"
 RAW_ENUM_TEXT = ("GateSeverity.", "GateDecisionResult.", "GateType.")
 SNAP_DIR = Path(__file__).resolve().parent / "_snapshots"
@@ -153,13 +155,22 @@ async def _seed(session) -> dict[str, Any]:
                       audit_year=2025)
     admin = User(username=f"fh_r2_gate_admin_{tag}", email=f"fh_r2_gate_admin_{tag}@example.test",
                  hashed_password="x", role=UserRole.admin, is_active=True)
-    session.add_all([project, admin])
+    # 试算表不平的项目：阻断级「失败」（试算平衡）是一致性提示 / 阻断的唯一来源；空项目只有「未执行」，
+    # 「未执行」不阻断签字、也不出提示（spec formula-management-p0-followup-closure R8）
+    failing = Project(name=f"{TEST_PROJECT_PREFIX}fh_r2_gate_fail_{tag}",
+                      client_name=f"{TEST_PROJECT_PREFIX}一致性门禁端点", audit_year=2025)
+    session.add_all([project, failing, admin])
     await session.flush()
+    from tests.formula_hub.gate_fixtures import seed_tb_rows
+
+    await seed_tb_rows(session, failing.id, 2025, [
+        ("1001", "asset", Decimal("100")), ("2001", "liability", Decimal("30")), ("4001", "equity", Decimal("50")),
+    ])
     heping = (await session.execute(sa.select(Project.id).where(
         Project.name.like("%和平药房%"), Project.is_deleted == sa.false(), Project.audit_year == 2025))).scalars().all()
     assert len(heping) == 1, ("快照库应恰有一个和平药房 2025 项目（导出包「改造前口径拒绝」的真实数据）", heping)
     await session.commit()  # 只释放保存点；外层事务结束时回滚
-    return {"empty": project.id, "heping": heping[0], "admin": admin}
+    return {"empty": project.id, "failing": failing.id, "heping": heping[0], "admin": admin}
 
 
 def _login(client: TestClient, api, user: User) -> None:
@@ -190,9 +201,9 @@ def _assert_chain_hint(body: dict, mode: str) -> tuple[dict, dict]:
     assert match, (mode, hit["message"])
     items = hit["location"]["items"]
     assert int(match.group(1)) == len(items) >= 1, (hit["message"], len(items))
-    assert {i["status"] for i in items} <= {"failed", "not_executed", "error"}, items
+    assert {i["status"] for i in items} <= {"failed", "error"}, items
     assert all(i["reason"] for i in items), "每个触发项都带原因"
-    expected = ("warning", "请关注未通过的检查项") if mode == "observe" else ("blocking", "请补齐数据后重新检查")
+    expected = ("warning", "请关注未通过的检查项") if mode == "observe" else ("blocking", "请处理后重新检查")
     assert (hit["severity"], hit["action_hint"]) == expected, hit
     _assert_no_raw_enum_text(body)
     return group, hit
@@ -208,12 +219,16 @@ READINESS = {
 @pytest.mark.parametrize("gate", sorted(READINESS))
 def test_readiness_endpoints_carry_consistency_hint(production_gate_registry, mode, gate):
     """签字就绪（sign_off）/ 归档就绪（export_package）经 gate_engine 触达已注册的规则：observe 给 warning 级提示
-    「…（当前为只提示模式）」且 ready 与改造前（规则不在）相同；enforce 给 blocking 级「请补齐数据后重新检查」。
+    「…（当前为只提示模式）」且 ready 与改造前（规则不在）相同；enforce 给 blocking 级「请处理后重新检查」。
+    只有「未执行」的空项目两种模式都不出一致性提示（R8）。
     全部门禁规则的 finding / gate_decision 都输出取值（响应里没有 ``GateSeverity.`` 等原文）。"""
     with _client() as (client, session, api):
         world = client.portal.call(_seed, session)
         _login(client, api, world["admin"])
-        url = READINESS[gate].format(pid=world["empty"])
+        empty = client.get(READINESS[gate].format(pid=world["empty"]))
+        assert empty.status_code == 200, empty.text
+        assert _chain_findings(empty.json()) == [], "只有未执行的项目不该出一致性提示（未执行不阻断签字）"
+        url = READINESS[gate].format(pid=world["failing"])
         resp = client.get(url)
         assert resp.status_code == 200, resp.text
         body = resp.json()
@@ -262,11 +277,11 @@ def _isolated(registry, monkeypatch, gate: str) -> tuple[dict, dict, list[str]]:
     with _client() as (client, session, api), _only_consistency_rule(registry, monkeypatch):
         world = client.portal.call(_seed, session)
         _login(client, api, world["admin"])
-        resp = client.get(READINESS[gate].format(pid=world["empty"]))
+        resp = client.get(READINESS[gate].format(pid=world["failing"]))
         assert resp.status_code == 200, resp.text
         body = resp.json()
         stored, problems = client.portal.call(_stored_and_archive_gate, session, body["gate_eval_id"],
-                                              world["empty"], world["admin"].id)
+                                              world["failing"], world["admin"].id)
     return body, stored, problems
 
 
@@ -313,22 +328,19 @@ def test_consistency_rule_as_the_only_signal(production_gate_registry, mode, gat
 
 @pytest.mark.parametrize("mode", ["observe", "enforce"], indirect=True)
 def test_export_package_decision_by_mode(production_gate_registry, mode, light_exporters):
-    """导出包服务：空项目只有阻断级「未执行」——observe 按改造前口径放行（只看阻断级「失败」），enforce 拒绝并
-    提示「请补齐数据后重新检查」；和平药房有阻断级「失败」——observe 照改造前口径与原文拒绝，enforce 同样拒绝。"""
+    """导出包服务：空项目只有阻断级「未执行」——两种模式都放行（未执行不阻断，R8）；和平药房有阻断级「失败」——
+    observe 照改造前口径与原文拒绝，enforce 拒绝并提示「请处理后重新检查」。"""
     with _client() as (client, session, api):
         world = client.portal.call(_seed, session)
         _login(client, api, world["admin"])
         empty = client.post(f"/api/projects/{world['empty']}/workflow/export-package", json={"year": 2025})
         heping = client.post(f"/api/projects/{world['heping']}/workflow/export-package", json={"year": 2025})
+    assert empty.status_code == 200, empty.text[:500]
+    assert empty.headers["content-type"].startswith("application/zip"), empty.headers
+    assert light_exporters == ["excel", "word"], "只有空项目生成了文件（和平药房在生成前被拒）"
+    assert heping.status_code == 400, heping.text[:500]
     if mode == "observe":
-        assert empty.status_code == 200, empty.text[:500]
-        assert empty.headers["content-type"].startswith("application/zip"), empty.headers
-        assert light_exporters == ["excel", "word"], light_exporters
-        assert heping.status_code == 400, heping.text[:500]
         assert heping.json()["detail"]["message"] == PRE_CHANGE_REFUSAL, heping.text[:500]
     else:
-        for resp in (empty, heping):
-            assert resp.status_code == 400, resp.text[:500]
-            assert ENFORCE_HINT.match(resp.json()["detail"]["message"]), resp.text[:500]
-        assert light_exporters == [], "拒绝发生在生成文件之前"
+        assert ENFORCE_HINT.match(heping.json()["detail"]["message"]), heping.text[:500]
     assert all({"check_name", "passed", "severity"} <= set(c) for c in heping.json()["detail"]["checks"])

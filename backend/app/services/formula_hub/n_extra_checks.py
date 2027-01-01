@@ -92,11 +92,27 @@ def _n4_audited_total(rows: list[dict[str, Any]]) -> float:
     return total
 
 
+def _n4_detail_total(entries: Mapping[str, Any]) -> float | None:
+    """明细行是权威来源；旧 subtotal 仅供历史数据兼容。"""
+    rows = _json_rows(entries, "N4-2-detail-rows")
+    if rows is not None:
+        total = 0.0
+        for row in rows:
+            try:
+                basis = 0.0 if isinstance(row.get("taxBasis"), bool) else float(row.get("taxBasis") or 0)
+                rate = 0.0 if isinstance(row.get("taxRate"), bool) else float(row.get("taxRate") or 0)
+            except (TypeError, ValueError):
+                continue
+            total += basis * rate
+        return total
+    return _scalar(entries, _N4_DETAIL_SUBTOTAL_ITEM)
+
+
 def n4_detail_cross_validation_check(entries: Mapping[str, Any],
                                      tb_rows: list[dict] | None = None) -> dict[str, Any] | None:
-    """N4-1 审定表 Σaudited − N4-2 明细侧合计；审定表无行 / 明细合计缺 ⇒ None（三态）。"""
+    """N4-1 审定表 Σaudited − N4-2 明细现算合计；任一侧缺失则不产出。"""
     rows = _json_rows(entries, _N4_ADJ_ROWS_ITEM)
-    detail = _scalar(entries, _N4_DETAIL_SUBTOTAL_ITEM)
+    detail = _n4_detail_total(entries)
     if rows is None or detail is None:
         return None
     adj_total = _n4_audited_total(rows)

@@ -27,18 +27,6 @@ _ADJ_CHECK_NAME = "调整额快照→实时"
 _ADJ_BRANCH_ID = "adj_snapshot_vs_realtime"
 
 
-def _counts_of(checks: list[dict]) -> dict[str, int]:
-    """按五态现算计数（含调整额一项；不复用门禁 status_counts 免得两处口径漂移）。"""
-    counts = {"passed": 0, "failed": 0, "not_executed": 0, "not_applicable": 0, "error": 0}
-    for c in checks:
-        status = c.get("status")
-        if status in counts:
-            counts[status] += 1
-        else:  # 老形状兜底（不应出现）：按字段推断，认不出记异常
-            counts["error"] += 1
-    return counts
-
-
 class ConsistencyCheckService:
     """全链路一致性校验"""
 
@@ -70,7 +58,10 @@ class ConsistencyCheckService:
         ]
         checks.append(await self._adjustment_snapshot_item(project_id, year))
 
-        counts = _counts_of(checks)
+        from app.services.consistency_gate._models import execution_summary
+
+        summary = execution_summary(checks)
+        counts = summary["counts"]
         # 只有每一项都是「通过」或「不适用」时才算全部一致（error / not_executed 都不算一致）
         all_consistent = bool(checks) and all(
             c["status"] in ("passed", "not_applicable") for c in checks
@@ -81,6 +72,7 @@ class ConsistencyCheckService:
             "checked_at": datetime.now(timezone.utc).isoformat(),
             "all_consistent": all_consistent,
             "counts": counts,
+            "execution_summary": summary,
             "total": len(checks),
             "checks": checks,
         }

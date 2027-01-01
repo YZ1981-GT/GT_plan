@@ -147,6 +147,8 @@ export function useI4Adjudication(
   const hasAjeApprox = computed(() => computedRows.value.some((r) => r.ajeApprox))
 
   const tbUnadjusted = computed(() => options?.tbUnadjusted1801?.value ?? 0)
+  /** 差异核对比试算表审定数（与一致性门禁同口径；用户 2027-01-01 拍板，原先比未审数） */
+  const tbAudited = computed(() => options?.tbAudited1801?.value ?? 0)
 
   /**
    * @formula 审定合计 − 试算平衡表数(1801)
@@ -157,7 +159,7 @@ export function useI4Adjudication(
    * @order 80
    * @source 审定合计与 TB 长期待摊费用(1801)核对（tbDifference）
    */
-  const tbDifference = computed(() => subtotals.value.audited - tbUnadjusted.value)
+  const tbDifference = computed(() => subtotals.value.audited - tbAudited.value)
 
   /**
    * @formula TB('1801','期末余额')
@@ -172,7 +174,7 @@ export function useI4Adjudication(
     label: accountCodes.value.length ? `长期待摊费用(${accountCodes.value.join('、')})` : '长期待摊费用',
     accountCode: accountCodes.value[0] || '',
     audited: subtotals.value.audited,
-    tbAmount: tbUnadjusted.value,
+    tbAmount: tbAudited.value,
     difference: tbDifference.value,
   }])
 
@@ -497,6 +499,7 @@ export function useI4Adjudication(
     reconciliationStatus,
     hasAjeApprox,
     tbUnadjusted,
+    tbAudited,
     tbDifference,
     differenceRows,
     addRow,

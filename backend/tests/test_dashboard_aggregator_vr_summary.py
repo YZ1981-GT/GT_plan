@@ -36,11 +36,15 @@ def service(mock_db):
 
 @dataclass
 class _MockCheckItem:
-    """Mock CheckItem for testing."""
+    """Mock CheckItem for testing（与真 CheckItem 一样带五态 status；没有 status 的对象 check_status 按 error）。"""
     check_name: str
     passed: bool
     details: str = ""
     severity: str = "warning"
+    status: str = ""
+
+    def __post_init__(self):
+        self.status = self.status or ("passed" if self.passed else "failed")
 
 
 @dataclass

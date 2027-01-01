@@ -9,8 +9,8 @@ spec g-cycle-formula-second-tier-closure 波次 5（tasks 5.3）。照 :mod:`_h_
   纯函数不回写；体系 B 零改动）；
 - entries = 该科目底稿 ``checklist_responses`` 现值的 ``{item_id: remark}`` 叠加层；
 - tb_rows = 推送同款 ``note_direct.code_note_rows``，科目码取推送侧单一来源
-  ``balance_adj._SPECS[code].account_codes``（G 系勾稽右值统一读 ``G{c}-1-tb-amount`` 推送快照，
-  ``tb_rows`` 有意不用，照旧传入只为与 check_producer 签名兼容——g_extra_checks 模块注记）。
+  ``balance_adj._SPECS[code].account_codes``；tb_diff 族右值以它为准，取不到时回退
+  ``G{c}-1-tb-amount`` 推送快照（``formula_hub.tb_side``）。
 
 **G2/G3/G7~G14 不在本模块**：波次 4 只登记 G1/G4/G5/G6 四科 check_producer
 （CHECK_FACTS / tasks 4.3 裁决，G7 明细行键真库全空、G13.fv_cross 改期），其余科目没有勾稽产出方
@@ -28,8 +28,6 @@ from __future__ import annotations
 import logging
 from typing import Any, Mapping
 from uuid import UUID
-
-import sqlalchemy as sa
 
 from app.services.consistency_gate._models import CheckItem, _fail, _ok
 
@@ -52,9 +50,9 @@ SUBJECT_NAMES: dict[str, str] = {
 #: 证明 g1.tb_diff 不通过即 blocking、白名单外 voucher_balance 正确降 warning，判据有区分度。
 #: 借贷平衡族不升白名单（表内核对稳定性未证）。
 G_CYCLE_BLOCKING_CHECK_IDS: frozenset[str] = frozenset({
-    "g1.tb_diff",   # G1-1 账面余额合计（审定）vs 试算表推送键 G1-1-tb-amount
-    "g4.tb_diff",   # G4-1 债权投资净值（审定）vs G4-1-tb-amount
-    "g5.tb_check",  # G5-1 长期应收款净额（审定）vs G5-1-tb-amount
+    "g1.tb_diff",   # G1-1 账面余额合计（审定）vs 试算表 1101（回退推送键 G1-1-tb-amount）
+    "g4.tb_diff",   # G4-1 债权投资净值（审定）vs 试算表 1504（回退 G4-1-tb-amount）
+    "g5.tb_check",  # G5-1 长期应收款净额（审定）vs 试算表 1531（回退 G5-1-tb-amount）
 })
 
 
@@ -71,45 +69,29 @@ def _tb_codes(code: str) -> tuple[str, ...]:
 
 
 async def _load_entries(db: Any, project_id: UUID, code: str) -> tuple[Mapping[str, Any] | None, str]:
-    """定位项目内未删的 ``code`` 底稿，读其 checklist_responses 现值组装 ``{item_id: remark}``。
+    """读取科目主底稿与拆分页签底稿；主底稿同键覆盖子底稿。"""
+    from app.services.consistency_gate._subject_entries import load_subject_entries
 
-    返回 ``(entries, reason)``：找不到底稿 / 底稿已裁剪时 ``entries`` 为 None、``reason`` 给中文原因
-    （reason 文案形态是 _impl 分支判定的契约：前两种 = 结构性不可用，第三种 = 数据缺失）。
-    """
-    from app.models.workpaper_models import WorkingPaper, WpIndex
-
-    idx = (await db.execute(
-        sa.select(WpIndex.id).where(
-            WpIndex.project_id == project_id,
-            WpIndex.wp_code == code,
-            WpIndex.is_deleted == sa.false(),
-        ).limit(1)
-    )).scalar_one_or_none()
-    if idx is None:
-        return None, f"本项目没有 {code} 底稿"
-
-    wp = (await db.execute(
-        sa.select(WorkingPaper.id).where(
-            WorkingPaper.wp_index_id == idx,
-            WorkingPaper.is_deleted == sa.false(),
-        ).order_by(WorkingPaper.updated_at.desc()).limit(1)
-    )).scalar_one_or_none()
-    if wp is None:
-        return None, f"{code} 底稿已裁剪或删除"
-
-    rows = (await db.execute(sa.text(
-        "SELECT item_id, remark FROM checklist_responses WHERE wp_id = :wp_id"
-    ), {"wp_id": str(wp)})).all()
-    if not rows:
-        return None, f"{code} 底稿还没有任何核对表响应（未编制）"
-    return {r.item_id: r.remark for r in rows if r.remark is not None}, ""
+    return await load_subject_entries(db, project_id, code)
 
 
 async def _load_tb_rows(db: Any, project_id: UUID, year: int, code: str) -> list[dict] | None:
-    """推送同款试算表附注行；试算表不可用返回 None（G 系勾稽产出不消费它，仅为签名兼容传参）。"""
+    """推送同款试算表附注行；试算表不可用返回 None（tb_diff 族回退推送快照）。"""
     from app.services.formula_push.bindings.note_direct import code_note_rows
     from app.services.formula_push.sources import load_tb_audited
 
+    if code == "G4":
+        from app.services.four_table.g4_tb_net import TB_NET_KEY, component_net, resolve_g4_tb_scope
+
+        scope = await resolve_g4_tb_scope(db, project_id)
+        tb = await load_tb_audited(db, project_id, year, scope.load_codes)
+        if not tb.available:
+            return None
+        # 这里只放原值 − 减值；一年内到期由勾稽按底稿单元格扣，避免和页面净额重复扣
+        return [{
+            "key": TB_NET_KEY, "ending": float(component_net(tb.tb_data, scope)),
+            "ending_resolved": True, "is_total": False, "is_memo": False,
+        }]
     codes = _tb_codes(code)
     tb = await load_tb_audited(db, project_id, year, codes)
     if not tb.available:
