@@ -284,6 +284,20 @@ class ProcedureWpResolver:
         code = (wp_code or "").strip()
         if not code:
             return frozenset()
+        rows = await self._wp_index_ids_by_code(project_id, code)
+        if rows:
+            return rows
+        # 区间程序行（D2-1至D2-4）没有同名底稿：落到它所属的科目主底稿（D2）——页签数据都记在主底稿名下，
+        # 按底稿分配编制人也是分给它。两端前缀不一致等不合法区间不认，照旧零候选。
+        from app.services.procedure_scope_retention import expand_range_code
+
+        members = expand_range_code(code)
+        if not members:
+            return frozenset()
+        host = members[0].rsplit("-", 1)[0]
+        return await self._wp_index_ids_by_code(project_id, host) if host else frozenset()
+
+    async def _wp_index_ids_by_code(self, project_id: UUID, code: str) -> frozenset[UUID]:
         rows = (
             await self.db.execute(
                 sa.select(WpIndex.id).where(

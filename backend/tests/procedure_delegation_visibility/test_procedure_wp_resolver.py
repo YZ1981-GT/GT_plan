@@ -150,6 +150,27 @@ class TestResolverExamples:
         assert res.provided_identifiers["wp_index_id"] == str(wi_a.id)
         assert res.provided_identifiers["wp_id"] == str(wp_b.id)
 
+    async def test_range_procedure_resolves_to_account_host(self, session):
+        """区间程序行（D2-1至D2-4）没有同名底稿 ⇒ 落到科目主底稿 D2（重药安徽委派 D2 主编曾恒 400）。"""
+        proj = await mk_project(session)
+        host = await mk_wp_index(session, proj.id, wp_code="D2")
+        await mk_wp_index(session, proj.id, wp_code="D2-1")
+        pi = await mk_procedure_instance(session, proj.id, wp_code="D2-1至D2-4")
+        res = await ProcedureWpResolver(session).resolve(
+            ProcedureBindingSources(project_id=proj.id, procedure_instance_id=pi.id, wp_code="D2-1至D2-4")
+        )
+        assert res.ok is True
+        assert res.wp_index_id == host.id
+
+    @pytest.mark.parametrize("code", ["F1-5至F2-9", "D9-1至D9-4"])
+    async def test_range_without_host_or_malformed_still_rejected(self, session, code):
+        """不合法区间（两端前缀不一致）或科目主底稿不存在 ⇒ 照旧零候选，不乱落。"""
+        proj = await mk_project(session)
+        await mk_wp_index(session, proj.id, wp_code="F1")
+        res = await ProcedureWpResolver(session).resolve(ProcedureBindingSources(project_id=proj.id, wp_code=code))
+        assert res.ok is False
+        assert res.reason is BindingRejectReason.zero_candidate
+
     async def test_zero_candidate_rejected(self, session):
         """Req 4.8：wp_code 无匹配 → zero_candidate + binding_conflict。"""
         proj = await mk_project(session)
