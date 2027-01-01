@@ -765,14 +765,23 @@ class TestAdjudicationLegality:
             assert "BP-9" in str(mirror["divergence_from_slice"]), (
                 f"{entry['entry_id']}: 不一致未指向 BP-9"
             )
-        # 仍 pending 的集合显式钉住：新增 / 减少都要有人看到（接入一条就从这里删一条）
-        assert sorted(pending_ids) == [
-            "xlsx/gt-h2-construction-in-progress",
-            "xlsx/gt-h3-investment-property",
-            "xlsx/gt-h4-engineering-materials",
-            "xlsx/gt-h9-lease-liabilities",
-        ], pending_ids
-        assert len(pending_ids) < len(manifest_slice["independent_entries"]), "已注册集合为空 ⇒ 无真实分母"
+        from tests.workpaper_sync.test_phase1_adjudication_evidence import (
+            assert_named_entries_landed,
+        )
+
+        assert_named_entries_landed(
+            pending_ids,
+            by_id,
+            (
+                "xlsx/gt-h2-construction-in-progress",
+                "xlsx/gt-h3-investment-property",
+                "xlsx/gt-h4-engineering-materials",
+                "xlsx/gt-h9-lease-liabilities",
+            ),
+        )
+        assert len(manifest_slice["independent_entries"]) > len(pending_ids), (
+            "已注册集合为空 ⇒ 无真实分母"
+        )
 
 
 # ════════════════════════════════════════════════════════════════════════════

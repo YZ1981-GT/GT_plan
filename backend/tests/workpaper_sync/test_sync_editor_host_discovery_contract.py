@@ -600,13 +600,25 @@ def test_the_a51_adjudication_is_redeemable_again() -> None:
     assert override.get("canonical_resolver") != _SYNC_HOST_RESOLVER, "前提不成立"
     assert entry.get("canonical_resolver") == override.get("canonical_resolver")
     assert entry.get("html_store") == override.get("html_store")
-    # 终态：目标能力与 override 一致，阻断项未清 ⇒ 如实待裁决、无 adapter。
-    assert entry.get("capability_target") == override.get("capability") == "bidirectional"
-    assert entry.get("capability_target_blocked_by"), "待裁决却没写阻断项 ⇒ 无从知道还差什么"
-    assert entry.get("capability") is None, entry.get("capability")
-    assert entry.get("adjudication_state") == "pending"
-    assert entry.get("adjudication_source") == "workpaper_sync_abcs_cycle_manifest_slice.json"
-    assert entry.get("adapter_id") is None, entry.get("adapter_id")
+    # 终态（2027-01-01 workpaper-sync-phase1-bidirectional-acceptance 任务 12 起）：
+    # a51 经 reviewed overlay 终裁为双向。原判据「如实待裁决、无 adapter」钉的是阻断项未清
+    # 的旧事实；现在改为：终裁双向必须①能力 / adapter / 迁移状态逐字来自 override，
+    # ②来源是复核过的 overlay，③带齐运行时登记、结构预检、往返三份证据且文件真实存在，
+    # ④真实 OnlyOffice 场景未跑的事实仍写在 legacy_reasons 里 —— 缺任一项就不许算双向。
+    assert override.get("capability") == "bidirectional"
+    assert entry.get("capability") == override.get("capability"), entry.get("capability")
+    assert entry.get("adapter_id") == override.get("adapter_id") == "a51.cashflow_audit"
+    assert entry.get("migration_state") == override.get("migration_state") == "adapter_registered"
+    assert entry.get("adjudication_state") == "terminal"
+    assert entry.get("adjudication_source") == "reviewed_overlay"
+    evidence = entry.get("evidence") or {}
+    for key in ("contract_test", "representation_preflight", "browser_case"):
+        path = evidence.get(key)
+        assert path, f"a51 终裁双向却缺 evidence.{key}"
+        assert (_ROOT / str(path)).is_file(), f"a51 evidence.{key} 指向不存在的文件：{path}"
+    assert "real_onlyoffice_acceptance_pending" in (evidence.get("legacy_reasons") or []), (
+        "真实 OnlyOffice 场景未执行的事实从 evidence 里消失了"
+    )
 
 
 # ═══ 六、把不变量接到**活事实**上（变异实测暴露的判据缺口）═════════════════
@@ -679,6 +691,29 @@ def live_manifest_pair() -> tuple[dict, dict]:
         rule for rule in before_overlay.get("overrides") or []
         if rule.get("component") != _SYNC_HOST
     ]
+    # 只挂同步载体的 entry（如 2027-01-01 起的 B60 整册）在旧发现器下整条不存在，
+    # 以它为父的 parent_duplicate 子入口（B60 DOCX 页签）在旧世界里也无从挂靠 ⇒
+    # 连同子挂点与其 parent_rule 一起移出 before。before 仍是 after 的子集，
+    # 零 churn 判据不受影响；不这样做旧世界本身就构造不出来（父 entry 不存在）。
+    sync_only_ids = {
+        str(e["entry_id"]) for e in after["entries"]
+        if (e.get("mount_components") or []) == [_SYNC_HOST]
+    }
+    orphan_rules = [
+        rule for rule in before_overlay.get("parent_rules") or []
+        if rule.get("parent_entry_id") in sync_only_ids
+    ]
+    if orphan_rules:
+        before_overlay["parent_rules"] = [
+            rule for rule in before_overlay["parent_rules"] if rule not in orphan_rules
+        ]
+        before_discovery["mounts"] = [
+            fact for fact in before_discovery["mounts"]
+            if not any(
+                module._matches(rule, file=str(fact.get("file")), component=str(fact.get("component")))
+                for rule in orphan_rules
+            )
+        ]
     before = module.build_manifest(before_discovery, before_overlay)
     return before, after
 

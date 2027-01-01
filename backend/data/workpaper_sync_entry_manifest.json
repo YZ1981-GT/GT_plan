@@ -1,5 +1,5 @@
 {
-  "adjudication_source_digest": "2af588b4810ff20707146eb2689dd5ef944fc4343b400fae2acfb6aec9cc28bd",
+  "adjudication_source_digest": "07dbd5c344c99e2de468668bf230ef04c13ab28f6a353e40be0353a3831e1edf",
   "entries": [
     {
       "adapter_id": null,
@@ -942,29 +942,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": null,
-      "adjudication_state": "pending",
+      "adapter_id": "b60.hour_budget",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
       "canonical_resolver": "workpaper_sync_published_representation",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "per_entry_definition_runtime_and_evidence"
-      ],
-      "capability_verdict_stage": "definition_producer_pending",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/b60/gt-b60-bundle",
       "entry_id": "xlsx/b60/gt-b60-bundle",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__b60__gt-b60-bundle.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-f.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
       "html_counterpart_source_refs": [
@@ -975,55 +969,9 @@
       "independent_entry": true,
       "migration_state": "adapter_registered",
       "mount_components": [
-        "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
       ],
       "mounts": [
-        {
-          "attributes": [
-            {
-              "argument": "wp-id",
-              "expression": "props.wpId",
-              "kind": "directive",
-              "name": "bind",
-              "raw": ":wp-id=\"props.wpId\""
-            },
-            {
-              "argument": null,
-              "expression": "B60",
-              "kind": "attribute",
-              "name": "sheet-name",
-              "raw": "sheet-name=\"B60\""
-            },
-            {
-              "argument": "project-id",
-              "expression": "props.projectId",
-              "kind": "directive",
-              "name": "bind",
-              "raw": ":project-id=\"props.projectId\""
-            }
-          ],
-          "canonicalComponentFile": "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue",
-          "component": "GtOnlyOfficeSheet",
-          "condition": null,
-          "documentType": "xlsx",
-          "file": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
-          "importKind": "dynamic",
-          "localName": "GtOnlyOfficeSheet",
-          "loop": null,
-          "mountId": "mount_1e72c8300e71719615c2",
-          "runtimeCardinality": "single",
-          "sheetExpression": "sheet-name=\"B60\"",
-          "sourceKind": "template_ast",
-          "sourceSpan": {
-            "endColumn": 17,
-            "endLine": 602,
-            "startColumn": 15,
-            "startLine": 598
-          },
-          "templateNodeOrdinal": 30,
-          "wpExpression": ":wp-id=\"props.wpId\""
-        },
         {
           "attributes": [
             {
@@ -1059,46 +1007,46 @@
           "component": "WorkpaperSyncEditorHost",
           "condition": "v-if=\"syncOoDescriptor\"",
           "documentType": "xlsx",
-          "documentTypeSource": "sibling_mount",
-          "entryIdDeclaration": null,
+          "documentTypeSource": "entry_id_declaration",
+          "entryIdDeclaration": "xlsx/b60/gt-b60-bundle",
           "file": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
           "importKind": "static",
           "localName": "WorkpaperSyncEditorHost",
           "loop": null,
-          "mountId": "mount_a33457a7879befc7168e",
+          "mountId": "mount_feb1bffdcda1ddc96bef",
           "needsOverlayRule": false,
           "runtimeCardinality": "single",
           "sheetExpression": null,
           "sourceKind": "template_ast",
           "sourceSpan": {
             "endColumn": 19,
-            "endLine": 646,
+            "endLine": 568,
             "startColumn": 17,
-            "startLine": 641
+            "startLine": 563
           },
-          "templateNodeOrdinal": 41,
+          "templateNodeOrdinal": 37,
           "wpExpression": null
         }
       ],
       "parent_entry_id": null,
       "profile_source": {
-        "editability_fact": "component_readonly_prop_defaults_editable",
+        "editability_fact": "sync_bridge_state_machine_gates_editing",
         "inbound_reference_count": 2,
         "inbound_reference_sample": [
           "audit-platform/frontend/src/components/workpaper/GtBIndex.vue",
           "audit-platform/frontend/src/components/workpaper/registry/entries/programs.ts"
         ],
-        "room_model_fact": "server_doc_key_scoped_to_wp_without_user_component",
+        "room_model_fact": "room_identity_from_server_issued_descriptor",
         "source_refs": [
-          "audit-platform/frontend/src/components/workpaper/GtOnlyOfficeSheet.vue#L86",
-          "backend/app/routers/wp_onlyoffice_router.py#L816"
+          "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue#L366",
+          "audit-platform/frontend/src/components/workpaper/sync/WorkpaperSyncEditorHost.vue#L503"
         ]
       },
       "room_model": "shared",
       "scenario_profile": {
-        "component_readonly_default": "false",
+        "component_readonly_default": "bridge_gated",
         "doc_key_defects": [],
-        "doc_key_identity": "server_doc_key_scoped_to_wp_without_user_component",
+        "doc_key_identity": "room_identity_from_server_issued_descriptor",
         "document_type": "xlsx",
         "editability": "editable",
         "host_reachable": true,
@@ -1113,12 +1061,8 @@
       "sync_editor_host_mounted": true,
       "wp_match": {
         "component_types": [],
-        "sheet_expressions": [
-          "sheet-name=\"B60\""
-        ],
-        "sheet_literals": [
-          "B60"
-        ],
+        "sheet_expressions": [],
+        "sheet_literals": [],
         "source_host": "audit-platform/frontend/src/components/workpaper/b60/GtB60Bundle.vue",
         "wp_code_adjudication_source": "backend/data/workpaper_sync_entry_wp_code_adjudication.json",
         "wp_code_patterns": [
@@ -1131,12 +1075,7 @@
       "adjudication_source": "xlsx/b60/gt-b60-bundle",
       "adjudication_state": "inherited",
       "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "per_entry_definition_runtime_and_evidence"
-      ],
-      "capability_verdict_stage": "inherited_parent_pending",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/b60/gt-b60-bundle",
@@ -8152,30 +8091,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_abcs_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
+      "adapter_id": "a51.cashflow_audit",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
       "canonical_resolver": "workpaper_sync_published_representation",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-5",
-        "BP-7"
-      ],
-      "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-a51-cashflow-audit",
       "entry_id": "xlsx/gt-a51-cashflow-audit",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
-        "legacy_reasons": [],
-        "review_status": "source_inventory_reviewed"
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-a51-cashflow-audit.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-d.json",
+        "legacy_reasons": [
+          "real_onlyoffice_acceptance_pending"
+        ],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtA51CashflowAudit.vue",
       "html_counterpart_source_refs": [
@@ -11221,28 +11153,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_d_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
+      "adapter_id": "d2.inspection",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
       "canonical_resolver": "workpaper_sync_published_representation",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-d2-inspection",
       "entry_id": "xlsx/gt-d2-inspection",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
-        "legacy_reasons": [],
-        "review_status": "source_inventory_reviewed"
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-d2-inspection.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-e.json",
+        "legacy_reasons": [
+          "real_onlyoffice_acceptance_pending"
+        ],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
       "html_counterpart_source_refs": [
@@ -11353,32 +11280,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_d_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "d3.prepaid_receipts_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-d3-prepaid-accounts",
       "entry_id": "xlsx/gt-d3-prepaid-accounts",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-d3-prepaid-accounts.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-c.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
       "html_counterpart_source_refs": [
@@ -11391,9 +11309,9 @@
         "backend/wp_templates/D/D3 预收账款.xlsx!预收账款明细表D3-2!A10 = '对方单位名称'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
@@ -11767,32 +11685,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_d_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "d5.receivables_financing_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-d5-receivables-financing",
       "entry_id": "xlsx/gt-d5-receivables-financing",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-d5-receivables-financing.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
       "html_counterpart_source_refs": [
@@ -11805,9 +11714,9 @@
         "backend/wp_templates/D/D5 应收款项融资.xlsx!应收款项融资明细表D5-2!B10 = '明细项目'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
@@ -11980,32 +11889,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_d_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "d6.contract_assets_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-d6-contract-assets",
       "entry_id": "xlsx/gt-d6-contract-assets",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-d6-contract-assets.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
       "html_counterpart_source_refs": [
@@ -12018,9 +11918,9 @@
         "backend/wp_templates/D/D6 合同资产.xlsx!明细表D6-2!B12 = '合同名称/项目名称'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
@@ -12193,32 +12093,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_d_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-3",
-        "BP-4",
-        "BP-5"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "d7.contract_liabilities_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-d7-contract-liabilities",
       "entry_id": "xlsx/gt-d7-contract-liabilities",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-d7-contract-liabilities.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
       "html_counterpart_source_refs": [
@@ -12231,9 +12122,9 @@
         "backend/wp_templates/D/D7 合同负债.xlsx!明细表D7-2!A8 = '合同名称/项目名称'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
@@ -14669,9 +14560,10 @@
       "effective_entry_id": "xlsx/gt-g1-trading-financial-assets",
       "entry_id": "xlsx/gt-g1-trading-financial-assets",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-g1-trading-financial-assets.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtG1TradingFinancialAssets.vue",
@@ -14952,9 +14844,10 @@
       "effective_entry_id": "xlsx/gt-g10-trading-financial-liabilities",
       "entry_id": "xlsx/gt-g10-trading-financial-liabilities",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-g10-trading-financial-liabilities.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtG10TradingFinancialLiabilities.vue",
@@ -15488,9 +15381,10 @@
       "effective_entry_id": "xlsx/gt-g12-net-hedge-gains",
       "entry_id": "xlsx/gt-g12-net-hedge-gains",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-g12-net-hedge-gains.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtG12NetHedgeGains.vue",
@@ -15756,9 +15650,10 @@
       "effective_entry_id": "xlsx/gt-g13-fair-value-changes",
       "entry_id": "xlsx/gt-g13-fair-value-changes",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-g13-fair-value-changes.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtG13FairValueChanges.vue",
@@ -17132,9 +17027,10 @@
       "effective_entry_id": "xlsx/gt-g4-bond-investment-main",
       "entry_id": "xlsx/gt-g4-bond-investment-main",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-g4-bond-investment-main.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtG4BondInvestmentMain.vue",
@@ -18175,9 +18071,10 @@
       "effective_entry_id": "xlsx/gt-g6-other-bond-main",
       "entry_id": "xlsx/gt-g6-other-bond-main",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-g6-other-bond-main.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtG6OtherBondMain.vue",
@@ -19412,9 +19309,10 @@
       "effective_entry_id": "xlsx/gt-g8-other-equity-instruments",
       "entry_id": "xlsx/gt-g8-other-equity-instruments",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-g8-other-equity-instruments.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtG8OtherEquityInstruments.vue",
@@ -19680,9 +19578,10 @@
       "effective_entry_id": "xlsx/gt-g9-other-noncurrent-financial",
       "entry_id": "xlsx/gt-g9-other-noncurrent-financial",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-g9-other-noncurrent-financial.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtG9OtherNoncurrentFinancial.vue",
@@ -20471,33 +20370,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_h_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "h2.construction_in_progress_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-h2-construction-in-progress",
       "entry_id": "xlsx/gt-h2-construction-in-progress",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-h2-construction-in-progress.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-a.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH2ConstructionInProgress.vue",
       "html_counterpart_source_refs": [
@@ -20510,9 +20399,9 @@
         "backend/wp_templates/H/H2 在建工程.xlsx!明细表H2-2!A9 = '工程项目名称'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
@@ -20752,32 +20641,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_h_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "h3.investment_property_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-h3-investment-property",
       "entry_id": "xlsx/gt-h3-investment-property",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-h3-investment-property.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH3InvestmentProperty.vue",
       "html_counterpart_source_refs": [
@@ -20791,9 +20671,9 @@
         "backend/wp_templates/H/H3 投资性房地产.xlsx!明细表（成本模式）H3-2!A9 = '投资性房地产类别'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
@@ -21033,33 +20913,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_h_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "h4.engineering_materials_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-h4-engineering-materials",
       "entry_id": "xlsx/gt-h4-engineering-materials",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-h4-engineering-materials.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-a.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH4EngineeringMaterials.vue",
       "html_counterpart_source_refs": [
@@ -21073,9 +20943,9 @@
         "backend/wp_templates/H/H4 工程物资.xlsx!明细表H4-2!A8 = '序号'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
@@ -21318,12 +21188,12 @@
       "effective_entry_id": "xlsx/gt-h5-oil-gas-assets",
       "entry_id": "xlsx/gt-h5-oil-gas-assets",
       "evidence": {
-        "browser_case": null,
-        "contract_test": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-pending-runtime-adjudication-batch1.json",
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-h5-oil-gas-assets.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [
           "real_onlyoffice_acceptance_pending"
         ],
-        "representation_preflight": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-representation-preflight.json",
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH5OilGasAssets.vue",
@@ -21854,12 +21724,12 @@
       "effective_entry_id": "xlsx/gt-h7-biological-assets",
       "entry_id": "xlsx/gt-h7-biological-assets",
       "evidence": {
-        "browser_case": null,
-        "contract_test": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-pending-runtime-adjudication-batch1.json",
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-h7-biological-assets.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [
           "real_onlyoffice_acceptance_pending"
         ],
-        "representation_preflight": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-representation-preflight.json",
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH7BiologicalAssets.vue",
@@ -22383,33 +22253,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_h_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-8"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "h9.lease_liability_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-h9-lease-liabilities",
       "entry_id": "xlsx/gt-h9-lease-liabilities",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-h9-lease-liabilities.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtH9LeaseLiabilities.vue",
       "html_counterpart_source_refs": [
@@ -22423,9 +22283,9 @@
         "backend/wp_templates/H/H9 租赁负债.xlsx!租赁负债明细表H9-2!A7 = '出租方名称'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet",
         "WorkpaperSyncEditorHost"
@@ -22658,34 +22518,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_i_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6",
-        "BP-7"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "i1.intangible_assets_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-i1-intangible-assets",
       "entry_id": "xlsx/gt-i1-intangible-assets",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-i1-intangible-assets.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI1IntangibleAssets.vue",
       "html_counterpart_source_refs": [
@@ -22699,9 +22548,9 @@
         "backend/wp_templates/I/I1 无形资产、累计摊销及减值准备.xlsx!底稿目录!A9 = '土地使用权'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet"
       ],
@@ -22895,12 +22744,12 @@
       "effective_entry_id": "xlsx/gt-i2-development-expenditure",
       "entry_id": "xlsx/gt-i2-development-expenditure",
       "evidence": {
-        "browser_case": null,
-        "contract_test": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-pending-runtime-adjudication-batch1.json",
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-i2-development-expenditure.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [
           "real_onlyoffice_acceptance_pending"
         ],
-        "representation_preflight": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-representation-preflight.json",
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI2DevelopmentExpenditure.vue",
@@ -23101,33 +22950,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_i_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "i3.goodwill_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-i3-goodwill",
       "entry_id": "xlsx/gt-i3-goodwill",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-i3-goodwill.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI3Goodwill.vue",
       "html_counterpart_source_refs": [
@@ -23141,9 +22980,9 @@
         "backend/wp_templates/I/I3 商誉.xlsx!明细表I3-2!A10 = '被投资单位名称或形成商誉的事项'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet"
       ],
@@ -23676,32 +23515,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_i_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4"
-      ],
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "adapter_id": "i5.other_noncurrent_assets_detail",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-i5-other-noncurrent-assets",
       "entry_id": "xlsx/gt-i5-other-noncurrent-assets",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-i5-other-noncurrent-assets.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-a.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI5OtherNoncurrentAssets.vue",
       "html_counterpart_source_refs": [
@@ -23716,9 +23546,9 @@
         "backend/wp_templates/I/I5 其他非流动资产.xlsx!明细表I5-2!A11 = '预付土地出让金'"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet"
       ],
@@ -23912,12 +23742,12 @@
       "effective_entry_id": "xlsx/gt-i6-research-development-expense",
       "entry_id": "xlsx/gt-i6-research-development-expense",
       "evidence": {
-        "browser_case": null,
-        "contract_test": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-pending-runtime-adjudication-batch1.json",
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-i6-research-development-expense.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [
           "real_onlyoffice_acceptance_pending"
         ],
-        "representation_preflight": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-representation-preflight.json",
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtI6ResearchDevelopmentExpense.vue",
@@ -25605,9 +25435,10 @@
       "effective_entry_id": "xlsx/gt-k4-other-current-liabilities",
       "entry_id": "xlsx/gt-k4-other-current-liabilities",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-k4-other-current-liabilities.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtK4OtherCurrentLiabilities.vue",
@@ -25814,9 +25645,10 @@
       "effective_entry_id": "xlsx/gt-k5-provisions",
       "entry_id": "xlsx/gt-k5-provisions",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-k5-provisions.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtK5Provisions.vue",
@@ -26887,9 +26719,10 @@
       "effective_entry_id": "xlsx/gt-l1-short-term-loans",
       "entry_id": "xlsx/gt-l1-short-term-loans",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-l1-short-term-loans.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtL1ShortTermLoans.vue",
@@ -27082,9 +26915,10 @@
       "effective_entry_id": "xlsx/gt-l2-interest-payable",
       "entry_id": "xlsx/gt-l2-interest-payable",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-l2-interest-payable.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtL2InterestPayable.vue",
@@ -27277,9 +27111,10 @@
       "effective_entry_id": "xlsx/gt-l3-long-term-loans",
       "entry_id": "xlsx/gt-l3-long-term-loans",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-l3-long-term-loans.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtL3LongTermLoans.vue",
@@ -27472,9 +27307,10 @@
       "effective_entry_id": "xlsx/gt-l4-bonds-payable",
       "entry_id": "xlsx/gt-l4-bonds-payable",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-l4-bonds-payable.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtL4BondsPayable.vue",
@@ -27862,9 +27698,10 @@
       "effective_entry_id": "xlsx/gt-l6-special-payables",
       "entry_id": "xlsx/gt-l6-special-payables",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-l6-special-payables.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtL6SpecialPayables.vue",
@@ -28057,9 +27894,10 @@
       "effective_entry_id": "xlsx/gt-l7-other-noncurrent-liabilities",
       "entry_id": "xlsx/gt-l7-other-noncurrent-liabilities",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-l7-other-noncurrent-liabilities.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtL7OtherNoncurrentLiabilities.vue",
@@ -28447,9 +28285,10 @@
       "effective_entry_id": "xlsx/gt-m1-dividends-payable",
       "entry_id": "xlsx/gt-m1-dividends-payable",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-m1-dividends-payable.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtM1DividendsPayable.vue",
@@ -28625,12 +28464,12 @@
       "effective_entry_id": "xlsx/gt-m10-other-equity-instruments",
       "entry_id": "xlsx/gt-m10-other-equity-instruments",
       "evidence": {
-        "browser_case": null,
-        "contract_test": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-pending-runtime-adjudication-batch1.json",
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-m10-other-equity-instruments.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [
           "real_onlyoffice_acceptance_pending"
         ],
-        "representation_preflight": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-representation-preflight.json",
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtM10OtherEquityInstruments.vue",
@@ -28995,12 +28834,12 @@
       "effective_entry_id": "xlsx/gt-m3-treasury-stock",
       "entry_id": "xlsx/gt-m3-treasury-stock",
       "evidence": {
-        "browser_case": null,
-        "contract_test": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-pending-runtime-adjudication-batch1.json",
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-m3-treasury-stock.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [
           "real_onlyoffice_acceptance_pending"
         ],
-        "representation_preflight": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-representation-preflight.json",
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtM3TreasuryStock.vue",
@@ -29533,36 +29372,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_m_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-5",
-        "BP-7",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
-      "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+      "adapter_id": "m6.retained_earnings",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-m6-retained-earnings",
       "entry_id": "xlsx/gt-m6-retained-earnings",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-m6-retained-earnings.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtM6RetainedEarnings.vue",
       "html_counterpart_source_refs": [
@@ -29574,9 +29400,9 @@
         "backend/app/routers/checklist_responses.py#L132"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet"
       ],
@@ -29741,12 +29567,12 @@
       "effective_entry_id": "xlsx/gt-m7-special-reserve",
       "entry_id": "xlsx/gt-m7-special-reserve",
       "evidence": {
-        "browser_case": null,
-        "contract_test": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-pending-runtime-adjudication-batch1.json",
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-m7-special-reserve.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [
           "real_onlyoffice_acceptance_pending"
         ],
-        "representation_preflight": ".kiro/specs/workpaper-html-onlyoffice-bidirectional-writeback-closure/evidence/phase4-representation-preflight.json",
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtM7SpecialReserve.vue",
@@ -29926,9 +29752,10 @@
       "effective_entry_id": "xlsx/gt-m8-general-risk-reserve",
       "entry_id": "xlsx/gt-m8-general-risk-reserve",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-m8-general-risk-reserve.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "published_representation_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtM8GeneralRiskReserve.vue",
@@ -30272,37 +30099,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_n_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
-      "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+      "adapter_id": "n1.deferred_tax_assets",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
       "entry_id": "xlsx/gt-n1-deferred-tax-assets",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-n1-deferred-tax-assets.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN1DeferredTaxAssets.vue",
       "html_counterpart_source_refs": [
@@ -30314,9 +30127,9 @@
         "backend/app/routers/checklist_responses.py#L132"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet"
       ],
@@ -30492,36 +30305,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_n_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-11"
-      ],
-      "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+      "adapter_id": "n2.taxes_payable",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-n2-taxes-payable",
       "entry_id": "xlsx/gt-n2-taxes-payable",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-n2-taxes-payable.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN2TaxesPayable.vue",
       "html_counterpart_source_refs": [
@@ -30533,9 +30333,9 @@
         "backend/app/routers/checklist_responses.py#L132"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet"
       ],
@@ -30800,37 +30600,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_n_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6",
-        "BP-7",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
-      "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+      "adapter_id": "n3.deferred_tax_liabilities",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-n3-deferred-tax-liabilities",
       "entry_id": "xlsx/gt-n3-deferred-tax-liabilities",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-n3-deferred-tax-liabilities.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-b.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN3DeferredTaxLiabilities.vue",
       "html_counterpart_source_refs": [
@@ -30842,9 +30628,9 @@
         "backend/app/routers/checklist_responses.py#L132"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet"
       ],
@@ -31380,38 +31166,23 @@
       }
     },
     {
-      "adapter_id": null,
-      "adjudication_source": "workpaper_sync_n_cycle_manifest_slice.json",
-      "adjudication_state": "pending",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-5",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-11",
-        "BP-12"
-      ],
-      "capability_verdict_stage": "step_4_blocked_by_step_3_result_exists",
+      "adapter_id": "n5.income_tax_expense",
+      "adjudication_source": "reviewed_overlay",
+      "adjudication_state": "terminal",
+      "canonical_resolver": "workpaper_sync_published_representation",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-n5-income-tax-expense",
       "entry_id": "xlsx/gt-n5-income-tax-expense",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__gt-n5-income-tax-expense.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t1-runtime-readiness-batch-a.json",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "review_status": "source_inventory_reviewed"
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
+        "review_status": "runtime_registration_verified"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/GtN5IncomeTaxExpense.vue",
       "html_counterpart_source_refs": [
@@ -31423,9 +31194,9 @@
         "backend/app/routers/checklist_responses.py#L132"
       ],
       "html_counterpart_verdict": "exists",
-      "html_store": "unresolved",
+      "html_store": "projection_contract",
       "independent_entry": true,
-      "migration_state": "legacy_fake_bidirectional",
+      "migration_state": "adapter_registered",
       "mount_components": [
         "GtOnlyOfficeSheet"
       ],
@@ -31931,16 +31702,7 @@
       "adjudication_source": "xlsx/gt-h4-engineering-materials",
       "adjudication_state": "inherited",
       "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
-      "capability_verdict_stage": "inherited_parent_pending",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-h4-engineering-materials",
@@ -32082,16 +31844,7 @@
       "adjudication_source": "xlsx/gt-h4-engineering-materials",
       "adjudication_state": "inherited",
       "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-4",
-        "BP-6"
-      ],
-      "capability_verdict_stage": "inherited_parent_pending",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-h4-engineering-materials",
@@ -33063,9 +32816,10 @@
       "effective_entry_id": "xlsx/j3/gt-j3-share-based-payment",
       "entry_id": "xlsx/j3/gt-j3-share-based-payment",
       "evidence": {
-        "browser_case": null,
-        "contract_test": null,
+        "browser_case": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/roundtrip/xlsx__j3__gt-j3-share-based-payment.json",
+        "contract_test": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/nominal-runtime-readiness.json",
         "legacy_reasons": [],
+        "representation_preflight": ".kiro/specs/workpaper-sync-phase1-bidirectional-acceptance/evidence/t12-structure-precheck.json",
         "review_status": "source_inventory_reviewed"
       },
       "host_path": "audit-platform/frontend/src/components/workpaper/j3/GtJ3ShareBasedPayment.vue",
@@ -33943,20 +33697,7 @@
       "adjudication_source": "xlsx/gt-n1-deferred-tax-assets",
       "adjudication_state": "inherited",
       "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
-      "capability_verdict_stage": "inherited_parent_pending",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -34092,20 +33833,7 @@
       "adjudication_source": "xlsx/gt-n1-deferred-tax-assets",
       "adjudication_state": "inherited",
       "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
-      "capability_verdict_stage": "inherited_parent_pending",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -34241,20 +33969,7 @@
       "adjudication_source": "xlsx/gt-n1-deferred-tax-assets",
       "adjudication_state": "inherited",
       "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
-      "capability_verdict_stage": "inherited_parent_pending",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -34390,20 +34105,7 @@
       "adjudication_source": "xlsx/gt-n1-deferred-tax-assets",
       "adjudication_state": "inherited",
       "canonical_resolver": "legacy_sheet_onlyoffice_router",
-      "capability": null,
-      "capability_target": "bidirectional",
-      "capability_target_blocked_by": [
-        "BP-1",
-        "BP-2",
-        "BP-3",
-        "BP-6",
-        "BP-7",
-        "BP-8",
-        "BP-9",
-        "BP-10",
-        "BP-11"
-      ],
-      "capability_verdict_stage": "inherited_parent_pending",
+      "capability": "bidirectional",
       "document_type": "xlsx",
       "editability": "editable",
       "effective_entry_id": "xlsx/gt-n1-deferred-tax-assets",
@@ -36838,20 +36540,20 @@
       }
     }
   ],
-  "manifest_digest": "b5866368b59e2082459e3efb1347f1464ac79c8252f7e8f90fcd100fe8260538",
-  "overlay_digest": "a532ac1ace14cd6cc4ac2859441232a1f1a8d79734d2990caca7e53950da2b22",
-  "profile_source_digest": "4d38c7275659ccb7e1e481e6886a0d319b2ac243e5514ca1b687f637b56cfa14",
+  "manifest_digest": "a1dd5ad73772346529c1c0036fb7ce64d1c493b0962254776dee2e500736ed3d",
+  "overlay_digest": "830abb60bd924c4537325d847178bdab9ac4c7d3b7ce44efb1f597e549cadaa8",
+  "profile_source_digest": "2c77d3efb287200d101658c2f81baa40b281498e6df55ada35b3c61a5571f701",
   "schema_version": 1,
-  "source_digest": "1e5141d1019193feaf373218e7a5d372b6e4cefa8a4e567cf49845828de50d29",
+  "source_digest": "d392326c58118764b1ecc29cff7803e79916817d44a343d1cf148fcf8b66e1ea",
   "stats": {
     "by_component": {
-      "GtOnlyOfficeSheet": 224,
+      "GtOnlyOfficeSheet": 223,
       "OnlyOfficeWordDialog": 2,
       "WorkpaperSyncEditorHost": 109,
       "WorkpaperWordEditor": 4
     },
     "capability_counts": {
-      "bidirectional": 111
+      "bidirectional": 137
     },
     "dispatcher_count": 1,
     "editability_counts": {
@@ -36860,8 +36562,8 @@
     "entry_count": 197,
     "host_count": 196,
     "independent_entry_count": 145,
-    "legacy_fake_bidirectional_count": 58,
-    "mount_count": 339,
+    "legacy_fake_bidirectional_count": 42,
+    "mount_count": 338,
     "parent_duplicate_count": 52,
     "room_model_counts": {
       "exclusive": 6,
@@ -36874,7 +36576,7 @@
       "docx.editable.shared.single.room_service_wired.v1": 1,
       "xlsx.editable.shared.single.room_service_wired.v1": 190
     },
-    "unadjudicated_count": 78,
+    "unadjudicated_count": 59,
     "unreachable_count": 0
   },
   "wp_code_adjudication_digest": "65d51562fe272776d6876eb2a232a8f871d8e51be5bad01b83a06828c8e2b573"

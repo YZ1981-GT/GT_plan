@@ -1,0 +1,333 @@
+{
+  "candidate_count": 45,
+  "counts": {
+    "runtime_ready": 45
+  },
+  "database_mutated": false,
+  "entries_filter": [
+    "xlsx/b60/gt-b60-bundle",
+    "xlsx/gt-a51-cashflow-audit",
+    "xlsx/gt-d2-inspection",
+    "xlsx/gt-d3-prepaid-accounts",
+    "xlsx/gt-d5-receivables-financing",
+    "xlsx/gt-d6-contract-assets",
+    "xlsx/gt-d7-contract-liabilities",
+    "xlsx/gt-h2-construction-in-progress",
+    "xlsx/gt-h3-investment-property",
+    "xlsx/gt-h4-engineering-materials",
+    "xlsx/gt-h9-lease-liabilities",
+    "xlsx/gt-i1-intangible-assets",
+    "xlsx/gt-i3-goodwill",
+    "xlsx/gt-i5-other-noncurrent-assets",
+    "xlsx/gt-m6-retained-earnings",
+    "xlsx/gt-n1-deferred-tax-assets",
+    "xlsx/gt-n2-taxes-payable",
+    "xlsx/gt-n3-deferred-tax-liabilities",
+    "xlsx/gt-n5-income-tax-expense",
+    "xlsx/gt-g1-trading-financial-assets",
+    "xlsx/gt-g10-trading-financial-liabilities",
+    "xlsx/gt-g12-net-hedge-gains",
+    "xlsx/gt-g13-fair-value-changes",
+    "xlsx/gt-g4-bond-investment-main",
+    "xlsx/gt-g6-other-bond-main",
+    "xlsx/gt-g8-other-equity-instruments",
+    "xlsx/gt-g9-other-noncurrent-financial",
+    "xlsx/gt-h5-oil-gas-assets",
+    "xlsx/gt-h7-biological-assets",
+    "xlsx/gt-i2-development-expenditure",
+    "xlsx/gt-i6-research-development-expense",
+    "xlsx/gt-k4-other-current-liabilities",
+    "xlsx/gt-k5-provisions",
+    "xlsx/gt-l1-short-term-loans",
+    "xlsx/gt-l2-interest-payable",
+    "xlsx/gt-l3-long-term-loans",
+    "xlsx/gt-l4-bonds-payable",
+    "xlsx/gt-l6-special-payables",
+    "xlsx/gt-l7-other-noncurrent-liabilities",
+    "xlsx/gt-m1-dividends-payable",
+    "xlsx/gt-m10-other-equity-instruments",
+    "xlsx/gt-m3-treasury-stock",
+    "xlsx/gt-m7-special-reserve",
+    "xlsx/gt-m8-general-risk-reserve",
+    "xlsx/j3/gt-j3-share-based-payment"
+  ],
+  "include_terminal": true,
+  "manifest_digest": "d7356800663aab7e8ae16d462eda6b954a7b78db8198cf2b05005e66dc1d6c88",
+  "meaning": "runtime_ready 只证明目标 representation 上 adapter/bundle/contract 可注册，不等于验收完成",
+  "project_id": "1ad16b5c-66ba-4dcb-8da7-de00076fdbbe",
+  "real_onlyoffice_executed": false,
+  "results": [
+    {
+      "adapter_id": "b60.hour_budget",
+      "bundle_sha256": "1d78820bbbe079f8a2e9f01ab34b482909a781423452ce715de6032e350069b4",
+      "entry_id": "xlsx/b60/gt-b60-bundle",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "a51.cashflow_audit",
+      "bundle_sha256": "d128ce2dce03dca9f79af7b7f21112c7945ab47ef84a402ad1be30fcd6133484",
+      "entry_id": "xlsx/gt-a51-cashflow-audit",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "d2.inspection",
+      "bundle_sha256": "125840b6ab2a668875dac59d26695502ecdfd8f2dd0ec0feabccb126e5ccdcb6",
+      "entry_id": "xlsx/gt-d2-inspection",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "d3.prepaid_receipts_detail",
+      "bundle_sha256": "ff1795359a77a545645bd4b19122256ba0c8566958c8f57c89c261cae801124d",
+      "entry_id": "xlsx/gt-d3-prepaid-accounts",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "d5.receivables_financing_detail",
+      "bundle_sha256": "84dfaec140fde6f8fbda643f4a02ba40e3101b0d0b063267446859463fdc18b2",
+      "entry_id": "xlsx/gt-d5-receivables-financing",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "d6.contract_assets_detail",
+      "bundle_sha256": "987a88d1568ef197b2d084cce29c585712b418c8c94d9e59fdc2acf3149557f4",
+      "entry_id": "xlsx/gt-d6-contract-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "d7.contract_liabilities_detail",
+      "bundle_sha256": "8aab8d1ca94226fb10858c58f214a1eb7e3ea6a7ac5fcacdfbfd4c3ccbbee377",
+      "entry_id": "xlsx/gt-d7-contract-liabilities",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "g1.trading_financial_assets_detail",
+      "bundle_sha256": "8d56188ba36eb95c13a17fc3d38b1d1cd1fa8b9018c6ec2338fdc0bb1d97f298",
+      "entry_id": "xlsx/gt-g1-trading-financial-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "g10.trading_liabilities_detail",
+      "bundle_sha256": "86ca1a8f15aa86145b6366bd3f4b35a5d07ba5ba19e02a11b14bb6faae5d6db3",
+      "entry_id": "xlsx/gt-g10-trading-financial-liabilities",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "g12.net_hedge_detail",
+      "bundle_sha256": "a027afc501967bd963200c0f437898c0c02ea665f1641c85ee46fd8de0ff8242",
+      "entry_id": "xlsx/gt-g12-net-hedge-gains",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "g13.fair_value_changes_detail",
+      "bundle_sha256": "1aa735ce1ea035c80a414dc1d17853daa9e1275e484405135220c877f896a3fb",
+      "entry_id": "xlsx/gt-g13-fair-value-changes",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "g4.bond_main",
+      "bundle_sha256": "8a4cd73853cb71af11b5e641760fa918e05d4cdaf4cfd34ba0ac13018797f845",
+      "entry_id": "xlsx/gt-g4-bond-investment-main",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "g6.other_bond_main",
+      "bundle_sha256": "bc687be1c9e6bbafe80eeb3687a5840351b95e6311796192a924945d271b8906",
+      "entry_id": "xlsx/gt-g6-other-bond-main",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "g8.other_equity_detail",
+      "bundle_sha256": "4b69a7e604ad002d85e189bea20ef7d50e80a220c125f39a322de02f1a206e8f",
+      "entry_id": "xlsx/gt-g8-other-equity-instruments",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "g9.other_noncurrent_detail",
+      "bundle_sha256": "ef1954a67aacbedb1a9eade88b472cfb017d0425aa1ec7729ab592a747535c8c",
+      "entry_id": "xlsx/gt-g9-other-noncurrent-financial",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h2.construction_in_progress_detail",
+      "bundle_sha256": "a616a002f91b502c74aea177538c26a2010f245518b50ad1a7538e0c0cecd85d",
+      "entry_id": "xlsx/gt-h2-construction-in-progress",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h3.investment_property_detail",
+      "bundle_sha256": "5f7f9e00cd0ed0fae12009d9b90a46fd1288cab2134a82f830cb1144d1c29407",
+      "entry_id": "xlsx/gt-h3-investment-property",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h4.engineering_materials_detail",
+      "bundle_sha256": "816a23852e90b8fd37705f32db3b9e0da738160c4ad79ddc135f8f254f8721a8",
+      "entry_id": "xlsx/gt-h4-engineering-materials",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h5.oil_gas_assets_detail",
+      "bundle_sha256": "331c743c0eeabd43e0aa08207cb56c3b1cb8c60eaaaa29cb632018f28860a295",
+      "entry_id": "xlsx/gt-h5-oil-gas-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h7.biological_assets_detail",
+      "bundle_sha256": "5b2179d5d464f66e6da2c2f89e3b46e889f901fa2d27794eaf1b03ecc87a9c29",
+      "entry_id": "xlsx/gt-h7-biological-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "h9.lease_liability_detail",
+      "bundle_sha256": "00dbc160cd852bf8f50f929cac1a90644be84702a03a78b23c8e56794c438c33",
+      "entry_id": "xlsx/gt-h9-lease-liabilities",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "i1.intangible_assets_detail",
+      "bundle_sha256": "a03555675bd6082f15a034680362241208b1c602435c4b9b8aaeabe3b0afc94c",
+      "entry_id": "xlsx/gt-i1-intangible-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "i2.development_expenditure_detail",
+      "bundle_sha256": "cdc2b124289d6f19ea3c53b6ea31c502905fadcf32bdceaea04ce2e917aeb4a7",
+      "entry_id": "xlsx/gt-i2-development-expenditure",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "i3.goodwill_detail",
+      "bundle_sha256": "740d8274a8c4b9d67b3e4268d925faf87b17eea47109b61d8949d6e647429e28",
+      "entry_id": "xlsx/gt-i3-goodwill",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "i5.other_noncurrent_assets_detail",
+      "bundle_sha256": "9454705fccc83fa8d3837b82c943201eec353ac26f362a5566b57ed1d57a6ac4",
+      "entry_id": "xlsx/gt-i5-other-noncurrent-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "i6.research_development_expense_detail",
+      "bundle_sha256": "f89b30c51966638d3be628d419b34af8c94761563949f6db8be735214f118c58",
+      "entry_id": "xlsx/gt-i6-research-development-expense",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "k4.other_current_liabilities_adjustment",
+      "bundle_sha256": "9cfe12966d522d5c430856d199dab304a64ea76aba89d0ee0a3544c2fffefcf0",
+      "entry_id": "xlsx/gt-k4-other-current-liabilities",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "k5.provisions_adjustment",
+      "bundle_sha256": "29fd6c3001137a9a7991715e1540a58f10e68d90827493337594c16b6db17847",
+      "entry_id": "xlsx/gt-k5-provisions",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "l1.short_term_loans",
+      "bundle_sha256": "5efd6233a9a7d7a84c0ce1786c118525476022ab4f9387d83bab3187dc19449f",
+      "entry_id": "xlsx/gt-l1-short-term-loans",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "l2.interest_payable",
+      "bundle_sha256": "b11fe7812f027b699627ef536cdb59b3bb29181a1af6e01c0d222ecdb34cbe6b",
+      "entry_id": "xlsx/gt-l2-interest-payable",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "l3.long_term_loans",
+      "bundle_sha256": "3025d5a47a6d3c3d51fb7c0b867ee790de11d8418130b853de9de0db49d12a78",
+      "entry_id": "xlsx/gt-l3-long-term-loans",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "l4.bonds_payable",
+      "bundle_sha256": "20110fd0b7c224f0a5012cad9979c5e479415dceb377e02b7bb68a3aa2d93b22",
+      "entry_id": "xlsx/gt-l4-bonds-payable",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "l6.special_payables",
+      "bundle_sha256": "129db75baeae025b7ac6835b1df13cc29c4558e86477e09f396ad23451bc7591",
+      "entry_id": "xlsx/gt-l6-special-payables",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "l7.other_noncurrent_liabilities",
+      "bundle_sha256": "bf9e5def1c7b7c940532334e5f4e352c6dccbf2aa001d6a054a7f9874b4c9278",
+      "entry_id": "xlsx/gt-l7-other-noncurrent-liabilities",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "m1.dividends_payable",
+      "bundle_sha256": "c9084ef95b3edb424e1e0d93bf97d8bdd0aad660bfa151802aa6ef4b72aaa23e",
+      "entry_id": "xlsx/gt-m1-dividends-payable",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "m10.other_equity_instruments",
+      "bundle_sha256": "47f2f4466a5f89c2bf35fe67a7e71d36201c7036d963228fb5d837abde5617a6",
+      "entry_id": "xlsx/gt-m10-other-equity-instruments",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "m3.treasury_stock",
+      "bundle_sha256": "d2473e8b2b74e34d6e52b05da08910e08adfe8dabb4c112b9cf5bb1e9d12ed10",
+      "entry_id": "xlsx/gt-m3-treasury-stock",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "m6.retained_earnings",
+      "bundle_sha256": "9024f3c7d1c6485809d2def0499ea0fa1b258e4c5de9ff0e9bcc7379ed40f5fc",
+      "entry_id": "xlsx/gt-m6-retained-earnings",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "m7.special_reserve",
+      "bundle_sha256": "07e0e84feb042cd6c5910b550ae80972e2911e1b159725249cf2a326f5fc3180",
+      "entry_id": "xlsx/gt-m7-special-reserve",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "m8.general_risk_reserve",
+      "bundle_sha256": "a591c85fb5d6a6ec7ddd742be3d93446e37828187256ce071cca144500344ccb",
+      "entry_id": "xlsx/gt-m8-general-risk-reserve",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "n1.deferred_tax_assets",
+      "bundle_sha256": "448029331efb8ed3f0b10caac5cb2c3802c81b7cd9a4dfd27631198021701c48",
+      "entry_id": "xlsx/gt-n1-deferred-tax-assets",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "n2.taxes_payable",
+      "bundle_sha256": "84e8c1f1636db1242e60a98875649efd8c477b5362c4754a39ffe202553ea57a",
+      "entry_id": "xlsx/gt-n2-taxes-payable",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "n3.deferred_tax_liabilities",
+      "bundle_sha256": "08047df3b7734bc892f5f437211053201bc66d3968c03bd06ccc66873606dccd",
+      "entry_id": "xlsx/gt-n3-deferred-tax-liabilities",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "n5.income_tax_expense",
+      "bundle_sha256": "8049da25bf44bec9a3278fa3fed0ed25f3cdbf9754258159d50d22191977929f",
+      "entry_id": "xlsx/gt-n5-income-tax-expense",
+      "verdict": "runtime_ready"
+    },
+    {
+      "adapter_id": "j3.share_based_payment_detail",
+      "bundle_sha256": "fbbd866c32c1c0eb6528f2484135b2c6963501a879a578d8a89c3e1511f2aef0",
+      "entry_id": "xlsx/j3/gt-j3-share-based-payment",
+      "verdict": "runtime_ready"
+    }
+  ],
+  "schema_version": "pending-entry-runtime-readiness:v1",
+  "source_digest": "d392326c58118764b1ecc29cff7803e79916817d44a343d1cf148fcf8b66e1ea"
+}

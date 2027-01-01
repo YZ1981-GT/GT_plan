@@ -265,7 +265,7 @@
       "host": "GtD3PrepaidAccounts.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD3PrepaidAccounts.vue",
       "capability": null,
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "capability_verdict_stage": "adapter_registered_in_manifest_pending_ac_12_1_closure",
       "capability_target": "bidirectional",
       "capability_target_blocked_by": [
         "BP-1",
@@ -274,8 +274,8 @@
         "BP-5"
       ],
       "capability_enum_note": "AC 1.3 的四个枚举值当下没有一个成立（见 adjudication.reason）⇒ 不填枚举值而记 null + `capability_verdict_stage`，并在 slice_counters.unadjudicated 如实计数。填 single_onlyoffice 会违反 AC 12.8（有 HTML 对端），填 bidirectional 会违反 AC 12.1 与 slice_schema 的 SR-6（五个身份字段全为 null）。",
-      "migration_state": "legacy_fake_bidirectional",
-      "adapter_id": null,
+      "migration_state": "adapter_registered",
+      "adapter_id": "d3.prepaid_receipts_detail",
       "authority_model": null,
       "definition_bundle": null,
       "instrumentation_candidate": null,
@@ -285,7 +285,7 @@
       "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1",
       "editability": "editable",
       "room_model": "shared",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
+      "canonical_resolver": "workpaper_sync_published_representation",
       "html_counterpart_verdict": "exists",
       "html_counterpart": {
         "store": "checklist_responses",
@@ -330,14 +330,12 @@
         "backend/wp_templates/D/D3 预收账款.xlsx!预收账款明细表D3-2!A10 = '对方单位名称'"
       ],
       "manifest_mirror": {
-        "capability": null,
-        "html_store": "unresolved",
+        "capability": "bidirectional",
+        "html_store": "projection_contract",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "divergence_from_slice": "已消解（2026-12-11 按实况 manifest 回填）：manifest 侧 capability 现为 None，与本 slice 相同（原登记的组件级默认值分歧不再存在，见 BP-6 追溯）。"
+        "divergence_from_slice": "方向已反转（2027-01-01 workpaper-sync-phase1-bidirectional-acceptance 任务 12）：manifest 侧本 entry 经复核 overlay 终裁为 capability='bidirectional' + migration_state='adapter_registered' + adapter_id='d3.prepaid_receipts_detail'，依据为本 entry 自己的运行时登记、结构预检与 OnlyOffice 往返三份证据；真实 OnlyOffice 9.4 场景尚未执行（legacy_reasons 记 real_onlyoffice_acceptance_pending）。本 slice 的 capability 仍记 null：分歧的是裁决闸门而非事实，AC 12.1 的六件前置未逐条交付（见 BP-1 / BP-3 / BP-4 / BP-5）。见 BP-6。"
       },
       "adjudication": {
         "honest_capability": null,
@@ -488,7 +486,7 @@
       "host": "GtD5ReceivablesFinancing.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD5ReceivablesFinancing.vue",
       "capability": null,
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "capability_verdict_stage": "adapter_registered_in_manifest_pending_ac_12_1_closure",
       "capability_target": "bidirectional",
       "capability_target_blocked_by": [
         "BP-1",
@@ -497,8 +495,8 @@
         "BP-5"
       ],
       "capability_enum_note": "AC 1.3 的四个枚举值当下没有一个成立（见 adjudication.reason）⇒ 不填枚举值而记 null + `capability_verdict_stage`，并在 slice_counters.unadjudicated 如实计数。填 single_onlyoffice 会违反 AC 12.8（有 HTML 对端），填 bidirectional 会违反 AC 12.1 与 slice_schema 的 SR-6（五个身份字段全为 null）。",
-      "migration_state": "legacy_fake_bidirectional",
-      "adapter_id": null,
+      "migration_state": "adapter_registered",
+      "adapter_id": "d5.receivables_financing_detail",
       "authority_model": null,
       "definition_bundle": null,
       "instrumentation_candidate": null,
@@ -508,7 +506,7 @@
       "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1",
       "editability": "editable",
       "room_model": "shared",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
+      "canonical_resolver": "workpaper_sync_published_representation",
       "html_counterpart_verdict": "exists",
       "html_counterpart": {
         "store": "checklist_responses",
@@ -553,14 +551,12 @@
         "backend/wp_templates/D/D5 应收款项融资.xlsx!应收款项融资明细表D5-2!B10 = '明细项目'"
       ],
       "manifest_mirror": {
-        "capability": null,
-        "html_store": "unresolved",
+        "capability": "bidirectional",
+        "html_store": "projection_contract",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "divergence_from_slice": "已消解（2026-12-11 按实况 manifest 回填）：manifest 侧 capability 现为 None，与本 slice 相同（原登记的组件级默认值分歧不再存在，见 BP-6 追溯）。"
+        "divergence_from_slice": "方向已反转（2027-01-01 workpaper-sync-phase1-bidirectional-acceptance 任务 12）：manifest 侧本 entry 经复核 overlay 终裁为 capability='bidirectional' + migration_state='adapter_registered' + adapter_id='d5.receivables_financing_detail'，依据为本 entry 自己的运行时登记、结构预检与 OnlyOffice 往返三份证据；真实 OnlyOffice 9.4 场景尚未执行（legacy_reasons 记 real_onlyoffice_acceptance_pending）。本 slice 的 capability 仍记 null：分歧的是裁决闸门而非事实，AC 12.1 的六件前置未逐条交付（见 BP-1 / BP-3 / BP-4 / BP-5）。见 BP-6。"
       },
       "adjudication": {
         "honest_capability": null,
@@ -601,7 +597,7 @@
       "host": "GtD6ContractAssets.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD6ContractAssets.vue",
       "capability": null,
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "capability_verdict_stage": "adapter_registered_in_manifest_pending_ac_12_1_closure",
       "capability_target": "bidirectional",
       "capability_target_blocked_by": [
         "BP-1",
@@ -610,8 +606,8 @@
         "BP-5"
       ],
       "capability_enum_note": "AC 1.3 的四个枚举值当下没有一个成立（见 adjudication.reason）⇒ 不填枚举值而记 null + `capability_verdict_stage`，并在 slice_counters.unadjudicated 如实计数。填 single_onlyoffice 会违反 AC 12.8（有 HTML 对端），填 bidirectional 会违反 AC 12.1 与 slice_schema 的 SR-6（五个身份字段全为 null）。",
-      "migration_state": "legacy_fake_bidirectional",
-      "adapter_id": null,
+      "migration_state": "adapter_registered",
+      "adapter_id": "d6.contract_assets_detail",
       "authority_model": null,
       "definition_bundle": null,
       "instrumentation_candidate": null,
@@ -621,7 +617,7 @@
       "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1",
       "editability": "editable",
       "room_model": "shared",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
+      "canonical_resolver": "workpaper_sync_published_representation",
       "html_counterpart_verdict": "exists",
       "html_counterpart": {
         "store": "checklist_responses",
@@ -666,14 +662,12 @@
         "backend/wp_templates/D/D6 合同资产.xlsx!明细表D6-2!B12 = '合同名称/项目名称'"
       ],
       "manifest_mirror": {
-        "capability": null,
-        "html_store": "unresolved",
+        "capability": "bidirectional",
+        "html_store": "projection_contract",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "divergence_from_slice": "已消解（2026-12-11 按实况 manifest 回填）：manifest 侧 capability 现为 None，与本 slice 相同（原登记的组件级默认值分歧不再存在，见 BP-6 追溯）。"
+        "divergence_from_slice": "方向已反转（2027-01-01 workpaper-sync-phase1-bidirectional-acceptance 任务 12）：manifest 侧本 entry 经复核 overlay 终裁为 capability='bidirectional' + migration_state='adapter_registered' + adapter_id='d6.contract_assets_detail'，依据为本 entry 自己的运行时登记、结构预检与 OnlyOffice 往返三份证据；真实 OnlyOffice 9.4 场景尚未执行（legacy_reasons 记 real_onlyoffice_acceptance_pending）。本 slice 的 capability 仍记 null：分歧的是裁决闸门而非事实，AC 12.1 的六件前置未逐条交付（见 BP-1 / BP-3 / BP-4 / BP-5）。见 BP-6。"
       },
       "adjudication": {
         "honest_capability": null,
@@ -714,7 +708,7 @@
       "host": "GtD7ContractLiabilities.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD7ContractLiabilities.vue",
       "capability": null,
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "capability_verdict_stage": "adapter_registered_in_manifest_pending_ac_12_1_closure",
       "capability_target": "bidirectional",
       "capability_target_blocked_by": [
         "BP-1",
@@ -723,8 +717,8 @@
         "BP-5"
       ],
       "capability_enum_note": "AC 1.3 的四个枚举值当下没有一个成立（见 adjudication.reason）⇒ 不填枚举值而记 null + `capability_verdict_stage`，并在 slice_counters.unadjudicated 如实计数。填 single_onlyoffice 会违反 AC 12.8（有 HTML 对端），填 bidirectional 会违反 AC 12.1 与 slice_schema 的 SR-6（五个身份字段全为 null）。",
-      "migration_state": "legacy_fake_bidirectional",
-      "adapter_id": null,
+      "migration_state": "adapter_registered",
+      "adapter_id": "d7.contract_liabilities_detail",
       "authority_model": null,
       "definition_bundle": null,
       "instrumentation_candidate": null,
@@ -734,7 +728,7 @@
       "scenario_profile_id": "xlsx.editable.shared.single.room_service_wired.v1",
       "editability": "editable",
       "room_model": "shared",
-      "canonical_resolver": "legacy_sheet_onlyoffice_router",
+      "canonical_resolver": "workpaper_sync_published_representation",
       "html_counterpart_verdict": "exists",
       "html_counterpart": {
         "store": "checklist_responses",
@@ -779,14 +773,12 @@
         "backend/wp_templates/D/D7 合同负债.xlsx!明细表D7-2!A8 = '合同名称/项目名称'"
       ],
       "manifest_mirror": {
-        "capability": null,
-        "html_store": "unresolved",
+        "capability": "bidirectional",
+        "html_store": "projection_contract",
         "legacy_reasons": [
-          "template_only_open",
-          "no_durable_forcesave_ack",
-          "missing_adapter"
+          "real_onlyoffice_acceptance_pending"
         ],
-        "divergence_from_slice": "已消解（2026-12-11 按实况 manifest 回填）：manifest 侧 capability 现为 None，与本 slice 相同（原登记的组件级默认值分歧不再存在，见 BP-6 追溯）。"
+        "divergence_from_slice": "方向已反转（2027-01-01 workpaper-sync-phase1-bidirectional-acceptance 任务 12）：manifest 侧本 entry 经复核 overlay 终裁为 capability='bidirectional' + migration_state='adapter_registered' + adapter_id='d7.contract_liabilities_detail'，依据为本 entry 自己的运行时登记、结构预检与 OnlyOffice 往返三份证据；真实 OnlyOffice 9.4 场景尚未执行（legacy_reasons 记 real_onlyoffice_acceptance_pending）。本 slice 的 capability 仍记 null：分歧的是裁决闸门而非事实，AC 12.1 的六件前置未逐条交付（见 BP-1 / BP-3 / BP-4 / BP-5）。见 BP-6。"
       },
       "adjudication": {
         "honest_capability": null,
@@ -827,7 +819,7 @@
       "host": "GtD2Inspection.vue",
       "host_path": "audit-platform/frontend/src/components/workpaper/GtD2Inspection.vue",
       "capability": null,
-      "capability_verdict_stage": "pipeline_entry_pending_definition_delivery",
+      "capability_verdict_stage": "adapter_registered_in_manifest_pending_ac_12_1_closure",
       "capability_target": "bidirectional",
       "capability_target_blocked_by": [
         "BP-1",
@@ -837,7 +829,7 @@
       ],
       "capability_enum_note": "AC 1.3 的四个枚举值当下没有一个成立（见 adjudication.reason）⇒ 不填枚举值而记 null + `capability_verdict_stage`，并在 slice_counters.unadjudicated 如实计数。填 single_onlyoffice 会违反 AC 12.8（有 HTML 对端），填 bidirectional 会违反 AC 12.1 与 slice_schema 的 SR-6（五个身份字段全为 null）。",
       "migration_state": "adapter_registered",
-      "adapter_id": null,
+      "adapter_id": "d2.inspection",
       "authority_model": null,
       "definition_bundle": null,
       "instrumentation_candidate": null,
@@ -899,9 +891,12 @@
         "backend/wp_templates/D/D2-6至D2-13  应收账款 -检查（Leap应对措施-检查）.xlsx!关联方及交易检查表D2-6!A12 = '关联方名称'"
       ],
       "manifest_mirror": {
-        "capability": null,
+        "capability": "bidirectional",
         "html_store": "projection_contract",
-        "legacy_reasons": []
+        "legacy_reasons": [
+          "real_onlyoffice_acceptance_pending"
+        ],
+        "divergence_from_slice": "方向已反转（2027-01-01 workpaper-sync-phase1-bidirectional-acceptance 任务 12）：manifest 侧本 entry 经复核 overlay 终裁为 capability='bidirectional' + migration_state='adapter_registered' + adapter_id='d2.inspection'，依据为本 entry 自己的运行时登记、结构预检与 OnlyOffice 往返三份证据；真实 OnlyOffice 9.4 场景尚未执行（legacy_reasons 记 real_onlyoffice_acceptance_pending）。本 slice 的 capability 仍记 null：分歧的是裁决闸门而非事实，AC 12.1 的六件前置未逐条交付（见 BP-1 / BP-3 / BP-4 / BP-5）。见 BP-6。"
       },
       "adjudication": {
         "honest_capability": null,
@@ -1158,10 +1153,10 @@
     {
       "id": "BP-6",
       "blocks": "slice 与 source manifest 的一致性",
-      "what": "slice 与 source manifest 的 capability / html_store 分歧，现在**两个方向都有**：① D1/D3/D5/D6/D7 —— manifest 仍是 overlay 的 `defaults_by_component.GtOnlyOfficeSheet` 组件级默认值（single_onlyoffice / unresolved），本 slice 按 AC 12.8 实测有 HTML 对端故记 null；② D2/D4 —— manifest 已有 per-entry override（capability=bidirectional、adapter_id 非空、canonical_resolver=workpaper_sync_published_representation），本 slice 因 AC 12.1 六件前置未逐条交付仍记 null。当前 adapter 已注册的 D entry：xlsx/gt-d2-accounts-receivable, xlsx/gt-d4-operating-revenue。",
-      "consequence": "manifest 的 capability 统计对未 override 的 entry 反映的是 overlay 默认值、对已 override 的 entry 反映的是已注册 adapter；两者都不等于本 slice 的裁决。因此本 slice 的守卫断言「manifest_mirror 必须逐字等于 manifest 实况」+「mirror 与 slice 裁决不等时必须写明 divergence_from_slice 并引用阻断项」，而不是断言 slice.capability == manifest.capability —— 后者会把 overlay 值当裁决真源。",
-      "status": "PARTIALLY_FIXED_PER_ENTRY_OVERRIDE_LANDED",
-      "why_not_fixed_here": "BP-6 原文指出的正解「overlay 支持 per-entry override 后由回填任务统一切换」已对 D2/D4 落地（overrides 段各一条，review_status=published_representation_verified）。余下 5 条仍吃组件级默认值：改 defaults_by_component 会同时翻掉 145 条 GtOnlyOfficeSheet entry 的 capability（远超 D 循环），还要改 approved_source_digest 并重生成 manifest。正确做法是继续按 entry 逐条 override，不动组件默认值。",
+      "what": "2027-01-01 workpaper-sync-phase1-bidirectional-acceptance 任务 12 之后，D 循环 8 条 entry 的 manifest 都已是 per-entry override（capability=bidirectional、adapter_id 非空、canonical_resolver=workpaper_sync_published_representation）。本 slice 的 capability 仍记 null：分歧的是裁决闸门而非事实，AC 12.1 的六件前置未逐条交付（见 BP-1 / BP-3 / BP-4 / BP-5）。当前 adapter 已注册的 D entry：xlsx/gt-d1-notes-receivable, xlsx/gt-d2-accounts-receivable, xlsx/gt-d2-inspection, xlsx/gt-d3-prepaid-accounts, xlsx/gt-d4-operating-revenue, xlsx/gt-d5-receivables-financing, xlsx/gt-d6-contract-assets, xlsx/gt-d7-contract-liabilities。",
+      "consequence": "manifest 的 capability 统计对已 override 的 entry 反映的是已注册 adapter，不等于本 slice 的裁决。因此本 slice 的守卫断言「manifest_mirror 必须逐字等于 manifest 实况」+「mirror 与 slice 裁决不等时必须写明 divergence_from_slice 并引用阻断项」，而不是断言 slice.capability == manifest.capability。",
+      "status": "MANIFEST_OVERRIDE_LANDED_SLICE_STILL_NULL_PENDING_AC_12_1",
+      "why_not_fixed_here": "overlay 的 per-entry override 已覆盖全部 8 条 D entry（含 2027-01-01 任务 12 终裁的 D2 检查、D3、D5、D6、D7）。slice 不把 bidirectional 写成已裁决，因为 AC 12.1 六件前置仍未逐条交付。不动组件级默认值。",
       "must_fix_before": "Task 67 的 structural pre-reconcile 消费 manifest capability 统计之前",
       "owner_task": "待立项（overlay per-entry override + 重生成 manifest）",
       "source_refs": [

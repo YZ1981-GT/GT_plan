@@ -1897,8 +1897,9 @@ class TestOrphanDualModeInventory:
             line = _safe_line_at(ref)
             if line == _DELETED_SENTINEL:
                 continue
-            if '"snippet"' not in line:
-                # 行号漂移 ⇒ 全文搜索
+            if '"snippet"' not in line or "useWorkpaperEntryDualMode" not in line:
+                # 行号漂移后这一行可能仍是别的模块的 snippet。判据仍是全文里
+                # 存在该模块的 snippet 行，并且上面已经排除了真 import 边。
                 full = _resolve_repo(ref).read_text(encoding="utf-8")
                 snippet_lines = [
                     ln for ln in full.splitlines()

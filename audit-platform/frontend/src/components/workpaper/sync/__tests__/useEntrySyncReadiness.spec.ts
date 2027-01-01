@@ -10,6 +10,7 @@ vi.mock('../workpaperSyncApi', async (importOriginal) => {
 
 import type { EntrySyncReadiness } from '../workpaperSyncApi'
 import { useEntrySyncReadiness } from '../useEntrySyncReadiness'
+import { WORKPAPER_SYNC_MANIFEST } from '../workpaperSyncManifest.generated'
 
 function payload(entryId: string): EntrySyncReadiness {
   return {
@@ -113,11 +114,18 @@ describe('首帧可见性（revalidating）', () => {
   })
 
   it('pending entry 首帧不长出开关（revalidating 不是无条件放行）', async () => {
+    // 原先写死 H9，第一期验收任务 12 把它终裁为双向后判据就不再测 pending；改为从生成的清册现取
+    // 一条目标双向、仍待裁决的独立入口（随裁决推进自动换人，清册里没有就直接红）。
+    const pendingEntry = WORKPAPER_SYNC_MANIFEST.find(
+      (row) => row.adjudicationState === 'pending' && row.independentEntry
+        && row.capabilityTarget === 'bidirectional' && row.capability === null,
+    )
+    expect(pendingEntry, '清册里已没有目标双向的待裁决入口').toBeDefined()
     const waiting = deferred<EntrySyncReadiness>()
     readMock.mockReturnValue(waiting.promise)
     const scope = effectScope(); scopes.push(scope)
     const state = scope.run(() => useEntrySyncReadiness({
-      projectId: ref('p'), wpId: ref('w'), entryId: ref('xlsx/gt-h9-lease-liabilities'),
+      projectId: ref('p'), wpId: ref('w'), entryId: ref(pendingEntry!.entryId),
     }))!
     await nextTick()
     expect(state.loadState.value).toBe('revalidating')
