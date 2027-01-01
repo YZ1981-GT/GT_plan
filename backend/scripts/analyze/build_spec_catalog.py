@@ -247,6 +247,8 @@ OVERRIDES: list[tuple[str, list[str]]] = [
     (r"^(\d+-)?dashboard-consistency-gate-source$", ["platform"]),
     (r"^(\d+-)?page-load-recovery-overdue-new-window$", ["platform"]),
     (r"^(\d+-)?page-4xx-and-open-without-write$", ["platform", "writeback"]),
+    (r"^(\d+-)?b60-hour-budget-excel-roundtrip$", ["cycle", "writeback"]),
+    (r"^(\d+-)?b60-bulk-package-b-cycle$", ["cycle"]),
     (r"^24-consol-note-and-key-isolation", ["consol", "writeback"]),
     (r"^40-consol-note-defect-closure", ["consol", "note"]),
     (r"^41-formula-push-note-skip", ["formula", "note"]),

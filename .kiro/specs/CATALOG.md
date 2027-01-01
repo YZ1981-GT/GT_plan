@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **892** = 活跃 **20** + 已归档 **872**；
+> **统计**：全部 spec **892** = 活跃 **2** + 已归档 **890**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -19,8 +19,8 @@
 | **[公式管理 / 公式推送 / 取数链](#domain-formula)** | 91 | `backend/app/services/formula_push` | `audit-platform/frontend/src/components/formula/` |
 | **[附注 / 披露表 / 底稿→附注同步](#domain-note)** | 137 | `backend/app/routers/disclosure_notes.py` | `audit-platform/frontend/src/views/composables/noteDisclosureReverseJump.ts` |
 | **[合并 / 集团 / 三码企业树](#domain-consol)** | 38 | `backend/app/routers/consolidation.py` | `audit-platform/frontend/src/views/ConsolidationIndex.vue` |
-| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 116 | `backend/app/services/workpaper_sync` | — |
-| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 535 | `backend/app/services/auto_data_resolvers` | — |
+| **[底稿双向回写 / OO 在线编辑](#domain-writeback)** | 117 | `backend/app/services/workpaper_sync` | — |
+| **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 533 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 31 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 30 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
 | **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
@@ -93,6 +93,8 @@
 | 📦已归档 | [`240-e1-value-coverage-and-crosscheck`](_archive/240-e1-value-coverage-and-crosscheck/requirements.md) ⧉cycle | 24/24 | E1 货币资金：值来源覆盖与勾稽收口 |
 | 📦已归档 | [`241-consol-note-d1-refresh-integrity`](_archive/241-consol-note-d1-refresh-integrity/requirements.md) ⧉note+formula | 18/18 | D1 单体刷新与集团合并附注需求评审稿 |
 | 📦已归档 | [`247-e1-formula-management-integrity-closure`](_archive/247-e1-formula-management-integrity-closure/requirements.md) | 29/29 | 需求：E1 公式管理可诊断性与完整性最终收口 |
+| 📦已归档 | [`253-formula-management-p0-followup-closure`](_archive/253-formula-management-p0-followup-closure/requirements.md) | 15/15 | 公式管理 P0 复盘后续收口 — 需求 |
+| 📦已归档 | [`254-formula-management-p0-trust-closure`](_archive/254-formula-management-p0-trust-closure/requirements.md) | 7/7 | 公式管理 P0 可信度收口 — 需求 |
 | 📦已归档 | [`52-formula-management-ux-improvements`](_archive/52-formula-management-ux-improvements/requirements.md) | 23/23 | 公式管理体验优化 — 需求文档 |
 | 📦已归档 | [`58-formula-settings-wiring-closure`](_archive/58-formula-settings-wiring-closure/requirements.md) | 14/14 | 需求文档：公式设置接线收口与 stash 事故抢救（formula-settings-wiring-closure） |
 | 📦已归档 | [`59-unified-formula-registry`](_archive/59-unified-formula-registry/requirements.md) | 18/18 | 需求：统一公式注册表（Unified Formula Registry） |
@@ -107,8 +109,6 @@
 | 📦已归档 | [`formula-engine-unification`](_archive/04-infra-architecture/formula-engine-unification/requirements.md) ⧉platform | 20/20 | 需求文档：formula-engine-unification（公式引擎统一架构） |
 | 📦已归档 | [`formula-global-settings-sync`](_archive/55-batch-2026-10-21/formula-global-settings-sync/requirements.md) | 36/36 | 需求文档：公式全局设置、项目适配与一处修改全处生效（formula-global-settings-sync） |
 | 📦已归档 | [`formula-management-library`](_archive/05-business-features/formula-management-library/requirements.md) | 92/92 | Requirements Document |
-| 🟢活跃 | [`formula-management-p0-followup-closure`](formula-management-p0-followup-closure/requirements.md) | 15/15 | 公式管理 P0 复盘后续收口 — 需求 |
-| 🟢活跃 | [`formula-management-p0-trust-closure`](formula-management-p0-trust-closure/requirements.md) | 7/7 | 公式管理 P0 可信度收口 — 需求 |
 | 📦已归档 | [`formula-management-runtime-closure`](_archive/04-infra-architecture/formula-management-runtime-closure/requirements.md) | 18/18 | Requirements Document |
 | 📦已归档 | [`formula-manager-closure`](_archive/55-batch-2026-10-21/formula-manager-closure/requirements.md) | 30/30 | 需求文档：公式管理平台缺陷闭环（formula-manager-closure） |
 | 📦已归档 | [`formula-manager-runtime-integrity-closure`](_archive/55-batch-2026-10-21/formula-manager-runtime-integrity-closure/requirements.md) | 29/30 | 需求文档：公式管理运行时完整性闭环 |
@@ -156,6 +156,7 @@
 | 📦已归档 | [`242-consol-note-agg-rules-three-tiers`](_archive/242-consol-note-agg-rules-three-tiers/requirements.md) ⧉note | 12/12 | 合并附注汇总三档规则 — 需求 |
 | 📦已归档 | [`243-note-deliverable-content-and-template-quality`](_archive/243-note-deliverable-content-and-template-quality/requirements.md) ⧉platform | 14/14 | 需求：附注交付正文与 Word 模板质量收口 |
 | 📦已归档 | [`246-note-word-export-entry-unification`](_archive/246-note-word-export-entry-unification/requirements.md) ⧉platform | 13/13 | 附注 Word 导出入口统一走模板排版 |
+| 📦已归档 | [`252-note-word-template-fidelity`](_archive/252-note-word-template-fidelity/requirements.md) | 10/10 | 需求：附注 Word 导出的标题与表格按模板出具 |
 | 📦已归档 | [`48-consol-note-detail-template-and-mapping`](_archive/48-consol-note-detail-template-and-mapping/requirements.md) | 36/38 | 合并附注明细模板与多企业行映射规则 — 需求 |
 | 📦已归档 | [`49-disclosure-note-template-word-realignment`](_archive/49-disclosure-note-template-word-realignment/requirements.md) | 36/38 | 附注模板按四版 Word 重新对齐 + 存量项目修复 + 编辑留痕补齐 + 大模型改为手动 + 和平药房重建 |
 | 📦已归档 | [`50-disclosure-note-doc-upload-and-batch-fill`](_archive/50-disclosure-note-doc-upload-and-batch-fill/requirements.md) | 61/61 | 附注正文导入、批量编制与集团内容模板 |
@@ -262,7 +263,6 @@
 | 📦已归档 | [`note-sub-table-formula-and-cross-check`](_archive/40-consol-note-defect-closure-and-template-alignment/note-sub-table-formula-and-cross-check/requirements.md) | 26/26 | 附注子表公式与跨表勾稽 — 需求文档 |
 | 📦已归档 | [`note-template-columns-and-legacy-snapshot-closure`](_archive/08-disclosure-notes/note-template-columns-and-legacy-snapshot-closure/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`note-template-full-alignment-with-word-authority`](_archive/40-consol-note-defect-closure-and-template-alignment/note-template-full-alignment-with-word-authority/requirements.md) | 16/16 | 附注模板全量对齐 Word 权威源 — 需求文档 |
-| 🟢活跃 | [`note-word-template-fidelity`](note-word-template-fidelity/requirements.md) | 10/10 | 需求：附注 Word 导出的标题与表格按模板出具 |
 | 📦已归档 | [`parent-company-note-chapter-and-sourcing`](_archive/08-disclosure-notes/parent-company-note-chapter-and-sourcing/requirements.md) | 18/18 | Requirements Document |
 | 📦已归档 | [`restricted-assets-note-row-scope-rollout`](_archive/08-disclosure-notes/restricted-assets-note-row-scope-rollout/requirements.md) ⧉platform | 16/16 | Requirements Document |
 | 📦已归档 | [`s32-fraud-response-bundle`](_archive/05-business-features/s32-fraud-response-bundle/requirements.md) ⧉cycle | 23/23 | Requirements Document |
@@ -321,7 +321,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-writeback"></a>
-## 底稿双向回写 / OO 在线编辑（116 个）
+## 底稿双向回写 / OO 在线编辑（117 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -348,6 +348,10 @@
 | 📦已归档 | [`244-bulk-export-incremental-baseline-integrity`](_archive/244-bulk-export-incremental-baseline-integrity/requirements.md) ⧉writeback | 15/15 | 需求：底稿批量增量导出基线完整性 |
 | 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
 | 📦已归档 | [`248-writer-bulk-m10-review-followups`](_archive/248-writer-bulk-m10-review-followups/requirements.md) ⧉writeback+platform | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
+| 📦已归档 | [`260-page-4xx-and-open-without-write`](_archive/260-page-4xx-and-open-without-write/requirements.md) ⧉writeback | 25/25 | 需求：底稿页面接口报错修复、打开底稿不写库 |
+| 📦已归档 | [`263-b60-hour-budget-excel-roundtrip`](_archive/263-b60-hour-budget-excel-roundtrip/requirements.md) ⧉writeback | 8/8 | B60-1 工时表 Excel 导出导入往返 |
+| 📦已归档 | [`265-workpaper-sync-phase1-bidirectional-acceptance`](_archive/265-workpaper-sync-phase1-bidirectional-acceptance/requirements.md) | 14/14 | 需求：底稿双向同步第一期验收 |
+| 📦已归档 | [`269-workpaper-sync-manifest-guard-closure`](_archive/269-workpaper-sync-manifest-guard-closure/requirements.md) ⧉platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
 | 📦已归档 | [`32-workpaper-sync-pure-static-lane-and-combined-workbook-resolution`](_archive/32-workpaper-sync-pure-static-lane-and-combined-workbook-resolution/requirements.md) | 72/72 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`37-m2-m3-m4-m7-m10-bidirectional-pipeline`](_archive/37-m2-m3-m4-m7-m10-bidirectional-pipeline/requirements.md) | 18/18 | M2/M3/M4/M7/M10 双向回写管线 · 需求 |
@@ -427,7 +431,6 @@
 | 📦已归档 | [`n1-n3-host-inline-router-and-shared-adoption`](_archive/26-workpaper-sync-cycle-lanes-kln/n1-n3-host-inline-router-and-shared-adoption/requirements.md) ⧉cycle | 18/20 | N1 / N3 宿主内联路由与共享路由采纳 — 需求 |
 | 📦已归档 | [`onlyoffice-integration-hardening`](_archive/04-infra-architecture/onlyoffice-integration-hardening/requirements.md) | 21/21 | Requirements Document |
 | 📦已归档 | [`oo-single-pass-materialize-and-room-leave`](_archive/15-workpaper-sync-engine-hardening/oo-single-pass-materialize-and-room-leave/requirements.md) | 11/11 | 需求：OO 物化单趟写入 + participant 主动离开 |
-| 🟢活跃 | [`page-4xx-and-open-without-write`](page-4xx-and-open-without-write/requirements.md) ⧉writeback | 25/25 | 需求：底稿页面接口报错修复、打开底稿不写库 |
 | 📦已归档 | [`published-representation-production-path-and-lane-adjudication`](_archive/17-2026-10-03-verified-batch/published-representation-production-path-and-lane-adjudication/requirements.md) ⧉cycle | 43/43 | Requirements Document |
 | 📦已归档 | [`sync-editor-host-discovery-contract-closure`](_archive/17-2026-10-03-verified-batch/sync-editor-host-discovery-contract-closure/requirements.md) | 17/17 | Requirements — 同步编辑器宿主纳入挂点发现契约（平台级缺陷闭环） |
 | 📦已归档 | [`tb-writeback-explicit-publish-gate`](_archive/06-engineering-governance/tb-writeback-explicit-publish-gate/requirements.md) ⧉cycle | 21/21 | Requirements Document |
@@ -435,9 +438,7 @@
 | 📦已归档 | [`workpaper-html-onlyoffice-bidirectional-writeback-closure`](_archive/17-2026-10-03-verified-batch/workpaper-html-onlyoffice-bidirectional-writeback-closure/requirements.md) ⧉cycle | 66/72 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-adopt-overwrite-and-refresh-source`](_archive/25-2026-10-06-playwright-verified/workpaper-sync-adopt-overwrite-and-refresh-source/requirements.md) ⧉cycle | 58/58 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-managed-row-convergence`](_archive/30-workpaper-sync-managed-row-convergence/workpaper-sync-managed-row-convergence/requirements.md) ⧉cycle | 16/33 | Requirements — 受管行双向收敛（刷新取数来源可选 + materialize 行收敛） |
-| 🟢活跃 | [`workpaper-sync-manifest-guard-closure`](workpaper-sync-manifest-guard-closure/requirements.md) ⧉cycle+platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
 | 📦已归档 | [`workpaper-sync-materialize-large-table-performance`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-materialize-large-table-performance/requirements.md) ⧉cycle | 12/12 | Requirements Document |
-| 🟢活跃 | [`workpaper-sync-phase1-bidirectional-acceptance`](workpaper-sync-phase1-bidirectional-acceptance/requirements.md) ⧉cycle | 14/14 | 需求：底稿双向同步第一期验收 |
 | 📦已归档 | [`workpaper-sync-registration-isolation-and-d2-republish`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-registration-isolation-and-d2-republish/requirements.md) ⧉cycle | 14/15 | Requirements — workpaper-sync 注册隔离 + 通用对齐守卫 + D2 sibling 发布 |
 | 📦已归档 | [`workpaper-sync-row-deletion-multi-region-propagation`](_archive/17-2026-10-03-verified-batch/workpaper-sync-row-deletion-multi-region-propagation/requirements.md) ⧉cycle | 74/74 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-static-cell-sheet-writeback`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-static-cell-sheet-writeback/requirements.md) ⧉cycle | 12/12 | Requirements Document |
@@ -445,7 +446,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-cycle"></a>
-## A~S 循环底稿业务（科目/程序/检查表）（535 个）
+## A~S 循环底稿业务（科目/程序/检查表）（533 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -502,6 +503,16 @@
 | 📦已归档 | [`245-checklist-response-write-contract-closure`](_archive/245-checklist-response-write-contract-closure/requirements.md) ⧉writeback+platform | 13/13 | Checklist 响应写入契约收口需求 |
 | 📦已归档 | [`248-writer-bulk-m10-review-followups`](_archive/248-writer-bulk-m10-review-followups/requirements.md) ⧉writeback+platform | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
 | 📦已归档 | [`250-voucher-sampling-ledger-evidence`](_archive/250-voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
+| 📦已归档 | [`256-voucher-sampling-subject-rules`](_archive/256-voucher-sampling-subject-rules/requirements.md) ⧉cycle | 16/16 | 需求：抽凭按科目规则抽、参数由用户判断，截止性测试完善 |
+| 📦已归档 | [`257-voucher-sampling-batch-hardening`](_archive/257-voucher-sampling-batch-hardening/requirements.md) ⧉cycle | 14/14 | 需求：一键抽凭写入安全与总体口径加固 |
+| 📦已归档 | [`258-cutoff-panel-params-persistence`](_archive/258-cutoff-panel-params-persistence/requirements.md) | 7/7 | 需求：截止面板参数保存（D2、E1、F2、G 循环，及其余截止面板的面板内改动） |
+| 📦已归档 | [`261-trim-review-pending-decisions`](_archive/261-trim-review-pending-decisions/requirements.md) ⧉cycle | 6/6 | 需求：C 类裁剪复盘待决事项收口 |
+| 📦已归档 | [`262-trim-review-retro-improvements`](_archive/262-trim-review-retro-improvements/requirements.md) ⧉cycle | 7/7 | 需求：C 类裁剪待决事项复盘改进 |
+| 📦已归档 | [`263-b60-hour-budget-excel-roundtrip`](_archive/263-b60-hour-budget-excel-roundtrip/requirements.md) ⧉writeback | 8/8 | B60-1 工时表 Excel 导出导入往返 |
+| 📦已归档 | [`264-b60-bulk-package-b-cycle`](_archive/264-b60-bulk-package-b-cycle/requirements.md) | 8/8 | 批量导出包启用 B 循环（B60-1 工时表进包） |
+| 📦已归档 | [`266-trim-review-residual-fixes`](_archive/266-trim-review-residual-fixes/requirements.md) ⧉cycle | 7/7 | 需求：C 类裁剪复盘遗留缺陷修复 |
+| 📦已归档 | [`267-trim-review-followup-closure`](_archive/267-trim-review-followup-closure/requirements.md) ⧉cycle | 12/12 | 需求：C 类裁剪收口后的遗留问题修复 |
+| 📦已归档 | [`268-trim-refresh-sampling-defect-closure`](_archive/268-trim-refresh-sampling-defect-closure/requirements.md) ⧉procedure+cycle | 13/13 | 需求：C 类裁剪、统一刷新与一键抽凭缺陷收口 |
 | 📦已归档 | [`28-four-table-extraction-entry-completion`](_archive/28-four-table-extraction-entry-completion/requirements.md) | 24/24 | Requirements Document |
 | 📦已归档 | [`36-m-cycle-bidirectional-pipeline`](_archive/36-m-cycle-bidirectional-pipeline/requirements.md) ⧉cycle | 29/29 | M 循环双向回写管线 · 需求 |
 | 📦已归档 | [`45-d2-inspection-sync-coverage`](_archive/45-d2-inspection-sync-coverage/requirements.md) ⧉cycle | 38/40 | D2 检查底稿双向回写覆盖 — Requirements |
@@ -577,9 +588,7 @@
 | 📦已归档 | [`b30-group-audit`](_archive/13-2026-06-29-batch/b30-group-audit/requirements.md) | 26/63 | Requirements Document |
 | 📦已归档 | [`b50-risk-assessment`](_archive/13-2026-06-29-batch/b50-risk-assessment/requirements.md) ⧉platform | 41/41 | Requirements Document |
 | 📦已归档 | [`b50-workpaper-rework`](_archive/05-business-features/b50-workpaper-rework/requirements.md) | 10/10 | Requirements Document |
-| 🟢活跃 | [`b60-bulk-package-b-cycle`](b60-bulk-package-b-cycle/requirements.md) | 8/8 | 批量导出包启用 B 循环（B60-1 工时表进包） |
 | 📦已归档 | [`b60-dedicated-component`](_archive/05-business-features/b60-dedicated-component/requirements.md) | 37/37 | Requirements Document |
-| 🟢活跃 | [`b60-hour-budget-excel-roundtrip`](b60-hour-budget-excel-roundtrip/requirements.md) | 8/8 | B60-1 工时表 Excel 导出导入往返 |
 | 📦已归档 | [`bad-debt-sheet-enhancement`](_archive/05-business-features/bad-debt-sheet-enhancement/requirements.md) | 24/35 | Requirements Document |
 | 📦已归档 | [`c-cycle-sync-foundation-and-first-canary`](_archive/16-workpaper-sync-cycle-lanes/c-cycle-sync-foundation-and-first-canary/requirements.md) ⧉cycle | 28/37 | C 循环双向回写地基与首张 canary — 需求 |
 | 📦已归档 | [`c-cycle-workpapers`](_archive/10-A~S-workpaper-all-cycles-complete/c-cycle-workpapers/requirements.md) | 42/42 | C 类底稿（控制测试）— 需求文档 |
@@ -607,7 +616,6 @@
 | 📦已归档 | [`confirmation-shared-model-extension`](_archive/05-business-features/confirmation-shared-model-extension/requirements.md) | 19/19 | Requirements Document |
 | 📦已归档 | [`custom-workpaper-formula-binding`](_archive/07-workpaper-slimdown/custom-workpaper-formula-binding/requirements.md) ⧉formula | 58/58 | Requirements Document |
 | 📦已归档 | [`custom-workpaper-template-ingestion-and-sync-closure`](_archive/17-2026-10-03-verified-batch/custom-workpaper-template-ingestion-and-sync-closure/requirements.md) ⧉writeback | 15/19 | Requirements Document |
-| 🟢活跃 | [`cutoff-panel-params-persistence`](cutoff-panel-params-persistence/requirements.md) | 7/7 | 需求：截止面板参数保存（D2、E1、F2、G 循环，及其余截止面板的面板内改动） |
 | 📦已归档 | [`cutoff-test-architecture-convergence`](_archive/05-business-features/cutoff-test-architecture-convergence/requirements.md) ⧉platform | 16/17 | Requirements Document |
 | 📦已归档 | [`cutoff-test-auto-sampling`](_archive/05-business-features/cutoff-test-auto-sampling/requirements.md) ⧉cycle+platform | 45/45 | Requirements Document: 通用截止测试自动提取组件 |
 | 📦已归档 | [`cycle-palette-single-source`](_archive/05-business-features/cycle-palette-single-source/requirements.md) | 11/11 | 审计循环色板单一真源 — Requirements |
@@ -905,18 +913,11 @@
 | 📦已归档 | [`tb-writeback-explicit-publish-gate`](_archive/06-engineering-governance/tb-writeback-explicit-publish-gate/requirements.md) ⧉cycle | 21/21 | Requirements Document |
 | 📦已归档 | [`trial-balance-cross-comparison`](_archive/05-business-features/trial-balance-cross-comparison/requirements.md) | 6/6 | Requirements Document |
 | 📦已归档 | [`trial-balance-version-timemachine`](_archive/05-business-features/trial-balance-version-timemachine/requirements.md) | 8/8 | Requirements Document |
-| 🟢活跃 | [`trim-refresh-sampling-defect-closure`](trim-refresh-sampling-defect-closure/requirements.md) ⧉procedure+cycle | 13/13 | 需求：C 类裁剪、统一刷新与一键抽凭缺陷收口 |
-| 🟢活跃 | [`trim-review-followup-closure`](trim-review-followup-closure/requirements.md) ⧉cycle | 12/12 | 需求：C 类裁剪收口后的遗留问题修复 |
-| 🟢活跃 | [`trim-review-pending-decisions`](trim-review-pending-decisions/requirements.md) ⧉cycle | 6/6 | 需求：C 类裁剪复盘待决事项收口 |
-| 🟢活跃 | [`trim-review-residual-fixes`](trim-review-residual-fixes/requirements.md) ⧉cycle | 7/7 | 需求：C 类裁剪复盘遗留缺陷修复 |
-| 🟢活跃 | [`trim-review-retro-improvements`](trim-review-retro-improvements/requirements.md) ⧉cycle | 7/7 | 需求：C 类裁剪待决事项复盘改进 |
 | 📦已归档 | [`voucher-check-sampling-integration`](_archive/05-business-features/voucher-check-sampling-integration/requirements.md) ⧉cycle | 14/14 | Requirements Document |
 | 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 13/14 | 需求：凭证附件识别、核对建议与 AI 记录 |
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
-| 🟢活跃 | [`voucher-sampling-batch-hardening`](voucher-sampling-batch-hardening/requirements.md) ⧉cycle | 14/14 | 需求：一键抽凭写入安全与总体口径加固 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
-| 🟢活跃 | [`voucher-sampling-subject-rules`](voucher-sampling-subject-rules/requirements.md) ⧉cycle | 16/16 | 需求：抽凭按科目规则抽、参数由用户判断，截止性测试完善 |
 | 📦已归档 | [`workpaper-account-multifile-aggregation`](_archive/05-business-features/workpaper-account-multifile-aggregation/requirements.md) | 55/56 | 需求文档：科目底稿多文件聚合、联动与行业可扩展 |
 | 📦已归档 | [`workpaper-account-package-d1-d2-pilot`](_archive/05-business-features/workpaper-account-package-d1-d2-pilot/requirements.md) | 81/81 | 需求文档：D1/D2 科目工作包试点 |
 | 📦已归档 | [`workpaper-adjustment-centralization`](_archive/05-business-features/workpaper-adjustment-centralization/requirements.md) | 13/13 | Requirements Document |
@@ -967,9 +968,7 @@
 | 📦已归档 | [`workpaper-silent-exception-cleanup`](_archive/07-workpaper-slimdown/workpaper-silent-exception-cleanup/requirements.md) | 24/24 | 需求文档：底稿模块静默吞异常治理（P1） |
 | 📦已归档 | [`workpaper-sync-adopt-overwrite-and-refresh-source`](_archive/25-2026-10-06-playwright-verified/workpaper-sync-adopt-overwrite-and-refresh-source/requirements.md) ⧉cycle | 58/58 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-managed-row-convergence`](_archive/30-workpaper-sync-managed-row-convergence/workpaper-sync-managed-row-convergence/requirements.md) ⧉cycle | 16/33 | Requirements — 受管行双向收敛（刷新取数来源可选 + materialize 行收敛） |
-| 🟢活跃 | [`workpaper-sync-manifest-guard-closure`](workpaper-sync-manifest-guard-closure/requirements.md) ⧉cycle+platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
 | 📦已归档 | [`workpaper-sync-materialize-large-table-performance`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-materialize-large-table-performance/requirements.md) ⧉cycle | 12/12 | Requirements Document |
-| 🟢活跃 | [`workpaper-sync-phase1-bidirectional-acceptance`](workpaper-sync-phase1-bidirectional-acceptance/requirements.md) ⧉cycle | 14/14 | 需求：底稿双向同步第一期验收 |
 | 📦已归档 | [`workpaper-sync-registration-isolation-and-d2-republish`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-registration-isolation-and-d2-republish/requirements.md) ⧉cycle | 14/15 | Requirements — workpaper-sync 注册隔离 + 通用对齐守卫 + D2 sibling 发布 |
 | 📦已归档 | [`workpaper-sync-row-deletion-multi-region-propagation`](_archive/17-2026-10-03-verified-batch/workpaper-sync-row-deletion-multi-region-propagation/requirements.md) ⧉cycle | 74/74 | Requirements Document |
 | 📦已归档 | [`workpaper-sync-static-cell-sheet-writeback`](_archive/15-workpaper-sync-engine-hardening/workpaper-sync-static-cell-sheet-writeback/requirements.md) ⧉cycle | 12/12 | Requirements Document |
@@ -999,6 +998,9 @@
 | 📦已归档 | [`170-d2-voucher-check-import-export-endpoints`](_archive/170-d2-voucher-check-import-export-endpoints/requirements.md) ⧉writeback | 6/6 | D2-7 凭证检查表导入导出端点 — 需求 |
 | 📦已归档 | [`173-voucher-runtime-integrity-and-visibility-closure`](_archive/173-voucher-runtime-integrity-and-visibility-closure/requirements.md) | 17/17 | 凭证运行完整性与可见性收口 (voucher-runtime-integrity-and-visibility-closure) |
 | 📦已归档 | [`250-voucher-sampling-ledger-evidence`](_archive/250-voucher-sampling-ledger-evidence/requirements.md) ⧉attachment+cycle | 8/8 | 需求：抽凭台账、导出与电子凭证附件识别填充 |
+| 📦已归档 | [`256-voucher-sampling-subject-rules`](_archive/256-voucher-sampling-subject-rules/requirements.md) ⧉cycle | 16/16 | 需求：抽凭按科目规则抽、参数由用户判断，截止性测试完善 |
+| 📦已归档 | [`257-voucher-sampling-batch-hardening`](_archive/257-voucher-sampling-batch-hardening/requirements.md) ⧉cycle | 14/14 | 需求：一键抽凭写入安全与总体口径加固 |
+| 📦已归档 | [`268-trim-refresh-sampling-defect-closure`](_archive/268-trim-refresh-sampling-defect-closure/requirements.md) ⧉procedure+cycle | 13/13 | 需求：C 类裁剪、统一刷新与一键抽凭缺陷收口 |
 | 📦已归档 | [`46-voucher-attach-account-mapping-closure`](_archive/46-voucher-attach-account-mapping-closure/requirements.md) ⧉cycle | 23/23 | voucher-attach-account-mapping-closure — 需求文档 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`56-voucher-sampling-reconcile-balance-source`](_archive/56-voucher-sampling-reconcile-balance-source/requirements.md) ⧉cycle | 11/12 | 抽凭总体完整性核对接入科目余额表 + 预览内就地放行 — 需求 |
@@ -1015,14 +1017,11 @@
 | 📦已归档 | [`ledger-sign-convention-unify`](_archive/05-business-features/ledger-sign-convention-unify/requirements.md) ⧉cycle | 39/39 | 账表符号约定统一 — 需求文档 |
 | 📦已归档 | [`sampling-compliance-closure`](_archive/05-business-features/sampling-compliance-closure/requirements.md) ⧉cycle | 25/25 | Requirements Document |
 | 📦已归档 | [`sampling-evaluation-and-governance-closure`](_archive/05-business-features/sampling-evaluation-and-governance-closure/requirements.md) ⧉cycle+platform | 19/19 | Requirements Document |
-| 🟢活跃 | [`trim-refresh-sampling-defect-closure`](trim-refresh-sampling-defect-closure/requirements.md) ⧉procedure+cycle | 13/13 | 需求：C 类裁剪、统一刷新与一键抽凭缺陷收口 |
 | 📦已归档 | [`voucher-check-sampling-integration`](_archive/05-business-features/voucher-check-sampling-integration/requirements.md) ⧉cycle | 14/14 | Requirements Document |
 | 🟢活跃 | [`voucher-evidence-recognition-ai`](voucher-evidence-recognition-ai/requirements.md) ⧉attachment+cycle | 13/14 | 需求：凭证附件识别、核对建议与 AI 记录 |
 | 📦已归档 | [`voucher-sampling-account-scope-and-attach-closure`](_archive/05-business-features/voucher-sampling-account-scope-and-attach-closure/requirements.md) ⧉cycle | 59/61 | Requirements — 抽凭科目真源接线与挂凭链路收口 |
-| 🟢活跃 | [`voucher-sampling-batch-hardening`](voucher-sampling-batch-hardening/requirements.md) ⧉cycle | 14/14 | 需求：一键抽凭写入安全与总体口径加固 |
 | 📦已归档 | [`voucher-sampling-engine`](_archive/05-business-features/voucher-sampling-engine/requirements.md) ⧉cycle | 48/48 | Requirements Document: 通用抽凭引擎组件 |
 | 📦已归档 | [`voucher-sampling-hardening`](_archive/05-business-features/voucher-sampling-hardening/requirements.md) ⧉cycle | 40/41 | Requirements Document |
-| 🟢活跃 | [`voucher-sampling-subject-rules`](voucher-sampling-subject-rules/requirements.md) ⧉cycle | 16/16 | 需求：抽凭按科目规则抽、参数由用户判断，截止性测试完善 |
 
 [↑ 返回概览](#top)
 
@@ -1128,6 +1127,11 @@
 | 📦已归档 | [`207-c-class-one-click-trim`](_archive/207-c-class-one-click-trim/requirements.md) ⧉procedure | 8/8 | C 类一键裁剪需求 |
 | 📦已归档 | [`21-knowledge-base-retrieval-and-authz-closure`](_archive/21-knowledge-base-retrieval-and-authz-closure/requirements.md) ⧉procedure | 58/58 | 知识库检索与授权收口（方案 A：文档正文词法检索）— 需求 |
 | 📦已归档 | [`237-real-project-eval-defect-closure`](_archive/237-real-project-eval-defect-closure/requirements.md) ⧉formula+procedure | 19/19 | 需求：真实项目实测缺陷收口（2026-12-22） |
+| 📦已归档 | [`261-trim-review-pending-decisions`](_archive/261-trim-review-pending-decisions/requirements.md) ⧉cycle | 6/6 | 需求：C 类裁剪复盘待决事项收口 |
+| 📦已归档 | [`262-trim-review-retro-improvements`](_archive/262-trim-review-retro-improvements/requirements.md) ⧉cycle | 7/7 | 需求：C 类裁剪待决事项复盘改进 |
+| 📦已归档 | [`266-trim-review-residual-fixes`](_archive/266-trim-review-residual-fixes/requirements.md) ⧉cycle | 7/7 | 需求：C 类裁剪复盘遗留缺陷修复 |
+| 📦已归档 | [`267-trim-review-followup-closure`](_archive/267-trim-review-followup-closure/requirements.md) ⧉cycle | 12/12 | 需求：C 类裁剪收口后的遗留问题修复 |
+| 📦已归档 | [`268-trim-refresh-sampling-defect-closure`](_archive/268-trim-refresh-sampling-defect-closure/requirements.md) ⧉procedure+cycle | 13/13 | 需求：C 类裁剪、统一刷新与一键抽凭缺陷收口 |
 | 📦已归档 | [`64-partner-manager-edit-permission`](_archive/64-partner-manager-edit-permission/requirements.md) ⧉procedure | 110/110 | Requirements Document |
 | 📦已归档 | [`76-procedure-trim-generation-delegation-chain`](_archive/76-procedure-trim-generation-delegation-chain/requirements.md) | 23/23 | 需求：程序裁剪 → 底稿生成 → 委派 → 可见性 链条闭环 |
 | 📦已归档 | [`81-procedure-chain-followup-closure`](_archive/81-procedure-chain-followup-closure/requirements.md) | 17/17 | 程序链后续收口：用户接口 / 逐行委派 / 四个小问题 / 测试残留（procedure-chain-followup-closure） |
@@ -1146,11 +1150,6 @@
 | 📦已归档 | [`procedure-trimming-and-delegation-intelligence`](_archive/05-business-features/procedure-trimming-and-delegation-intelligence/requirements.md) | 26/26 | Requirements Document |
 | 📦已归档 | [`project-creation-enhancement`](_archive/05-business-features/project-creation-enhancement/requirements.md) | 33/33 | Requirements Document |
 | 📦已归档 | [`role-based-view-switching`](_archive/05-business-features/role-based-view-switching/requirements.md) | 19/22 | Requirements Document — 角色视图切换 (Role-Based View Switching) |
-| 🟢活跃 | [`trim-refresh-sampling-defect-closure`](trim-refresh-sampling-defect-closure/requirements.md) ⧉procedure+cycle | 13/13 | 需求：C 类裁剪、统一刷新与一键抽凭缺陷收口 |
-| 🟢活跃 | [`trim-review-followup-closure`](trim-review-followup-closure/requirements.md) ⧉cycle | 12/12 | 需求：C 类裁剪收口后的遗留问题修复 |
-| 🟢活跃 | [`trim-review-pending-decisions`](trim-review-pending-decisions/requirements.md) ⧉cycle | 6/6 | 需求：C 类裁剪复盘待决事项收口 |
-| 🟢活跃 | [`trim-review-residual-fixes`](trim-review-residual-fixes/requirements.md) ⧉cycle | 7/7 | 需求：C 类裁剪复盘遗留缺陷修复 |
-| 🟢活跃 | [`trim-review-retro-improvements`](trim-review-retro-improvements/requirements.md) ⧉cycle | 7/7 | 需求：C 类裁剪待决事项复盘改进 |
 | 📦已归档 | [`visibility-isolation-go-live-hardening`](_archive/06-engineering-governance/visibility-isolation-go-live-hardening/requirements.md) | 8/8 | Requirements Document |
 | 📦已归档 | [`work-hours-auto-collect-and-edit`](_archive/05-business-features/work-hours-auto-collect-and-edit/requirements.md) | 18/18 | Requirements Document |
 | 📦已归档 | [`workhour-entry-frontend`](_archive/05-business-features/workhour-entry-frontend/requirements.md) | 29/29 | Requirements Document |
@@ -1197,6 +1196,10 @@
 | 📦已归档 | [`246-note-word-export-entry-unification`](_archive/246-note-word-export-entry-unification/requirements.md) ⧉platform | 13/13 | 附注 Word 导出入口统一走模板排版 |
 | 📦已归档 | [`248-writer-bulk-m10-review-followups`](_archive/248-writer-bulk-m10-review-followups/requirements.md) ⧉writeback+platform | 17/17 | 需求：writer / 批量导入导出 / M10 复盘后续修复 |
 | 📦已归档 | [`249-frontend-type-debt-zero`](_archive/249-frontend-type-debt-zero/requirements.md) | 34/34 | 前端类型债清零 — 需求 |
+| 📦已归档 | [`255-dashboard-consistency-gate-source`](_archive/255-dashboard-consistency-gate-source/requirements.md) | 7/7 | 需求：项目看板「数据一致性」改用一致性门禁结果 |
+| 📦已归档 | [`259-page-load-recovery-overdue-new-window`](_archive/259-page-load-recovery-overdue-new-window/requirements.md) | 8/8 | 需求：页面加载失败自动恢复、逾期底稿口径与跳转、新窗口编辑底稿 |
+| 📦已归档 | [`260-page-4xx-and-open-without-write`](_archive/260-page-4xx-and-open-without-write/requirements.md) ⧉writeback | 25/25 | 需求：底稿页面接口报错修复、打开底稿不写库 |
+| 📦已归档 | [`269-workpaper-sync-manifest-guard-closure`](_archive/269-workpaper-sync-manifest-guard-closure/requirements.md) ⧉platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
 | 📦已归档 | [`38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse`](_archive/38-m2-m3-m4-m7-m10-sheet-map-drift-and-collapse/requirements.md) | 29/29 | M2 / M3 / M4 / M7 / M10 —— SHEET_MAP 错位与粒度折叠收口 · 需求 |
 | 📦已归档 | [`47-multi-window-ledger-workbench`](_archive/47-multi-window-ledger-workbench/requirements.md) ⧉cycle+platform | 24/24 | 多窗口查账工作台 — 需求 |
 | 📦已归档 | [`52-m7-m9-service-modules-and-lazy-import-guard`](_archive/52-m7-m9-service-modules-and-lazy-import-guard/requirements.md) | 10/10 | 需求：M7 / M9 缺失 service 补齐 + lazy import 守卫不再跳过缺失模块 |
@@ -1222,7 +1225,6 @@
 | 📦已归档 | [`d0-onlyoffice-migration`](_archive/04-infra-architecture/d0-onlyoffice-migration/requirements.md) ⧉cycle+platform | 10/10 | 需求：多 sheet 底稿非核心 Sheet 切换到 OnlyOffice 渲染 |
 | 📦已归档 | [`d4-dual-mode-formula-governance`](_archive/14-d4-bidirectional-writeback/d4-dual-mode-formula-governance/requirements.md) ⧉cycle+platform | 16/16 | D4 双模式公式治理与36底稿覆盖总纲 |
 | 📦已归档 | [`d6-contract-assets`](_archive/05-business-features/d6-contract-assets/requirements.md) ⧉platform | 85/85 | Requirements Document: D6 合同资产底稿专属HTML精美组件 |
-| 🟢活跃 | [`dashboard-consistency-gate-source`](dashboard-consistency-gate-source/requirements.md) | 7/7 | 需求：项目看板「数据一致性」改用一致性门禁结果 |
 | 📦已归档 | [`dev-tooling-modernization`](_archive/06-engineering-governance/dev-tooling-modernization/requirements.md) | 20/20 | Requirements: 开发工具链现代化（uv / Docling / gitleaks / SQLFluff / DSPy） |
 | 📦已归档 | [`display-format-single-source`](_archive/05-business-features/display-format-single-source/requirements.md) | 12/13 | 显示格式化单一真源（金额/时间/百分比）— Requirements |
 | 📦已归档 | [`endpoint-fuzz-and-tracing`](_archive/04-infra-architecture/endpoint-fuzz-and-tracing/requirements.md) | 16/17 | Requirements: 端点自动巡检 + 全链路追踪 + 检索降级增强 |
@@ -1265,8 +1267,6 @@
 | 📦已归档 | [`multi-standard-unification`](_archive/05-business-features/multi-standard-unification/requirements.md) ⧉platform | 26/26 | 需求文档：多准则状态统一（multi-standard-unification） |
 | 📦已归档 | [`multi-worker-readiness`](_archive/12-2026-06-23-batch/multi-worker-readiness/requirements.md) | 23/23 | Requirements Document |
 | 📦已归档 | [`n1-deferred-tax-assets`](_archive/05-business-features/n1-deferred-tax-assets/requirements.md) ⧉platform | 34/34 | Requirements Document: N1 递延所得税资产底稿专属HTML精美组件 |
-| 🟢活跃 | [`page-4xx-and-open-without-write`](page-4xx-and-open-without-write/requirements.md) ⧉writeback | 25/25 | 需求：底稿页面接口报错修复、打开底稿不写库 |
-| 🟢活跃 | [`page-load-recovery-overdue-new-window`](page-load-recovery-overdue-new-window/requirements.md) | 8/8 | 需求：页面加载失败自动恢复、逾期底稿口径与跳转、新窗口编辑底稿 |
 | 📦已归档 | [`partner-dashboard`](_archive/05-business-features/partner-dashboard/requirements.md) | 26/27 | Requirements Document — 合伙人仪表盘 (Partner Dashboard) |
 | 📦已归档 | [`pg-pooling-and-load-test`](_archive/04-infra-architecture/pg-pooling-and-load-test/requirements.md) | 11/13 | Requirements: PG 连接池化 + 6000 并发压测（PgBouncer + Locust） |
 | 📦已归档 | [`phase0-infrastructure`](_archive/01-phase-foundation/phase0-infrastructure/requirements.md) | 78/78 | 需求文档：第零阶段 — 技术基础设施 |
@@ -1328,7 +1328,6 @@
 | 📦已归档 | [`workpaper-guardrail-cleanup`](_archive/05-business-features/workpaper-guardrail-cleanup/design.md) ⧉platform | 22/22 | 设计文档：底稿模块防退化卡点治理 |
 | 📦已归档 | [`workpaper-h-fixed-assets-cycle`](_archive/02-workpaper-cycles/workpaper-h-fixed-assets-cycle/requirements.md) ⧉platform | 59/59 | H 固定资产循环底稿优化 — Requirements |
 | 📦已归档 | [`workpaper-i-intangible-assets-cycle`](_archive/02-workpaper-cycles/workpaper-i-intangible-assets-cycle/requirements.md) ⧉platform | 62/62 | I 无形资产循环底稿优化 — Requirements |
-| 🟢活跃 | [`workpaper-sync-manifest-guard-closure`](workpaper-sync-manifest-guard-closure/requirements.md) ⧉cycle+platform | 8/8 | 需求：工作底稿同步清册守卫收口 |
 | 📦已归档 | [`wp-frontend-ux-polish`](_archive/05-business-features/wp-frontend-ux-polish/requirements.md) ⧉cycle | 30/32 | 需求文档：底稿前端体验优化 |
 | 📦已归档 | [`wp-functional-actions`](_archive/05-business-features/wp-functional-actions/requirements.md) ⧉cycle | 33/33 | 需求文档：底稿功能行为联动（wp-functional-actions） |
 | 📦已归档 | [`wp-generation-pipeline`](_archive/05-business-features/wp-generation-pipeline/requirements.md) ⧉cycle | 37/37 | 需求文档 |
