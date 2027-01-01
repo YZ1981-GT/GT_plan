@@ -279,27 +279,50 @@ async def test_word_skip_empty_sections():
 # ---------------------------------------------------------------------------
 
 
+class _PackageDb:
+    """组合包替身：第一次 ``scalar_one_or_none`` 回项目，其余查询回空。
+
+    导出现在先查项目，再跑一致性门禁、附注和单位策略，查询次数不固定。
+    原先只给两次 ``execute`` 结果，门禁一查就 ``StopAsyncIteration``，整包被当成生成失败。
+    """
+
+    def __init__(self, project):
+        self._project = project
+        self._served_project = False
+
+    async def execute(self, stmt, params=None):  # noqa: ANN001, ARG002
+        project = None
+        if not self._served_project:
+            self._served_project = True
+            project = self._project
+
+        class _Scalars:
+            def all(self_inner):  # noqa: N805
+                return []
+
+        class _Result:
+            def scalar_one_or_none(self_inner):  # noqa: N805
+                return project
+
+            def first(self_inner):  # noqa: N805
+                return None
+
+            def all(self_inner):  # noqa: N805
+                return []
+
+            def scalars(self_inner):  # noqa: N805
+                return _Scalars()
+
+        return _Result()
+
+
 @pytest.mark.asyncio
 async def test_zip_contains_required_files():
     """Verify ZIP contains xlsx + docx + manifest.json."""
     from app.services.export_package_service import ExportPackageService
 
-    mock_db = AsyncMock(spec=AsyncSession)
-
-    # Mock project query
     project = FakeProject()
-    mock_project_result = MagicMock()
-    mock_project_result.scalar_one_or_none.return_value = project
-
-    # Mock notes query (empty) - will be called by NoteWordExporter
-    mock_notes_result = MagicMock()
-    mock_notes_result.scalars.return_value.all.return_value = []
-
-    # execute will be called multiple times: project lookup + notes lookup
-    mock_db.execute = AsyncMock(side_effect=[
-        mock_project_result,  # Project query in ExportPackageService
-        mock_notes_result,    # Notes query in NoteWordExporter
-    ])
+    mock_db = _PackageDb(project)
 
     # Patch the excel exporter's export method
     with patch("app.services.report_excel_exporter.ReportExcelExporter.export",
@@ -325,19 +348,8 @@ async def test_zip_manifest_structure():
     """Verify manifest.json has correct structure."""
     from app.services.export_package_service import ExportPackageService
 
-    mock_db = AsyncMock(spec=AsyncSession)
-
     project = FakeProject(name="测试项目", client_name="测试客户")
-    mock_project_result = MagicMock()
-    mock_project_result.scalar_one_or_none.return_value = project
-
-    mock_notes_result = MagicMock()
-    mock_notes_result.scalars.return_value.all.return_value = []
-
-    mock_db.execute = AsyncMock(side_effect=[
-        mock_project_result,
-        mock_notes_result,
-    ])
+    mock_db = _PackageDb(project)
 
     with patch("app.services.report_excel_exporter.ReportExcelExporter.export",
                new_callable=AsyncMock, return_value=BytesIO(b"fake xlsx")):
@@ -348,7 +360,8 @@ async def test_zip_manifest_structure():
         manifest_bytes = zf.read("manifest.json")
         manifest = json.loads(manifest_bytes)
 
-    assert manifest["version"] == "1.0"
+    # 1.1：manifest 增加 unit_policy 与每条文件的 classification / policy_digest（AC-22）
+    assert manifest["version"] == "1.1"
     assert manifest["year"] == 2025
     assert "files" in manifest
     assert "consistency_check" in manifest
