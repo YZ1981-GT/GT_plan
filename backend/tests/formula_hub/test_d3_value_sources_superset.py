@@ -20,7 +20,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
 from hypothesis import given, settings, strategies as st
 
 from app.services.formula_hub import d3_value_sources as cur
@@ -37,10 +36,10 @@ REF_SHA256 = "070764d2d24ef297c093877367231a6057c939fad508cdf5b415e09460074b1b"
 
 def _ref_text() -> str:
     """参考副本正文（去掉头部注释后），CRLF → LF 归一。"""
-    raw = Path(ref.__file__).read_bytes().decode("utf-8")
+    raw = Path(ref.__file__).read_bytes().decode("utf-8").replace("\r\n", "\n")
     marker = "# ---- 以下为原文 ----\n"
     body = raw.split(marker, 1)[1]
-    return body.replace("\r\n", "\n")
+    return body
 
 
 def test_ref_copy_matches_baseline_commit_bytes():

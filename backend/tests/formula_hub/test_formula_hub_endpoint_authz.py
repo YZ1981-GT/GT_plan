@@ -457,7 +457,7 @@ def _skip_without_pg():
     if not is_postgres_url(url):
         if pg_required():
             pytest.fail(f"GT_REQUIRE_PG=1 但 DATABASE_URL 不是 PostgreSQL：{redact(url)}", pytrace=False)
-        pytest.skip(f"鉴权测试需要 PostgreSQL（DATABASE_URL 未指向 PG）")
+        pytest.skip("鉴权测试需要 PostgreSQL（DATABASE_URL 未指向 PG）")
 
     # URL 是 PG 格式但库可能不存在——同步试连一下
     from sqlalchemy import create_engine, text

@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import uuid
 
-import pytest
 
 from app.services.formula_hub import checklist_h_sources as hs
 from app.services.formula_hub import h_cycle_registry as reg

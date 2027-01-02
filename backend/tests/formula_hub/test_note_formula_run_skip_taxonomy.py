@@ -16,10 +16,8 @@
 from __future__ import annotations
 
 import ast
-import re
 from pathlib import Path
 
-import pytest
 
 from app.services.note_formula_provenance import (
     _DESIGN_SKIPPED_REASONS,

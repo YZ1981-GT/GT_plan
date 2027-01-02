@@ -19,7 +19,6 @@
 """
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from typing import Any
 
@@ -30,7 +29,6 @@ from app.services.formula_hub.checklist_value_sources import (
     _amount_atom,
 )  # isort: skip —— 先主模块后伴生（checklist_aggregates 反向依赖主模块）
 from app.services.formula_hub.checklist_aggregates import (  # isort: skip
-    _field_label,
     _is_summary_row,
     _row_id,
     _row_label,
@@ -99,7 +97,7 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Reco
         out.append((wp_value_key(wp_id, SINGLE_ITEM, "_aggregate", "expected-provision-total"),
                     round(single_expected, ROUND_AMOUNT),
                     [_amount_atom("WP_ROW", "单项计提应计提合计", single_expected)],
-                    f"D6-8 单项计提 · 应计提 · 合计",
+                    "D6-8 单项计提 · 应计提 · 合计",
                     "Σ 各行应计提（审定账面余额 × 预期信用损失率）"))
     # ── D6-8 账龄组合行级（嵌套展开）+ 合计 ──
     group_expected = 0.0
@@ -120,7 +118,7 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]]) -> list[Reco
         out.append((wp_value_key(wp_id, GROUPS_ITEM, "_aggregate", "expected-provision-total"),
                     round(group_expected, ROUND_AMOUNT),
                     [_amount_atom("WP_ROW", "账龄组合应计提合计", group_expected)],
-                    f"D6-8 账龄组合 · 应计提 · 合计",
+                    "D6-8 账龄组合 · 应计提 · 合计",
                     "Σ 各组合各行应计提（审定账面余额 × 预期信用损失率）"))
     # ── D6-9 转回 / 核销合计（页面 reversalTotal / writeoffTotal） ──
     for item, field, label in (("D6-9-reversal-rows", "reversalAmount", "转回"),

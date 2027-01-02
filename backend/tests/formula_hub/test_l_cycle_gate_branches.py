@@ -24,7 +24,6 @@ from app.services.consistency_gate._l_checks import (
     L_CYCLE_BLOCKING_CHECK_IDS,
     SUBJECT_NAMES,
     _to_items,
-    build_l_cycle_check,
 )
 
 

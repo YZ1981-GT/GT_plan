@@ -27,7 +27,6 @@
 """
 from __future__ import annotations
 
-import json
 import logging
 import math
 import uuid
@@ -533,14 +532,12 @@ from app.services.formula_hub.checklist_aggregates import (  # noqa: E402 ——
     _aggregate_d7_voucher_summary,
     _d4_cutoff_date,
     _emit,
-    _field_label,
+    _field_label,  # noqa: F401 - runtime re-export for checklist_d1_sampling
     _is_summary_row,
     _row_id,
     _row_label,
     _row_records,
     _rows_of,
-    _scalar_mapping,
-    _scalar_of,
 )
 
 
@@ -557,7 +554,6 @@ def records(wp_id: Any, responses: Mapping[str, Mapping[str, Any]], wp_code: str
     """
     out: list[Record] = []
     for spec in SPECS.get(wp_code, ()):
-        row_id_cache: dict[str, str] = {}
         for row in _rows_of(responses, spec.item):
             if _is_summary_row(row):
                 continue

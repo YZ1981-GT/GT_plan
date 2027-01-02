@@ -11,7 +11,6 @@ from __future__ import annotations
 import importlib
 import uuid
 
-import pytest
 
 from app.services.formula_hub import checklist_g_details as src
 from app.services.formula_hub import g_cycle_registry as reg

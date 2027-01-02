@@ -8,7 +8,6 @@
 """
 from __future__ import annotations
 
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -70,7 +69,6 @@ class TestBindingCompletenessViaSkeleton:
 
 class TestWordingProblems:
     def test_realtime_english_reason_reported(self):
-        from app.services.formula_hub.formula_value_bindings import SubjectBindings
         problems = svc._sk.realtime_reason_problems({"XX-1.a": "use some calcEngine here"})
         assert problems, "英文标识符理由应被点名"
 

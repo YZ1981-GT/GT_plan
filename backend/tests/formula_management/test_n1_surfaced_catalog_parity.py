@@ -17,7 +17,10 @@ from pathlib import Path
 from app.services.formula_hub.n1_formula_instance import resolve_n1_sheet_code
 from app.services.formula_hub.n1_value_bindings import BINDINGS, SUBJECT_BINDINGS
 from tests.formula_management import meta_parity_skeleton as sk
-from tests.formula_management.subject_guard_suite import roster_keys
+
+from tests.formula_management.pins_mn import FORMULA_PIN_N1
+from tests.formula_management.subject_guard_registry import N1_NO_COMPUTATION
+from tests.formula_management.subject_guard_suite import roster_keys, SuiteData, standard_suite
 
 REPO = Path(__file__).resolve().parents[3]
 WP = REPO / "audit-platform/frontend/src/components/workpaper"
@@ -144,11 +147,6 @@ def test_no_value_source_records_means_no_bindings():
     if not keys:
         assert BINDINGS == ()
 
-# ── spec m-n-cycle-formula-second-tier-closure 波次 5.2/5.3：standard_suite 接线 ──────────
-# PIN 十五科共用 pins_mn.py（候选逐条人工读前端钉片段，全钉，覆盖率铁律 1.00）。
-from tests.formula_management.pins_mn import FORMULA_PIN_N1
-from tests.formula_management.subject_guard_registry import N1_NO_COMPUTATION
-from tests.formula_management.subject_guard_suite import SuiteData, standard_suite
 
 SUITE_CFG = sk.SubjectGuardConfig(
     subject="N1", workpaper_dir=WP, sheet_tab=SHEET_TAB, host=HOST,

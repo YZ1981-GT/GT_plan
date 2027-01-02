@@ -33,7 +33,6 @@ from typing import Any
 # 先经 checklist_value_sources 进入才能完成初始化（直接 import checklist_aggregates 会循环 ImportError）
 from app.services.formula_hub.checklist_value_sources import _SUMMARY_ROW_ID  # noqa: F401 确保初始化
 from app.services.formula_hub import d6_adjudication as m
-from app.services.formula_hub.checklist_aggregates import _rows_of
 from app.services.formula_push.js_compat import parse_num
 
 CHECK_TB_RECONCILIATION = "d6.tb_reconciliation"

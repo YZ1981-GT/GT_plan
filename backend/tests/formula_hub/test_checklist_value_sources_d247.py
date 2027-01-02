@@ -24,7 +24,6 @@ import uuid
 import pytest
 
 from app.services.formula_hub import checklist_value_sources as cvs  # noqa: E402
-from app.services.formula_hub.value_provenance import wp_value_key  # noqa: E402
 
 WP = uuid.UUID("00000000-0000-0000-0000-00000000c0de")
 SRC_DIR = pathlib.Path(__file__).resolve().parents[2] / "app" / "services" / "formula_hub"

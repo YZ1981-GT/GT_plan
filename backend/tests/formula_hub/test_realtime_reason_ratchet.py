@@ -15,7 +15,6 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import pytest
 
 # 让骨架模块可 import（tests/formula_management 不在包路径里）
 _BACKEND = Path(__file__).resolve().parents[2]

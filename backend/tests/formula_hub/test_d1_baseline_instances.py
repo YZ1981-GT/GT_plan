@@ -28,7 +28,6 @@ from app.models.base import Base
 from app.models.formula_value_models import FormulaValueProvenance, FormulaValueRun
 from app.routers.wp_surfaced_d1 import D1_NO_COMPUTATION_SHEETS, D1_SHARED_SHEETS
 from app.services.formula_hub import d1_adjustment_bringin as bringin
-from app.services.formula_hub import d1_disclosure_extract as dx
 from app.services.formula_hub import d1_formula_instance as fi
 from app.services.formula_hub import linkage_d1
 from app.services.formula_hub.d1_value_bindings import CHECK_BINDINGS, REALTIME

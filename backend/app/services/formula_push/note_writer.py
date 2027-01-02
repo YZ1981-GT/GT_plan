@@ -38,15 +38,15 @@ from app.services.formula_push.note_template_columns import fill_template_column
 from app.services.note_table_header_library import column_keys, movement_kind, parse_segment, period_side
 
 from app.services.formula_push.note_row_locator import (
-    _ADJUSTMENT_PREFIXES,
-    _contains_match,
-    _is_qualified,
-    _QUALIFIER_STARTS,
-    _SAME_ITEM_SUFFIXES,
-    find_row,
-    find_total_row,
+    _ADJUSTMENT_PREFIXES as _ADJUSTMENT_PREFIXES,
+    _contains_match as _contains_match,
+    _is_qualified as _is_qualified,
+    _QUALIFIER_STARTS as _QUALIFIER_STARTS,
+    _SAME_ITEM_SUFFIXES as _SAME_ITEM_SUFFIXES,
+    find_row as find_row,
+    find_total_row as find_total_row,
     row_label,
-    total_row_candidates,
+    total_row_candidates as total_row_candidates,
 )
 
 logger = logging.getLogger(__name__)
@@ -676,5 +676,5 @@ def has_obscured_data(table_data: dict, table_name: str) -> str | None:
                     if isinstance(vals, list):
                         for v in vals:
                             if v is not None and v != 0 and v != "" and v != "0":
-                                return f"_tables 含非空数值"
+                                return "_tables 含非空数值"
     return None

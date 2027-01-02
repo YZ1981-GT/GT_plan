@@ -4,7 +4,6 @@
 """
 from __future__ import annotations
 
-import pytest
 from app.services.formula_hub import d1_extra_checks as x
 
 

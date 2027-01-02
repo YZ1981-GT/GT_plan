@@ -205,9 +205,9 @@ def _cross_check_record(wp_id: Any, model: Mapping[str, Any]) -> Record | None:
     """B2：性质≠账龄差额 = 按性质合计期末审定 − 按账龄合计期末审定（同一 model；0 也写）。
     原子为两侧合计的值键；页面判定（>0.005 提示）在 ``useD3CrossSheet.natureAgingDiffWarning``。"""
     diff = round(model["nature"]["total"]["current"]["audited"] - model["aging"]["total"]["current"]["audited"], 2)
-    parts = [_atom("WP_ROW", f"D3-1 按性质合计 · 期末审定", round(model["nature"]["total"]["current"]["audited"], 2),
+    parts = [_atom("WP_ROW", "D3-1 按性质合计 · 期末审定", round(model["nature"]["total"]["current"]["audited"], 2),
                    _key(wp_id, "D3-adj", "nature-total", "current-aud")),
-             _atom("WP_ROW", f"D3-1 按账龄合计 · 期末审定", round(model["aging"]["total"]["current"]["audited"], 2),
+             _atom("WP_ROW", "D3-1 按账龄合计 · 期末审定", round(model["aging"]["total"]["current"]["audited"], 2),
                    _key(wp_id, "D3-adj", "aging-total", "current-aud"))]
     return (_key(wp_id, "D3-adj", "cross-check", "current-diff"), diff, parts,
             "D3-1 审定表 · 按性质合计 − 按账龄合计 · 期末审定",

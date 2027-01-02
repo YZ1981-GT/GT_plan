@@ -341,7 +341,7 @@ def test_mutation_no_computation_registers_computed_sheet_is_detected():
 
 def test_mutation_realtime_entries_removed_or_colliding_is_detected():
     """变异：REALTIME 删一条（完备性红）或把已绑定 id 放进 REALTIME（重叠红）。"""
-    from app.services.formula_hub.d3_value_bindings import BINDINGS, REALTIME
+    from app.services.formula_hub.d3_value_bindings import REALTIME
 
     meta = _meta()
     thin = {k: v for k, v in REALTIME.items() if k != "d3-4.top5"}

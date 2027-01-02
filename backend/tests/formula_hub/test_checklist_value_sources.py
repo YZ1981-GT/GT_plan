@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import pathlib
 import uuid
-from decimal import Decimal
 
 import pytest
 import pytest_asyncio

@@ -9,11 +9,9 @@ from __future__ import annotations
 
 import uuid
 
-import pytest
 
 from app.services.formula_hub import checklist_i_sources as src
 from app.services.formula_hub import i_cycle_registry as reg
-from app.services.formula_hub.formula_value_bindings import label_ref
 
 WP = uuid.UUID(int=9)
 

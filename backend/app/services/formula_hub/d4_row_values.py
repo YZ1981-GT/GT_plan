@@ -67,9 +67,7 @@
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Any
 
 from app.services.formula_hub.checklist_value_sources import (
@@ -80,7 +78,6 @@ from app.services.formula_hub.checklist_value_sources import (
     _atom,
 )
 from app.services.formula_push.js_compat import parse_num
-from app.services.formula_hub.value_provenance import wp_value_key
 
 __all__ = ["CUSTOMER_FIELDS_COUNT", "PRUNE_ITEMS", "records", "prune_items"]
 
@@ -180,7 +177,6 @@ def _batch_a(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
         prior_adj = parse_num(row.get("priorAdjustment"))
         prior_audited = prior_unadj + prior_adj
         label = _row_label(row, "product", rid)
-        head = f"D4-2 {label}"
         computed = [
             ("auditedWithAdj", _amount(audited), [
                 _amount_atom("WP_ROW", "本期未审合计(Σ1~12月)", period_total),
@@ -224,7 +220,6 @@ def _batch_a(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
                    else parse_num(row.get("currentUnadjusted")) + parse_num(row.get("currentAdjustment")))
         audited_values.append(audited)
         label = _row_label(row, "itemName", rid)
-        head = f"D4-3 {label}"
         # 上期审定 = priorUnadjusted + priorAdjustment（页面 StoredOtherRow 只存两段，priorAudited 是
         # auto 列不落库 ⇒ 同式重算；与 D4-2 行同口径）
         prior_audited = parse_num(row.get("priorUnadjusted")) + parse_num(row.get("priorAdjustment"))
@@ -261,7 +256,7 @@ def _batch_a(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
 
 def _batch_b(wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
     from app.services.formula_hub.checklist_aggregates import (
-        _emit, _row_id, _row_label, _rows_of, _scalar_mapping)
+        _emit, _row_id, _scalar_mapping)
 
     """D4-7 / 8 / 9 / 10 / 33 分析表派生值。"""
     out: list[Record] = []

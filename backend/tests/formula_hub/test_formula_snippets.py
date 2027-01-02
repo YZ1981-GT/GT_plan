@@ -11,10 +11,8 @@ from typing import AsyncIterator
 
 import pytest
 import pytest_asyncio
-import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.models.base import Base
 from app.models.formula_snippet_models import FormulaSnippetRow
 from app.services import formula_snippets as svc
 

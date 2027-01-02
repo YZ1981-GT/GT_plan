@@ -26,8 +26,6 @@ from __future__ import annotations
 import ast
 import dataclasses
 import json
-import uuid
-from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -38,7 +36,6 @@ from app.services.formula_hub import d3_value_bindings as vb
 from app.services.formula_hub import d3_value_sources as dvs
 from app.services.formula_hub import formula_instance as gi
 from app.services.formula_hub import formula_subjects as fs
-from app.services.formula_hub.formula_meta import meta_index
 from app.services.formula_hub.formula_value_bindings import AGGREGATE_ROW, EACH_ROW
 from tests.formula_hub.test_d1_value_bindings import missing_meta_ids, part_out_of_range
 

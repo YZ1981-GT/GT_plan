@@ -11,7 +11,6 @@ import json
 import pytest
 
 from app.services.formula_hub import checklist_value_sources as cvs
-from app.services.formula_hub.checklist_aggregates import ROW_RULE  # noqa: I001 —— 先主模块后伴生
 from app.services.formula_hub import f_cycle_registry as reg
 from app.services.formula_hub.checklist_f5_sources import (
     compute_f5_adjudication,

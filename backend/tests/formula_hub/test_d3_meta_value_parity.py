@@ -103,7 +103,6 @@ def test_empty_rows_case_produces_no_detail_records():
 
 def _mutated_recalc(field, fn):
     """把 ``d3_value_sources._recalc_totals_records`` 换成对指定字段改口径的副本。"""
-    import app.services.formula_hub.d3_value_sources as mod
     from app.services.formula_hub import d3_adjudication as m
     from app.services.formula_hub.d3_detail_seed import recalc_row
 
@@ -164,7 +163,6 @@ def _mutation_o_from_prior_audited(case):
     orig = mod._recalc_totals_records
 
     def patched(wp_id, raw_rows):
-        from app.services.formula_hub import d3_adjudication as m
         from app.services.formula_push.js_compat import parse_num
         out = orig(wp_id, raw_rows)
         # 篡改 O：用 H（期初审定）起算重算 O 合计
@@ -213,7 +211,6 @@ _MUTATION_FNS = {
 @pytest.mark.parametrize("name", list(_MUTATION_FNS))
 def test_mutation_is_detected(name):
     """变异实现必须在对拍里至少一个用例上被打红（值不等或键集合变化）。"""
-    from app.services.formula_hub import d3_adjudication as m
     fn = _MUTATION_FNS[name]
     caught = False
     for case in CASES:

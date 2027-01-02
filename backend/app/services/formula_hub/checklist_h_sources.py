@@ -22,21 +22,19 @@ H2~H10 无审定表行同步（H1 走 ``wp_table_linkage`` 路径 A、H7 前端�
 """
 from __future__ import annotations
 
-import json
 import logging
 import math
 from collections.abc import Mapping
 from typing import Any
 
 # 🔴 导入顺序：先主模块、后伴生模块（理由见 checklist_f2_sources 文件头），不要重排
-from app.services.formula_hub.checklist_value_sources import ROUND_AMOUNT, _amount_atom  # isort: skip
+from app.services.formula_hub.checklist_value_sources import _amount_atom  # isort: skip
 from app.services.formula_hub.checklist_aggregates import (  # isort: skip
     _emit,
     _is_summary_row,
     _row_id,
     _row_label,
     _rows_of,
-    _scalar_of,
 )
 from app.services.formula_hub.f_cycle_common import js_round2 as _r
 from app.services.formula_hub.value_provenance import wp_value_key
