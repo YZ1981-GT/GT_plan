@@ -113,6 +113,30 @@ async def export_xlsx(
             },
         )
 
+    # ─── Step 2.6: 正式底稿须校验当前内容版本证据 ─────────────────────────
+    # 旧底稿没有 immutable content version 时保持既有导出兼容；只要已有 current
+    # pointer，policy / representation / artifact 任一失配都不得产出正式交付件。
+    if working_paper.current_content_version_id is not None:
+        from app.services.workpaper_sync.export_evidence import (
+            WorkpaperExportEvidenceError,
+            resolve_current_content_export_evidence,
+        )
+
+        try:
+            await resolve_current_content_export_evidence(
+                db,
+                project_id=working_paper.project_id,
+                wp_id=working_paper.id,
+            )
+        except WorkpaperExportEvidenceError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "error": "workpaper_content_evidence_invalid",
+                    "message": f"当前内容版本证据无效：{exc}",
+                },
+            )
+
     # ─── Step 3: 加载 render schema ──────────────────────────────────────
     try:
         schema = _schema_service.load_schema(wp_code=wp_code)

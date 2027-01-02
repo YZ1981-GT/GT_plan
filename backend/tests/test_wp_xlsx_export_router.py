@@ -44,6 +44,7 @@ def mock_working_paper():
     wp.id = uuid.uuid4()
     wp.project_id = uuid.uuid4()
     wp.wp_index_id = uuid.uuid4()
+    wp.current_content_version_id = None
     wp.is_deleted = False
     wp.parsed_data = {
         "html_data": {
@@ -136,6 +137,104 @@ class TestExportXlsxEndpoint:
             )
         assert exc_info.value.status_code == 404
         assert "索引" in exc_info.value.detail
+
+    @pytest.mark.asyncio
+    async def test_current_content_evidence_is_validated_before_rendering(
+        self, mock_user, mock_working_paper, mock_wp_index, mock_project
+    ):
+        """有 current version 的正式导出先校验证据，再调用 XLSX 渲染服务。"""
+        from app.routers.wp_xlsx_export import export_xlsx
+
+        mock_working_paper.current_content_version_id = uuid.uuid4()
+        mock_db = AsyncMock()
+        call_count = [0]
+
+        def mock_execute_side_effect(*_args, **_kwargs):
+            call_count[0] += 1
+            result = MagicMock()
+            scalars = MagicMock()
+            scalars.first.return_value = (
+                mock_working_paper if call_count[0] == 1
+                else mock_wp_index if call_count[0] == 2
+                else mock_project
+            )
+            result.scalars.return_value = scalars
+            return result
+
+        mock_db.execute = AsyncMock(side_effect=mock_execute_side_effect)
+        fake_xlsx = BytesIO(b"PK\x03\x04evidence-gated")
+        evidence = MagicMock()
+        with patch(
+            "app.services.custom_workpaper_context.resolve_is_custom",
+            new=AsyncMock(return_value=False),
+        ), patch(
+            "app.services.workpaper_sync.export_evidence.resolve_current_content_export_evidence",
+            new=AsyncMock(return_value=evidence),
+        ) as resolve_evidence, patch(
+            "app.routers.wp_xlsx_export._schema_service.load_schema",
+            return_value={"wp_code": "D2A", "sheets": {"TestSheet": {}}},
+        ), patch(
+            "app.routers.wp_xlsx_export.export_workpaper_xlsx",
+            new=AsyncMock(return_value=fake_xlsx),
+        ) as render_xlsx:
+            await export_xlsx(
+                wp_id=mock_working_paper.id,
+                db=mock_db,
+                current_user=mock_user,
+            )
+
+        resolve_evidence.assert_awaited_once_with(
+            mock_db,
+            project_id=mock_working_paper.project_id,
+            wp_id=mock_working_paper.id,
+        )
+        render_xlsx.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_invalid_current_content_evidence_blocks_rendering(
+        self, mock_user, mock_working_paper, mock_wp_index
+    ):
+        """current version 证据无效时返回 422，且不得生成 XLSX。"""
+        from fastapi import HTTPException
+        from app.routers.wp_xlsx_export import export_xlsx
+        from app.services.workpaper_sync.export_evidence import WorkpaperExportEvidenceError
+
+        mock_working_paper.current_content_version_id = uuid.uuid4()
+        mock_db = AsyncMock()
+        call_count = [0]
+
+        def mock_execute_side_effect(*_args, **_kwargs):
+            call_count[0] += 1
+            result = MagicMock()
+            scalars = MagicMock()
+            scalars.first.return_value = (
+                mock_working_paper if call_count[0] == 1 else mock_wp_index
+            )
+            result.scalars.return_value = scalars
+            return result
+
+        mock_db.execute = AsyncMock(side_effect=mock_execute_side_effect)
+        with patch(
+            "app.services.custom_workpaper_context.resolve_is_custom",
+            new=AsyncMock(return_value=False),
+        ), patch(
+            "app.services.workpaper_sync.export_evidence.resolve_current_content_export_evidence",
+            new=AsyncMock(side_effect=WorkpaperExportEvidenceError("artifact 未发布")),
+        ), patch(
+            "app.routers.wp_xlsx_export.export_workpaper_xlsx",
+            new_callable=AsyncMock,
+        ) as render_xlsx:
+            with pytest.raises(HTTPException) as exc_info:
+                await export_xlsx(
+                    wp_id=mock_working_paper.id,
+                    db=mock_db,
+                    current_user=mock_user,
+                )
+
+        assert exc_info.value.status_code == 422
+        assert exc_info.value.detail["error"] == "workpaper_content_evidence_invalid"
+        assert "artifact 未发布" in exc_info.value.detail["message"]
+        render_xlsx.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_500_when_schema_not_found(
@@ -342,7 +441,6 @@ class TestExportXlsxEndpoint:
         self, mock_user, mock_working_paper, mock_wp_index, mock_project
     ):
         """Filename includes wp_code and first sheet name (URL-encoded)."""
-        from fastapi.responses import StreamingResponse
         from app.routers.wp_xlsx_export import export_xlsx
 
         mock_db = AsyncMock()

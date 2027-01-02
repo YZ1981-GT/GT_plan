@@ -93,6 +93,37 @@ def _template_root() -> Path:
     return (BACKEND_ROOT / "wp_templates").resolve()
 
 
+def _content_evidence_payload(evidence) -> dict[str, Any]:
+    """归档条目要的证据键。没有当前内容版本时调用方传空字典。"""
+    return {
+        "content_version_id": str(evidence.content_version_id),
+        "representation_id": None if evidence.representation_id is None else str(evidence.representation_id),
+        "artifact_id": None if evidence.artifact_id is None else str(evidence.artifact_id),
+        "artifact_sha256": evidence.artifact_sha256,
+        "classification": evidence.export_surface_class,
+        "policy_digest": evidence.unit_policy_digest,
+        "policy_snapshot": evidence.unit_policy_snapshot,
+        "source_storage_unit": evidence.source_storage_unit,
+    }
+
+
+async def _workpaper_file_evidence(
+    db: AsyncSession, project_id: UUID, wp_id: UUID,
+) -> tuple[dict[str, Any], str | None]:
+    """有文件的底稿再核内容版本。没有当前版本保持旧口径；证据不完整则不能当 OK。"""
+    from app.services.workpaper_sync import export_evidence
+
+    try:
+        resolved = await export_evidence.resolve_current_content_export_evidence(
+            db, project_id=project_id, wp_id=wp_id,
+        )
+    except export_evidence.WorkpaperExportEvidenceError as exc:
+        return {}, f"证据无效：{exc}"
+    if resolved is None:
+        return {}, None
+    return _content_evidence_payload(resolved), None
+
+
 def _paperless_doc_id(att) -> int | None:
     if att.paperless_document_id is not None:
         return int(att.paperless_document_id)
@@ -122,8 +153,14 @@ async def _workpaper_entries(db: AsyncSession, project_id: UUID, names: _ArcName
             if res.path.resolve().is_relative_to(templates):
                 out.append(InventoryEntry(**base, arcname="", status=SKIPPED, reason="未生成底稿文件（指向模板库），仅收数据快照"))
                 continue
+            evidence, blocked = await _workpaper_file_evidence(db, project_id, wp_id)
+            if blocked is not None:
+                out.append(InventoryEntry(**base, arcname="", status=MISSING, reason=blocked, evidence={}))
+                continue
             arcname = names.take("10-底稿", safe_name(label), res.path.suffix.lower())
-            out.append(InventoryEntry(**base, arcname=arcname, status=OK, local_path=res.path))
+            out.append(InventoryEntry(
+                **base, arcname=arcname, status=OK, local_path=res.path, evidence=evidence,
+            ))
         elif res.verdict == "empty":
             out.append(InventoryEntry(**base, arcname="", status=SKIPPED, reason="未生成底稿文件，仅收数据快照"))
         else:
