@@ -78,7 +78,7 @@ FORMULA_PIN: dict[str, list[tuple[str, str, str | tuple[str, str] | None]]] = {
     'g4-1.amortized-cost': [('对应原值审定 − 减值审定', 'return parseNum(bookBalanceSubtotal) - parseNum(impairment)', None)],
     'g4-1.audited': [('未审数 + 账项调整', 'return parseNum(unadj) + parseNum(adj)', None)],
     'g4-1.change-rate': [('(期末审定 − 期初审定) ÷ 期初审定', 'return (parseNum(current) - p) / p', None)],
-    'g4-1.fetch-trial-balance': [('净值(摊余成本)审定合计 − 试算平衡表数(1501)', '() => amortizedCostRow.value?.closingAudited,', None)],
+    'g4-1.fetch-trial-balance': [('净值(摊余成本)审定合计 − 试算平衡表数(1501)', 'return netClosingAudited - tbAmount', None)],
     'g4-1.section-net': [('小计 − 减:一年内到期部分', '() => amortizedCostRow.value?.closingAudited,', None)],
     'g4-1.sum-leaves': [('Σ section 内单项+组合叶子', 'const leafRows = keys.map((k) => {', None)],
     'g4-10.adjusted-balance': [('⑦=①+⑤；⑧=③+⑥；⑨=⑦−⑧', 'return round2(parseNum(origBalance) + parseNum(balanceAdj))', None)],

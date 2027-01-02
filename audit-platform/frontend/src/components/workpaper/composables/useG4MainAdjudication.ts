@@ -191,6 +191,19 @@ export interface UseG4MainAdjudicationOptions {
   tbStandardCodes?: Ref<{ gross?: string[]; provision?: string[] } | null>
 }
 
+/**
+ * @formula 净值(摊余成本)审定合计 − 试算平衡表数(1501)
+ * @name 试算平衡表数核对
+ * @category logic_check
+ * @sheet G4-1
+ * @id g4-1.fetch-trial-balance
+ * @order 70
+ * @source 审定表合计行差异 = 账面净值 − 试算平衡表数
+ */
+function trialBalanceVariance(netClosingAudited: number, tbAmount: number): number {
+  return netClosingAudited - tbAmount
+}
+
 export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
   const _auditYearRef = useWorkpaperAuditYear()
 
@@ -455,7 +468,7 @@ export function useG4MainAdjudication(options: UseG4MainAdjudicationOptions) {
       if (def.rowKey === 'footer-variance') {
         const net = out.find((r) => r.rowKey === 'net__net')
         const tb = trialBalanceAmount.value
-        const closingAudited = (net?.closingAudited ?? 0) - tb
+        const closingAudited = trialBalanceVariance(net?.closingAudited ?? 0, tb)
         out.push(
           withDerived({
             rowKey: def.rowKey,

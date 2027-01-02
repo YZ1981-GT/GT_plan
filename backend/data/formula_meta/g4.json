@@ -106,10 +106,10 @@
       "name": "试算平衡表数核对",
       "formula": "净值(摊余成本)审定合计 − 试算平衡表数(1501)",
       "category": "logic_check",
-      "source": "审定表合计行差异 = 账面净值 − 试算平衡表 1501（fetchTrialBalance）",
+      "source": "审定表合计行差异 = 账面净值 − 试算平衡表数",
       "template_ref": null,
       "expand": null,
-      "symbol": "fetchTrialBalance",
+      "symbol": "trialBalanceVariance",
       "owner": "useG4MainAdjudication",
       "file": "audit-platform/frontend/src/components/workpaper/composables/useG4MainAdjudication.ts"
     },
