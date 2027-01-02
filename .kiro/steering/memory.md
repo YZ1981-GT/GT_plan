@@ -42,7 +42,7 @@ inclusion: always
 - 凭证文字不够时先走 backend/app/services/gt_notes_ocr.py：RapidOCR，仍空再 Paddle，不调 MinerU（9978 没起来会空等约 180 秒）。开关 GT_NOTES_OCR_ENABLED。三份样张结果已记在本节，探针目录已删：银行对账单、网银余额截图、账户清单。发票、记账凭证、出入库单还没有，准确率、匹配率和并发没测。
 - 知识库按标题切块（knowledge_chunking.chunk_document）。500 字硬切只给非知识文档。词法每篇最多 2 块，同义词在 backend/data/kb_synonyms.json。无项目对话必须用 host_type=global_knowledge。共享库未删文档 indexed 472、failed 0。索引复用看块正文加模型签名（knowledge_index_reuse.py），不是 chunk_index。
 - CHECK_BINDINGS 的值是勾稽 id，例如 d1.provision_gap。换成 RT_CALC / RT_CHECK / RT_FETCH 后，勾稽会全部变成未刷新。这批改动已还原，没有入库。
-- 公式约 82 科、2536 条，大约 86% 是 REALTIME，后端不算。不要批量改成 Binding。门禁默认 observe，未执行不拦截。
+- 公式约 82 科、2536 条，大约 86% 是 REALTIME，后端不算。不要批量改成 Binding。门禁默认 observe，未执行不拦截。显式可解析的 0（含 M/N checklist_mn_sources）记成 0.00；空白和脏数据不记、不折成 0。空行全 0、除零不产比率不动。旧底稿要保存或统一刷新后才补记。
 - 序时账里账簿类型=主账簿曾被模糊匹配成凭证类型，已修并回填（v1.0.743）。去重只处理带序号的序时账行，辅助明细账不去重。
 - /wp-index 的 id 是索引 id，底稿 id 是 wp_id。两者在真实项目里从不相同。
 - SyncSession 不能做同步查询，驱动仍是 asyncpg。要同步 IO 就用去掉 +asyncpg 的独立引擎。

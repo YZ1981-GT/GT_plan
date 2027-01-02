@@ -294,8 +294,7 @@ _OTHER_RESPONSES = _resp(**{
     "L5-1-tb-amount": "0",
     "L6-L6-1-total-audited": "0",
     "L8-1-tb-amount": "1328.48",
-    # ── M/N 循环审定锚点标量（spec m-n-cycle-formula-second-tier-closure 波次 2，checklist_mn_sources）──
-    # 写入方 0 值不记（design §2.3）⇒ 全 0 科（M1/M3/M7/M8/M10）夹具给非 0 样例保 FIELD_NAMES 覆盖；
+    # ── M/N 循环审定锚点标量（checklist_mn_sources）。显式 0 也记；夹具用非 0 只为覆盖中文名。
     # N3 走 conclusion 列（_N3_RESPONSES，_resp 只会写 remark）
     "M1-1-tb-amount": "150000",
     "M2-1-tb-amount": "150000000",
@@ -388,8 +387,7 @@ def test_fixture_covers_every_checklist_code_and_writer():
     prefixes = {code: [i for i in items if i.startswith(f"{code}-")] for code in CHECKLIST_CODES if code not in ("D3", "I5", "L7")}
     # L7 豁免理由：无现行推送规则 L7.tb_amount，L7-1-tb-amount 是历史存量不登记（KEYS_FINAL 1.1），
     # 注册表登记 L7 但 _SCALARS 无条目（空产出合法，照 I5）
-    # M/N 十五科夹具全有非 0 产出（写入方 0 值不记 ⇒ 全 0 科夹具给非 0 样例；N3 走 conclusion 列
-    # ⇒ _N3_RESPONSES），不再需要豁免组
+    # M/N 十五科夹具都有产出（N3 走 conclusion 列 ⇒ _N3_RESPONSES），不再需要豁免组
     assert [code for code, hit in prefixes.items() if not hit] == [], "有科目的检查表一条记录都没产出"
     assert set(vfn.FIELD_NAMES) <= items, f"中文名表的条目没被夹具覆盖：{sorted(set(vfn.FIELD_NAMES) - items)}"
     writers = {_item_field(r[0])[0] for r in writer_records()}

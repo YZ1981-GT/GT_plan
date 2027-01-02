@@ -146,7 +146,7 @@ _VALUE_FIELDS = ("current_value", "current_values", "value_summary", "check_stat
 REALTIME_HINT_TEXT = "页面计算"
 NO_RECORD_HINT = {
     "text": "无记录",
-    "title": "这张底稿还没有这条值的记录：对应表还没有填数，或填数后还没有在公式管理里统一刷新",
+    "title": "这条绑定还没有数。空白不会写成 0；表里写出的 0 会显示为 0.00。这里是对应格仍空白，或填了数还没有统一刷新",
 }
 
 

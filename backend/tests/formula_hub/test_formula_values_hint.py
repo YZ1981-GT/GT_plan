@@ -42,10 +42,16 @@ def test_realtime_reason_becomes_page_hint(tiny):
     assert _hint("x.page") == {"text": "页面计算", "title": "后端不记录这条值：只在页面算"}
 
 
-def test_bound_without_record_is_no_record(tiny):
+def test_recorded_zero_is_a_value_not_page_calc(tiny):
+    """绑定键上的显式 0 是计算值，不再盖「页面计算」或「无记录」。没有这条键才是无记录。"""
+    key = f"wp:{WP}:X-rows:_aggregate:total"
+    entry = fv.attach_values({}, "X", "x.single", WP, None, {key: 0.0})
+    assert entry["current_value"] == 0.0
+    assert "value_hint" not in fv.attach_hint(entry, "X", "x.single", WP, None)
     assert _hint("x.single") == fv.NO_RECORD_HINT
     assert _hint("x.rows") == fv.NO_RECORD_HINT
     assert _hint("x.tpl", instance_key="bank") == fv.NO_RECORD_HINT
+    assert "0.00" in fv.NO_RECORD_HINT["title"]
 
 
 @pytest.mark.parametrize("field", ["current_value", "current_values", "value_summary", "check_status"])

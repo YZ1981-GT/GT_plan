@@ -5,13 +5,13 @@ M1~M10 / N1~N5 与 I/H/L 循环同型：**不做审定表行同步**（行清单
 ``wp:{wp_id}:{item}:_aggregate:{field}``，形态同 :mod:`checklist_l_sources`），供公式管理
 「数据链路 / 值来源」回答 ``M{c}-1-tb-amount`` / M6 审定合计等键从哪来。
 
-裁决依据 ``tmp_mn_formula_review/KEYS_FINAL.md``（2026-12-18 现扫）：
-* 只记 remark 为**可解析数值**的键（``read_number`` 判定，空白 / 脏数据不记——宁缺勿造）；
-* 全 0 科（M1/M3/M7/M8/M10）的 ``tb-amount`` **登记但 0 值不记**（design §2.3：0 与未录入
-  页面语义相同；这些键是推送规则写入的 TB 快照，0 即「TB 无此科目」信号，记了无信息量）；
-* M5 三个小计/合计键不记（唯一样本 = 0，等真实项目刷新出现非 0 再补记）；
-* N3 ``N3-1-end-balance-total`` 在 **conclusion 列**（N3Binding storage_field），读取列与
-  其他科不同；0 值同样不记；
+裁决依据 ``tmp_mn_formula_review/KEYS_FINAL.md``（2026-12-18 现扫），零值口径 2027-01-02 改：
+* 只记读取列里 ``read_number`` 能解析的有限数。空白、脏数据不记，也不折成 0；
+* 显式 ``"0"`` / ``"0.00"`` 记成 0.0（与 L/I/J/K 同口径）。全 0 科的 ``tb-amount`` 仍登记。
+  旧口径把 0 当成未录入丢掉，公式中心就显示「无记录」，审定结果是 0 时公式不生效；
+* M5 三个小计/合计键仍不进 ``_SCALARS``：没有同口径公式绑定，不因样本曾经是 0 而补登记；
+* N3 ``N3-1-end-balance-total`` 在 **conclusion 列**（N3Binding storage_field）。conclusion
+  里的显式 0 照记，空白不记；
 * 行清单 / entries / disclosure JSON（``N*-entries``、``M6-2-row-*-data``、``N4-1-rows``、
   ``N1-disclosure-*``）整类不记（H7 先例；``N4-1-rows`` 的勾稽消费在波次 3 直接读 responses
   原键，与值来源记录是两条独立通道）。
@@ -60,8 +60,8 @@ _SCALARS: dict[str, tuple[tuple[str, str, str, str], ...]] = {
         ("M6-M6-2-retained-end", "value", "M6-2 结转后期末", "remark"),
     ),
     "M7": (("M7-1-tb-amount", "value", "M7-1 试算表4301期末余额", "remark"),),
-    # M8 一般风险准备无标准科目（note_direct _NO_ACCOUNT_REASONS），推送规则不存在 ⇒ 条目恒空，
-    # 登记仅为 prune 覆盖历史存量（若曾有写入）
+    # M8 一般风险准备无标准科目（无推送规则）。空白不记；写出的有限数（含 0）仍透传。
+    # 登记同时供 prune 清历史存量。
     "M8": (("M8-1-tb-amount", "value", "M8-1 试算表期末余额", "remark"),),
     "M9": (("M9-1-tb-amount", "value", "M9-1 试算表4003期末余额", "remark"),),
     "M10": (("M10-1-tb-amount", "value", "M10-1 试算表4401期末余额", "remark"),),
@@ -75,11 +75,10 @@ _SCALARS: dict[str, tuple[tuple[str, str, str, str], ...]] = {
 
 
 def records(code: str, wp_id: Any, responses: Mapping[str, Any]) -> list[Record]:
-    """组一张 M/N 底稿的值来源记录；没有数据 ⇒ []。纯标量透传（无行清单重算，KEYS_FINAL 终裁）。
+    """组一张 M/N 底稿的值来源记录；没有可解析的数 ⇒ []。纯标量透传（无行清单重算）。
 
-    🔴 0 值不记（design §2.3 / KEYS_FINAL）：parse 出的值恰为 0 ⇒ 跳过。理由：M/N 系锚点键的
-    0 全部来自「TB 无此科目或科目无余额」的推送快照与未审录入，与「未录入」无区分度，
-    记 0 会让公式中心显示无信息量的「值为 0」条目（D1 current_value=0 口径分歧同源教训）。
+    ``_scalar_text`` 已丢掉空白和非数，这里只再丢掉非有限数。显式 0 是审定结果，必须记，
+    公式中心才显示 0.00，而不是「无记录」。
     """
     out: list[Record] = []
     for item, field, label, column in _SCALARS.get(code, ()):
@@ -87,7 +86,7 @@ def records(code: str, wp_id: Any, responses: Mapping[str, Any]) -> list[Record]
         if text is None:
             continue
         value = parse_num(text)
-        if not math.isfinite(value) or value == 0:
+        if not math.isfinite(value):
             continue
         key = wp_value_key(wp_id, item, "_aggregate", field)
         out.append((key, _r(value), [_amount_atom("WP_ROW", "已存审定锚点值", value)],

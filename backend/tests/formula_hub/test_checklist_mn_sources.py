@@ -1,8 +1,8 @@
 """M/N 循环审定表值来源守卫（spec m-n-cycle-formula-second-tier-closure 波次 2，任务 2.5）。
 
 判据：标量透传记录器逐科产出键集断言（带真库形态的 responses 样例，形态同 I/L 系守卫）+
-宁缺勿造（空白 / 非数值 / 0 值不记——M/N 系专属裁决，design §2.3）+ N3 读 conclusion 列 +
-变异反证（改三态判据 / 删科必红）。口径裁决见 ``tmp_mn_formula_review/KEYS_FINAL.md``。
+宁缺勿造（空白 / 非数值不记、不折成 0；显式 ``"0"`` 记成 0.0）+ N3 读 conclusion 列 +
+变异反证（再写回零值跳过 / 删科必红）。
 """
 from __future__ import annotations
 
@@ -72,22 +72,26 @@ def test_m6_negative_pl_row_recorded():
     assert _keys("M6", responses) == {"M6-1-m6-adj-tb-pl-audited:_aggregate:value": -1900000.0}
 
 
-def test_zero_not_recorded():
-    """0 值不记（design §2.3 / KEYS_FINAL）：M1 全 0、N5 全 0、M6 负数照常记。"""
-    assert src.records("M1", WP, RESPONSES) == []
-    assert src.records("N5", WP, RESPONSES) == []
-    # 负数是合法审定值（N2 应交税费借方余额形态），必须记
+def test_explicit_zero_recorded_blank_not_invented():
+    """显式 "0" 记成 0.0（M1、N5）。空白、脏文本、空表不记，也不写成 0。负数照常记。"""
+    assert _keys("M1") == {"M1-1-tb-amount:_aggregate:value": 0.0}
+    assert _keys("N5") == {"N5-1-tb-amount:_aggregate:value": 0.0}
     assert _keys("N2") == {"N2-1-tb-amount:_aggregate:value": -1240034.29}
+    assert src.records("M1", WP, _resp(**{"M1-1-tb-amount": ""})) == []
+    assert src.records("M1", WP, _resp(**{"M1-1-tb-amount": "not-a-number"})) == []
+    assert src.records("M1", WP, {}) == []
 
 
 def test_n3_reads_conclusion_column():
-    """N3 走 conclusion 列（N3Binding storage_field）：remark 有值也不读，conclusion 为 0 不记。"""
+    """N3 走 conclusion 列（N3Binding storage_field）：remark 有值也不读。conclusion 的显式 0 照记，空白不记。"""
     responses = {
         "N3-1-end-balance-total": {"remark": "999999", "conclusion": "233512.19"},
     }
     assert _keys("N3", responses) == {"N3-1-end-balance-total:_aggregate:value": 233512.19}
-    zero = {"N3-1-end-balance-total": {"remark": None, "conclusion": "0"}}
-    assert src.records("N3", WP, zero) == []
+    zero = {"N3-1-end-balance-total": {"remark": "999999", "conclusion": "0"}}
+    assert _keys("N3", zero) == {"N3-1-end-balance-total:_aggregate:value": 0.0}
+    blank = {"N3-1-end-balance-total": {"remark": "999999", "conclusion": "  "}}
+    assert src.records("N3", WP, blank) == []
 
 
 def test_blank_dirty_and_non_mapping_skipped():
@@ -115,15 +119,13 @@ def test_registry_dispatch_and_prune():
     assert reg.prune_items_for("N3") == ["N3-1-end-balance-total"]
 
 
-def test_m8_registered_with_prune_only():
-    """M8 无标准科目（无推送规则）：_SCALARS 登记条目仅供 prune 覆盖历史存量；真库值全 0 恒不产出。
-
-    与 I5（_SCALARS 无条目）不同：M8-1-tb-amount 若有历史非 0 存量仍会被记录器透传（宁缺勿造只
-    拦 0 / 脏值），注册与登记都不删（KEYS_FINAL M8 特例）。
-    """
+def test_m8_registered_records_explicit_number_including_zero():
+    """M8 无标准科目（无推送规则）：登记供 prune。空白不记；写出的有限数（含 0）仍透传。"""
     assert "M8" in reg.MN_CYCLE_MODULES
     assert src.prune_items("M8") == ["M8-1-tb-amount"]
-    assert src.records("M8", WP, _resp(**{"M8-1-tb-amount": "0"})) == []
+    assert _keys("M8", _resp(**{"M8-1-tb-amount": "0"})) == {
+        "M8-1-tb-amount:_aggregate:value": 0.0}
+    assert src.records("M8", WP, _resp(**{"M8-1-tb-amount": ""})) == []
     assert _keys("M8", _resp(**{"M8-1-tb-amount": "123"})) == {
         "M8-1-tb-amount:_aggregate:value": 123.0}
 
@@ -132,14 +134,16 @@ def test_fifteen_subjects_registered():
     assert set(reg.mn_codes()) == {f"M{i}" for i in range(1, 11)} | {f"N{i}" for i in range(1, 6)}
 
 
-def test_mutation_zero_gate_is_detected():
-    """变异：删掉「0 值不记」判据（records 里的 value == 0 分支）⇒ M1 的 0 会被记出来，用例打红。"""
+def test_mutation_zero_skip_is_detected():
+    """变异：再写回「value == 0 就跳过」⇒ 显式 "0" / "0.00" 不再产出，本用例打红。"""
     import inspect
 
     body = inspect.getsource(src.records)
-    assert "value == 0" in body, "零值门被删 ⇒ 本守卫失去打红能力（同步修 records）"
-    responses = _resp(**{"M1-1-tb-amount": "0"})
-    assert src.records("M1", WP, responses) == []
+    assert "value == 0" not in body, "零值跳过被加回 ⇒ 显式 0 不会进公式中心"
+    assert _keys("M1", _resp(**{"M1-1-tb-amount": "0"})) == {
+        "M1-1-tb-amount:_aggregate:value": 0.0}
+    assert _keys("M1", _resp(**{"M1-1-tb-amount": "0.00"})) == {
+        "M1-1-tb-amount:_aggregate:value": 0.0}
 
 
 def test_mutation_column_swap_detected():

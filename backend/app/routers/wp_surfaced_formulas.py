@@ -93,23 +93,4 @@ try:
 except Exception:  # noqa: BLE001
     pass
 
-try:
-    from app.routers.wp_surfaced_i import CATALOG as _I_CATALOG
-
-    _merge(_I_CATALOG)
-except Exception:  # noqa: BLE001
-    pass
-
-try:
-    from app.routers.wp_surfaced_j import CATALOG as _J_CATALOG
-
-    _merge(_J_CATALOG)
-except Exception:  # noqa: BLE001
-    pass
-
-try:
-    from app.routers.wp_surfaced_n import CATALOG as _N_CATALOG
-
-    _merge(_N_CATALOG)
-except Exception:  # noqa: BLE001
-    pass
+# 每个家族只并入一次。I/J/N 曾在此处再 _merge 一遍，同 dict 再 update，没有新条目。

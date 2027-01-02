@@ -306,18 +306,17 @@
         <el-alert v-if="surfacedSourceHealthSummary" :title="surfacedSourceHealthSummary.title"
           :description="surfacedSourceHealthSummary.detail" :type="surfacedSourceHealthSummary.type"
           :closable="false" show-icon data-testid="fm-e1-source-health" />
-        <!-- spec 公式管理第二轮体检 #3：科目级后端覆盖度提示——本页公式条目的值来源状态一览，
-             「页面计算」= 后端不记录该值（公式中心悬浮可看逐条理由），让用户知道哪些数只在前端算。 -->
+        <!-- 覆盖度：有后端值含已落库的 0。页面计算不是已保存结果。无记录只表示空白或还没刷新，不是占位 0。 -->
         <div v-if="surfacedCoverageSummary" class="gt-fm-coverage-bar" data-testid="fm-surfaced-coverage">
           <span>本页 {{ surfacedCoverageSummary.total }} 条公式：</span>
           <el-tag v-if="surfacedCoverageSummary.withValue" type="success" size="small">
-            {{ surfacedCoverageSummary.withValue }} 条有后端值
+            {{ surfacedCoverageSummary.withValue }} 条有后端值（含已记录的 0）
           </el-tag>
           <el-tag v-if="surfacedCoverageSummary.realtime" type="info" size="small">
-            {{ surfacedCoverageSummary.realtime }} 条页面计算（后端不记录）
+            {{ surfacedCoverageSummary.realtime }} 条页面计算（只在页面算，不是已保存结果）
           </el-tag>
           <el-tag v-if="surfacedCoverageSummary.noRecord" type="warning" size="small" effect="plain">
-            {{ surfacedCoverageSummary.noRecord }} 条无记录（待填数或统一刷新）
+            {{ surfacedCoverageSummary.noRecord }} 条无记录（空白，不是 0；填数后需统一刷新）
           </el-tag>
           <!-- #8 差异自检入口：元数据声明 vs 实际可取数的登记完整性（全局静态） -->
           <el-button size="small" link type="primary" data-testid="fm-diff-selfcheck"

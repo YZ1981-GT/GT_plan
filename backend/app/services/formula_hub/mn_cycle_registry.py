@@ -5,11 +5,11 @@
 写入的 ``*-1-tb-amount``、M6 前端保存的审定合计四键、N3 conclusion 列合计）写进值来源库。
 伴生模块 :mod:`checklist_mn_sources` 暴露一对入口：
 
-* ``records(code, wp_id, responses) -> list[Record]``：标量透传（KEYS_FINAL.md 数值型键，0 值不记）；
+* ``records(code, wp_id, responses) -> list[Record]``：标量透传（可解析的有限数都记，含显式 0；空白不记）；
 * ``prune_items(code) -> list[str]``：该科拥有的条目（清旧键用）。
 
 本模块**不得**在顶层 import ``checklist_value_sources``（后者在函数内懒加载，反向依赖会成环）。
-🔴 M8 一般风险准备无标准科目（无推送规则），登记但恒空产出（照 L7/I5 先例）；
+🔴 M8 一般风险准备无标准科目（无推送规则），空白不产出；写出的有限数（含 0）仍记；
 🔴 N3 的条目在 conclusion 列（N3Binding storage_field），列选择由伴生模块 _SCALARS 登记，
 prune 前缀照常覆盖。
 """
