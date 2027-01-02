@@ -66,7 +66,9 @@ def load_evidence_requirements_config() -> dict[str, list[dict[str, str]]]:
 
 
 def clear_evidence_requirements_cache() -> None:
-    load_evidence_requirements_config.cache_clear()
+    clear = getattr(load_evidence_requirements_config, "cache_clear", None)
+    if clear is not None:
+        clear()
 
 
 def matches_wp_code_prefix(wp_code: str, prefix: str) -> bool:

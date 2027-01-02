@@ -10,7 +10,6 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
-import sqlalchemy as sa
 from sqlalchemy.dialects.sqlite.base import SQLiteTypeCompiler
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -22,6 +21,7 @@ from app.models.workpaper_models import SampledVoucher, WorkingPaper, WpIndex
 from app.models.core import Project, ProjectStatus, ProjectType, User
 from app.models.wp_optimization_models import EvidenceLink
 from app.services.attachment_service import AttachmentService
+from app.services import workpaper_evidence_requirements as wer
 from app.services.workpaper_evidence_requirements import (
     build_evidence_requirements,
     clear_evidence_requirements_cache,
@@ -125,6 +125,16 @@ class TestPrefixMatch:
         assert resolve_requirements_for_wp_code("Z99") == []
         assert resolve_requirements_for_wp_code(None) == []
         assert build_evidence_requirements("Z99", []) is None
+
+    def test_cache_clear_resets_cached_loader(self):
+        wer.load_evidence_requirements_config()
+        assert wer.load_evidence_requirements_config.cache_info().currsize == 1
+        clear_evidence_requirements_cache()
+        assert wer.load_evidence_requirements_config.cache_info().currsize == 0
+
+    def test_cache_clear_tolerates_replaced_loader_without_cache_api(self, monkeypatch):
+        monkeypatch.setattr(wer, "load_evidence_requirements_config", lambda: {})
+        clear_evidence_requirements_cache()
 
 
 class TestSatisfied:
