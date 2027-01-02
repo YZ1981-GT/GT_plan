@@ -388,7 +388,8 @@ class TestStaleVersionIsDenied:
         plan = await _plan(_request(overlay=overlay, host_id="not-a-uuid"), db)
 
         assert _overlay_entries(plan.manifest)[0]["status"] == "denied"
-        assert db.statements == [], f"非法 ID 不该发 SQL：{db.statements}"
+        version_sql = [sql for sql in db.statements if "working_paper" in sql]
+        assert version_sql == [], f"非法 ID 不该查底稿版本：{version_sql}"
 
 
 # ===========================================================================
@@ -412,10 +413,11 @@ class TestAbsentOverlayLeavesManifestUnchanged:
         assert "【当前未保存草稿】" not in plan.system_message
 
     async def test_no_version_query_is_issued_without_overlay(self) -> None:
-        """不提交 overlay 时**零**额外查询（不得为判定而预读版本）。"""
+        """不提交 overlay 时不预读底稿版本（追问补全另读聊天历史，不算版本查询）。"""
         db = _VersionDb(OPENED_VERSION)
         await _plan(_request(), db)
-        assert db.statements == [], f"缺省路径不该查工作版本：{db.statements}"
+        version_sql = [sql for sql in db.statements if "working_paper" in sql]
+        assert version_sql == [], f"缺省路径不该查工作版本：{version_sql}"
 
     async def test_manifest_key_set_equals_pre_overlay_contract(self) -> None:
         """顶层键集与加 overlay 前**逐键相同**（无新增键）。"""
@@ -508,8 +510,9 @@ class TestBusinessVersionSourceIsDeclared:
         db = _VersionDb(OPENED_VERSION)
         await _plan(_request(overlay=_overlay()), db)
 
-        assert len(db.statements) == 1, db.statements
-        sql = db.statements[0]
+        version_sql = [sql for sql in db.statements if "working_paper" in sql]
+        assert len(version_sql) == 1, db.statements
+        sql = version_sql[0]
         assert "working_paper.updated_at" in sql, sql
         assert "content_revision" not in sql, f"版本来源漂移：{sql}"
         assert "is_deleted" in sql, "软删底稿不得作为版本来源"
