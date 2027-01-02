@@ -589,10 +589,8 @@
   {"template_type": "soe", "note_section": "八、23", "wp_codes": ["H2", "H4"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
    {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "在建工程", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H2.note.main"]},
-   {"table_key": "在建工程", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H2.note.main"]},
-   {"table_key": "工程物资", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H4.note.main"]},
-   {"table_key": "工程物资", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H4.note.main"]}
+   {"table_key": "在建工程", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H2.note.main", "H4.note.main"]},
+   {"table_key": "在建工程", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["H2.note.main", "H4.note.main"]}
   ]},
   {"template_type": "soe", "note_section": "八、24", "wp_codes": ["H7"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
@@ -893,9 +891,7 @@
   ]},
   {"template_type": "soe", "note_section": "八、79", "wp_codes": ["M9"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
-   {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"},
-   {"table_key": "其他综合收益", "field_key": "table.cell:end_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["M9.note.main"]},
-   {"table_key": "其他综合收益", "field_key": "table.cell:prior_amount", "owner": "formula_push", "scope": "pushed_cells", "rules": ["M9.note.main"]}
+   {"table_key": "*", "field_key": "table.rows.values", "owner": "binding_refill", "scope": "cells"}
   ]},
   {"template_type": "soe", "note_section": "八、94", "wp_codes": ["M8"], "entries": [
    {"table_key": "*", "field_key": "table.sub_table_data", "owner": "workpaper_sync", "scope": "cells"},
