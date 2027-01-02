@@ -16,6 +16,14 @@ describe('formulaRowFilter', () => {
     expect(filterFormulaRows(rows, { search: '1101' }).map(r => r.row_code)).toEqual(['BS-003'])
   })
 
+  it('搜索也匹配条目 id、分类和说明', () => {
+    const extra = { row_code: 'BS-008', row_name: '其他', formula: 'Y', id: 'note-sync', formula_category: '取数', formula_description: '从附注带入' }
+    const all = [...rows, extra]
+    expect(filterFormulaRows(all, { search: 'note-sync' }).map(r => r.row_code)).toEqual(['BS-008'])
+    expect(filterFormulaRows(all, { search: '从附注' }).map(r => r.row_code)).toEqual(['BS-008'])
+    expect(filterFormulaRows(all, { search: '取数' }).map(r => r.row_code)).toEqual(['BS-008'])
+  })
+
   it('隐藏只读说明只剔除只读投影行', () => {
     expect(filterFormulaRows(rows, { hideReadonly: true }).map(r => r.row_code)).toEqual([
       'BS-002', 'BS-003', 'BS-005', 'BS-006', 'BS-007',

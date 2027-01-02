@@ -33,7 +33,10 @@ export function filterFormulaRows<T extends Record<string, any>>(
     out = out.filter(r =>
       (r.row_code || '').toLowerCase().includes(q) ||
       (r.row_name || '').toLowerCase().includes(q) ||
-      (r.formula || '').toLowerCase().includes(q)
+      (r.formula || '').toLowerCase().includes(q) ||
+      (r.id || '').toLowerCase().includes(q) ||
+      (r.formula_category || '').toLowerCase().includes(q) ||
+      (r.formula_description || '').toLowerCase().includes(q)
     )
   }
   if (opts.hideReadonly) out = out.filter(r => formulaParticipationLabel(r) !== '只读说明')

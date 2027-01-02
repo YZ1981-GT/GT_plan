@@ -111,15 +111,16 @@
           </div>
           <div v-if="!isConsolFormulaNode" style="display: flex; gap: 6px; align-items: center;">
             <el-button size="small" @click="showFormulaDashboard = true">公式看板</el-button>
-            <!-- 🔴 2026-12-06：两个「健康度」是两个不同数字源，按钮/标题必须区分口径（spec 收口 P0-2）：
-                 本按钮 → /api/projects/{pid}/formula-settings/health（报表覆盖率为主的口径）；
-                 看板内的 FormulaHealthPanel → /api/formula-health/{pid}/{y}（六维度口径）。
-                 曾两者都叫「健康度」，用户看到同一项目两个不同百分比无从判断谁对。 -->
+            <details class="gt-fm-more-tools" data-testid="fm-more-tools">
+              <summary>更多工具</summary>
+              <div class="gt-fm-tool-list">
+            <!-- ── 统计与分析 ── -->
+            <div class="gt-fm-tool-section">统计与分析</div>
             <el-button size="small" data-testid="fm-settings-health" @click="showHealthDashboard = true">报表配置覆盖</el-button>
             <el-button v-if="year" size="small" @click="showCoveragePanel = true">推送覆盖</el-button>
-            <details class="gt-fm-more-tools" data-testid="fm-more-tools">
-              <summary>模板与设置</summary>
-              <div class="gt-fm-tool-list">
+            <el-button v-if="lastExecutionDiffs.length" size="small" @click="showExecutionDiffs = true">上次对比({{ lastExecutionDiffs.length }})</el-button>
+            <!-- ── 模板与设置 ── -->
+            <div class="gt-fm-tool-section">模板与设置</div>
             <el-button size="small" @click="onOpenGlobalScopeOverview">全局公式</el-button>
             <!-- formula-global-settings-sync：全局设置 / 保存为模板 / 订阅模板（取代旧共享配置「公式审核配置」） -->
             <FormulaSettingsToolbar ref="settingsToolbarRef" :project-id="projectId" :domain="settingsDomain"
@@ -142,7 +143,6 @@
             <el-button size="small" :disabled="formulaReadOnly" @click="onAddFormulaRow">+ 新增公式</el-button>
             <el-button size="small" :disabled="formulaReadOnly || !hasEditableRows" data-testid="fm-save-all" @click="onSaveAllFormulas" :loading="applying">保存</el-button>
             <el-button size="small" type="primary" class="gt-fm-apply-btn" :disabled="formulaReadOnly || !hasEditableRows" data-testid="fm-apply-auto" @click="onApplyFormulas" :loading="applying">{{ applyButtonText }}</el-button>
-            <el-button v-if="lastExecutionDiffs.length" size="small" @click="showExecutionDiffs = true">上次对比({{ lastExecutionDiffs.length }})</el-button>
             <span v-if="formulaReadOnly" class="gt-fm-readonly-hint" data-testid="fm-readonly-hint">
               当前账号只有公式查看权限，不能修改或执行公式
             </span>
@@ -173,7 +173,7 @@
           <el-input
             v-model="uriSearchQuery"
             size="small"
-            placeholder="按行次、项目或公式搜索"
+            placeholder="搜索行次、名称、公式、分类或说明"
             clearable
             style="width: 260px;"
             prefix-icon="Search"
@@ -438,6 +438,7 @@
               <!-- formula-global-settings-sync R1.4：有效定义行标层级（全局 / 本项目 / 模板 / 暂缓采用）与待确认 -->
               <span v-else-if="row._layer_label"><el-tag size="small" effect="plain" :type="layerTagType(row._layer)">{{ row._layer_label }}</el-tag><el-tag v-if="row._pending" size="small" type="danger" effect="plain">待确认</el-tag></span>
               <span v-else-if="isPresetFormula(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-teal); background: var(--gt-bg-info); padding: 1px 6px; border-radius: 3px;" :title="row.formula_source">预设</span>
+              <span v-else-if="_isRowOwnedByPush(row)" style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);" :title="row.push_rule_id ? `推送规则：${row.push_rule_id}` : '由系统公式推送写入'"><el-tag size="small" type="info" effect="plain">推送</el-tag></span>
               <span v-else style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-secondary);" :title="row.formula_source || undefined">{{ row.formula_source || (row.formula ? activeReportLevelLabel || '来源未标注' : '未配置') }}</span>
             </template>
           </el-table-column>
@@ -456,7 +457,7 @@
               <el-tooltip v-if="isReadonlyProjectionRow(row)" :content="formulaEditLayerTitle(row)" placement="top">
                 <span style="font-size: var(--gt-font-size-xs); color: var(--gt-color-text-placeholder);">只读</span>
               </el-tooltip>
-              <span v-else-if="_isRowOwnedByPush(row)" title="此单元格由系统公式推送维护，不可编辑">系统维护</span>
+              <span v-else-if="_isRowOwnedByPush(row)" :title="`此单元格由系统公式推送维护，不可编辑${row.push_rule_id ? '（规则：' + row.push_rule_id + '）' : ''}`">系统维护</span>
               <span v-else-if="formulaReadOnly">当前只读</span>
               <template v-else>
                 <el-button size="small" link type="primary" :disabled="formulaReadOnly" :title="rowEditScope(row)" @click.stop="startEdit(row)">编辑</el-button>
@@ -2761,11 +2762,22 @@ function onRowClick(row: any) {
 
 function getRowClassName({ row }: { row: any }) {
   const cat = canonicalFormulaCategory(row.formula_category)
-  if (row.formula && cat === 'auto_calc') return 'gt-fm-row-auto'
-  if (row.formula && cat === 'logic_check') return 'gt-fm-row-logic'
-  if (row.formula && cat === 'reasonability') return 'gt-fm-row-reason'
-  if (!row.formula) return 'gt-fm-row-empty'
-  return ''
+  const classes: string[] = []
+  // 类别色条（左边框）
+  if (cat === 'auto_calc' || cat === '计算') classes.push('gt-fm-cat-calc')
+  else if (cat === 'logic_check') classes.push('gt-fm-cat-check')
+  else if (cat === '取数') classes.push('gt-fm-cat-fetch')
+  else if (cat === 'reasonability') classes.push('gt-fm-cat-reason')
+  // 行背景
+  if (row.formula && (cat === 'auto_calc' || cat === '计算')) classes.push('gt-fm-row-auto')
+  else if (row.formula && cat === 'logic_check') classes.push('gt-fm-row-logic')
+  else if (row.formula && cat === 'reasonability') classes.push('gt-fm-row-reason')
+  else if (!row.formula) classes.push('gt-fm-row-empty')
+  // REALTIME 降噪：只读投影行且没有勾稽结论的降低存在感
+  if (isReadonlyProjectionRow(row) && !row.check_status) classes.push('gt-fm-row-realtime')
+  // 可编辑标识
+  if (!isReadonlyProjectionRow(row) && !_isRowOwnedByPush(row) && !formulaReadOnly.value) classes.push('gt-fm-row-editable')
+  return classes.join(' ')
 }
 
 function isPresetFormula(row: any): boolean {
@@ -3987,6 +3999,7 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 .gt-fm-more-tools[open] { order: 1; flex-basis: 100%; background: var(--gt-color-primary-bg); border-radius: 6px; }
 .gt-fm-tool-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px 8px; }
 .gt-fm-tool-list :deep(.el-button + .el-button) { margin-left: 0; }
+.gt-fm-tool-section { width: 100%; font-size: var(--gt-font-size-xs); font-weight: 600; color: var(--gt-color-text-tertiary); padding: 4px 0 2px; border-bottom: 1px solid var(--gt-color-border-lighter); margin-top: 2px; }
 .gt-fm-sidebar {
   width: 220px;
   resize: horizontal;
@@ -4099,6 +4112,16 @@ watch([visible, () => props.openRevision, () => props.wpId, () => props.wpCode, 
 :deep(.gt-fm-row-logic) { background: var(--gt-color-wheat-light) !important; }
 :deep(.gt-fm-row-reason) { background: var(--gt-bg-info) !important; }
 :deep(.gt-fm-row-empty) { opacity: 0.7; }
+/* P1-3: 类别色条（左边框），按类别给每行标识颜色——放在第二列（行次列），避免被选择框背景盖住 */
+:deep(.gt-fm-cat-calc) td:nth-child(2) { box-shadow: inset 3px 0 0 var(--gt-color-primary); }
+:deep(.gt-fm-cat-check) td:nth-child(2) { box-shadow: inset 3px 0 0 var(--gt-color-wheat); }
+:deep(.gt-fm-cat-fetch) td:nth-child(2) { box-shadow: inset 3px 0 0 var(--gt-color-success); }
+:deep(.gt-fm-cat-reason) td:nth-child(2) { box-shadow: inset 3px 0 0 var(--gt-color-info); }
+/* P0-2: REALTIME 条目降噪——只读投影且无勾稽结论的行降低存在感 */
+:deep(.gt-fm-row-realtime) { opacity: 0.65; }
+:deep(.gt-fm-row-realtime:hover) { opacity: 0.92; }
+/* P2-2: 可编辑行在操作列前加可视暗示（行右侧微亮） */
+:deep(.gt-fm-row-editable) td:last-child { background: rgba(64, 158, 255, 0.04) !important; }
 /* 实例展开行（带 instance_key）缩进 */
 .gt-fm-row-indent { padding-left: 16px; }
 /* 只读投影行的计算值 / 勾稽徽标 / 提示 / 降级标签：单元格默认不换行、超宽截断，这些内容独占一行并允许换行，否则被截掉看不到 */
