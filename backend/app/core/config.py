@@ -125,6 +125,13 @@ class Settings(BaseSettings):
     # 凭证识别图像兜底（spec voucher-evidence-recognition-ai R2.3）：识别文字过少或没有金额时，
     # 把页面图像（PDF 渲染页 / 原图）交给本机或所内模型。False = 只用文字识别。
     VOUCHER_VISION_ENABLED: bool = True
+    # 凭证文字层不够时，优先调用致同扫描系统本机 OCR（RapidOCR，仍空再 Paddle；不调用 MinerU）。
+    # 关闭、找不到带 rapidocr 的解释器、超时或结果不比原文字长时，退回页面图像识别。
+    GT_NOTES_OCR_ENABLED: bool = True
+    GT_NOTES_ROOT: str = r"D:\GT\GT_notes"
+    GT_NOTES_PYTHON: str = ""  # 空则自动探测
+    GT_NOTES_OCR_TIMEOUT_SECONDS: int = 120
+    GT_NOTES_OCR_MAX_PAGES: int = 2
     # 知识库扫描件后台 OCR worker（spec dsh-kb-ocr-local-first-routing ADR-DKR-005）：
     # 上传时正文为空的 PDF / 图片排队，经统一 OCR 路由（本机优先、服务器兜底）识别后写回正文。
     KNOWLEDGE_OCR_WORKER_ENABLED: bool = True

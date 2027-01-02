@@ -382,9 +382,13 @@ def test_vision_images_by_file_type() -> None:
 async def test_staging_pdf_sends_png_only_for_the_page_without_text() -> None:
     from app.services.voucher_evidence_staging import _recognize_file
 
+    def _keep_text(*args, **kwargs):
+        return args[2] if len(args) >= 3 else kwargs["text"]
+
     text_page = "Voucher 12 dated 2025-03-05 paid supplier for goods, total 1,200.50 yuan"
     ok = LLMInvocationResult(status=LLMInvocationStatus.success, text=OK_JSON)
-    with patch("app.services.ai_task_executor.chat_completion_result", new=AsyncMock(return_value=ok)) as model:
+    with patch("app.services.gt_notes_ocr.enrich_voucher_text", new=AsyncMock(side_effect=_keep_text)), \
+            patch("app.services.ai_task_executor.chat_completion_result", new=AsyncMock(return_value=ok)) as model:
         _text, plan, rec = await _recognize_file("凭证.pdf", _pdf(["", text_page]), role="auditor")
     calls = model.await_args_list
     assert _is_multipart(calls[0])  # 第 1 页没有文字层，送该页 PNG
@@ -397,7 +401,48 @@ async def test_staging_pdf_sends_png_only_for_the_page_without_text() -> None:
 
 
 @pytest.mark.asyncio
+async def test_staging_pdf_skips_images_when_ocr_fills_the_blank_page() -> None:
+    from app.services.voucher_evidence_staging import _recognize_file
+
+    def _fill(*args, **kwargs):
+        text = args[2] if len(args) >= 3 else kwargs["text"]
+        return LONG_TEXT if not str(text).strip() else text
+
+    ok = LLMInvocationResult(status=LLMInvocationStatus.success, text=OK_JSON)
+    with patch("app.services.gt_notes_ocr.enrich_voucher_text", new=AsyncMock(side_effect=_fill)), \
+            patch("app.services.ai_task_executor.chat_completion_result", new=AsyncMock(return_value=ok)) as model:
+        await _recognize_file("凭证.pdf", _pdf(["", LONG_TEXT]), role="auditor")
+    assert model.await_count >= 1
+    assert all(not _is_multipart(call) for call in model.await_args_list)
+
+
+@pytest.mark.asyncio
 async def test_ledger_reads_original_when_cached_text_too_short(monkeypatch, tmp_path) -> None:
+    from app.services import voucher_sampling_ledger_evidence as ledger
+
+    def _keep_text(*args, **kwargs):
+        return args[2] if len(args) >= 3 else kwargs["text"]
+
+    image = tmp_path / "凭证.png"
+    image.write_bytes(PNG)
+    att = SimpleNamespace(id=uuid4(), project_id=uuid4(), storage_type="local", file_path="x",
+                          file_name="凭证.png", ocr_text="扫描件")
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = att
+    db = SimpleNamespace(execute=AsyncMock(return_value=result))
+    monkeypatch.setattr("app.services.workpaper_evidence_intake._local_file", AsyncMock(return_value=str(image)))
+    with patch("app.services.gt_notes_ocr.enrich_voucher_text", new=AsyncMock(side_effect=_keep_text)):
+        text, error, images = await ledger._attachment_text(db, att.id)
+    assert (text, error) == ("扫描件", "")
+    assert images == [("image/png", PNG)]
+
+    att.ocr_text = LONG_TEXT
+    text, error, images = await ledger._attachment_text(db, att.id)
+    assert text == LONG_TEXT and images == []  # 文字够用不读原件取图
+
+
+@pytest.mark.asyncio
+async def test_ledger_skips_images_when_ocr_text_is_enough(monkeypatch, tmp_path) -> None:
     from app.services import voucher_sampling_ledger_evidence as ledger
 
     image = tmp_path / "凭证.png"
@@ -408,13 +453,10 @@ async def test_ledger_reads_original_when_cached_text_too_short(monkeypatch, tmp
     result.scalar_one_or_none.return_value = att
     db = SimpleNamespace(execute=AsyncMock(return_value=result))
     monkeypatch.setattr("app.services.workpaper_evidence_intake._local_file", AsyncMock(return_value=str(image)))
-    text, error, images = await ledger._attachment_text(db, att.id)
-    assert (text, error) == ("扫描件", "")
-    assert images == [("image/png", PNG)]
-
-    att.ocr_text = LONG_TEXT
-    text, error, images = await ledger._attachment_text(db, att.id)
-    assert text == LONG_TEXT and images == []  # 文字够用不读原件取图
+    with patch("app.services.gt_notes_ocr.enrich_voucher_text", new=AsyncMock(return_value=LONG_TEXT)):
+        text, error, images = await ledger._attachment_text(db, att.id)
+    assert text == LONG_TEXT and error == ""
+    assert images == []
 
 
 @pytest.mark.asyncio

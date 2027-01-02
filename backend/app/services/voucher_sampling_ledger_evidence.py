@@ -143,7 +143,7 @@ async def _original_bytes(db: AsyncSession, att: Any) -> tuple[bytes | None, str
 async def _attachment_text(db: AsyncSession, attachment_id: UUID) -> tuple[str, str, list[tuple[str, bytes]]]:
     """(文字, 失败原因, 页面图像)。附件已有识别文字直接用；否则读原件现提取（与底稿识别端点同一取法）。
 
-    文字过少或没有金额且图像兜底打开时，读原件取页面图像（附件已有识别文字时也读）。
+    文字过少或没有金额时，先用致同本地 OCR 补原件文字；仍不够且图像兜底打开时，再取页面图像。
     """
     from app.models.attachment_models import Attachment
     from app.services.attachment_content_extractor import extract
@@ -173,6 +173,18 @@ async def _attachment_text(db: AsyncSession, attachment_id: UUID) -> tuple[str, 
         text = result.text or ""
         error = "" if text.strip() else (result.error or "没有识别出文字")
     images: list[tuple[str, bytes]] = []
+    if text_needs_vision(text):
+        if content is None:
+            content, fetch_error = await _original_bytes(db, att)
+            if content is None and not text.strip():
+                return "", fetch_error or error, []
+        if content is not None:
+            from app.services import gt_notes_ocr
+
+            updated = await gt_notes_ocr.enrich_voucher_text(name, content, text)
+            if updated.strip() and updated != text:
+                text = updated
+                error = ""
     if text_needs_vision(text) and image_input_supported():
         if content is None:
             content, _ = await _original_bytes(db, att)

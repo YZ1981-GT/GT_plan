@@ -233,6 +233,8 @@ async def _extract_bytes(name: str, content: bytes) -> str:
 
 
 async def _recognize_file(name: str, content: bytes, *, role: str) -> tuple[str, list[dict[str, Any]] | None, Any]:
+    from app.core.config import settings
+    from app.services import gt_notes_ocr
     from app.services.voucher_evidence_extract import (
         extract_from_text,
         image_input_supported,
@@ -249,8 +251,21 @@ async def _recognize_file(name: str, content: bytes, *, role: str) -> tuple[str,
             return []
         return vision_images(name, content, pages=pages)
 
+    ocr_left = max(0, int(settings.GT_NOTES_OCR_MAX_PAGES))
+
+    async def _ocr_page(page: dict[str, Any]) -> None:
+        nonlocal ocr_left
+        if ocr_left <= 0 or not text_needs_vision(page["text"]):
+            return
+        ocr_left -= 1
+        page["text"] = await gt_notes_ocr.enrich_voucher_text(
+            name, content, page["text"], pages=[page["page"]],
+        )
+
     if PurePath(name).suffix.lower() == ".pdf":
         pages = pdf_page_texts(content)
+        for page in pages:
+            await _ocr_page(page)
         if len(pages) > MAX_ZIP_FILES:
             text = "\n".join(page["text"] for page in pages[:MAX_ZIP_FILES])
             rec = (await extract_from_text(text, role=role, images=_images(text))).recognized
@@ -274,6 +289,8 @@ async def _recognize_file(name: str, content: bytes, *, role: str) -> tuple[str,
         rec = (await extract_from_text(text, role=role, images=_images(text))).recognized
         return text, plan, rec
     text = await _extract_bytes(name, content)
+    if text_needs_vision(text):
+        text = await gt_notes_ocr.enrich_voucher_text(name, content, text)
     images = _images(text)
     if not text.strip() and not images:
         return text, None, Recognized(method="none")
