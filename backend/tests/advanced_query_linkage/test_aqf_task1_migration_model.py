@@ -1,7 +1,6 @@
 """高级查询证据任务 1：迁移、ORM 与迁移未落库降级守卫。"""
 from __future__ import annotations
 
-import os
 import re
 import sys
 import uuid
@@ -132,7 +131,17 @@ async def test_v267_pg_immutable_triggers_and_r267_rollback():
         user_id = (
             await conn.execute(sa.text("SELECT id FROM users LIMIT 1"))
         ).scalar_one_or_none()
-        assert user_id is not None, "P9 需要已迁移且存在用户的真实 PG"
+        if user_id is None:
+            # 空库引导没有种子用户。用户行只活在本事务里，finally 会整体回滚。
+            user_id = uuid.uuid4()
+            await conn.execute(
+                sa.text(
+                    "INSERT INTO users (id, username, email, hashed_password, role, is_active, "
+                    "is_deleted, created_at, updated_at) VALUES (:id, 'aqf-p9', "
+                    "'aqf-p9@example.invalid', 'x', 'admin', true, false, now(), now())"
+                ),
+                {"id": user_id},
+            )
 
         run_id = uuid.uuid4()
         digest = "a" * 64

@@ -35,9 +35,16 @@ _INSERT_AJE = text("""
 async def _admin_id(session) -> uuid.UUID:
     row = (await session.execute(text(
         "SELECT id FROM users WHERE username='admin' AND is_deleted=false LIMIT 1"))).first()
-    if row is None:
-        pytest.fail("共享库没有 admin 账号，造数据需要合法 created_by")
-    return row[0]
+    if row is not None:
+        return row[0]
+    # 一次性空库没有种子账号。用户行只活在本事务里，事务结束即消失，不写共享库。
+    created = uuid.uuid4()
+    await session.execute(text(
+        "INSERT INTO users (id, username, email, hashed_password, role, is_active, is_deleted, "
+        "created_at, updated_at) VALUES (:id, 'admin', 'aqf-task10-admin@example.invalid', 'x', "
+        "'admin', true, false, now(), now())"
+    ), {"id": created})
+    return created
 
 
 async def _seed_project(session, suffix: str = "AQF 时效") -> tuple[uuid.UUID, int]:

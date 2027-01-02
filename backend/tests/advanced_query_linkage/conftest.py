@@ -211,7 +211,18 @@ async def existing_user(pg_rollback_session: AsyncSession, request: pytest.Fixtu
         )
     ).first()
     if row is None:
-        pytest.fail("共享库没有可用的 admin 账号；写入型证据用例无法验证真实接线")
+        import uuid
+
+        created = uuid.uuid4()
+        await pg_rollback_session.execute(
+            sa.text(
+                "INSERT INTO users (id, username, email, hashed_password, role, is_active, is_deleted, "
+                "created_at, updated_at) VALUES (:id, 'aqf-admin', 'aqf-admin@example.invalid', 'x', "
+                "'admin', true, false, now(), now())"
+            ),
+            {"id": created},
+        )
+        row = (created, "aqf-admin", "admin")
     return User(id=row[0], username=row[1], email=f"{row[1]}@test.invalid",
                 hashed_password="x", role=UserRole(row[2]), is_active=True)
 

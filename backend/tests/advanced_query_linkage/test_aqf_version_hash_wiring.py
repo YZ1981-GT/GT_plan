@@ -36,24 +36,39 @@ async def _admin_user(db):
         "SELECT id, username, role::text FROM users WHERE username='admin' AND is_deleted=false LIMIT 1"
     ))).first()
     if row is None:
-        pytest.fail("共享库没有 admin 账号，无法验证运行记录接线")
+        created = __import__("uuid").uuid4()
+        await db.execute(text(
+            "INSERT INTO users (id, username, email, hashed_password, role, is_active, is_deleted, "
+            "created_at, updated_at) VALUES (:id, 'admin', 'aqf-wiring-admin@example.invalid', 'x', "
+            "'admin', true, false, now(), now())"
+        ), {"id": created})
+        return SimpleNamespace(id=created, username="admin", role="admin")
     return SimpleNamespace(id=row[0], username=row[1], role=row[2])
 
 
-async def _picked_project(db):
-    """按数据能力取一个【测试】项目（不写死 UUID）。"""
+async def _picked_project(db, user_id):
+    """取该账号能访问的【测试】项目。守卫只认 project_users，不认角色字符串。"""
     row = (await db.execute(text("""
         SELECT p.id, EXTRACT(YEAR FROM p.audit_period_end)::int
           FROM projects p
-         WHERE p.is_deleted = false
+          JOIN project_users pu
+            ON pu.project_id = p.id AND pu.user_id = :uid AND NOT pu.is_deleted
+         WHERE NOT p.is_deleted
            AND p.name LIKE '%测试%'
            AND EXTRACT(YEAR FROM p.audit_period_end) IS NOT NULL
          ORDER BY p.id
          LIMIT 1
-    """))).first()
-    if row is None:
-        pytest.fail("共享库没有「名称含测试且有审计年度」的项目，本用例无法验证真实接线")
-    return row[0], row[1]
+    """), {"uid": user_id})).first()
+    if row is not None:
+        return row[0], row[1]
+    from tests.advanced_query_linkage.writable_projects import insert_test_project
+
+    pid, _name = await insert_test_project(db, name_suffix="AQF 接线")
+    await db.execute(text(
+        "INSERT INTO project_users (id, project_id, user_id, role, permission_level, is_deleted, "
+        "created_at, updated_at) VALUES (gen_random_uuid(), :pid, :uid, 'auditor', 'edit', false, now(), now())"
+    ), {"pid": pid, "uid": user_id})
+    return pid, 2025
 
 
 @pytest.mark.pg_only
@@ -74,7 +89,7 @@ async def test_execute_reports_version_hash_and_records_run(pg_rollback_session)
 
     db = pg_rollback_session
     user = await _admin_user(db)
-    project_id, year = await _picked_project(db)
+    project_id, year = await _picked_project(db, user.id)
 
     body = QueryRequest(project_id=str(project_id), year=int(year), source="adj_aje", limit=5, offset=0)
     result = await execute_business_query(body, user=user, db=db, origin="direct")
@@ -112,7 +127,7 @@ async def test_run_recording_degrades_when_version_missing(pg_rollback_session, 
 
     db = pg_rollback_session
     user = await _admin_user(db)
-    project_id, year = await _picked_project(db)
+    project_id, year = await _picked_project(db, user.id)
     body = QueryRequest(project_id=str(project_id), year=int(year), source="adj_aje", limit=5, offset=0)
     result = await execute_business_query(body, user=user, db=db, origin="direct")
 
