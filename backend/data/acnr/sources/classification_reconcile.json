@@ -1,5 +1,5 @@
 {
-  "_doc": "T04 classification 缓存 vs 库表对照（design §1.3 / 需求 A2 裁定）。缓存是生成器权威输入。2026-11-25 按共享库现状重录：库表只剩一个模板版本 bbc0190d-1a02-4d1a-9294-134f7f5fd547（is_current，v2025-R5，与缓存同一版本；原登记的 d3710183 已不在库中），库表 current 4648 行 = 缓存 4640 + db_newer_than_cache 的 8 条 S17；缓存独有编码 0 ⇒ 原 13 条「无库表依据」记录现已有依据，清单清空。缓存独有记录的判据不变：sheet_name 是库表父码记录之一 → 可复算；否则登记 cache_only_without_db_basis。段四审计 F4-05 更正（历史）：此前按编码级判据（父码是否在库表）得 11 条并以「库表 current 版本不同」解释，均不成立。",
+  "_doc": "T04 classification 缓存 vs 库表对照（design §1.3 / 需求 A2 裁定）。缓存是生成器权威输入。2026-11-25 按共享库现状重录：库表只剩一个模板版本 bbc0190d-1a02-4d1a-9294-134f7f5fd547（is_current，v2025-R5，与缓存同一版本；原登记的 d3710183 已不在库中），库表 current 4648 行 = 缓存 4640 + db_newer_than_cache 的 8 条 S17；2027-01-02 共享库 current 增至 4668 行 / 1235 个编码（仍是同一版本），新增 20 条只登记在 db_newer_than_cache、不并入缓存。缓存独有编码 0 ⇒ 原 13 条「无库表依据」记录现已有依据，清单清空。缓存独有记录的判据不变：sheet_name 是库表父码记录之一 → 可复算；否则登记 cache_only_without_db_basis。段四审计 F4-05 更正（历史）：此前按编码级判据（父码是否在库表）得 11 条并以「库表 current 版本不同」解释，均不成立。",
   "cache": {
     "path": "backend/data/acnr/sources/classification_cache.json",
     "records": 4640,
@@ -14,15 +14,15 @@
     "template_version_id": "bbc0190d-1a02-4d1a-9294-134f7f5fd547",
     "version": "v2025-R5",
     "selected_by": "workpaper_template_version.is_current",
-    "rows": 4648,
-    "distinct_wp_sheet": 4648,
-    "distinct_wp_code": 1215,
-    "as_of": "2026-11-25",
+    "rows": 4668,
+    "distinct_wp_sheet": 4668,
+    "distinct_wp_code": 1235,
+    "as_of": "2027-01-02",
     "note": "库表 current 与缓存同一模板版本；缓存仍是生成器权威输入，库表仅作对照（design §1.3 / 需求 A2）。"
   },
   "db_newer_than_cache": {
-    "_doc": "库表 current 有、缓存无的 (wp_code, sheet_name)。S17 修订新增，不并入目录。",
-    "count": 8,
+    "_doc": "库表 current 有、缓存无的 (wp_code, sheet_name)。S17 修订新增，不并入目录。2027-01-02 共享库再增 20 个编码各 1 行，同样只登记、不并入缓存。",
+    "count": 28,
     "items": [
       {
         "wp_code": "S17",
@@ -55,7 +55,27 @@
       {
         "wp_code": "S17",
         "sheet_name": "非经常性损益项目的所得税影响S17-21"
-      }
+      },
+      {"wp_code": "B1-3", "sheet_name": "B1-3"},
+      {"wp_code": "B1-4", "sheet_name": "B1-4"},
+      {"wp_code": "B1-7", "sheet_name": "B1-7"},
+      {"wp_code": "B5附件", "sheet_name": "B5附件"},
+      {"wp_code": "B60-2-1", "sheet_name": "B60-2-1"},
+      {"wp_code": "B60-2-2", "sheet_name": "B60-2-2"},
+      {"wp_code": "B60-2-3", "sheet_name": "B60-2-3"},
+      {"wp_code": "B60-3", "sheet_name": "B60-3"},
+      {"wp_code": "B60A", "sheet_name": "B60A"},
+      {"wp_code": "B60B", "sheet_name": "B60B"},
+      {"wp_code": "B60C", "sheet_name": "B60C"},
+      {"wp_code": "B60D", "sheet_name": "B60D"},
+      {"wp_code": "K14", "sheet_name": "K14"},
+      {"wp_code": "K15", "sheet_name": "K15"},
+      {"wp_code": "K16", "sheet_name": "K16"},
+      {"wp_code": "K17", "sheet_name": "K17"},
+      {"wp_code": "K18", "sheet_name": "K18"},
+      {"wp_code": "M1A", "sheet_name": "M1A"},
+      {"wp_code": "S12A", "sheet_name": "S12A"},
+      {"wp_code": "S33-REV", "sheet_name": "S33-REV"}
     ]
   },
   "cache_only_split_codes": {

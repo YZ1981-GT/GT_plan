@@ -4692,7 +4692,7 @@
       },
       {
         "path": "backend/data/acnr/sources/sheet_verdicts.json",
-        "sha256": "e9a830d3cea0036c096ea1423d19229348001aaa3b92622f0e96973599a81d4e"
+        "sha256": "3f9d51fbce308771f3db5dd821dfeb943d7714687fa5424d8163f3ccb87ee3df"
       },
       {
         "path": "backend/data/c22_address_registry_seed.json",
@@ -4763,7 +4763,7 @@
         "sha256": "cbf961c452215a1ed78bc0406755d9347b5e14dc7944269a253e4ea91ddd69ed"
       }
     ],
-    "inputs_fingerprint": "aa02eaf3dd54fa411a9324dfd4ff2d7bcc88a9552d8e99b1a77d0676d64f866c",
+    "inputs_fingerprint": "e5eae7e605702c0a75241d7d0a79bb6da36bb9c6f385184b637523ec522b8b58",
     "previous_catalog_sha256": "d8289d32d2447889e77a46d08d9a2506aa5066717eefe9e0e1d57baa873da666",
     "previous_version": "20261219064639",
     "registry_version": "20261231103446",
