@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **894** = 活跃 **3** + 已归档 **891**；
+> **统计**：全部 spec **894** = 活跃 **1** + 已归档 **893**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -297,6 +297,7 @@
 | 📦已归档 | [`242-consol-note-agg-rules-three-tiers`](_archive/242-consol-note-agg-rules-three-tiers/requirements.md) ⧉note | 12/12 | 合并附注汇总三档规则 — 需求 |
 | 📦已归档 | [`251-consol-b-class-virtual-detail-row`](_archive/251-consol-b-class-virtual-detail-row/requirements.md) | 2/7 | 需求：B 类表差额户虚拟明细行（consol-b-class-virtual-detail-row） |
 | 📦已归档 | [`27-consol-tree-three-code-autobuild`](_archive/27-consol-tree-three-code-autobuild/requirements.md) | 70/70 | 需求文档：合并企业树按三码自动构建（consol-tree-three-code-autobuild） |
+| 📦已归档 | [`271-consol-five-feature-closure`](_archive/271-consol-five-feature-closure/requirements.md) | 19/19 | 合并五项功能闭环 · 需求 |
 | 📦已归档 | [`64-partner-manager-edit-permission`](_archive/64-partner-manager-edit-permission/requirements.md) ⧉procedure | 110/110 | Requirements Document |
 | 📦已归档 | [`72-consol-autotree-linkage-closure`](_archive/72-consol-autotree-linkage-closure/requirements.md) | 24/24 | 需求：合并模块自动建树、左树联动与四维表收口 |
 | 📦已归档 | [`73-consol-autotree-residual-closure`](_archive/73-consol-autotree-residual-closure/requirements.md) | 11/11 | 需求：合并自动建树范围外问题收口（报表域鉴权 / 操作门禁 / 状态名 / 合并范围单一来源） |
@@ -304,7 +305,6 @@
 | 📦已归档 | [`consol-comprehensive-runtime-defect-closure`](_archive/40-consol-note-defect-closure-and-template-alignment/consol-comprehensive-runtime-defect-closure/requirements.md) | 13/14 | 合并模块运行缺陷收口：需求 |
 | 📦已归档 | [`consol-disclosure-note-persistence`](_archive/09-consolidation-phases/consol-disclosure-note-persistence/requirements.md) ⧉note | 9/9 | Requirements Document |
 | 📦已归档 | [`consol-elimination-single-source-push`](_archive/09-consolidation-phases/consol-elimination-single-source-push/requirements.md) | 65/65 | 需求文档：合并抵销分录单源与差额表推送（consol-elimination-single-source-push） |
-| 🟢活跃 | [`consol-five-feature-closure`](consol-five-feature-closure/requirements.md) | 19/19 | 合并五项功能闭环 · 需求 |
 | 📦已归档 | [`consol-node-key-isolation-and-shared-context`](_archive/24-consol-note-and-key-isolation/consol-node-key-isolation-and-shared-context/requirements.md) | 64/64 | 需求文档：合并节点隔离、共享上下文与工作底稿联动 |
 | 📦已归档 | [`consol-note-node-refresh-and-formula-orchestration`](_archive/25-2026-10-06-playwright-verified/consol-note-node-refresh-and-formula-orchestration/requirements.md) ⧉note | 28/28 | 需求文档：合并附注节点级自动刷新与公式编排 |
 | 📦已归档 | [`consol-note-refresh-multi-header-fix`](_archive/24-consol-note-and-key-isolation/consol-note-refresh-multi-header-fix/requirements.md) ⧉note | 4/4 | 完善合并附注刷新对多级表头的列定位 |
@@ -1073,6 +1073,7 @@
 | 📦已归档 | [`172-llm-linkage-audit-practice-closure`](_archive/172-llm-linkage-audit-practice-closure/requirements.md) | 17/17 | 需求文档：LLM 联动与审计实务闭环 |
 | 📦已归档 | [`177-chat-host-draft-overlay`](_archive/177-chat-host-draft-overlay/requirements.md) | 8/8 | 需求文档：Chat 宿主通用未保存草稿纳入（draft overlay） |
 | 📦已归档 | [`21-knowledge-base-retrieval-and-authz-closure`](_archive/21-knowledge-base-retrieval-and-authz-closure/requirements.md) ⧉procedure | 58/58 | 知识库检索与授权收口（方案 A：文档正文词法检索）— 需求 |
+| 📦已归档 | [`272-knowledge-retrieval-quality`](_archive/272-knowledge-retrieval-quality/requirements.md) | 15/15 | 需求：知识库检索质量（对话面板回答更准，第一步） |
 | 📦已归档 | [`53-dsh-kb-ocr-local-first-routing`](_archive/53-dsh-kb-ocr-local-first-routing/requirements.md) | 12/12 | 需求：DSH 子进程与知识库扫描件 OCR 接入本机优先路由 |
 | 📦已归档 | [`ai-chat-adopt-and-note-target-picker`](_archive/55-batch-2026-10-21/ai-chat-adopt-and-note-target-picker/requirements.md) ⧉note | 15/16 | 需求：AI 面板「采纳」「转存笔记」选择目标位置与文件 |
 | 📦已归档 | [`attachment-ocr-ai-evidence-governance-hardening`](_archive/06-engineering-governance/attachment-ocr-ai-evidence-governance-hardening/requirements.md) ⧉attachment+platform | 64/65 | Requirements Document |
@@ -1081,7 +1082,6 @@
 | 📦已归档 | [`doc-level-ai-chat`](_archive/04-infra-architecture/doc-level-ai-chat/requirements.md) | 12/12 | 需求文档：doc-level-ai-chat（文档/文件夹级 LLM 知识库对话） |
 | 📦已归档 | [`dsh-agent-panel-integration`](_archive/04-infra-architecture/dsh-agent-panel-integration/requirements.md) | 35/35 | Requirements Document |
 | 📦已归档 | [`knowledge-base-unification`](_archive/04-infra/knowledge-base-unification/requirements.md) ⧉platform | 67/67 | Requirements Document |
-| 🟢活跃 | [`knowledge-retrieval-quality`](knowledge-retrieval-quality/requirements.md) | 15/15 | 需求：知识库检索质量（对话面板回答更准，第一步） |
 | 📦已归档 | [`knowledge-upload-robustness-and-consumer-wiring`](_archive/17-2026-10-03-verified-batch/knowledge-upload-robustness-and-consumer-wiring/requirements.md) | 27/27 | 知识库上传健壮性与下游消费方接线 — 需求 |
 | 📦已归档 | [`llm-external-provider-runtime-closure`](_archive/55-batch-2026-10-21/llm-external-provider-runtime-closure/requirements.md) | 33/33 | 外部 LLM 提供商运行时闭环 — Requirements |
 | 📦已归档 | [`llm-ocr-local-first-routing`](_archive/55-batch-2026-10-21/llm-ocr-local-first-routing/requirements.md) | 14/14 | LLM / OCR 本机优先路由收口 — Requirements |

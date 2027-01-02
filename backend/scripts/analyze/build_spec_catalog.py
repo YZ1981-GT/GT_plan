@@ -360,6 +360,7 @@ OVERRIDES += [
     (r"^72-consol|^73-consol", ["consol"]),
     (r"^74-audit-year", ["platform", "cycle"]),
     (r"^251-consol-b-class", ["consol"]),
+    (r"^271-consol-five-feature-closure$", ["consol"]),
     (r"^79-post-push", ["platform"]),
     (r"^linkage-panorama", ["global-modules", "platform"]),
     (r"^post-enhancement", ["platform"]),
