@@ -15,7 +15,9 @@ from app.services import b60_hour_budget_io as io_svc
 from app.services.bulk_tab import IE_ADAPTER_REGISTRY, export_tab, import_tab
 from app.services.bulk_tab._b_cycle_adapters import B601_API_PREFIX
 from app.services.bulk_tab.xlsx_content_hash import xlsx_content_sha256
-from tests.test_b60_hour_budget_io import ROWS, T7, T9, _edit, _make_wp, _seed, _stored, db, wp  # noqa: F401
+from tests.test_b60_hour_budget_io import ROWS, T7, T9, _edit, _make_wp, _seed, _stored  # noqa: F401
+
+pytest_plugins = ["tests.test_b60_hour_budget_io"]
 
 PREFIX = B601_API_PREFIX
 

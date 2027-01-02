@@ -25,15 +25,11 @@ from app.services.consol_report_run_service import (
     resolve_published_run,
 )
 from app.services.consol_report_values import ReportRow
-from tests.consol_operation.test_report_run_and_artifact import (  # noqa: F401 - 复用夹具
-    VECTOR,
-    YEAR,
-    context,
-    db,
-    operation,
-    project,
-    results,
+from tests.consol_operation.test_report_run_and_artifact import (
+    VECTOR, YEAR, context, operation, project, results,
 )
+
+pytest_plugins = ["tests.consol_operation.test_report_run_and_artifact"]
 
 BACKEND = Path(__file__).resolve().parents[2]
 

@@ -19,9 +19,9 @@ from app.models.audit_platform_models import Materiality, ReviewStatus
 from app.models.base import PermissionLevel, UserRole
 from app.models.core import Notification
 from app.services import notification_types as nt
-from tests.test_adjustment_review_flow import (  # noqa: F401  db / world 是夹具
-    YEAR, _entry, _member, _status, _url, _user, db, world,
-)
+from tests.test_adjustment_review_flow import YEAR, _entry, _member, _status, _url, _user
+
+pytest_plugins = ["tests.test_adjustment_review_flow"]
 
 
 async def _materiality(db, w, by) -> None:
