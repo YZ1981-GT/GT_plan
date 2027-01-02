@@ -17,6 +17,7 @@ from app.services.ai_chat.host_context import AuthorizedHostContext, HostContext
 from app.services.ai_chat.voucher_host import (
     gate_voucher_workpapers,
     load_voucher_text,
+    render_voucher_context,
     texts_for_visible,
 )
 from app.services.voucher_identity import VoucherKey
@@ -173,3 +174,105 @@ async def test_builder_passes_the_user_into_voucher_context(monkeypatch):
     assert seen["user"] is user
     assert "LEDGER_SUM" in ctx.doc_excerpt
     assert builder._doc_loaders[HostType.voucher] is not builder._doc_loaders[HostType.workpaper]
+
+
+
+@pytest.mark.asyncio
+async def test_context_contains_all_three_sections(monkeypatch):
+    """R5.1 完整性：可见底稿时，上下文同时含分录摘要、底稿行和识别文字三段。"""
+
+    async def gate(db, user, **kwargs):
+        if kwargs["wp_id"] == VISIBLE:
+            return SimpleNamespace(project_id=PID, readonly=False, wp_index_id=uuid4())
+        return None
+
+    async def links(db, project_id, key):
+        return [("att-vis", str(VISIBLE), "invoice.pdf", "INVOICE_OCR_TEXT")]
+
+    async def brief(db, project_id, year, key):
+        return "账面分录：借方 1001 贷方 2202；借方合计 5000"
+
+    _patch_io(monkeypatch, [_place(VISIBLE, "VISIBLE_SUMMARY")], gate)
+    monkeypatch.setattr("app.services.ai_chat.voucher_host.raw_recognition_links", links)
+    monkeypatch.setattr("app.services.ai_chat.voucher_host.ledger_brief", brief)
+
+    text = await load_voucher_text(AsyncMock(), _host(), _user())
+
+    # 1) 分录摘要
+    assert "借方合计 5000" in text
+    # 2) 底稿行（place）
+    assert "VISIBLE_SUMMARY" in text
+    assert "1001" in text
+    # 3) OCR 识别文字
+    assert "INVOICE_OCR_TEXT" in text
+
+
+def test_render_voucher_context_with_empty_inputs():
+    """所有输入为空时，拼出的上下文是空字符串。"""
+    result = render_voucher_context(ledger_text="", places=[], ocr=[])
+    assert result == ""
+
+
+# ─── Fix 3: mutation verification for context completeness ─────────────────────
+
+
+@pytest.mark.asyncio
+async def test_context_missing_ledger_still_has_place_and_ocr(monkeypatch):
+    """变异验证：分录摘要为空时，底稿行和识别文字仍然存在。
+
+    证明 test_context_contains_all_three_sections 里的分录断言不是空字符串恒真。
+    """
+
+    async def gate(db, user, **kwargs):
+        if kwargs["wp_id"] == VISIBLE:
+            return SimpleNamespace(project_id=PID, readonly=False, wp_index_id=uuid4())
+        return None
+
+    async def links(db, project_id, key):
+        return [("att-vis", str(VISIBLE), "invoice.pdf", "INVOICE_OCR_TEXT")]
+
+    async def brief(db, project_id, year, key):
+        return ""  # 分录摘要为空
+
+    _patch_io(monkeypatch, [_place(VISIBLE, "VISIBLE_SUMMARY")], gate)
+    monkeypatch.setattr("app.services.ai_chat.voucher_host.raw_recognition_links", links)
+    monkeypatch.setattr("app.services.ai_chat.voucher_host.ledger_brief", brief)
+
+    text = await load_voucher_text(AsyncMock(), _host(), _user())
+
+    # 底稿行和 OCR 仍在
+    assert "VISIBLE_SUMMARY" in text
+    assert "INVOICE_OCR_TEXT" in text
+    # 分录摘要为空，不含借方合计关键词
+    assert "借方合计" not in text
+
+
+@pytest.mark.asyncio
+async def test_context_missing_ocr_still_has_ledger_and_place(monkeypatch):
+    """变异验证：无识别文字时，分录摘要和底稿行仍然存在。
+
+    证明 test_context_contains_all_three_sections 里的 OCR 断言不是空字符串恒真。
+    """
+
+    async def gate(db, user, **kwargs):
+        if kwargs["wp_id"] == VISIBLE:
+            return SimpleNamespace(project_id=PID, readonly=False, wp_index_id=uuid4())
+        return None
+
+    async def links(db, project_id, key):
+        return []  # 无识别文字
+
+    async def brief(db, project_id, year, key):
+        return "账面分录：借方 1001 贷方 2202；借方合计 5000"
+
+    _patch_io(monkeypatch, [_place(VISIBLE, "VISIBLE_SUMMARY")], gate)
+    monkeypatch.setattr("app.services.ai_chat.voucher_host.raw_recognition_links", links)
+    monkeypatch.setattr("app.services.ai_chat.voucher_host.ledger_brief", brief)
+
+    text = await load_voucher_text(AsyncMock(), _host(), _user())
+
+    # 分录摘要和底稿行仍在
+    assert "借方合计 5000" in text
+    assert "VISIBLE_SUMMARY" in text
+    # 无 OCR 文字
+    assert "INVOICE_OCR_TEXT" not in text

@@ -369,3 +369,75 @@ async def test_cleanup_does_not_release_a_blob_another_attachment_still_uses(mon
             sa.select(sa.func.count()).select_from(AttachmentVersion).where(AttachmentVersion.blob_id == orphan.id)
         )).scalar_one()
         assert int(dangling) == 0
+
+
+def test_multi_voucher_pdf_split_end_to_end() -> None:
+    """R1.3: 3 页 PDF 按凭证号分两组，slice 后每组页数和文字内容完整（端到端）。"""
+    doc = fitz.open()
+    try:
+        for text in ("NO-0001 2025-06-01", "NO-0001 2025-06-01", "NO-0002 2025-06-02"):
+            page = doc.new_page()
+            page.insert_text((72, 72), text)
+        content = doc.tobytes()
+    finally:
+        doc.close()
+
+    # 1) 按页抽文字
+    pages = pdf_page_texts(content)
+    assert len(pages) == 3
+    assert "NO-0001" in pages[0]["text"]
+    assert "NO-0001" in pages[1]["text"]
+    assert "NO-0002" in pages[2]["text"]
+
+    # 2) 按凭证号分组
+    plan = plan_pdf_pages([
+        {"page": 1, "voucher_no": "0001", "voucher_date": "2025-06-01"},
+        {"page": 2, "voucher_no": "0001", "voucher_date": "2025-06-01"},
+        {"page": 3, "voucher_no": "0002", "voucher_date": "2025-06-02"},
+    ])
+    assert len(plan) == 2
+    assert plan[0]["pages"] == [1, 2]
+    assert plan[0]["voucher_no"] == "0001"
+    assert plan[1]["pages"] == [3]
+    assert plan[1]["voucher_no"] == "0002"
+    assert all(group["confirmed"] is False for group in plan)
+
+    # 3) 切片并校验页数和文字
+    from app.services.voucher_evidence_staging import slice_pdf
+
+    part_a = slice_pdf(content, [1, 2])
+    doc_a = fitz.open(stream=part_a, filetype="pdf")
+    try:
+        assert doc_a.page_count == 2
+        assert "NO-0001" in doc_a[0].get_text("text")
+        assert "NO-0001" in doc_a[1].get_text("text")
+    finally:
+        doc_a.close()
+
+    part_b = slice_pdf(content, [3])
+    doc_b = fitz.open(stream=part_b, filetype="pdf")
+    try:
+        assert doc_b.page_count == 1
+        assert "NO-0002" in doc_b[0].get_text("text")
+    finally:
+        doc_b.close()
+
+
+def test_pdf_page_texts_returns_empty_for_image_only_page() -> None:
+    """R1.3 边界：第 2 页是纯图片页（无可提取文字），不崩且返回空文字。"""
+    doc = fitz.open()
+    try:
+        # 第 1 页有文字
+        page1 = doc.new_page()
+        page1.insert_text((72, 72), "NO-0001 2025-06-01")
+        # 第 2 页纯空白（模拟扫描图片页，没有 OCR 文字层）
+        doc.new_page()
+        content = doc.tobytes()
+    finally:
+        doc.close()
+
+    pages = pdf_page_texts(content)
+    assert len(pages) == 2
+    assert "NO-0001" in pages[0]["text"]
+    # 第 2 页文字为空或纯空白
+    assert pages[1]["text"].strip() == ""
