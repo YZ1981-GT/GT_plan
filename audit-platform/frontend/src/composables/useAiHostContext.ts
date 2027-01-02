@@ -104,6 +104,11 @@ export interface AiHostRequest {
   projectToolsEnabled: boolean
   /** 宿主中文标签（面板上下文条展示）。 */
   label: string
+  /**
+   * 每一轮都带上的知识范围，走 mentions，不进 host。
+   * 无项目时 host 必须是 global_knowledge，文件夹 / 文档 id 放这里。
+   */
+  pinnedMentions?: Array<{ type: 'knowledge_folder' | 'knowledge_doc'; id: string }>
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -259,7 +264,7 @@ export function buildReportHost(input: {
   })
 }
 
-/** 知识文档宿主：稳定标识 = document ID；知识资源可跨项目共享，项目断言可为 null。 */
+/** 知识文档宿主：有项目时稳定标识 = document ID。 */
 export function buildKnowledgeDocHost(input: {
   docId: unknown
   projectId?: unknown
@@ -269,15 +274,29 @@ export function buildKnowledgeDocHost(input: {
     return unavailable('knowledge_doc', '尚未选定知识文档，请先选择一个文档')
   }
   const projectId = normalizeId(input.projectId)
+  if (!isUuid(projectId)) {
+    const base = buildGlobalKnowledgeHost()
+    return {
+      ...base,
+      label: AI_HOST_LABELS.knowledge_doc,
+      pinnedMentions: [{ type: 'knowledge_doc', id: docId }],
+    }
+  }
   return available({
     type: 'knowledge_doc',
     id: docId,
-    projectId: isUuid(projectId) ? projectId : null,
+    projectId,
     year: null,
   })
 }
 
-/** 知识文件夹宿主：稳定标识 = folder ID；无项目页面 projectId 传 `null` 而不是 `''`。 */
+/**
+ * 知识文件夹宿主：有项目时稳定标识 = folder ID。
+ *
+ * 无项目的公共知识库不能再发 `knowledge_folder` + 空 `project_id`：
+ * 会话约束只允许 `host_type=global_knowledge` 的项目为空。文件夹 id 放进
+ * `pinnedMentions`，由对话请求的 mentions 交给检索，不新开范围字段。
+ */
 export function buildKnowledgeFolderHost(input: {
   folderId: unknown
   projectId?: unknown
@@ -287,10 +306,18 @@ export function buildKnowledgeFolderHost(input: {
     return unavailable('knowledge_folder', '尚未选定知识库文件夹，请先在左侧选择文件夹')
   }
   const projectId = normalizeId(input.projectId)
+  if (!isUuid(projectId)) {
+    const base = buildGlobalKnowledgeHost()
+    return {
+      ...base,
+      label: AI_HOST_LABELS.knowledge_folder,
+      pinnedMentions: [{ type: 'knowledge_folder', id: folderId }],
+    }
+  }
   return available({
     type: 'knowledge_folder',
     id: folderId,
-    projectId: isUuid(projectId) ? projectId : null,
+    projectId,
     year: null,
   })
 }
@@ -360,9 +387,33 @@ export function canAdoptInPlace(host: AiHostRef | null | undefined): boolean {
 export function hostScopeHint(request: AiHostRequest): string {
   if (!request.available) return request.unavailableReason ?? '当前页面无法使用 AI 对话'
   if (!request.projectToolsEnabled) {
+    const pinned = request.pinnedMentions ?? []
+    if (pinned.some((item) => item.type === 'knowledge_doc')) {
+      return '当前文档：只检索这篇资料里你有权阅读的内容，不读取项目数据，项目工具不可用'
+    }
+    if (pinned.some((item) => item.type === 'knowledge_folder')) {
+      return '当前文件夹：只检索该文件夹及子文件夹里你有权阅读的资料，不读取项目数据，项目工具不可用'
+    }
     return '全局知识模式：仅检索你有权访问的非项目知识，不读取项目数据，项目工具不可用'
   }
   return `当前范围：${request.label}；AI 只读取已保存内容，当前未保存修改不会纳入本轮`
+}
+
+/** 宿主钉住的知识范围在前，用户本轮另选的引用在后，同一 type+id 只留一条。 */
+export function chatMentions(
+  request: AiHostRequest,
+  selected: Array<{ type: string; id: string }>,
+): Array<{ type: string; id: string }> {
+  const out: Array<{ type: string; id: string }> = []
+  const seen = new Set<string>()
+  for (const item of [...(request.pinnedMentions ?? []), ...selected]) {
+    if (!item?.type || !item?.id) continue
+    const key = `${item.type}:${item.id}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ type: item.type, id: item.id })
+  }
+  return out
 }
 
 // ---------------------------------------------------------------------------

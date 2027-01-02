@@ -417,6 +417,13 @@ async def store_uploaded_files(
                     _logger.warning("[KB Upload] 清理孤立 blob 记录失败", exc_info=True)
             failed.append({"filename": safe_name, "reason": upload_failure_reason(exc)})
             continue
+        if Path(safe_name).suffix.lower() == ".md":
+            from app.services.knowledge_doc_metadata import apply_front_matter
+
+            apply_front_matter(doc)
+        from app.services.knowledge_index_queue import mark_index_pending
+
+        mark_index_pending(doc)
         text_extracted = bool(content_text and content_text.strip())
         # 扫描件：照常入库，标「待识别」交给后台 OCR（不在本请求内识别）
         ocr_queued = not text_extracted and is_ocr_eligible(safe_name)
@@ -485,11 +492,12 @@ async def store_uploaded_files(
         except Exception as exc:  # noqa: BLE001
             _logger.warning("[KB Hook] upload index hook failed for doc=%s: %s", file_info.get("id"), exc)
 
-    # V119: 触发完整索引流水线 (background task)
-    if background_tasks:
-        from app.services.indexing_pipeline import run_indexing_pipeline
-        for file_info in uploaded:
-            background_tasks.add_task(run_indexing_pipeline, UUID(file_info["id"]))
+    # 索引改走数据库队列（R6.3）。background_tasks 仍保留：既有调用按位置传入，不再往里投任务。
+    del background_tasks
+    if uploaded:
+        from app.services.knowledge_index_queue import wake_index_worker
+
+        wake_index_worker()
 
     return {
         "uploaded": len(uploaded),

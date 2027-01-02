@@ -8,7 +8,7 @@
 > 重新生成：`python backend/scripts/analyze/build_spec_catalog.py`
 > 漂移校验：`python backend/scripts/analyze/build_spec_catalog.py --check`（不一致 exit 2，可入 CI）
 >
-> **统计**：全部 spec **893** = 活跃 **2** + 已归档 **891**；
+> **统计**：全部 spec **894** = 活跃 **3** + 已归档 **891**；
 > 功能域 **12**；未归类 **0**。
 
 <a id="top"></a>
@@ -23,7 +23,7 @@
 | **[A~S 循环底稿业务（科目/程序/检查表）](#domain-cycle)** | 533 | `backend/app/services/auto_data_resolvers` | — |
 | **[凭证 / 序时账 / 抽样审计](#domain-voucher)** | 31 | `backend/app/services/voucher_identity.py` | `audit-platform/frontend/src/components/workpaper/voucher-sampling/` |
 | **[附件 / 证据 / 归档与交付件](#domain-attachment)** | 30 | `backend/app/services/attachment_service.py` | `audit-platform/frontend/src/components/deliverable/` |
-| **[知识库 / AI / LLM / OCR](#domain-ai)** | 23 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
+| **[知识库 / AI / LLM / OCR](#domain-ai)** | 24 | `backend/app/services/ai_chat` | `audit-platform/frontend/src/composables/useKnowledge.ts` |
 | **[ACNR 地址坐标名称库 / 交叉引用](#domain-acnr)** | 12 | `backend/app/services/acnr` | `audit-platform/frontend/src/components/formula/CellSelector.vue` |
 | **[程序裁剪 / 生成 / 委派 / 权限](#domain-procedure)** | 36 | `backend/app/services/procedure_trim_engine.py` | — |
 | **[平台基建 / 性能 / 治理 / 发布](#domain-platform)** | 173 | `backend/app/core/startup_registry.py` | — |
@@ -1064,7 +1064,7 @@
 [↑ 返回概览](#top)
 
 <a id="domain-ai"></a>
-## 知识库 / AI / LLM / OCR（23 个）
+## 知识库 / AI / LLM / OCR（24 个）
 
 | 状态 | Spec | 进度 | 需求标题 |
 | --- | --- | --- | --- |
@@ -1081,6 +1081,7 @@
 | 📦已归档 | [`doc-level-ai-chat`](_archive/04-infra-architecture/doc-level-ai-chat/requirements.md) | 12/12 | 需求文档：doc-level-ai-chat（文档/文件夹级 LLM 知识库对话） |
 | 📦已归档 | [`dsh-agent-panel-integration`](_archive/04-infra-architecture/dsh-agent-panel-integration/requirements.md) | 35/35 | Requirements Document |
 | 📦已归档 | [`knowledge-base-unification`](_archive/04-infra/knowledge-base-unification/requirements.md) ⧉platform | 67/67 | Requirements Document |
+| 🟢活跃 | [`knowledge-retrieval-quality`](knowledge-retrieval-quality/requirements.md) | 15/15 | 需求：知识库检索质量（对话面板回答更准，第一步） |
 | 📦已归档 | [`knowledge-upload-robustness-and-consumer-wiring`](_archive/17-2026-10-03-verified-batch/knowledge-upload-robustness-and-consumer-wiring/requirements.md) | 27/27 | 知识库上传健壮性与下游消费方接线 — 需求 |
 | 📦已归档 | [`llm-external-provider-runtime-closure`](_archive/55-batch-2026-10-21/llm-external-provider-runtime-closure/requirements.md) | 33/33 | 外部 LLM 提供商运行时闭环 — Requirements |
 | 📦已归档 | [`llm-ocr-local-first-routing`](_archive/55-batch-2026-10-21/llm-ocr-local-first-routing/requirements.md) | 14/14 | LLM / OCR 本机优先路由收口 — Requirements |

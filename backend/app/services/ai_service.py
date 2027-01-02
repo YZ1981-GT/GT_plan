@@ -457,6 +457,19 @@ class AIService:
         except LLMRuntimeError as exc:
             raise AIServiceUnavailableError(str(exc)) from exc
 
+    async def embedding_identity(self) -> tuple[str, int | None]:
+        """当前向量模型名和配置维度。不发请求。没有可用配置时抛出。"""
+        route = await self.embedding_route()
+        config = next((c.config for c in route if c.config is not None), None)
+        if config is None:
+            raise (route[0].error if route and route[0].error else LLMRuntimeError(
+                "no_model", "没有可用的向量模型配置", kind="config"
+            ))
+        dims = config.embedding_dimensions
+        if isinstance(dims, bool) or not isinstance(dims, int):
+            dims = None
+        return config.model_name, dims
+
     async def embedding_batch(
         self,
         texts: list[str],

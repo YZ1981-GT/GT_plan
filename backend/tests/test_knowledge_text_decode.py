@@ -133,6 +133,9 @@ def test_orm_validators_clean_document_and_folder_fields() -> None:
     assert doc.tags == ["t"] and doc.file_type == "txt" and doc.index_error == "e"
     doc.content_text = "赋\x00值"  # 属性赋值同样经 validates（索引流水线回填正文走这条）
     assert doc.content_text == "赋值"
+    # V302 属性列（YAML 头解析与属性接口写入）同样清洗
+    doc.source_url, doc.author = "https://a\x00.cn", "财\x00政部"
+    assert (doc.source_url, doc.author) == ("https://a.cn", "财政部")
     folder = KnowledgeFolder(name="夹\x00", description="说\x00明")
     assert (folder.name, folder.description) == ("夹", "说明")
 

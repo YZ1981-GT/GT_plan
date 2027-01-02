@@ -49,6 +49,28 @@ export interface Citation {
   jump_route?: string
   doc_version?: number
   is_stale?: boolean
+  /** 注入编号。旧引用没有这个字段，不能显示成「资料undefined」。 */
+  number?: number | null
+  heading_path?: string
+  authority_level?: string
+  authority_label?: string
+}
+
+/** 有正整数编号才加「资料n」。0、空、缺省都保持原来的文档名。 */
+export function knowledgeCitationLabel(cite: Pick<Citation, 'number' | 'source_name' | 'source_type'>): string {
+  const name = (cite.source_name || cite.source_type || '').trim()
+  const n = cite.number
+  if (typeof n === 'number' && Number.isInteger(n) && n > 0) {
+    return name ? `资料${n} ${name}` : `资料${n}`
+  }
+  return name
+}
+
+/** 有标题路径时悬停显示路径；否则沿用能否跳转的原提示。 */
+export function knowledgeCitationTitle(cite: Pick<Citation, 'heading_path' | 'jump_route'>): string {
+  const path = (cite.heading_path || '').trim()
+  if (path) return path
+  return cite.jump_route ? '打开引用来源' : '该来源暂无可跳转位置'
 }
 
 export interface ChatMessage {

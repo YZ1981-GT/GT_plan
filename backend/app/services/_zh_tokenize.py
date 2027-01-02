@@ -18,12 +18,13 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import json
 import logging
 import re
 import threading
 from pathlib import Path
 from types import ModuleType
-from typing import List
+from typing import List, Mapping, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -152,3 +153,80 @@ def query_terms(text: str, *, max_terms: int = 12) -> List[str]:
         keep = set(sorted(range(len(terms)), key=lambda i: (-len(terms[i]), i))[:max_terms])
         terms = [t for i, t in enumerate(terms) if i in keep]
     return terms
+
+
+# ─── 同义词（spec knowledge-retrieval-quality R2.2）────────────────────────
+
+
+_SYNONYM_GROUPS: dict[str, tuple[str, ...]] | None = None
+
+
+def _synonym_path() -> Path:
+    return Path(__file__).resolve().parent.parent.parent / "data" / "kb_synonyms.json"
+
+
+def load_synonym_groups() -> dict[str, tuple[str, ...]]:
+    """``term → 同组全部写法``（含自身）。进程内缓存；文件缺失或损坏时当没有同义词。"""
+    global _SYNONYM_GROUPS
+    if _SYNONYM_GROUPS is not None:
+        return _SYNONYM_GROUPS
+    loaded: dict[str, tuple[str, ...]] = {}
+    path = _synonym_path()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning("[zh_tokenize] 同义词表不可用（%s）：%s", path, exc)
+        _SYNONYM_GROUPS = {}
+        return _SYNONYM_GROUPS
+    groups = payload.get("groups") if isinstance(payload, dict) else payload
+    if isinstance(groups, list):
+        for group in groups:
+            if not isinstance(group, list):
+                continue
+            words: list[str] = []
+            seen: set[str] = set()
+            for item in group:
+                if not isinstance(item, str):
+                    continue
+                word = item.strip().lower()
+                if word and word not in seen:
+                    seen.add(word)
+                    words.append(word)
+            if len(words) < 2:
+                continue
+            frozen = tuple(words)
+            for word in frozen:
+                loaded.setdefault(word, frozen)  # 一词进了多组时保留先出现的那组
+    _SYNONYM_GROUPS = loaded
+    return loaded
+
+
+def expand_query_terms(
+    terms: Sequence[str],
+    raw_query: str,
+    groups: Mapping[str, Sequence[str]] | None,
+) -> list[str]:
+    """把分词结果对齐同义词组。
+
+    jieba 会把「询证函」切成「询证」+「函」（单字再被丢掉），组员对不上。
+    原始查询里出现的组员按最长命中补回，并丢掉它切出来的碎片。
+    """
+    base = [t.strip().lower() for t in terms if t and str(t).strip()]
+    if not groups:
+        return base
+    raw = (raw_query or "").lower()
+    present = [key for key in groups if key and key in raw]
+    present = [key for key in present if not any(key != other and key in other for other in present)]
+    out: list[str] = []
+    seen: set[str] = set()
+    for term in base:
+        if any(term != key and term in key for key in present):
+            continue
+        if term not in seen:
+            seen.add(term)
+            out.append(term)
+    for key in present:
+        if key not in seen:
+            seen.add(key)
+            out.append(key)
+    return out

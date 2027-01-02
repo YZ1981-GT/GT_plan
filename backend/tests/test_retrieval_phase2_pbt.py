@@ -18,6 +18,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.services.knowledge_index_service import KnowledgeIndexService, _chunk_text
+from app.services.knowledge_retrieval_extras import knowledge_doc_pieces
 from app.models.ai_models import KnowledgeSourceType
 from tests._kb_mock_session import make_retrieval_session
 
@@ -286,22 +287,19 @@ class TestR3IdempotentUpdate:
         mock_db = AsyncMock()
         mock_db.execute = AsyncMock()
         mock_db.commit = AsyncMock()
+        bind = MagicMock()
+        bind.dialect.name = "sqlite"
+        mock_db.get_bind = MagicMock(return_value=bind)
 
         service = KnowledgeIndexService(mock_db)
+        seen: list[list[str]] = []
 
-        # 固定 embedding 返回值确保确定性
-        fixed_embedding = [0.1] * 768
+        async def fake_batch(texts, model=None, *, instruction=None):
+            seen.append(list(texts))
+            return [[0.1] * 8 for _ in texts]
 
-        with patch.object(
-            service._ai_svc, "embedding", new_callable=AsyncMock
-        ) as mock_embed:
-            mock_embed.return_value = fixed_embedding
-
-            # 多次调用 incremental_update
+        with patch.object(service._ai_svc, "embedding_batch", fake_batch):
             for _ in range(repeat_count):
-                mock_db.execute.reset_mock()
-                mock_db.commit.reset_mock()
-
                 await service.incremental_update(
                     project_id=project_id,
                     source_type="knowledge_doc",
@@ -309,28 +307,9 @@ class TestR3IdempotentUpdate:
                     content=content,
                 )
 
-        # R3 验证：chunk 分割确定性
-        expected_chunks = _chunk_text(content)
-        expected_chunk_count = len(expected_chunks)
-
-        # 每次 incremental_update 调用 embedding 次数 = chunk 数
-        # 总调用次数 = repeat_count * expected_chunk_count
-        assert mock_embed.call_count == repeat_count * expected_chunk_count
-
-        # 每次调用的 embedding 输入相同（同一 content 分割结果一致）
-        if expected_chunk_count > 0:
-            # 取第一轮和最后一轮的 embedding 调用参数
-            first_round_args = [
-                mock_embed.call_args_list[i][0][0]
-                for i in range(expected_chunk_count)
-            ]
-            last_round_start = (repeat_count - 1) * expected_chunk_count
-            last_round_args = [
-                mock_embed.call_args_list[last_round_start + i][0][0]
-                for i in range(expected_chunk_count)
-            ]
-            # 幂等：每轮输入完全一致
-            assert first_round_args == last_round_args
+        # 知识文档入索引的是 index_text，且同一正文多次切块完全一致（幂等）
+        expected = [text for _, text in knowledge_doc_pieces(content)]
+        assert seen == [expected] * repeat_count
 
     @settings(max_examples=5)
     @given(
@@ -374,14 +353,16 @@ class TestR3IdempotentUpdate:
         mock_db = AsyncMock()
         mock_db.execute = AsyncMock()
         mock_db.commit = AsyncMock()
+        bind = MagicMock()
+        bind.dialect.name = "sqlite"
+        mock_db.get_bind = MagicMock(return_value=bind)
 
         service = KnowledgeIndexService(mock_db)
 
-        with patch.object(
-            service._ai_svc, "embedding", new_callable=AsyncMock
-        ) as mock_embed:
-            mock_embed.return_value = [0.1] * 768
+        async def fake_batch(texts, model=None, *, instruction=None):
+            return [[0.1] * 8 for _ in texts]
 
+        with patch.object(service._ai_svc, "embedding_batch", fake_batch):
             # 第一次调用
             await service.incremental_update(
                 project_id=project_id,
@@ -402,8 +383,9 @@ class TestR3IdempotentUpdate:
 
             second_call_count = mock_db.execute.call_count - first_call_count
 
-        # 两次调用产生相同数量的 DB 操作（upsert 次数一致）
+        # 两次调用产生相同数量的 DB 操作（upsert + 残块清理次数一致）
         assert first_call_count == second_call_count
+        assert first_call_count > 0
 
 
 # ===========================================================================

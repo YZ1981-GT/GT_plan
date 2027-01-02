@@ -40,6 +40,7 @@ from app.services.ai_chat.run_resource_service import (
     ProjectAttachmentContextItem,
 )
 from app.services.ai_chat.review_mode import SystemMessageAssembler, resolve_review_mode
+from app.services.ai_chat.retrieval_query import knowledge_scope_ids, load_retrieval_query
 from app.services.doc_ai_context_builder import ChatContext, ContextBuilder, SearchHit
 
 #: ``draft_overlay`` 的 manifest ``source_type``（design §4；按宿主类型拼接，
@@ -81,13 +82,23 @@ async def build_context_plan(
         raise RuntimeError("当前用户记录缺失，无法构建 AI 上下文")
 
     builder = context_builder or ContextBuilder(db)
+    retrieval_query = await load_retrieval_query(db, request)
     build_kwargs = {
         "host": request.host,
         "query": request.query,
         "user": principal,
     }
-    if "enforce_budget" in inspect.signature(builder.build).parameters:
+    build_params = inspect.signature(builder.build).parameters
+    if "enforce_budget" in build_params:
         build_kwargs["enforce_budget"] = False
+    if "retrieval_query" in build_params:
+        build_kwargs["retrieval_query"] = retrieval_query
+    scope_ids = knowledge_scope_ids(
+        getattr(getattr(request.host, "resource_type", None), "value", None),
+        getattr(request, "mentions", ()) or (),
+    )
+    if scope_ids and "retrieval_restrict" in build_params:
+        build_kwargs["retrieval_restrict"] = list(scope_ids)
     base = await builder.build(**build_kwargs)
     relation_items: list[AuditRelationItem] = []
     relation_error: str | None = None
@@ -247,7 +258,14 @@ async def build_context_plan(
             reason=f"load_failed:{relation_error}",
         ))
     knowledge_hits = _budget_knowledge(
-        policy, base.knowledge_hits, allocation.knowledge - relation_budget
+        policy,
+        base.knowledge_hits,
+        knowledge_slot_budget(
+            knowledge_allocation=allocation.knowledge,
+            relation_budget=relation_budget,
+            total_budget=policy.total_budget,
+            total_used=policy.manifest.total_used,
+        ),
     )
 
     if hasattr(builder, "build_citations"):
@@ -663,6 +681,17 @@ def _budget_relations(
     return rendered_items
 
 
+def knowledge_slot_budget(
+    *,
+    knowledge_allocation: int,
+    relation_budget: int,
+    total_budget: int,
+    total_used: int,
+) -> int:
+    """知识槽预算。别的槽没用完时取剩余，总预算本身不加码。"""
+    return max(0, knowledge_allocation - relation_budget, total_budget - total_used)
+
+
 def _budget_knowledge(
     policy: ContextBudgetPolicy,
     hits: list[SearchHit],
@@ -683,7 +712,11 @@ def _budget_knowledge(
             budget=budget,
             version=str(getattr(hit, "doc_version", None) or ""),
             stale=bool(getattr(hit, "is_stale", False)),
-            jump_route=_jump_route(hit.source_type, hit.source_id),
+            jump_route=_jump_route(
+                hit.source_type,
+                hit.source_id,
+                hit.chunk_index if hit.source_type == "knowledge_doc" and isinstance(hit.chunk_index, int) else None,
+            ),
         )
         if rendered:
             if dataclasses.is_dataclass(hit):
@@ -699,15 +732,18 @@ def _budget_knowledge(
                         source_name=getattr(hit, "source_name", "") or "",
                         doc_version=getattr(hit, "doc_version", None),
                         is_stale=bool(getattr(hit, "is_stale", False)),
+                        heading_path=getattr(hit, "heading_path", "") or "",
+                        doc_meta=getattr(hit, "doc_meta", None),
+                        number=getattr(hit, "number", None),
                     )
                 )
             remaining -= used
     return rendered_hits
 
 
-def _jump_route(source_type: str, source_id: str) -> str:
+def _jump_route(source_type: str, source_id: str, chunk: int | None = None) -> str:
     if source_type == "knowledge_doc":
-        return knowledge_jump_route(doc_id=source_id)
+        return knowledge_jump_route(doc_id=source_id, chunk=chunk)
     if source_type == "knowledge_folder":
         return knowledge_jump_route(folder_id=source_id)
     if source_type == "workpaper":
@@ -720,8 +756,14 @@ def _jump_route(source_type: str, source_id: str) -> str:
 
 
 def _citation_payload(citation: Any) -> dict[str, Any]:
+    from app.services.ai_chat.knowledge_render import authority_label
+
     source_type = str(getattr(citation, "source_type", "unknown"))
     source_id = str(getattr(citation, "source_id", ""))
+    meta = getattr(citation, "doc_meta", None)
+    level = meta.get("authority_level") if isinstance(meta, dict) else None
+    chunk = getattr(citation, "paragraph_index", None)
+    route_chunk = chunk if source_type == "knowledge_doc" and isinstance(chunk, int) else None
     return {
         "source_type": source_type,
         "source_id": source_id,
@@ -730,5 +772,9 @@ def _citation_payload(citation: Any) -> dict[str, Any]:
         "excerpt": getattr(citation, "excerpt", "") or "",
         "doc_version": getattr(citation, "doc_version", None),
         "is_stale": bool(getattr(citation, "is_stale", False)),
-        "jump_route": _jump_route(source_type, source_id),
+        "jump_route": _jump_route(source_type, source_id, route_chunk),
+        "number": getattr(citation, "number", None),
+        "heading_path": getattr(citation, "heading_path", "") or "",
+        "authority_level": level,
+        "authority_label": authority_label(level),
     }

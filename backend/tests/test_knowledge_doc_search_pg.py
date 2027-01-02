@@ -161,17 +161,25 @@ async def _lexical_scenarios(Session, ids: dict[str, uuid.UUID], snap: dict[str,
         first = await run(top_k=10)
         second = await run(top_k=10)
         snap["determinism"] = (_ids(first), _ids(second), [h.score for h in first])
+        from app.services.knowledge_chunking import chunk_document, index_text
+
+        long_content = "前言" * 400 + f"{TOKEN}核心段落" + "尾注" * 400
+        long_chunks = {c.index: index_text(c) for c in chunk_document(long_content)}
         long_hit = [h for h in await run(restrict_to=(ids["d_long"],))]
         snap["snippet_long"] = [
-            (len(h.snippet), TOKEN in h.snippet, h.chunk_index, h.score) for h in long_hit
+            (
+                len(h.snippet), TOKEN in h.snippet, h.chunk_index, h.score,
+                h.snippet == long_chunks.get(h.chunk_index),
+            )
+            for h in long_hit
         ]
+        snap["long_one_hit"] = len(long_hit) == 1
         with_cat = {str(h.meta.doc_id): h.score for h in await run(category="accounting_standards")}
         without_cat = {str(h.meta.doc_id): h.score for h in await run()}
         snap["category_scores"] = (with_cat.get(str(ids["d_cat"])), without_cat.get(str(ids["d_cat"])))
         listed = await run(query="", top_k=5)
         snap["list_mode"] = ([str(h.meta.doc_id) for h in listed], [h.score for h in listed])
         snap["scores_in_range"] = all(0.0 <= h.score <= 1.0 for h in await run())
-        snap["snippets_bounded"] = all(len(h.snippet) <= 500 for h in await run())
 
         # P6：LIKE 通配符必须按字面量匹配（直接驱动 SQL 层，与分词器无关）
         snap["like_percent"] = sorted(str(m.doc_id) for m in await search._candidates(["%"], (), ()))
@@ -387,10 +395,11 @@ def test_p6_like_wildcards_are_literal(snap):
 # ── P7 / P8：片段、分数、确定性、加分、列表模式 ────────────────────────────────
 
 
-def test_p7_snippet_window_and_scores(snap):
-    (length, has_token, chunk_index, score), = snap["snippet_long"]
-    assert length <= 500 and has_token and chunk_index >= 1 and 0 < score <= 1
-    assert snap["scores_in_range"] and snap["snippets_bounded"]
+def test_p7_snippet_is_scored_chunk(snap):
+    (length, has_token, chunk_index, score, aligned), = snap["snippet_long"]
+    assert aligned and has_token and chunk_index >= 1 and 0 < score <= 1
+    assert length > 500  # 整块打分，不再裁成 500 字窗口
+    assert snap["scores_in_range"] and snap["long_one_hit"]
 
 
 def test_p8_search_is_deterministic(snap):

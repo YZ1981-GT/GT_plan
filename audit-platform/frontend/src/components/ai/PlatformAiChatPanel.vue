@@ -166,10 +166,10 @@
               class="citation-tag"
               :class="{ 'is-clickable': !!cite.jump_route }"
               :disabled="!cite.jump_route"
-              :title="cite.jump_route ? '打开引用来源' : '该来源暂无可跳转位置'"
+              :title="knowledgeCitationTitle(cite)"
               @click.stop="openCitation(cite)"
             >
-              {{ cite.source_name || cite.source_type }}
+              {{ knowledgeCitationLabel(cite) }}
             </button>
           </div>
 
@@ -399,6 +399,8 @@ import { marked } from 'marked'
 import { sanitizeHtml } from '@/composables/useSanitize'
 import {
   usePlatformAiChat,
+  knowledgeCitationLabel,
+  knowledgeCitationTitle,
   type AdoptTarget,
   type ChatMessage,
   type Citation,
@@ -411,6 +413,7 @@ import {
 import {
   canAdoptInPlace,
   hostDraftBaselineVersion,
+  chatMentions,
   hostHasUnsavedDraft,
   hostScopeHint,
   readHostDraftOverlay,
@@ -864,7 +867,7 @@ function handleSend() {
   // 🔴 mention / 附件 / 复核模式**必须随请求体提交** —— 后端 ChatRunRequest 早已声明
   // 这几个字段，此前面板收集完就丢在本地，等于用户选了个空气。
   void sendMessage(undefined, {
-    mentions: selectedMentions.value.map((m) => ({ type: m.type, id: m.id })),
+    mentions: chatMentions(props.host, selectedMentions.value.map((m) => ({ type: m.type, id: m.id }))),
     attachmentIds: [...pendingAttachmentIds.value],
     projectAttachmentIds: [...pendingProjectAttachmentIds.value],
     reviewMode: reviewModeEnabled.value,

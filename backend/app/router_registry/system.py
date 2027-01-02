@@ -167,6 +167,7 @@ def register_system_routers(app: FastAPI) -> None:
     from app.routers.private_storage import router as ps_router
     from app.routers.knowledge_base import router as kb_router
     from app.routers.knowledge_folders import router as kf_router
+    from app.routers.knowledge_document_meta import router as kmeta_router
     from app.routers.template_library import router as tl_router
     from app.routers.feature_flags import router as ff_router
     from app.routers.task_center import router as tc_router
@@ -178,7 +179,7 @@ def register_system_routers(app: FastAPI) -> None:
     for r in [gtc_router, ta_router, mb_router, att_router, att_meta_router, cust_router,
               as_router, i18n_router, at_router, sig_router, aip_router,
               reg_router, aiu_router, aim_router, rb_router, ps_router,
-              kb_router, kf_router, tl_router, ff_router, tc_router, perf_router, sec_router,
+              kb_router, kf_router, kmeta_router, tl_router, ff_router, tc_router, perf_router, sec_router,
               ss_router, sc_router]:
         app.include_router(r, tags=["系统管理"])
 

@@ -362,12 +362,11 @@ class SystemMessageAssembler:
 
         # knowledge hits
         if knowledge_hits:
-            rendered = "\n\n".join(
-                f"【{getattr(h, 'source_name', None) or getattr(h, 'source_type', '知识')}】\n"
-                f"{getattr(h, 'content', '')}"
-                for h in knowledge_hits
-            )
-            data_blocks.append(f"【关联知识】\n{rendered}")
+            from app.services.ai_chat.knowledge_render import render_knowledge_block
+
+            rendered = render_knowledge_block(list(knowledge_hits))
+            if rendered:
+                data_blocks.append(f"【关联知识】\n{rendered}")
 
         if data_blocks:
             parts.append(

@@ -380,10 +380,15 @@ async def create_document(
         project_ids=data.project_ids,
         created_by=current_user.id,
     )
+    from app.services.knowledge_index_queue import mark_index_pending, wake_index_worker
+
+    mark_index_pending(doc)
     await db.commit()
 
     # §21.3.1 联动钩子：创建文档后触发向量索引（独立会话，失败不影响本请求）
+    # 项目组文档的逐项目分区写入保留；全局索引另入队列，由 worker 认领。
     await _trigger_index_update(data.project_ids, doc.id, data.content_text)
+    wake_index_worker()
 
     return {"id": str(doc.id), "name": doc.name, "message": "文档创建成功"}
 
@@ -780,20 +785,28 @@ async def move_document(
 @router.get("/documents/{doc_id}/preview")
 async def preview_document(
     doc_id: UUID,
+    chunk: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """文档预览（返回文本内容或下载链接）。不可读 → 404 同构（旧实现任何登录用户可读任意文档）。"""
+    """文档预览（返回文本内容或下载链接）。不可读 → 404 同构（旧实现任何登录用户可读任意文档）。
+
+    可选 ``chunk``：命中分块时附带 ``passage``；缺失、无法解析、越界或无正文则不加该键。
+    """
     from app.models.knowledge_models import KnowledgeDocument
-    from pathlib import Path
+    from app.services.knowledge_chunking import passage_view
 
     await _authorize_document_read(db, current_user, doc_id)
     doc = await db.get(KnowledgeDocument, doc_id)
     base = {"id": str(doc.id), "name": doc.name, "file_type": doc.file_type, "folder_id": str(doc.folder_id)}
 
-    # 文本类文档直接返回内容
+    # 文本类文档直接返回内容；段落定位只在命中时多一个键，不改原有字段
     if doc.content_text:
-        return {**base, "preview_type": "text", "content": doc.content_text[:100000]}  # 最多 100K 字符
+        body = {**base, "preview_type": "text", "content": doc.content_text[:100000]}  # 最多 100K 字符
+        passage = passage_view(doc.content_text, chunk)
+        if passage is not None:
+            body["passage"] = passage
+        return body
 
     # 二进制文档返回下载链接
     from app.services.asset_blob_service import resolve_within_root
@@ -819,7 +832,6 @@ async def download_document(
     """下载文档文件。不可读 → 404 同构。"""
     from app.models.knowledge_models import KnowledgeDocument
     from fastapi.responses import FileResponse
-    from pathlib import Path
 
     await _authorize_document_read(db, current_user, doc_id)
     doc = await db.get(KnowledgeDocument, doc_id)

@@ -41,6 +41,25 @@ from app.services.knowledge_doc_search import (
     KnowledgeDocSearch,
     escape_like,
 )
+from app.services.knowledge_retrieval_extras import (
+    _ACCOUNT_NAMES as _ACCOUNT_NAMES,
+    _WP_CYCLE_MAP as _WP_CYCLE_MAP,
+    _apply_context_boost as _apply_context_boost,
+    _matches_account as _matches_account,
+    _matches_cycle as _matches_cycle,
+    apply_doc_weights,
+    doc_meta_payload,
+    drop_below_rerank_floor,
+    global_knowledge_search,
+    purge_surplus_chunks,
+)
+from app.services.knowledge_index_reuse import (
+    apply_index_plans,
+    current_embedding_identity,
+    index_pieces,
+    load_live_chunks,
+    plan_index_writes,
+)
 from app.services.knowledge_vector_support import (
     INDEX_VECTOR_DIM,
     KB_RETRIEVAL_INSTRUCTION,
@@ -77,82 +96,6 @@ def _invalidate_bm25_cache(project_id: UUID) -> None:
     keys_to_remove = [k for k in _BM25_CACHE if k[0] == pid_str]
     for k in keys_to_remove:
         del _BM25_CACHE[k]
-
-
-# ─── Context-Aware Boost (V119) ──────────────────────────────────────────────
-
-# wp_code 前缀 → 审计循环分类映射
-_WP_CYCLE_MAP: dict[str, list[str]] = {
-    "D": ["应收", "收入", "销售"],
-    "E": ["货币资金", "银行", "现金"],
-    "F": ["存货", "采购", "成本"],
-    "G": ["投资", "长期股权", "金融资产"],
-    "H": ["固定资产", "无形资产", "在建工程"],
-    "I": ["长期资产", "递延", "商誉"],
-    "J": ["薪酬", "职工", "福利"],
-    "K": ["应付", "负债", "费用"],
-    "L": ["借款", "融资", "利息"],
-    "M": ["权益", "资本", "利润分配"],
-    "N": ["税费", "所得税", "增值税"],
-}
-
-# 常见科目编码前缀→名称映射
-_ACCOUNT_NAMES: dict[str, str] = {
-    "1122": "应收账款", "1123": "预付账款", "1221": "其他应收款",
-    "1401": "存货", "1501": "固定资产", "1601": "无形资产",
-    "1701": "长期股权投资", "2202": "应付账款", "2211": "应付职工薪酬",
-    "2221": "长期借款", "2241": "其他应付款", "6001": "营业收入",
-    "6601": "销售费用", "6602": "管理费用", "6603": "财务费用",
-}
-
-
-def _apply_context_boost(
-    results: list[dict],
-    wp_code: str | None,
-    account_code: str | None,
-    audit_area: str | None,
-) -> list[dict]:
-    """对结果应用上下文加权: final_score = 0.7 * vector_score + 0.3 * boost。
-
-    boost = 1.0 if both signals match, 0.5 if one matches, 0.0 if none match.
-    """
-    if not results:
-        return results
-
-    for r in results:
-        boost = 0.0
-        content_lower = (r.get("content") or "").lower()
-
-        if wp_code and _matches_cycle(content_lower, wp_code):
-            boost += 0.5
-
-        if account_code and _matches_account(content_lower, account_code):
-            boost += 0.5
-
-        if audit_area and audit_area.lower() in content_lower:
-            boost += 0.5
-
-        boost = min(boost, 1.0)
-        original_score = r.get("score", 0.0)
-        r["score"] = round(0.7 * original_score + 0.3 * boost, 4)
-
-    results.sort(key=lambda x: x.get("score", 0), reverse=True)
-    return results
-
-
-def _matches_cycle(content: str, wp_code: str) -> bool:
-    """检查内容是否包含 wp_code 对应循环的关键词。"""
-    prefix = wp_code[0].upper() if wp_code else ""
-    keywords = _WP_CYCLE_MAP.get(prefix, [])
-    return any(kw in content for kw in keywords)
-
-
-def _matches_account(content: str, account_code: str) -> bool:
-    """检查内容是否包含科目编码或常见科目名。"""
-    if account_code in content:
-        return True
-    name = _ACCOUNT_NAMES.get(account_code[:4] if len(account_code) >= 4 else account_code, "")
-    return name.lower() in content if name else False
 
 
 def _chunk_text(text: str, chunk_size: int = _CHUNK_SIZE) -> list[str]:
@@ -407,26 +350,18 @@ class KnowledgeIndexService:
         )
 
         texts = await self._fetch_project_texts(project_id)
-        # 展平成 (source_type, source_id, chunk_index, chunk_text) 后**跨源**批量向量化：
-        # 逐分块串行调用是 O(分块数) 次 HTTP 往返（企业网关实测 ~900ms/次），全量重建要小时级。
-        pending = [
-            (source_type, source_id, idx, chunk_text)
-            for source_type, source_id, text in texts
-            for idx, chunk_text in enumerate(_chunk_text(text))
-        ]
-        vectors = await self._ai_svc.embedding_batch([item[3] for item in pending])
-        for (source_type, source_id, idx, chunk_text), embedding in zip(pending, vectors):
-            await self._upsert_chunk(
-                project_id=project_id,
-                source_type=source_type,
-                source_id=source_id,
-                content_text=chunk_text,
-                embedding=np.array(embedding), embedding_model=self._ai_svc.last_embedding_signature,
-                chunk_index=idx,
+        model_name, dimensions = await current_embedding_identity(self._ai_svc)
+        plans = []
+        for source_type, source_id, text in texts:
+            pieces = index_pieces(source_type, text)
+            stored = await load_live_chunks(self._db, project_id, source_id)
+            writes = plan_index_writes(
+                pieces, stored, model_name=model_name, dimensions=dimensions, check_version=False,
             )
-
+            plans.append((source_type, source_id, writes, None))
+        total = await apply_index_plans(self, project_id, plans)
         await self._db.commit()
-        return len(pending)
+        return total
 
     async def incremental_update(
         self,
@@ -444,18 +379,17 @@ class KnowledgeIndexService:
         _invalidate_bm25_cache(project_id)
 
         st = KnowledgeSourceType(source_type)
-        chunks = _chunk_text(content)
-        vectors = await self._ai_svc.embedding_batch(chunks)
-        for idx, (chunk_text, embedding) in enumerate(zip(chunks, vectors)):
-            await self._upsert_chunk(
-                project_id=project_id,
-                source_type=st,
-                source_id=source_id,
-                content_text=chunk_text,
-                embedding=np.array(embedding), embedding_model=self._ai_svc.last_embedding_signature,
-                chunk_index=idx,
-                doc_version=doc_version,
-            )
+        # 知识文档用结构化切块；业务数据仍走定长切块。正文和模型签名都没变的块不重新嵌入。
+        pieces = index_pieces(st, content)
+        model_name, dimensions = await current_embedding_identity(self._ai_svc)
+        stored = await load_live_chunks(self._db, project_id, source_id)
+        writes = plan_index_writes(
+            pieces, stored,
+            model_name=model_name, dimensions=dimensions, doc_version=doc_version,
+        )
+        await apply_index_plans(self, project_id, [(st, source_id, writes, doc_version)])
+        # 重新切块后块数变少：同一来源 chunk_index >= 新块数的旧行软删，不留残块（R1.5）
+        await purge_surplus_chunks(self._db, project_id, source_id, len(pieces))
 
         # P2-2.3: 重建索引后解除 stale
         await self.clear_index_stale(source_id)
@@ -496,7 +430,7 @@ class KnowledgeIndexService:
           ① 向量召回（embedding 与 pgvector 均可用时）；knowledge_doc 命中经单一判定面过滤
           ② 文档正文词法检索 —— scope 含 knowledge_doc 时**始终**执行（索引缺席也成立）
           ③ 向量不可用时，业务数据（project_data）沿用 BM25 / ILIKE 兜底
-          合并去重 → 上下文加权 → 排序截断 → 附 document_name / folder_path
+          合并去重 → 重排 → 下限 → 权威权重 → 上下文加权 → 排序截断 → 附展示字段
 
         每条结果带 ``retrieval``（vector / lexical / bm25 / ilike）。每条读 ``knowledge_index``
         的语句都在 SAVEPOINT 内执行：失败只回滚它自己，**不会**毒化调用方会话（Req 1）。
@@ -553,6 +487,8 @@ class KnowledgeIndexService:
 
         results = rrf_fuse(runs, key=_hit_identity)
         results = await rerank_hits(self._ai_svc, rerank_route, text_query, results)
+        results = drop_below_rerank_floor(results, rerank_route)
+        results = apply_doc_weights(results)
         # V119: 上下文相关性加权
         if wp_code or account_code or audit_area:
             results = _apply_context_boost(results, wp_code, account_code, audit_area)
@@ -619,26 +555,10 @@ class KnowledgeIndexService:
         top_k: int = 10,
         restrict_to: Iterable[Any] | None = None,
     ) -> list[dict[str, Any]]:
-        """无项目上下文的受限全局知识检索（global 模式，仅文档词法）。
-
-        只返回当前用户可读、且**非** project_group 的文档 —— 没有项目上下文时不注入任何
-        项目组资料（Req 3.4）；也不查向量索引（索引按项目分区，无项目即无分区可查）。
-        """
-        if user is None:
-            raise ValueError("全局知识检索必须提供当前用户")
-        subject = await self._resolve_subject(user)
-        hits = await self._lexical_doc_hits(
-            DocSearchRequest(
-                query=(query or "").strip(),
-                mode=KnowledgeRetrievalMode.global_,
-                subject=subject,
-                project_id=None,
-                top_k=top_k,
-                restrict_to=_coerce_uuid_tuple(restrict_to or ()),
-            )
+        """无项目上下文的全局知识检索（哨兵分区向量 + 词法 + 重排，global 可见性）。"""
+        return await global_knowledge_search(
+            self, query, user=user, top_k=top_k, restrict_to=restrict_to,
         )
-        hits.sort(key=_hit_sort_key)
-        return await self._enrich_results(hits[:top_k])
 
     async def load_documents(
         self,
@@ -844,6 +764,7 @@ class KnowledgeIndexService:
                 "document_name": h.meta.name,
                 "folder_id": str(h.meta.folder_id),
                 "matched_terms": list(h.matched_terms),
+                "doc_meta": doc_meta_payload(h.meta),
             }
             for h in hits
         ]
@@ -1035,6 +956,7 @@ class KnowledgeIndexService:
             r.setdefault("folder_id", str(meta.folder_id))
             if r.get("doc_version") is None:
                 r["doc_version"] = meta.version
+            r["doc_meta"] = doc_meta_payload(meta)
             allowed.append(r)
         return other + allowed
 

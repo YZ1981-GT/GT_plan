@@ -241,8 +241,12 @@ async def _finish(
 
 
 async def _refresh_index(factory: SessionFactory, doc_id: UUID) -> None:
-    """写回正文后刷新检索索引（与上传同一套钩子；失败只记日志，正文已可被词法检索命中）。"""
-    from app.services.indexing_pipeline import run_indexing_pipeline
+    """写回正文后刷新检索索引（与上传同一套钩子；失败只记日志，正文已可被词法检索命中）。
+
+    项目组文档仍走 ``trigger_index_update``（逐项目分区）。流水线不再在本 worker 里直接跑，
+    改为标 pending 并唤醒索引 worker。
+    """
+    from app.services.knowledge_index_queue import mark_index_pending, wake_index_worker
     from app.services.knowledge_upload_service import trigger_index_update
 
     try:
@@ -259,9 +263,15 @@ async def _refresh_index(factory: SessionFactory, doc_id: UUID) -> None:
                     .where(KnowledgeDocument.id == doc_id)
                 )
             ).first()
+            doc = await db.get(KnowledgeDocument, doc_id)
+            if doc is not None and not doc.is_deleted:
+                mark_index_pending(doc)
+                await db.commit()
+            else:
+                await db.rollback()
         if row is not None:
             content, doc_pids, version, folder_pids = row
             await trigger_index_update(doc_pids or folder_pids, doc_id, content, doc_version=version)
-        await run_indexing_pipeline(doc_id)
+        wake_index_worker()
     except Exception as exc:  # noqa: BLE001
         logger.warning("[KB OCR] 刷新索引失败 doc=%s: %s", doc_id, exc)

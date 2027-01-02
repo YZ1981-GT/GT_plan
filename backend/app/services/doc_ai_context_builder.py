@@ -62,6 +62,8 @@ from app.models.workpaper_models import WorkingPaper, WpIndex
 from app.services.ai_chat.contracts import HostType
 from app.services.ai_chat.host_context import AuthorizedHostContext
 from app.services.ai_chat.note_service import knowledge_jump_route
+from app.services.ai_chat.retrieval_query import knowledge_scope_uuids
+from app.services.knowledge_chunking import split_header
 from app.services.knowledge_access_policy import (
     KnowledgeAccessPolicy,
     KnowledgeAccessSubject,
@@ -72,6 +74,9 @@ from app.services.knowledge_index_service import KnowledgeIndexService
 from app.services.report_freshness import stale_clause
 
 logger = logging.getLogger(__name__)
+
+
+
 
 
 # ---------------------------------------------------------------------------
@@ -107,6 +112,9 @@ class SearchHit:
     source_name: str = ""     # 来源名称（用于前端展示）
     doc_version: int | None = None  # 文档版本号（P2-2.1）
     is_stale: bool = False    # 索引是否过期（P2-2.2）
+    heading_path: str = ""    # 标题路径（不含〔〕）
+    doc_meta: dict | None = None  # 权威级别 / 日期等，仅知识文档
+    number: int | None = None  # 注入编号（资料 n）
 
 
 @dataclass
@@ -123,6 +131,9 @@ class Citation:
     excerpt: str = ""         # 引用片段摘要
     doc_version: int | None = None  # 文档版本号（P2-2.1）
     is_stale: bool = False    # 索引是否过期（P2-2.2）
+    heading_path: str = ""
+    doc_meta: dict | None = None
+    number: int | None = None
 
 
 @dataclass
@@ -140,15 +151,20 @@ class ChatContext:
 
 def _to_search_hit(r: dict) -> SearchHit:
     """检索内核结果 dict → SearchHit（``source_name`` 取内核附带的 ``document_name``）。"""
+    content = r.get("content") or ""
+    header, _body = split_header(content)
+    meta = r.get("doc_meta")
     return SearchHit(
         source_type=r.get("source_type", "unknown"),
         source_id=r.get("source_id", ""),
-        content=r.get("content") or "",
+        content=content,
         score=float(r.get("score") or 0.0),
         chunk_index=r.get("chunk_index"),
         source_name=r.get("document_name") or "",
         doc_version=r.get("doc_version"),
         is_stale=bool(r.get("is_stale", False)),
+        heading_path=str(r.get("heading_path") or header or ""),
+        doc_meta=dict(meta) if isinstance(meta, dict) else None,
     )
 
 
@@ -193,6 +209,8 @@ class ContextBuilder:
         user: Any,
         extra_scopes: list[str] | None = None,
         enforce_budget: bool = True,
+        retrieval_query: str | None = None,
+        retrieval_restrict: list[str] | None = None,
     ) -> ChatContext:
         """组装文档级 AI 对话上下文。
 
@@ -215,9 +233,10 @@ class ContextBuilder:
         # ② semantic_search 关联知识
         knowledge_hits = await self._search_related_knowledge(
             project_id=host.project_id,
-            query=query,
+            query=query if retrieval_query is None else retrieval_query,
             user=user,
             extra_scopes=extra_scopes,
+            retrieval_restrict=retrieval_restrict,
         )
 
         # ③ 项目摘要（受限全局知识模式无项目绑定 → 无摘要，不猜测最近项目）
@@ -615,20 +634,20 @@ class ContextBuilder:
         query: str,
         user: Any,
         extra_scopes: list[str] | None = None,
+        retrieval_restrict: list[str] | None = None,
     ) -> list[SearchHit]:
-        """调用 semantic_search 检索关联知识（D2：只含 user 有权访问的知识文件）
-
-        ``project_id is None``（受限全局知识模式）时跳过项目级语义检索：
-        项目工具关闭，不用空/猜测的 project 去查索引（Req 3.4）。
-        """
+        """调用 semantic_search 检索关联知识（D2：只含 user 有权访问的知识文件）。"""
         if not query.strip():
             return []
 
-        # 项目宿主：项目内检索（向量可选 + 文档正文词法，按 user ∩ 当前项目范围判定）；
-        # 受限全局知识模式（project_id is None）：只检索非项目组的可读文档，不猜项目（Req 3.4）。
-        # spec knowledge-base-retrieval-and-authz-closure 5.4：此前全局模式完全不检索、
-        # 且不传 user —— 用户自己的私有资料从来进不了上下文。
-        raw_results = await self._kernel_search(project_id=project_id, query=query, user=user, top_k=10)
+        scope = knowledge_scope_uuids(retrieval_restrict)
+        raw_results = await self._kernel_search(
+            project_id=project_id, query=query, user=user, top_k=10, restrict_to=scope or None,
+        )
+        if scope and not raw_results:
+            raw_results = await self._kernel_search(
+                project_id=project_id, query="", user=user, top_k=5, restrict_to=scope,
+            )
 
         # 转换为 SearchHit（确保每条都有可定位 source — D3）
         hits = [_to_search_hit(r) for r in raw_results]
@@ -655,7 +674,9 @@ class ContextBuilder:
                 continue
             seen.add(key)
             unique.append(h)
-        return unique
+        from app.services.ai_chat.knowledge_render import merge_adjacent_hits
+
+        return merge_adjacent_hits(unique)
 
     async def _kernel_search(
         self,
@@ -866,6 +887,9 @@ class ContextBuilder:
                 excerpt=hit.content[:100] if hit.content else "",
                 doc_version=hit.doc_version,
                 is_stale=hit.is_stale,
+                heading_path=getattr(hit, "heading_path", "") or "",
+                doc_meta=getattr(hit, "doc_meta", None),
+                number=len(citations) + 1,
             ))
 
         return citations

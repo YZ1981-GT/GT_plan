@@ -9,7 +9,7 @@
 import enum
 import re
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 import sqlalchemy as sa
@@ -57,6 +57,8 @@ def normalize_file_type(value: str | None) -> str | None:
 
 #: 扫描件后台 OCR 状态（V198 CHECK 约束同一组取值）
 KNOWLEDGE_OCR_STATUSES = ("pending", "running", "done", "empty", "failed")
+#: 文档权威级别（V302 CHECK 约束同一组取值；中文名与排序权重见 knowledge_doc_metadata）
+KNOWLEDGE_AUTHORITY_LEVELS = ("law", "standard", "regulation", "guidance", "internal", "external")
 
 
 class KnowledgeAccessLevel(str, enum.Enum):
@@ -181,6 +183,21 @@ class KnowledgeDocument(Base):
     ocr_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     ocr_due_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
 
+    # V302：文档属性（spec knowledge-retrieval-quality R3）。authority_level 取值见
+    # KNOWLEDGE_AUTHORITY_LEVELS，检索按它调整排序；NULL = 未标。
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    author: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    published_on: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
+    effective_on: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
+    expired_on: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
+    authority_level: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # V302：检索索引排队（R6）。index_due_at：pending = 下次可尝试时间；indexing = 租约到期。
+    # index_attempts：已认领次数，写回以它为围栏。
+    index_attempts: Mapped[int] = mapped_column(
+        sa.Integer, server_default=text("0"), default=0, nullable=False
+    )
+    index_due_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+
     __table_args__ = (
         Index("idx_knowledge_documents_folder", "folder_id"),
         Index("idx_knowledge_documents_name", "name"),
@@ -194,12 +211,26 @@ class KnowledgeDocument(Base):
             "ocr_status IS NULL OR ocr_status IN ('pending', 'running', 'done', 'empty', 'failed')",
             name="ck_knowledge_documents_ocr_status",
         ),
+        Index(
+            "ix_knowledge_documents_index_queue",
+            "index_due_at",
+            postgresql_where=text("index_status IN ('pending', 'indexing')"),
+            sqlite_where=text("index_status IN ('pending', 'indexing')"),
+        ),
+        sa.CheckConstraint(
+            "authority_level IS NULL OR authority_level IN "
+            "('law', 'standard', 'regulation', 'guidance', 'internal', 'external')",
+            name="ck_knowledge_documents_authority_level",
+        ),
     )
 
     # 写入清洗放在 ORM 层而非上传入口：写本表的路径有 7 条（文件夹上传、项目上传、
     # POST /documents、AI 笔记转存、版本回滚、批量建文档、索引流水线回填正文），
     # 全部经实例构造或属性赋值，validates 一处兜住（spec knowledge-upload-robustness-and-consumer-wiring R2）。
-    @validates("name", "content_text", "content_summary", "tags", "index_error", "ocr_error")
+    @validates(
+        "name", "content_text", "content_summary", "tags", "index_error", "ocr_error",
+        "source_url", "author",
+    )
     def _strip_nul(self, _key: str, value: Any) -> Any:
         return strip_nul(value)
 

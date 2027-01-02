@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from urllib.parse import quote
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -51,6 +52,7 @@ from app.services.ai_chat.persistence import (
     claim_action_receipt,
     settle_action_receipt,
 )
+from app.services.knowledge_chunking import parse_chunk_index
 from app.services.knowledge_folder_service import PROJECT_FOLDER_SLOTS
 
 logger = logging.getLogger(__name__)
@@ -64,13 +66,20 @@ __all__ = [
 ]
 
 
-def knowledge_jump_route(*, doc_id: Any = None, folder_id: Any = None) -> str:
-    """知识库页面深链（单一真源；mention_service 同用）：``/knowledge?folder_id=…&doc_id=…``。"""
-    params = []
+def knowledge_jump_route(*, doc_id: Any = None, folder_id: Any = None, chunk: Any = None) -> str:
+    """知识库页面深链：``/knowledge?folder_id=…&doc_id=…``。
+
+    ``chunk`` 能解析成非负整数时追加 ``&chunk=N``（百分号编码）。缺失、空串、
+    负数或非整数不写入，避免把 ``chunk=3&x=1`` 这类值拼进查询串。
+    """
+    params: list[str] = []
     if folder_id:
-        params.append(f"folder_id={folder_id}")
+        params.append("folder_id=" + quote(str(folder_id), safe=""))
     if doc_id:
-        params.append(f"doc_id={doc_id}")
+        params.append("doc_id=" + quote(str(doc_id), safe=""))
+    index = parse_chunk_index(chunk)
+    if index is not None:
+        params.append("chunk=" + quote(str(index), safe=""))
     return "/knowledge" + (("?" + "&".join(params)) if params else "")
 
 

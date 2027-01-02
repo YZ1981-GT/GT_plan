@@ -146,6 +146,10 @@ class TestKnowledgeIndexServiceIncrementalUpdate:
         """incremental_update creates new chunks for changed content."""
         service = KnowledgeIndexService(mock_db_session)
 
+        async def _no_model():
+            return None
+
+        service._ai_svc.embedding_identity = _no_model
         mock_db_session.execute = AsyncMock()
         mock_db_session.commit = AsyncMock()
 

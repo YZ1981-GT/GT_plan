@@ -1,24 +1,21 @@
-"""按当前向量模型全量重建知识库索引（spec enterprise-embedding-rerank-closure R5）。
+"""知识库索引运维（两套互斥入口）。
 
-为什么需要它：``knowledge_index.embedding_model`` 记录生成该分块的向量模型签名
-（``模型名@维度``）。检索只与**同签名**分块比较相似度，因此切换向量模型（例如启用
-``wemm-embedding-4b``）后，旧签名的分块不会参与比较：
+1. 默认（spec knowledge-retrieval-quality R6.4）：只统计可重新排队的知识文档
+   （未删除、有正文、非私有）。``--apply`` 才把它们重置为 pending、``index_attempts=0``、
+   ``index_due_at`` 清空，由索引 worker 接手。``--folder`` 只处理该文件夹。
+   无 ``--apply`` 时退出码 0 且不写库。
 
-- 普通检索（``semantic_search``）静默退化为词法兜底；
-- 严格检索（``semantic_search_strict`` / DSH ``kb_search``）直接报
-  「知识库索引需按当前向量模型重建」。
-
-而 ``KnowledgeIndexService.build_index()`` 在生产代码里没有调用方，也没有 HTTP 入口，
-所以模型切换后必须用本脚本重建。
+2. ``--legacy-build``：按当前向量模型重建项目分区（spec enterprise-embedding-rerank-closure R5）。
+   旧的无参数「直接全量重建」已改成上面的只读统计，避免切块规则变更脚本误写向量。
+   ``--project`` / ``--global-only`` / ``--dry-run`` 仍走这一支。
 
 用法（cwd=backend）：
-    python scripts/ops/rebuild_knowledge_index.py                 # 全部项目 + 全局公共分区
-    python scripts/ops/rebuild_knowledge_index.py --dry-run       # 只报告签名分布，不重建
+    python scripts/ops/rebuild_knowledge_index.py
+    python scripts/ops/rebuild_knowledge_index.py --folder <uuid>
+    python scripts/ops/rebuild_knowledge_index.py --apply
+    python scripts/ops/rebuild_knowledge_index.py --legacy-build
+    python scripts/ops/rebuild_knowledge_index.py --dry-run
     python scripts/ops/rebuild_knowledge_index.py --project <uuid>
-    python scripts/ops/rebuild_knowledge_index.py --global-only
-
-前置条件：向量模型已在「模型配置」里启用、已录入 Key、且「测试连接」通过
-（``/embeddings`` 真发一次）。否则每个项目都会失败并打印原因。
 """
 
 from __future__ import annotations
@@ -44,6 +41,11 @@ from app.models.core import Project  # noqa: E402
 from app.services.ai_service import AIService  # noqa: E402
 from app.services.indexing_pipeline import GLOBAL_KB_PROJECT_ID  # noqa: E402
 from app.services.knowledge_index_service import KnowledgeIndexService  # noqa: E402
+from app.models.knowledge_models import (  # noqa: E402
+    KnowledgeAccessLevel,
+    KnowledgeDocument,
+    KnowledgeFolder,
+)
 
 # 与应用启动一致：导入全部模型子模块（外键目标表要在 metadata 里）
 for _m in pkgutil.walk_packages(app.models.__path__, "app.models."):
@@ -128,14 +130,84 @@ async def run(project: UUID | None, global_only: bool, dry_run: bool) -> int:
     return failures
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="按当前向量模型全量重建知识库索引")
-    parser.add_argument("--project", type=UUID, default=None, help="只重建该项目分区")
-    parser.add_argument("--global-only", action="store_true", help="只重建全局公共文档分区")
-    parser.add_argument("--dry-run", action="store_true", help="只报告签名分布与待重建分区，不重建")
-    args = parser.parse_args()
-    failures = asyncio.run(run(args.project, args.global_only, args.dry_run))
-    sys.exit(1 if failures else 0)
+def _requeue_filter(folder_id: UUID | None):
+    """未删除、有正文、生效级别不是私有。文档级 private 优先，否则看文件夹。"""
+    doc_private = KnowledgeDocument.access_level == KnowledgeAccessLevel.private
+    folder_private = KnowledgeFolder.access_level == KnowledgeAccessLevel.private
+    # NULL = 'private' 在 SQL 里是 UNKNOWN，不能写成 NOT (level = private OR ...)。
+    not_private = sa.or_(
+        sa.and_(KnowledgeDocument.access_level.is_not(None), sa.not_(doc_private)),
+        sa.and_(KnowledgeDocument.access_level.is_(None), sa.not_(folder_private)),
+    )
+    has_text = sa.and_(
+        KnowledgeDocument.content_text.is_not(None),
+        sa.func.length(sa.func.trim(KnowledgeDocument.content_text)) > 0,
+    )
+    cond = sa.and_(
+        KnowledgeDocument.is_deleted.is_(False),
+        has_text,
+        not_private,
+    )
+    if folder_id is not None:
+        cond = sa.and_(cond, KnowledgeDocument.folder_id == folder_id)
+    return cond
+
+
+def _requeue_ids_stmt(folder_id: UUID | None):
+    return (
+        sa.select(KnowledgeDocument.id)
+        .join(KnowledgeFolder, KnowledgeFolder.id == KnowledgeDocument.folder_id)
+        .where(_requeue_filter(folder_id))
+    )
+
+
+async def execute_requeue(db, *, folder_id: UUID | None = None, apply: bool = False) -> int:
+    """统计可重新排队的文档。``apply`` 为真才重置并提交；否则不写库。"""
+    ids = list((await db.execute(_requeue_ids_stmt(folder_id))).scalars().all())
+    if not apply:
+        return len(ids)
+    if ids:
+        await db.execute(
+            sa.update(KnowledgeDocument)
+            .where(KnowledgeDocument.id.in_(ids))
+            .values(index_status="pending", index_attempts=0, index_due_at=None)
+        )
+        await db.commit()
+    return len(ids)
+
+
+async def _requeue_main(folder_id: UUID | None, apply: bool) -> int:
+    out = open(sys.stdout.fileno(), "w", encoding="utf-8", closefd=False)
+    async with async_session() as db:
+        count = await execute_requeue(db, folder_id=folder_id, apply=apply)
+    scope = str(folder_id) if folder_id is not None else "all"
+    if apply:
+        out.write(f"已重新排队 {count} 篇（folder={scope}）。索引 worker 会接手。\n")
+    else:
+        out.write(f"可重新排队 {count} 篇（folder={scope}）。未写库；加 --apply 才排队。\n")
+    out.flush()
+    return 0
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="知识库索引：默认只统计可重新排队的文档")
+    parser.add_argument("--folder", type=UUID, default=None, help="只统计 / 排队该文件夹")
+    parser.add_argument("--apply", action="store_true", help="把可重建文档重置为 pending，由 worker 接手")
+    parser.add_argument(
+        "--legacy-build", action="store_true",
+        help="按当前向量模型重建项目分区（旧行为；无此参数时不再直接重建）",
+    )
+    parser.add_argument("--project", type=UUID, default=None, help="legacy-build：只重建该项目分区")
+    parser.add_argument("--global-only", action="store_true", help="legacy-build：只重建全局公共文档分区")
+    parser.add_argument("--dry-run", action="store_true", help="legacy-build：只报告签名分布，不重建")
+    args = parser.parse_args(argv)
+    legacy = args.legacy_build or args.project is not None or args.global_only or args.dry_run
+    if legacy and (args.apply or args.folder is not None):
+        parser.error("--apply / --folder 是重新排队，不能和 --legacy-build / --project / --global-only / --dry-run 一起用")
+    if legacy:
+        failures = asyncio.run(run(args.project, args.global_only, args.dry_run))
+        sys.exit(1 if failures else 0)
+    sys.exit(asyncio.run(_requeue_main(args.folder, args.apply)))
 
 
 if __name__ == "__main__":

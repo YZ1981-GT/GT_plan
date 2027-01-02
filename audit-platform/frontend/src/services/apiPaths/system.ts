@@ -116,6 +116,7 @@ export const knowledgeLibrary = {
   documentDetail: (docId: string) => `/api/knowledge-library/documents/${docId}`,
   documentDownload: (docId: string) => `/api/knowledge-library/documents/${docId}/download`,
   documentPreview: (docId: string) => `/api/knowledge-library/documents/${docId}/preview`,
+  documentMetadata: (docId: string) => `/api/knowledge-library/documents/${docId}/metadata`,
   documentMove: (docId: string) => `/api/knowledge-library/documents/${docId}/move`,
   /** 扫描件重新识别（后台 OCR 重新排队；与删除同一管理权限） */
   documentOcrRetry: (docId: string) => `/api/knowledge-library/documents/${docId}/ocr-retry`,

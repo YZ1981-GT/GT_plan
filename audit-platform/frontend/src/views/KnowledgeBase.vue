@@ -132,9 +132,10 @@
                 <el-table-column prop="created_at" label="时间" width="90">
                   <template #default="{ row }">{{ row.created_at?.slice(0, 10) || '—' }}</template>
                 </el-table-column>
-                <el-table-column label="操作" width="320" align="center">
+                <el-table-column label="操作" width="360" align="center">
                   <template #default="{ row }">
                     <el-button size="small" link type="primary" :aria-label="`预览 ${row.name}`" :title="`预览 ${row.name}`" @click.stop="openPreviewFromButton(row, $event)">预览</el-button>
+                    <el-button size="small" link type="primary" :aria-label="`属性 ${row.name}`" :title="`属性 ${row.name}`" @click.stop="openDocMeta(row)">属性</el-button>
                     <el-button v-if="canWriteKb" size="small" link type="primary" @click.stop="onPromoteEvidence(row)">转为项目证据</el-button>
                     <!-- 管理权由后端逐行下发：非创建者（且非系统管理员）看不到改名 / 删除 / 重新识别 -->
                     <template v-if="canWriteKb && row.can_manage">
@@ -166,6 +167,7 @@
                 </div>
               </div>
               <div class="gt-kb-preview-body">
+                <KbPassageBanner v-if="previewPassage" :heading-path="previewPassage.heading_path" :text="previewPassage.text" />
                 <div v-if="previewState === 'loading'" class="gt-kb-preview-office" role="status">正在加载预览…</div>
                 <div v-else-if="previewErrorText" class="gt-kb-preview-office" role="alert">
                   <div style="text-align: center; padding: 40px">
@@ -187,7 +189,7 @@
                   </div>
                 </div>
                 <!-- 文本预览 -->
-                <pre v-else-if="previewText !== null" class="gt-kb-preview-text">{{ previewText }}</pre>
+                <KbTextPreview v-else-if="previewText !== null" :text="previewText" :start="previewPassage?.start ?? null" :end="previewPassage?.end ?? null" />
                 <!-- 其他 -->
                 <div v-else class="gt-kb-preview-office">
                   <div style="text-align: center; padding: 40px">
@@ -381,7 +383,9 @@
       </template>
     </el-dialog>
 
-    <!-- AI 对话面板（统一内核；文件夹级宿主契约由 useAiHostContext 的知识库 adapter 构造） -->
+    <KbDocumentMetaDialog v-if="showDocMeta" v-model="showDocMeta" :doc-id="metaDocId" :doc-name="metaDocName" />
+
+    <!-- AI 对话面板（统一内核；无项目时 adapter 改为全局知识宿主，有项目才是文件夹宿主） -->
     <PlatformAiChatPanel
       :host="aiHost"
       :visible="showDocAiChat"
@@ -425,6 +429,10 @@ import { acquireAttachmentUpload } from '@/composables/attachmentUploadGate'
 import { newUuid } from '@/utils/uuid'
 import { rules } from '@/utils/formRules'
 import PlatformAiChatPanel from '@/components/ai/PlatformAiChatPanel.vue'
+import KbDocumentMetaDialog from '@/components/knowledge/KbDocumentMetaDialog.vue'
+import KbPassageBanner from '@/components/knowledge/KbPassageBanner.vue'
+import KbTextPreview from '@/components/knowledge/KbTextPreview.vue'
+import { passageFromPreview, previewRequestConfig, type KbPassage } from '@/components/knowledge/kbPreviewPassage'
 import { buildKnowledgeFolderHost } from '@/composables/useAiHostContext'
 
 const router = useRouter()
@@ -442,8 +450,9 @@ function goHome() {
 }
 
 // ─── AI 宿主上下文（dsh-agent-panel-integration Req 3.3/3.4/3.5） ──────────────
-// 知识库是全局页面：没有项目上下文时 projectId 传 **null**（旧实现传 `''` 伪装有效项目 ID，
-// 年度还用 `new Date().getFullYear()` 猜）。从项目内跳转进来时才带 project 断言。
+// 知识库是全局页面：没有项目时 adapter 改为 global_knowledge（id=global-knowledge）。
+// 空 project_id 的 knowledge_folder 会被 ck_ai_chat_session_project_required 拒绝。
+// 从项目内跳转进来时才带 project 断言，宿主仍是当前文件夹。
 // 搜索结果视图的 selectedFolder 没有 id → adapter 返回显式不可用 + 中文原因。
 const aiHost = computed(() =>
   buildKnowledgeFolderHost({
@@ -497,6 +506,9 @@ const searchKeyword = ref('')
 const searchLoading = ref(false)
 const _searchResults = ref<any[]>([])
 const showDocAiChat = ref(false)
+const showDocMeta = ref(false)
+const metaDocId = ref('')
+const metaDocName = ref('')
 const treeRef = ref<any>(null)
 /** 项目组权限与证据晋升共用的可选项目；错误、空列表和加载中分别呈现。 */
 interface KnowledgeProjectOption {
@@ -799,6 +811,17 @@ function queryParam(v: unknown): string {
   return typeof first === 'string' ? first.trim() : ''
 }
 
+/** 只有当前地址就是这篇文档时才带 chunk，避免点开别的行仍套用上一次深链。 */
+function linkedChunk(docId: string): string {
+  return queryParam(route.query.doc_id) === String(docId) ? queryParam(route.query.chunk) : ''
+}
+
+function openDocMeta(row: { id?: string, name?: string }) {
+  metaDocId.value = String(row?.id || '')
+  metaDocName.value = String(row?.name || '')
+  showDocMeta.value = true
+}
+
 /** 处理深链；返回是否成功定位（供测试与调用方判断） */
 async function applyDeepLink(): Promise<boolean> {
   let folderId = queryParam(route.query.folder_id)
@@ -809,7 +832,10 @@ async function applyDeepLink(): Promise<boolean> {
   if (docId) {
     try {
       // _silent：404 由本处给出统一中文提示，不叠加全局「资源不存在」toast
-      preview = await api.get(P_kl.documentPreview(docId), { _silent: true } as any)
+      preview = await api.get(
+        P_kl.documentPreview(docId),
+        previewRequestConfig(queryParam(route.query.chunk), { _silent: true }) as any,
+      )
     } catch {
       preview = null
     }
@@ -844,10 +870,10 @@ async function applyDeepLink(): Promise<boolean> {
 }
 
 watch(
-  () => [route.query.folder_id, route.query.doc_id],
+  () => [route.query.folder_id, route.query.doc_id, route.query.chunk],
   (next, prev) => {
-    // 挂载时由 onMounted 在目录树加载完之后处理；这里只响应同页内的链接变化
-    if (!prev || (next[0] === prev[0] && next[1] === prev[1])) return
+    // 挂载时由 onMounted 在目录树加载完之后处理；这里只响应同页内的链接变化（含只改 chunk）
+    if (!prev || (next[0] === prev[0] && next[1] === prev[1] && next[2] === prev[2])) return
     void applyDeepLink()
   },
 )
@@ -1411,6 +1437,7 @@ async function onBatchDelete() {
 // ── 文档预览（右侧面板） ──
 const previewDoc = ref<any>(null)
 const previewText = ref<string | null>(null)
+const previewPassage = ref<KbPassage | null>(null)
 type PreviewState = 'idle' | 'loading' | 'ready' | 'forbidden' | 'not_found' | 'failed'
 const textPreviewState = ref<PreviewState>('idle')
 let textPreviewSeq = 0
@@ -1492,6 +1519,7 @@ async function onPreviewDoc(doc: any, prefetched?: any, opener?: HTMLElement | n
   previewOpener = opener ?? null
   previewText.value = null
   textPreviewState.value = 'idle'
+  previewPassage.value = passageFromPreview(prefetched)
 
   if (isImageFile(doc) || isPdfFile(doc)) return
   if (isTextFile(doc)) {
@@ -1504,10 +1532,11 @@ async function onPreviewDoc(doc: any, prefetched?: any, opener?: HTMLElement | n
     textPreviewAbort = controller
     textPreviewState.value = 'loading'
     try {
-      const result = await api.get(P_kl.documentPreview(doc.id), {
+      const result = await api.get(P_kl.documentPreview(doc.id), previewRequestConfig(linkedChunk(doc.id), {
         _silent: true, _dedupe: false, signal: controller.signal,
-      } as any)
+      }) as any)
       if (mine !== textPreviewSeq) return
+      previewPassage.value = passageFromPreview(result)
       previewText.value = result?.content || '（空文件）'
       textPreviewState.value = 'ready'
     } catch (error: any) {
@@ -1536,6 +1565,7 @@ function closePreview() {
   textPreviewAbort = null
   previewDoc.value = null
   previewText.value = null
+  previewPassage.value = null
   textPreviewState.value = 'idle'
   const opener = previewOpener
   previewOpener = null

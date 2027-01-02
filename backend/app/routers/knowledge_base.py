@@ -2,7 +2,7 @@
 
 全局知识库（/api/knowledge）：所有项目共享的参考资料
   - 9 个分类：底稿模板/监管规定/会计准则/质控标准/审计程序/行业指引/提示词/报告模板/笔记
-  - 上传委托 KnowledgeFolderService + 自动触发索引流水线
+  - 上传委托 KnowledgeFolderService + 把索引排进队列
 
 项目级知识库（/api/projects/{id}/knowledge）：项目专属文档
   - 文件存储在 storage/projects/{id}/knowledge/
@@ -14,9 +14,8 @@ import logging
 import uuid
 from datetime import datetime
 from pathlib import Path
-from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 import sqlalchemy as sa
 
@@ -28,8 +27,6 @@ from app.services.knowledge_folder_service import (
     KnowledgeDocumentService,
     PRESET_CATEGORIES,
 )
-from app.services.indexing_pipeline import run_indexing_pipeline
-
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["knowledge-base"])
@@ -195,9 +192,8 @@ async def upload_global_document(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    background_tasks: BackgroundTasks = BackgroundTasks(),
 ):
-    """上传文档到全局知识库（委托 KnowledgeFolderService + 触发索引流水线）"""
+    """上传文档到全局知识库（委托 KnowledgeFolderService + 把索引排进队列）"""
     if category not in VALID_CATEGORIES:
         raise HTTPException(status_code=400, detail=f"无效分类: {category}")
     if not file.filename:
@@ -231,10 +227,11 @@ async def upload_global_document(
         file_type=safe_name.rsplit(".", 1)[-1] if "." in safe_name else None,
         created_by=current_user.id,
     )
-    await db.commit()
+    from app.services.knowledge_index_queue import mark_index_pending, wake_index_worker
 
-    # 触发索引流水线
-    background_tasks.add_task(run_indexing_pipeline, doc.id)
+    mark_index_pending(doc)
+    await db.commit()
+    wake_index_worker()
 
     logger.info(
         "Global knowledge uploaded: %s/%s (%d bytes) by %s",

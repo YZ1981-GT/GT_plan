@@ -1,0 +1,274 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "5. 词法层逐块打分 + 同义词 + DocMeta 属性列；删 `best_window` 并改测": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812302535
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733129
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798813153420
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798813740952
+      }
+    ],
+    "6. 检索编排伴生：全局模式向量 + 重排、重排下限、权威 / 时效权重、`doc_meta` 透传": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812302624
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733200
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798813741043
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798814475017
+      }
+    ],
+    "7. 对话上下文：追问补全、相邻块合并、编号渲染、预算回收、引用字段、系统政策": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812302686
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733263
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798814479711
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798815145456
+      }
+    ],
+    "8. 文档属性：服务（YAML 头解析、校验）、读写接口（表驱动权限测试）、上传时解析 `.md` 头": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812302757
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733326
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798815150038
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798815705807
+      }
+    ],
+    "9. 索引耐久：队列服务 + worker + 启动注册 + 上传 / 文本创建 / 旧接口 / OCR 接线 + 运维重建脚本": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812302806
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733384
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798815712300
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798816614280
+      }
+    ],
+    "10. 段落定位后端：`knowledge_jump_route` 带 `chunk`、预览接口返回 `passage`": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812302852
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733459
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798816617036
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798816945203
+      }
+    ],
+    "11. 前端：属性对话框、段落横幅与文本高亮、深链 `chunk`、聊天引用「资料n」标签；vitest + `npm run typecheck`": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812302903
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733502
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798816948851
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798818138469
+      }
+    ],
+    "12. 回归与变异": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812302946
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733546
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798818141658
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798818545933
+      }
+    ],
+    "13. 重建语料索引并跑改造后评测，对比基线写结论": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812302985
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733595
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798818550692
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798820842022
+      }
+    ],
+    "14. 浏览器实测（`http://127.0.0.1:3030`）": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812303021
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733639
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798820872102
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798821932839
+      }
+    ],
+    "15. 文档收口：INDEX / CATALOG 登记与守卫、memory 记录、一次性脚本清理": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812303058
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733682
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798821937982
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798822162850
+      }
+    ],
+    "4. 索引写入：`incremental_update` 知识文档改新切块 + 残块软删；上下文加权迁伴生模块腾行数": [
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812317340
+      },
+      {
+        "executionId": "795fd7d9-1b31-4211-b47d-4aed1e7c4393",
+        "chatSessionId": "sess_f54a9b0a-c4b8-45b1-bd4c-23ace62eaeba",
+        "timestamp": 1798812323113
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812733064
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798812748606
+      },
+      {
+        "executionId": "520c93fb-04b1-4e07-bf02-eb33c6fa45a6",
+        "chatSessionId": "sess_1340cb56-5a78-46e1-8c87-cfb71dc6f782",
+        "timestamp": 1798813148824
+      }
+    ]
+  }
+}

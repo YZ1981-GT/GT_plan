@@ -42103,6 +42103,20 @@
     },
     {
       "kind": "worker",
+      "entrypoint": "app.workers.knowledge_index_worker:run",
+      "callable": "run",
+      "route": null,
+      "method": null,
+      "family": "background",
+      "action": "worker_loop",
+      "wp_bound": false,
+      "binding": "n/a",
+      "gate": "not_applicable",
+      "matrix": "not_applicable",
+      "test_ids": []
+    },
+    {
+      "kind": "worker",
       "entrypoint": "app.workers.knowledge_ocr_worker:run",
       "family": "background",
       "action": "worker_loop",

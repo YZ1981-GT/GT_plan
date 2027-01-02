@@ -128,6 +128,9 @@ class Settings(BaseSettings):
     # 知识库扫描件后台 OCR worker（spec dsh-kb-ocr-local-first-routing ADR-DKR-005）：
     # 上传时正文为空的 PDF / 图片排队，经统一 OCR 路由（本机优先、服务器兜底）识别后写回正文。
     KNOWLEDGE_OCR_WORKER_ENABLED: bool = True
+    # 知识文档索引队列 worker（spec knowledge-retrieval-quality R6）：
+    # 上传 / 文本创建 / OCR 写回后标 pending，本 worker 认领、退避重试。关闭时照样排队，开启后补索引。
+    KNOWLEDGE_INDEX_WORKER_ENABLED: bool = True
 
     # 附件双队列后台提取 worker（spec ocr-unified-source-closure 任务 2）：
     # ocr_jobs 治理队列 + attachments pending 队列，经统一提取管线（文本直读 / OCR 分流）

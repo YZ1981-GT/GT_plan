@@ -259,6 +259,22 @@ const PREVIEWS: Record<string, any> = {
   'd-note': { id: 'd-note', name: '项目讨论笔记', file_type: 'md', folder_id: 'f-other', preview_type: 'text', content: '# 项目讨论笔记' },
   // 可读但所在文件夹不在目录树（如他人私有文件夹里单独公开的文档）
   'd-orphan': { id: 'd-orphan', name: '单独公开.txt', file_type: 'txt', folder_id: 'f-hidden', preview_type: 'text', content: '孤立文档' },
+  'd-sys': { id: 'd-sys', name: '咨询附件.docx', file_type: 'docx', folder_id: 'f-sys', preview_type: 'download' },
+}
+
+function passageFor(base: any, cfg?: { params?: { chunk?: string } }) {
+  const chunk = cfg?.params?.chunk
+  if (!base || !chunk) return base
+  if (base.id === 'd-mine' && chunk === '1') {
+    return { ...base, passage: { index: 1, heading_path: '第一章 › 第二节', start: 0, end: 2, text: '底稿' } }
+  }
+  if (base.id === 'd-mine' && chunk === '2') {
+    return { ...base, passage: { index: 2, heading_path: '第三章', start: 2, end: 4, text: '正文' } }
+  }
+  if (base.id === 'd-sys') {
+    return { ...base, passage: { index: 0, heading_path: '附注', start: 0, end: 1, text: '段' } }
+  }
+  return base
 }
 
 function httpError(status: number) {
@@ -266,7 +282,7 @@ function httpError(status: number) {
 }
 
 function routeApi() {
-  state.api.get.mockImplementation(async (url: string) => {
+  state.api.get.mockImplementation(async (url: string, cfg?: { params?: { chunk?: string } }) => {
     if (url === '/api/knowledge-library/tree') return TREE
     if (url === '/api/projects') return [
       { id: 'p-edit', client_name: '测试公司', audit_year: 2025, status: 'execution' },
@@ -276,9 +292,24 @@ function routeApi() {
     ]
     const docs = url.match(/^\/api\/knowledge-library\/folders\/([^/]+)\/documents$/)
     if (docs) return DOCS[docs[1]] ?? []
+    const meta = url.match(/^\/api\/knowledge-library\/documents\/([^/]+)\/metadata$/)
+    if (meta) {
+      const manageable = meta[1] === 'd-mine'
+      return {
+        source_url: null,
+        author: manageable ? '编制组' : null,
+        published_on: null,
+        effective_on: null,
+        expired_on: null,
+        authority_level: manageable ? 'guidance' : null,
+        authority_label: manageable ? '指引' : null,
+        tags: [],
+        can_manage: manageable,
+      }
+    }
     const preview = url.match(/^\/api\/knowledge-library\/documents\/([^/]+)\/preview$/)
     if (preview) {
-      if (PREVIEWS[preview[1]]) return PREVIEWS[preview[1]]
+      if (PREVIEWS[preview[1]]) return passageFor(PREVIEWS[preview[1]], cfg)
       throw httpError(404)
     }
     if (url === '/api/knowledge-library/search') {
@@ -320,7 +351,9 @@ describe('KnowledgeBase 深链（Req 5.10）', () => {
     expect(state.setCurrentKey).toHaveBeenCalledWith('f-own')
     expect(w.find('.gt-kb-preview-title').text()).toBe('我的底稿说明.txt')
     expect(w.find('.gt-kb-preview-text').text()).toBe('底稿正文')
+    expect(w.find('.gt-kb-passage').exists()).toBe(false)
     expect(getCalls(/\/documents\/d-mine\/preview$/)).toHaveLength(1)
+    expect(getCalls(/\/documents\/d-mine\/preview$/)[0][1].params).toBeUndefined()
     expect(state.message.warning).not.toHaveBeenCalled()
   })
 
@@ -360,6 +393,59 @@ describe('KnowledgeBase 深链（Req 5.10）', () => {
     expect(state.message.info).toHaveBeenCalledWith('文档所在文件夹不在你的目录中，已直接打开文档')
     expect(state.message.warning).not.toHaveBeenCalled()
     expect(w.find('.gt-kb-preview-text').text()).toBe('孤立文档')
+  })
+
+  it('深链把 chunk 传给预览；同页只改 chunk 会再次请求并改高亮', async () => {
+    const w = await mountPage({ folder_id: 'f-own', doc_id: 'd-mine', chunk: '1' })
+    const first = getCalls(/\/documents\/d-mine\/preview$/)
+    expect(first).toHaveLength(1)
+    expect(first[0][1]).toMatchObject({ _silent: true, params: { chunk: '1' } })
+    expect(w.find('.gt-kb-passage').text()).toContain('引用段落')
+    expect(w.find('.gt-kb-passage').text()).toContain('第一章 › 第二节')
+    expect(w.find('.gt-kb-passage').text()).toContain('底稿')
+    expect(w.find('.gt-kb-preview-text').text()).toBe('底稿正文')
+    expect(w.find('.gt-kb-preview-text mark').text()).toBe('底稿')
+
+    state.route.query.chunk = '2'
+    await flushPromises()
+    const calls = getCalls(/\/documents\/d-mine\/preview$/)
+    expect(calls).toHaveLength(2)
+    expect(calls[1][1]).toMatchObject({ params: { chunk: '2' } })
+    expect(w.find('.gt-kb-passage').text()).toContain('第三章')
+    expect(w.find('.gt-kb-preview-text mark').text()).toBe('正文')
+  })
+
+  it('非文本预览沿用原预览，有段落时仍显示横幅且不套文本高亮', async () => {
+    const w = await mountPage({ folder_id: 'f-sys', doc_id: 'd-sys', chunk: '0' })
+    expect(getCalls(/\/documents\/d-sys\/preview$/)[0][1]).toMatchObject({ params: { chunk: '0' } })
+    expect(w.find('.gt-kb-passage').text()).toContain('引用段落')
+    expect(w.find('.gt-kb-passage').text()).toContain('附注')
+    expect(w.find('pre.gt-kb-preview-text').exists()).toBe(false)
+    expect(w.text()).toContain('下载查看')
+  })
+
+  it('不能管理的文档也能打开属性，对话框只读；能管理的可以编辑', async () => {
+    const w = await mountPage()
+    await treeNode(w, 'f-own').trigger('click')
+    await flushPromises()
+    expect(docRow(w, 'd-theirs').text()).toContain('属性')
+    await docRow(w, 'd-theirs').findAll('button').find((b) => b.text() === '属性')!.trigger('click')
+    await flushPromises()
+    const readonlyDialog = w.find('.el-dialog')
+    expect(readonlyDialog.text()).toContain('只读')
+    expect(readonlyDialog.find('[aria-label="作者或发布机构"]').attributes('disabled')).toBeDefined()
+    expect(readonlyDialog.findAll('button').map((b) => b.text())).not.toContain('保存')
+
+    await readonlyDialog.findAll('button').find((b) => b.text() === '关闭')!.trigger('click')
+    await flushPromises()
+    await docRow(w, 'd-mine').findAll('button').find((b) => b.text() === '属性')!.trigger('click')
+    await flushPromises()
+    const editable = w.find('.el-dialog')
+    const author = editable.find('[aria-label="作者或发布机构"]')
+    expect((author.element as HTMLInputElement).disabled).toBe(false)
+    expect((author.element as HTMLInputElement).value).toBe('编制组')
+    expect(editable.text()).toContain('保存')
+    expect(getCalls(/\/documents\/d-mine\/metadata$/)).toHaveLength(1)
   })
 
   it('文本预览关闭后焦点回到预览按钮，按钮带文件名可读名', async () => {

@@ -54,7 +54,7 @@ const REQUEST_KEYS = [
 const HOST_KEYS = ['type', 'id', 'projectId', 'year'].sort()
 
 function assertShape(request: AiHostRequest) {
-  expect(Object.keys(request).sort()).toEqual(REQUEST_KEYS)
+  expect(Object.keys(request).filter((key) => key !== 'pinnedMentions').sort()).toEqual(REQUEST_KEYS)
   if (request.host) expect(Object.keys(request.host).sort()).toEqual(HOST_KEYS)
   if (request.available) {
     expect(request.unavailableReason).toBeNull()
@@ -107,8 +107,8 @@ describe('useAiHostContext — 六个宿主同形（Req 3.5）', () => {
     ['workpaper', buildWorkpaperHost({ wpId: WP_ID, projectId: PROJECT_ID, auditYear: 2025 })],
     ['note', buildNoteHost({ noteId: NOTE_ID, projectId: PROJECT_ID, year: 2025 })],
     ['report', buildReportHost({ reportType: 'balance_sheet', projectId: PROJECT_ID, year: 2025 })],
-    ['knowledge_doc', buildKnowledgeDocHost({ docId: DOC_ID })],
-    ['knowledge_folder', buildKnowledgeFolderHost({ folderId: FOLDER_ID })],
+    ['knowledge_doc', buildKnowledgeDocHost({ docId: DOC_ID, projectId: PROJECT_ID })],
+    ['knowledge_folder', buildKnowledgeFolderHost({ folderId: FOLDER_ID, projectId: PROJECT_ID })],
     ['global_knowledge', buildGlobalKnowledgeHost()],
     ['voucher', buildVoucherHost({
       voucherKey: '["2025","FX","2025-01-07","FY","0003"]',
@@ -198,17 +198,26 @@ describe('useAiHostContext — 空 project ID 不构造有效项目宿主（Req 
     }
   })
 
-  it('知识库宿主可无项目绑定，但 projectId 必须是 null 而不是空串', () => {
-    // 旧 KnowledgeBase 传的是 `''` —— 空串伪装有效项目 ID
-    const folder = buildKnowledgeFolderHost({ folderId: FOLDER_ID, projectId: '' })
-    expect(folder.available).toBe(true)
-    expect(folder.host!.projectId).toBeNull()
-    expect(folder.projectToolsEnabled).toBe(false)
+  it('无项目的知识库文件夹改为全局知识宿主，不发空 project_id 的 knowledge_folder', () => {
+    // 旧 KnowledgeBase 传的是 knowledge_folder + projectId=''，会话插入必 500
+    for (const badProject of ['', null, undefined, 'not-a-uuid']) {
+      const folder = buildKnowledgeFolderHost({ folderId: FOLDER_ID, projectId: badProject })
+      expect(folder.host).toEqual(buildGlobalKnowledgeHost().host)
+      expect(folder.pinnedMentions).toEqual([{ type: 'knowledge_folder', id: FOLDER_ID }])
+      expect(folder.host!.projectId).toBeNull()
+      expect(hostScopeHint(folder)).toContain('当前文件夹')
+    }
+    const doc = buildKnowledgeDocHost({ docId: DOC_ID })
+    expect(doc.host).toEqual(buildGlobalKnowledgeHost().host)
+    expect(doc.pinnedMentions).toEqual([{ type: 'knowledge_doc', id: DOC_ID }])
+    expect(doc.host!.type).not.toBe('knowledge_doc')
 
     const withProject = buildKnowledgeFolderHost({
       folderId: FOLDER_ID,
       projectId: PROJECT_ID,
     })
+    expect(withProject.host!.type).toBe('knowledge_folder')
+    expect(withProject.host!.id).toBe(FOLDER_ID)
     expect(withProject.host!.projectId).toBe(PROJECT_ID)
     expect(withProject.projectToolsEnabled).toBe(true)
   })

@@ -163,15 +163,25 @@ describe('PlatformAiChatPanel — 宿主上下文的真实 DOM 与网络行为',
     for (const url of urls) expect(url).not.toContain('project_id=')
   })
 
-  it('知识库无项目页面 → 文件夹宿主可发送，但请求不带空 project_id', async () => {
+  it('知识库无项目页面 → 全局知识宿主可发送，历史不带 project_id', async () => {
     const wrapper = await openPanel(buildKnowledgeFolderHost({ folderId: FOLDER_ID, projectId: '' }))
     const urls = fetchedUrls()
-    expect(urls.some((u) => u.startsWith(`/api/ai-chat/doc/knowledge_folder/${FOLDER_ID}/history`))).toBe(true)
+    expect(urls.some((u) => u.startsWith('/api/ai-chat/doc/global_knowledge/global-knowledge/history'))).toBe(true)
+    expect(urls.some((u) => u.includes('/knowledge_folder/'))).toBe(false)
     for (const url of urls) expect(url).not.toContain('project_id=')
     // 与「宿主不可用」形成对照：输入内容后发送按钮可用
     expect(chatInput(wrapper).attributes('disabled')).toBeUndefined()
+    expect(wrapper.text()).toContain('当前文件夹')
     await chatInput(wrapper).setValue('这个文件夹里有哪些准则？')
     expect(sendButton(wrapper).attributes('disabled')).toBeUndefined()
+    ;(wrapper.vm as { handleSend: () => void }).handleSend()
+    await flushPromises()
+    const post = mockFetch.mock.calls.find((call) => String(call[0]).includes('/api/ai-chat/runs'))
+    expect(post).toBeTruthy()
+    const body = JSON.parse(String((post![1] as { body: string }).body))
+    expect(body.host.type).toBe('global_knowledge')
+    expect(body.host.project_id_assertion).toBeNull()
+    expect(body.mentions).toEqual([{ type: 'knowledge_folder', id: FOLDER_ID }])
   })
 
   it('底稿宿主 → 打开即按宿主稳定 ID 拉历史，并带权威 project_id（证明零请求断言不是恒真）', async () => {
@@ -179,6 +189,52 @@ describe('PlatformAiChatPanel — 宿主上下文的真实 DOM 与网络行为',
     expect(fetchedUrls()).toContain(
       `/api/ai-chat/doc/workpaper/${WP_ID}/history?project_id=${PROJECT_ID}`,
     )
+  })
+
+  it('知识引用显示资料编号和标题路径，没有编号的旧引用保持文档名', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        messages: [{
+          id: 'm1',
+          role: 'assistant',
+          content: '见资料',
+          citations: [
+            {
+              source_type: 'knowledge_doc',
+              source_id: 'a',
+              source_name: '审计准则.pdf',
+              number: 1,
+              heading_path: '第一章 › 第二节',
+              jump_route: '/knowledge?doc_id=a&chunk=1',
+            },
+            {
+              source_type: 'knowledge_doc',
+              source_id: 'b',
+              source_name: '旧底稿.txt',
+              jump_route: '/knowledge?doc_id=b',
+            },
+            {
+              source_type: 'tb',
+              source_id: 'c',
+              source_name: '试算表',
+              number: null,
+            },
+          ],
+        }],
+      }),
+    })
+    const wrapper = await openPanel(buildGlobalKnowledgeHost())
+    const tags = wrapper.findAll('.citation-tag')
+    expect(tags).toHaveLength(3)
+    expect(tags[0].text()).toBe('资料1 审计准则.pdf')
+    expect(tags[0].attributes('title')).toBe('第一章 › 第二节')
+    expect(tags[1].text()).toBe('旧底稿.txt')
+    expect(tags[1].text()).not.toContain('资料')
+    expect(tags[1].attributes('title')).toBe('打开引用来源')
+    expect(tags[2].text()).toBe('试算表')
+    expect(tags[2].text()).not.toContain('资料undefined')
+    expect(tags[2].attributes('title')).toBe('该来源暂无可跳转位置')
   })
 })
 

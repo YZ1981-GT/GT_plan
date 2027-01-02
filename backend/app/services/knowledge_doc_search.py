@@ -25,8 +25,8 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass
-from datetime import datetime
-from typing import Any, Iterable, Sequence
+from datetime import date, datetime
+from typing import Any, Iterable, Mapping, Sequence
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -34,39 +34,36 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.models.knowledge_models import KnowledgeDocument, KnowledgeFolder
-from app.services._zh_tokenize import query_terms
+from app.services._zh_tokenize import expand_query_terms, load_synonym_groups, query_terms
 from app.services.knowledge_access_policy import (
     KnowledgeAccessPolicy,
     KnowledgeAccessSubject,
     KnowledgeResource,
     KnowledgeRetrievalMode,
 )
+from app.services.knowledge_chunking import chunk_document, index_text
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "SNIPPET_CHARS",
+    "LEXICAL_CHUNKS_PER_DOC",
     "CANDIDATE_CAP",
     "DocSearchRequest",
     "DocMeta",
     "DocHit",
     "FolderPath",
     "KnowledgeDocSearch",
-    "best_window",
     "escape_like",
     "score_document",
+    "score_lexical_chunks",
 ]
 
-#: 片段长度（与 knowledge_index 的分块尺寸一致，chunk_index 语义对齐）
-SNIPPET_CHARS = 500
+#: 每篇词法命中最多返回的块数（第二块须覆盖率 > 0）
+LEXICAL_CHUNKS_PER_DOC = 2
 #: 候选行上限（只含判权三元组与元数据，不含正文）；命中即记 WARNING（规模切换点信号）
 CANDIDATE_CAP = 1000
 #: 读正文的候选数 = top_k × 该系数（其余候选只参与判定，不读正文）
 CONTENT_FETCH_FACTOR = 3
-#: 每个检索词在正文中最多记录的出现位置数（片段窗口计算用）
-_MAX_POSITIONS_PER_TERM = 200
-#: 片段起点向左留出的上下文字数
-_SNIPPET_LEAD = 50
 _CATEGORY_BONUS = 0.15
 _BOOST_PER_TERM = 0.05
 _BOOST_CAP = 0.15
@@ -112,6 +109,13 @@ class DocMeta:
     updated_at: datetime | None
     document: KnowledgeResource
     folder: KnowledgeResource | None
+    #: 文档属性（V302）。检索排序用，不含正文。
+    authority_level: str | None = None
+    published_on: date | None = None
+    effective_on: date | None = None
+    expired_on: date | None = None
+    source_url: str | None = None
+    author: str | None = None
 
 
 @dataclass(frozen=True)
@@ -143,8 +147,37 @@ def escape_like(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _ilike_any(column: Any, variants: Sequence[str]) -> Any:
+    """同一列上多种写法的 ILIKE OR。模式是绑定参数，不拼进 SQL 文本。"""
+    clauses = [
+        column.ilike(f"%{escape_like(variant)}%", escape="\\")
+        for variant in variants
+        if variant
+    ]
+    if not clauses:
+        return sa.false()
+    return clauses[0] if len(clauses) == 1 else sa.or_(*clauses)
+
+
 def _norm(text: str | None) -> str:
     return (text or "").lower()
+
+
+def _query_variants(term: str, synonyms: Mapping[str, Sequence[str]] | None) -> tuple[str, ...]:
+    """某检索词要一并计分 / 匹配的写法。不传同义词表时只有它自己。"""
+    if not synonyms:
+        return (term,)
+    group = synonyms.get(term)
+    if not group:
+        return (term,)
+    out: list[str] = []
+    for raw in group:
+        variant = str(raw).strip().lower()
+        if variant and variant not in out:
+            out.append(variant)
+    if term not in out:
+        out.insert(0, term)
+    return tuple(out) or (term,)
 
 
 def score_document(
@@ -155,11 +188,14 @@ def score_document(
     tags: Sequence[str] = (),
     in_category: bool = False,
     boost_terms: Sequence[str] = (),
+    synonyms: Mapping[str, Sequence[str]] | None = None,
 ) -> tuple[float, tuple[str, ...]]:
     """文档相关性分数 ∈ [0, 1] 与命中词（Req 2.5）。
 
     ``0.7·覆盖率 + 0.2·词频 + 0.1·文件名命中``，再加分类 / 上下文加分，封顶 1。
     覆盖率为主：命中 3/3 个检索词的文档总是排在只命中 1/3 的文档前面。
+    ``synonyms`` 给出时，某检索词的任一写法出现在正文 / 文件名 / 标签里即算覆盖，
+    词频取各写法在正文中出现次数之和。不传时与原先逐字匹配一致。
     """
     if not terms:
         bonus = _CATEGORY_BONUS if in_category else 0.0
@@ -170,11 +206,18 @@ def score_document(
     text = _norm(content)
     nm = _norm(name)
     tg = _norm(" ".join(str(t) for t in tags if t is not None))
-    matched = tuple(t for t in terms if t in text or t in nm or t in tg)
+
+    def variants(term: str) -> tuple[str, ...]:
+        return _query_variants(term, synonyms)
+
+    def in_field(term: str, field: str) -> bool:
+        return any(v in field for v in variants(term))
+
+    matched = tuple(t for t in terms if in_field(t, text) or in_field(t, nm) or in_field(t, tg))
     coverage = len(matched) / len(terms)
-    tf = sum(math.log1p(text.count(t)) for t in matched)
+    tf = sum(math.log1p(sum(text.count(v) for v in variants(t))) for t in matched)
     tf_norm = min(1.0, tf / (len(terms) * math.log1p(8)))
-    name_hit = 0.1 if any(t in nm for t in terms) else 0.0
+    name_hit = 0.1 if any(in_field(t, nm) for t in terms) else 0.0
     score = 0.7 * coverage + 0.2 * tf_norm + name_hit
     if in_category:
         score += _CATEGORY_BONUS
@@ -184,60 +227,54 @@ def score_document(
     return round(min(1.0, score), 4), matched
 
 
-def best_window(
-    content: str, terms: Sequence[str], size: int = SNIPPET_CHARS
-) -> tuple[str, int]:
-    """取命中最密集的 ``size`` 字窗口作为片段，返回 ``(片段, chunk_index)``。
+def score_lexical_chunks(
+    terms: Sequence[str],
+    name: str,
+    content: str,
+    *,
+    tags: Sequence[str] = (),
+    in_category: bool = False,
+    boost_terms: Sequence[str] = (),
+    synonyms: Mapping[str, Sequence[str]] | None = None,
+) -> list[tuple[float, tuple[str, ...], int, str]]:
+    """按切块逐块打分，取最高的 ``LEXICAL_CHUNKS_PER_DOC`` 块。
 
-    窗口优先级：不同检索词数最多 → 总出现次数最多 → 位置最靠前（确定性）。
-    起点左移 ``_SNIPPET_LEAD`` 字保留上下文，并夹在 ``[0, len-size]`` 内。
-    正文未命中（只命中文件名/标签）时取开头。``chunk_index = 起点 // size``。
+    返回 ``(score, matched, chunk_index, snippet)``。``snippet`` 是 ``index_text``。
+    正文为空或切不出块时返回第 0 块、空片段（只命中文件名 / 标签）。
+    第二块只在覆盖率 > 0（命中词非空）时保留。
     """
-    if not content:
-        return "", 0
-    if len(content) <= size:
-        return content, 0
-    low = content.lower()
-    case_insensitive = len(low) == len(content)
-    if not case_insensitive:  # 极少数字符 lower 后长度变化 → 退回大小写敏感定位
-        low = content
-    positions: list[tuple[int, int]] = []
-    for idx, term in enumerate(terms):
-        if not term or len(term) > size:
-            continue
-        # 🔴 词也要同样折叠大小写：正文 lower 了而词没 lower，「A」永远定位不到
-        #    （PBT 抓到；生产侧 query_terms 已小写，但本函数不能依赖调用方）
-        needle = term.lower() if case_insensitive else term
-        start = 0
-        for _ in range(_MAX_POSITIONS_PER_TERM):
-            p = low.find(needle, start)
-            if p < 0:
-                break
-            positions.append((p, idx))
-            start = p + 1
-    if not positions:
-        return content[:size], 0
-    positions.sort()
+    scored_kwargs = dict(
+        tags=tags, in_category=in_category, boost_terms=boost_terms, synonyms=synonyms,
+    )
+    chunks = chunk_document(content) if content and content.strip() else ()
+    if not chunks:
+        score, matched = score_document(terms, name, "", **scored_kwargs)
+        return [(score, matched, 0, "")]
+    ranked: list[tuple[float, tuple[str, ...], int, str]] = []
+    for chunk in chunks:
+        snippet = index_text(chunk)
+        score, matched = score_document(terms, name, snippet, **scored_kwargs)
+        ranked.append((score, matched, chunk.index, snippet))
+    ranked.sort(key=lambda item: (-item[0], item[2]))
+    picked = [ranked[0]]
+    if len(ranked) > 1 and ranked[1][1]:
+        picked.append(ranked[1])
+    return picked[:LEXICAL_CHUNKS_PER_DOC]
 
-    counter: dict[int, int] = {}
-    best_key: tuple[int, int, int] | None = None
-    best_start = 0
-    j = 0
-    for i, (p_i, t_i) in enumerate(positions):
-        limit = p_i + size
-        while j < len(positions) and positions[j][0] + len(terms[positions[j][1]]) <= limit:
-            counter[positions[j][1]] = counter.get(positions[j][1], 0) + 1
-            j += 1
-        key = (len(counter), sum(counter.values()), -p_i)
-        if best_key is None or key > best_key:
-            best_key, best_start = key, p_i
-        # positions[i] 一定已入窗（检索词长度 ≤ size），移出它再看下一个起点
-        counter[t_i] -= 1
-        if counter[t_i] == 0:
-            del counter[t_i]
 
-    start = max(0, min(best_start - _SNIPPET_LEAD, len(content) - size))
-    return content[start : start + size], start // size
+def _as_date(value: Any) -> date | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        try:
+            return date.fromisoformat(value[:10])
+        except ValueError:
+            return None
+    return None
 
 
 def _coerce_uuids(values: Iterable[Any]) -> tuple[UUID, ...]:
@@ -285,6 +322,12 @@ _META_COLUMNS = (
     _F.access_level.label("folder_access_level"),
     _F.project_ids.label("folder_project_ids"),
     _F.created_by.label("folder_created_by"),
+    _D.authority_level,
+    _D.published_on,
+    _D.effective_on,
+    _D.expired_on,
+    _D.source_url,
+    _D.author,
 )
 
 
@@ -307,6 +350,12 @@ def _meta_from_row(row: Any) -> DocMeta:
         folder=KnowledgeResource.of_row(
             row.folder_access_level, row.folder_project_ids, row.folder_created_by
         ),
+        authority_level=row.authority_level or None,
+        published_on=_as_date(row.published_on),
+        effective_on=_as_date(row.effective_on),
+        expired_on=_as_date(row.expired_on),
+        source_url=row.source_url or None,
+        author=row.author or None,
     )
 
 
@@ -349,12 +398,15 @@ class KnowledgeDocSearch:
             # 非空查询但分词后无有效检索词（纯标点 / 通配符 / 停用词）：返回空，
             # 绝不退化成「列表模式」—— 否则查询 "%" 会把最近的全部文档注入 RAG 上下文。
             return []
+        groups = load_synonym_groups() if terms else None
+        if terms:
+            terms = expand_query_terms(terms, raw_query, groups)
         explicit_docs, folder_scope = await self.resolve_restriction(req.restrict_to)
         if req.restrict_to and not explicit_docs and not folder_scope:
             return []  # 点名的范围全部不存在：返回空，绝不退化成全库检索
         category_scope = await self._category_scope(req.category)
 
-        metas = await self._candidates(terms, explicit_docs, folder_scope)
+        metas = await self._candidates(terms, explicit_docs, folder_scope, groups)
         visible = [
             m
             for m in metas
@@ -372,27 +424,24 @@ class KnowledgeDocSearch:
         hits: list[DocHit] = []
         for m in head:
             content = contents.get(m.doc_id) or ""
-            score, matched = score_document(
+            for score, matched, chunk_index, snippet in score_lexical_chunks(
                 terms,
                 m.name,
                 content,
                 tags=m.tags,
                 in_category=m.folder_id in category_scope,
                 boost_terms=boost,
-            )
-            if terms:
-                snippet, chunk_index = best_window(content, matched or terms)
-            else:
-                snippet, chunk_index = content[:SNIPPET_CHARS], 0
-            hits.append(
-                DocHit(
-                    meta=m,
-                    score=score,
-                    snippet=snippet,
-                    chunk_index=chunk_index,
-                    matched_terms=matched,
+                synonyms=groups,
+            ):
+                hits.append(
+                    DocHit(
+                        meta=m,
+                        score=score,
+                        snippet=snippet,
+                        chunk_index=chunk_index,
+                        matched_terms=matched,
+                    )
                 )
-            )
         hits.sort(key=lambda h: (-h.score, -_ts(h.meta.updated_at), str(h.meta.doc_id)))
         return hits[: req.top_k]
 
@@ -401,6 +450,7 @@ class KnowledgeDocSearch:
         terms: Sequence[str],
         explicit_docs: Sequence[UUID],
         folder_scope: Sequence[UUID],
+        synonyms: Mapping[str, Sequence[str]] | None = None,
     ) -> list[DocMeta]:
         conds: list[Any] = [_D.is_deleted == sa.false(), _F.is_deleted == sa.false()]
         if explicit_docs or folder_scope:
@@ -418,12 +468,12 @@ class KnowledgeDocSearch:
             tags_text = sa.cast(_D.tags, sa.String)
             matchers = []
             for term in terms:
-                pattern = f"%{escape_like(term)}%"
+                variants = _query_variants(term, synonyms)
                 matchers.append(
                     sa.or_(
-                        _D.name.ilike(pattern, escape="\\"),
-                        _D.content_text.ilike(pattern, escape="\\"),
-                        tags_text.ilike(pattern, escape="\\"),
+                        _ilike_any(_D.name, variants),
+                        _ilike_any(_D.content_text, variants),
+                        _ilike_any(tags_text, variants),
                     )
                 )
             conds.append(sa.or_(*matchers))
